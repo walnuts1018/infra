@@ -93,6 +93,11 @@ variable "webtop_client_secret" {
   type      = string
   sensitive = true
 }
+variable "kandev_client_id" { type = string }
+variable "kandev_client_secret" {
+  type      = string
+  sensitive = true
+}
 variable "netbox_client_id" { type = string }
 variable "netbox_client_secret" {
   type      = string
