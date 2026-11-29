@@ -1,0 +1,144 @@
+apiVersion: v1
+kind: PodTemplate
+template:
+  spec:
+    serviceAccountName: kandev-agent
+    automountServiceAccountToken: false
+    enableServiceLinks: false
+    nodeSelector:
+      kubernetes.io/hostname: cake
+    securityContext:
+      fsGroup: 1000
+      fsGroupChangePolicy: OnRootMismatch
+    initContainers:
+      - name: docker-tools
+        image: docker.io/library/docker:29.1.5-dind@sha256:0ff14e6a992f2fdb7bef46123cd7fe61a58df0494e8df8bb6f9a5dac7486e1cb
+        command: [sh, -ceu]
+        args:
+          - |
+            sh /etc/kandev-worker/install-tools.sh docker "$DOCKER_VERSION" /usr/local/bin/docker /usr/local/libexec/docker/cli-plugins/docker-*
+        securityContext:
+          runAsUser: 1000
+          runAsGroup: 1000
+          allowPrivilegeEscalation: false
+        volumeMounts:
+          - {name: shared, mountPath: /shared}
+          - {name: tools, mountPath: /tools}
+          - {name: worker-config, mountPath: /etc/kandev-worker, readOnly: true}
+      - name: mise-tools
+        image: ghcr.io/jdx/mise:2026.10.4-debian
+        command: [sh, -ceu]
+        args:
+          - |
+            version=$(mise --version | cut -d ' ' -f 1)
+            sh /etc/kandev-worker/install-tools.sh mise "$version" "$(command -v mise)"
+        securityContext:
+          runAsUser: 1000
+          runAsGroup: 1000
+          allowPrivilegeEscalation: false
+        volumeMounts:
+          - {name: shared, mountPath: /shared}
+          - {name: tools, mountPath: /tools}
+          - {name: worker-config, mountPath: /etc/kandev-worker, readOnly: true}
+      - name: uv-tools
+        image: ghcr.io/astral-sh/uv:0.13.10-debian-slim
+        command: [sh, -ceu]
+        args:
+          - |
+            version=$(uv --version | cut -d ' ' -f 2)
+            sh /etc/kandev-worker/install-tools.sh uv "$version" "$(command -v uv)" "$(command -v uvx)"
+        securityContext:
+          runAsUser: 1000
+          runAsGroup: 1000
+          allowPrivilegeEscalation: false
+        volumeMounts:
+          - {name: shared, mountPath: /shared}
+          - {name: tools, mountPath: /tools}
+          - {name: worker-config, mountPath: /etc/kandev-worker, readOnly: true}
+    containers:
+      - name: kandev-agent
+        image: ghcr.io/kdlbs/kandev:0.104.0-universal
+        imagePullPolicy: IfNotPresent
+        securityContext:
+          runAsUser: 1000
+          runAsGroup: 1000
+          runAsNonRoot: true
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: [ALL]
+          seccompProfile:
+            type: RuntimeDefault
+        resources:
+          requests: {cpu: 250m, memory: 512Mi}
+          limits: {cpu: "8", memory: 12Gi}
+        env:
+          - {name: PATH, value: "/opt/worker-tools/bin:/shared/mise/data/shims:/shared/cargo/bin:/data/.npm-global/bin:/usr/local/go/bin:/usr/local/cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"}
+          - {name: DOCKER_HOST, value: "unix:///run/docker/docker.sock"}
+          - {name: GOMODCACHE, value: /shared/go/mod}
+          - {name: GOCACHE, value: /shared/go/build}
+          - {name: CARGO_HOME, value: /shared/cargo}
+          - {name: RUSTUP_HOME, value: /shared/rustup}
+          - {name: MISE_DATA_DIR, value: /shared/mise/data}
+          - {name: MISE_CACHE_DIR, value: /shared/mise/cache}
+          - {name: MISE_GLOBAL_CONFIG_FILE, value: /etc/kandev-worker/mise.toml}
+          - {name: MISE_TRUSTED_CONFIG_PATHS, value: /workspace}
+          - {name: UV_CACHE_DIR, value: /shared/uv/cache}
+          - {name: UV_PYTHON_INSTALL_DIR, value: /shared/uv/python}
+          - {name: UV_LINK_MODE, value: symlink}
+          - {name: NPM_CONFIG_CACHE, value: /shared/npm/cache}
+          - {name: npm_config_store_dir, value: /shared/pnpm/store}
+          - {name: npm_config_enable_global_virtual_store, value: "true"}
+          - {name: PNPM_CONFIG_STORE_DIR, value: /shared/pnpm/store}
+          - {name: PNPM_CONFIG_ENABLE_GLOBAL_VIRTUAL_STORE, value: "true"}
+          - {name: PIP_CACHE_DIR, value: /shared/pip/cache}
+          - {name: PLAYWRIGHT_BROWSERS_PATH, value: /shared/playwright}
+          - {name: PLAYWRIGHT_SKIP_BROWSER_GC, value: "1"}
+        volumeMounts:
+          - {name: shared, mountPath: /shared}
+          - {name: tools, mountPath: /opt/worker-tools, readOnly: true}
+          - {name: tools, mountPath: /usr/local/libexec/docker/cli-plugins, subPath: cli-plugins, readOnly: true}
+          - {name: worker-config, mountPath: /etc/kandev-worker, readOnly: true}
+          - {name: docker-socket, mountPath: /run/docker}
+          - {name: tmp, mountPath: /tmp}
+          - {name: shm, mountPath: /dev/shm}
+      - name: docker-engine
+        image: docker.io/library/docker:29.1.5-dind@sha256:0ff14e6a992f2fdb7bef46123cd7fe61a58df0494e8df8bb6f9a5dac7486e1cb
+        command: [/bin/sh]
+        args:
+          - -ceu
+          - |
+            iface=$({ ip -4 route show default; ip -6 route show default; } | awk '$1 == "default" {for (i=1; i<NF; i++) if ($i == "dev") {print $(i+1); exit}}')
+            test -n "$iface"
+            mtu=$(cat "/sys/class/net/$iface/mtu")
+            test "$mtu" -ge 576
+            exec dockerd --host=unix:///run/docker/docker.sock --group=1000 --mtu="$mtu" --default-network-opt=bridge=com.docker.network.driver.mtu="$mtu" --storage-driver=overlay2 --exec-opt native.cgroupdriver=cgroupfs --cgroup-parent=docker --log-driver=local --log-opt max-size=10m --log-opt max-file=2
+        securityContext:
+          runAsUser: 0
+          runAsGroup: 0
+          privileged: true
+        resources:
+          requests: {cpu: 250m, memory: 512Mi}
+          limits: {cpu: "8", memory: 8Gi}
+        volumeMounts:
+          - {name: kandev-workspace, mountPath: /workspace, readOnly: false}
+          - {name: shared, mountPath: /shared}
+          - {name: docker-socket, mountPath: /run/docker}
+          - {name: docker-data, mountPath: /var/lib/docker}
+          - {name: tmp, mountPath: /tmp}
+    volumes:
+      - name: shared
+        persistentVolumeClaim:
+          claimName: kandev-shared
+      - name: worker-config
+        configMap:
+          name: kandev-agents-worker
+      - name: tools
+        emptyDir: {medium: Memory, sizeLimit: 16Mi}
+      - name: docker-socket
+        emptyDir: {medium: Memory, sizeLimit: 16Mi}
+      - name: docker-data
+        emptyDir: {sizeLimit: 32Gi}
+      - name: tmp
+        emptyDir: {medium: Memory, sizeLimit: 2Gi}
+      - name: shm
+        emptyDir: {medium: Memory, sizeLimit: 1Gi}

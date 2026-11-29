@@ -6,13 +6,8 @@ local baseLabels = {
 };
 
 local gen = function(namespace)
-  local labels = if namespace == 'coder-workspaces' then
+  local labels = if std.member(['coder-workspaces', 'kandev-agents'], namespace) then
     baseLabels { 'pod-security.kubernetes.io/enforce': 'privileged' }
-  else if namespace == 'kandev-agents' then
-    baseLabels {
-      'pod-security.kubernetes.io/enforce': 'baseline',
-      'pod-security.kubernetes.io/enforce-version': 'v1.36',
-    }
   else
     baseLabels;
 
