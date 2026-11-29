@@ -14,6 +14,7 @@ git config --global url."https://github.com/".insteadOf "ssh://git@github.com/"
 sh /etc/kandev-worker/prepare-workspace.sh "$workspace" "$repository_url" "$repository_branch"
 cd "$workspace"
 if [ -n "$repository_url" ]; then
+  :
   {{repository.setup_script}}
 fi
 

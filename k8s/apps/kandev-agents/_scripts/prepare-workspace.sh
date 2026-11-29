@@ -19,29 +19,41 @@ mkdir -p "$GOMODCACHE" "$GOCACHE" "$CARGO_HOME" "$RUSTUP_HOME" \
   "$NPM_CONFIG_CACHE" "$PLAYWRIGHT_BROWSERS_PATH" "$PIP_CACHE_DIR" \
   /shared/git /shared/pnpm/store /shared/locks
 
-# UniversalイメージのRustを利用する場合も、追加toolchainはPod間で再利用する。
+# イメージ内のstable toolchainを複製せず、追加バージョンだけ共有領域へインストールする。
 (
   flock 9
-  if [ ! -f "$RUSTUP_HOME/settings.toml" ]; then
-    rustup default stable
+  cd /
+  if [ ! -L "$RUSTUP_HOME/toolchains/kandev-system" ]; then
+    baked_rustc=$(RUSTUP_HOME=/usr/local/rustup /usr/local/cargo/bin/rustup which rustc)
+    rustup toolchain link kandev-system "$(dirname "$(dirname "$baked_rustc")")"
   fi
-) 9>/shared/locks/rustup.lock
+  if ! rustup show active-toolchain >/dev/null 2>&1; then
+    rustup default kandev-system
+  fi
+) 9>>/shared/locks/rustup.lock
 
 # プロジェクト指定がない場合にもGlobal Virtual Store対応のpnpmを利用する。
 (
   flock 9
   cd /
   mise install
-) 9>/shared/locks/mise-bootstrap.lock
+  mise reshim
+) 9>>/shared/locks/mise-bootstrap.lock
 
 mkdir -p "$workspace"
 [ -n "$repository_url" ] || exit 0
 
 normalize_origin() {
-  printf '%s\n' "$1" | sed -E \
+  normalized=$(printf '%s\n' "$1" | sed -E \
     -e 's|^(https?://)[^/@]*@|\1|' \
     -e 's|^git@github.com:|https://github.com/|' \
-    -e 's|^ssh://git@github.com/|https://github.com/|'
+    -e 's|^ssh://git@github.com/|https://github.com/|')
+  case "$normalized" in
+    https://github.com/*)
+      printf '%s\n' "$normalized" | tr '[:upper:]' '[:lower:]' | sed -E 's|/+$||; s|\.git$||; s|$|.git|'
+      ;;
+    *) printf '%s\n' "$normalized" ;;
+  esac
 }
 
 origin=$(normalize_origin "$repository_url")
@@ -81,7 +93,7 @@ mirror="/shared/git/$key.git"
   fi
 
   # 認証付きURLを共有リポジトリの設定やFETCH_HEADに保存しない。
-  git -C "$mirror" fetch --no-auto-maintenance --no-write-fetch-head \
+  git -C "$mirror" fetch --quiet --no-auto-maintenance --no-write-fetch-head \
     "$repository_url" "+refs/heads/$repository_branch:refs/heads/$repository_branch"
 
   clone_tmp=$(mktemp -d "$workspace/.clone.XXXXXX")
@@ -94,4 +106,4 @@ mirror="/shared/git/$key.git"
   mv "$clone_tmp/.git" "$workspace/.git"
   rmdir "$clone_tmp"
   trap - EXIT
-) 9>"/shared/locks/git-$key.lock"
+) 9>>"/shared/locks/git-$key.lock"

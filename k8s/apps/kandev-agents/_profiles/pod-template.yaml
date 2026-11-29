@@ -72,7 +72,7 @@ template:
           requests: {cpu: 250m, memory: 512Mi}
           limits: {cpu: "8", memory: 12Gi}
         env:
-          - {name: PATH, value: "/opt/worker-tools/bin:/shared/mise/data/shims:/shared/cargo/bin:/data/.npm-global/bin:/usr/local/go/bin:/usr/local/cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"}
+          - {name: PATH, value: "/opt/worker-tools/bin:/tmp/mise-shims:/shared/cargo/bin:/data/.npm-global/bin:/usr/local/go/bin:/usr/local/cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"}
           - {name: DOCKER_HOST, value: "unix:///run/docker/docker.sock"}
           - {name: GOMODCACHE, value: /shared/go/mod}
           - {name: GOCACHE, value: /shared/go/build}
@@ -80,17 +80,21 @@ template:
           - {name: RUSTUP_HOME, value: /shared/rustup}
           - {name: MISE_DATA_DIR, value: /shared/mise/data}
           - {name: MISE_CACHE_DIR, value: /shared/mise/cache}
-          - {name: MISE_GLOBAL_CONFIG_FILE, value: /etc/kandev-worker/mise.toml}
+          - {name: MISE_SYSTEM_CONFIG_DIR, value: /etc/kandev-worker}
+          - {name: MISE_SHIMS_DIR, value: /tmp/mise-shims}
           - {name: MISE_TRUSTED_CONFIG_PATHS, value: /workspace}
           - {name: UV_CACHE_DIR, value: /shared/uv/cache}
           - {name: UV_PYTHON_INSTALL_DIR, value: /shared/uv/python}
           - {name: UV_LINK_MODE, value: symlink}
           - {name: NPM_CONFIG_CACHE, value: /shared/npm/cache}
+          - {name: XDG_CACHE_HOME, value: /tmp/xdg-cache}
           - {name: npm_config_store_dir, value: /shared/pnpm/store}
           - {name: npm_config_enable_global_virtual_store, value: "true"}
           - {name: PNPM_CONFIG_STORE_DIR, value: /shared/pnpm/store}
           - {name: PNPM_CONFIG_ENABLE_GLOBAL_VIRTUAL_STORE, value: "true"}
+          - {name: PNPM_CONFIG_VIRTUAL_STORE_TYPE, value: global}
           - {name: PIP_CACHE_DIR, value: /shared/pip/cache}
+          - {name: BUN_INSTALL_CACHE_DIR, value: /shared/bun/cache}
           - {name: PLAYWRIGHT_BROWSERS_PATH, value: /shared/playwright}
           - {name: PLAYWRIGHT_SKIP_BROWSER_GC, value: "1"}
         volumeMounts:
@@ -124,6 +128,7 @@ template:
           - {name: shared, mountPath: /shared}
           - {name: docker-socket, mountPath: /run/docker}
           - {name: docker-data, mountPath: /var/lib/docker}
+          - {name: worker-config, mountPath: /etc/docker/daemon.json, subPath: daemon.json, readOnly: true}
           - {name: tmp, mountPath: /tmp}
     volumes:
       - name: shared
