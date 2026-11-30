@@ -21,6 +21,7 @@ local sa = import 'service-account-app.jsonnet';
       },
       spec: {
         automountServiceAccountToken: false,
+        nodeSelector: { 'kubernetes.io/hostname': 'lemon' },
         serviceAccountName: sa.metadata.name,
         imagePullSecrets: [{ name: 'ghcr-login-secret' }],
         securityContext: {
@@ -70,17 +71,7 @@ local sa = import 'service-account-app.jsonnet';
               timeoutSeconds: 2,
               failureThreshold: 60,
             },
-            livenessProbe: {
-              httpGet: { path: '/livez', port: 'health' },
-              periodSeconds: 20,
-              timeoutSeconds: 10,
-              failureThreshold: 6,
-            },
-            readinessProbe: {
-              httpGet: { path: '/readyz', port: 'health' },
-              periodSeconds: 10,
-              timeoutSeconds: 3,
-            },
+
             volumeMounts: [
               { name: 'tmp', mountPath: '/tmp' },
               { name: 'seaweedfs-sts-token', mountPath: '/projected/sts.seaweedfs.com/serviceaccount', readOnly: true },
