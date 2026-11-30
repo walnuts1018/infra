@@ -8,11 +8,14 @@ case "$version" in
   ''|*[!a-zA-Z0-9._+-]*) exit 1 ;;
 esac
 
-destination="/shared/tools/$group/$version"
-mkdir -p "$destination" /tools/bin /tools/cli-plugins
+mkdir -p /tools/bin /tools/cli-plugins
 
 for source in "$@"; do
   name=$(basename "$source")
+  # 同じバージョンのイメージでもバイナリが変わる場合があるため、内容ごとに不変のパスへ配置する。
+  digest=$(sha256sum "$source")
+  destination="/shared/tools/$group/$version/${digest%% *}"
+  mkdir -p "$destination"
   target="$destination/$name"
   if [ ! -x "$target" ]; then
     temporary=$(mktemp "$destination/.${name}.XXXXXX")

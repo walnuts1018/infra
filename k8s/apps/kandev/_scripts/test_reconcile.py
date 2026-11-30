@@ -1,6 +1,11 @@
 import copy
+import json
+from pathlib import Path
+import tempfile
 import unittest
+from unittest.mock import patch
 
+import reconcile as sync
 from reconcile import KandevClient, ReconcileError, reconcile
 
 
@@ -64,6 +69,35 @@ class ReconcileTests(unittest.TestCase):
         reconcile(client, self.desired)
         self.assertEqual({"image": "agent:2"}, client.profiles["executor-1"][0]["config"])
         self.assertEqual("PATCH", client.calls[-1][0])
+
+    def test_initial_sync_readiness_survives_failures_and_sidecar_restart(self):
+        with tempfile.TemporaryDirectory() as directory:
+            marker = Path(directory) / "state" / "ready"
+            config = Path(directory) / "config.json"
+            config.write_text(json.dumps(self.desired))
+            readiness = []
+
+            def observe():
+                readiness.append(marker.exists())
+                if len(readiness) in (4, 5):
+                    raise KeyboardInterrupt
+
+            with (
+                patch.dict("os.environ", {"KANDEV_ADMIN_EMAIL": "admin@example.test", "KANDEV_ADMIN_PASSWORD": "password"}),
+                patch.object(sync, "CONFIG_PATH", config),
+                patch.object(sync, "MARKER_PATH", marker),
+                patch.object(sync, "KandevClient"),
+                patch.object(sync, "reconcile", side_effect=[
+                    ReconcileError("initial failure"), None, ReconcileError("temporary failure"),
+                    RuntimeError("unexpected failure"), ReconcileError("restart failure"),
+                ]),
+                patch.object(sync.time, "sleep", side_effect=lambda _: observe()),
+            ):
+                for _ in range(2):
+                    with self.assertRaises(KeyboardInterrupt):
+                        sync.main()
+
+            self.assertEqual([False, True, True, True, True], readiness)
 
     def test_duplicate_names_fail_without_mutating_resources(self):
         client = FakeClient()

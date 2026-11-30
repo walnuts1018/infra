@@ -138,7 +138,6 @@ def reconcile(client: KandevClient, desired: dict):
 
 
 def main() -> int:
-    MARKER_PATH.unlink(missing_ok=True)
     try:
         email = os.environ["KANDEV_ADMIN_EMAIL"]
         password = os.environ["KANDEV_ADMIN_PASSWORD"]
@@ -153,16 +152,16 @@ def main() -> int:
             client.wait_ready(attempts=1)
             client.authenticate(email, password)
             reconcile(client, desired)
-            MARKER_PATH.parent.mkdir(parents=True, exist_ok=True)
-            temporary = MARKER_PATH.with_name(MARKER_PATH.name + ".tmp")
-            temporary.write_text("ready\n")
-            temporary.replace(MARKER_PATH)
+            # 初回同期後の失敗で稼働中のサービスが転送対象から外れないよう、Podの生存期間中はmarkerを維持する。
+            if not MARKER_PATH.exists():
+                MARKER_PATH.parent.mkdir(parents=True, exist_ok=True)
+                temporary = MARKER_PATH.with_name(MARKER_PATH.name + ".tmp")
+                temporary.write_text("ready\n")
+                temporary.replace(MARKER_PATH)
         except (OSError, json.JSONDecodeError, ReconcileError) as error:
             print(f"Kandev reconciliation failed: {error}", file=sys.stderr)
-            MARKER_PATH.unlink(missing_ok=True)
         except Exception as error:
             print(f"Kandev reconciliation failed unexpectedly: {type(error).__name__}", file=sys.stderr)
-            MARKER_PATH.unlink(missing_ok=True)
         time.sleep(INTERVAL)
 
 
