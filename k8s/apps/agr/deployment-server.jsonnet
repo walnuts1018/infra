@@ -73,7 +73,8 @@ local sa = import 'service-account-app.jsonnet';
             livenessProbe: {
               httpGet: { path: '/livez', port: 'health' },
               periodSeconds: 20,
-              timeoutSeconds: 2,
+              timeoutSeconds: 10,
+              failureThreshold: 6,
             },
             readinessProbe: {
               httpGet: { path: '/readyz', port: 'health' },
