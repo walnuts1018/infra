@@ -82,6 +82,11 @@ resource "random_password" "coder_database_password" {
   special = false
 }
 
+resource "random_password" "kandev_admin_password" {
+  length  = 48
+  special = false
+}
+
 resource "random_password" "beast_database_password" {
   length  = 32
   special = false
@@ -227,6 +232,8 @@ resource "onepassword_item" "external_secret" {
         "webtop-client-secret"                     = { type = "CONCEALED", value = var.webtop_client_secret }
         "kandev-client-id"                         = { type = "STRING", value = var.kandev_client_id }
         "kandev-client-secret"                     = { type = "CONCEALED", value = var.kandev_client_secret }
+        "kandev-admin-email"                       = { type = "STRING", value = "admin@kandev.local" }
+        "kandev-admin-password"                    = { type = "CONCEALED", value = random_password.kandev_admin_password.result }
         "netbox-oidc-client-id"                    = { type = "STRING", value = var.netbox_client_id }
         "netbox-oidc-client-secret"                = { type = "CONCEALED", value = var.netbox_client_secret }
         "oekaki-client-id"                         = { type = "STRING", value = var.oekaki_client_id }
