@@ -26,6 +26,7 @@ unset carriage_return
 
 exec env \
   "ACCOUNT_${monitor_username}=${monitor_password}" \
+  "UID_${monitor_username}=1001" \
   "GROUPS_${monitor_username}=samba" \
   "SAMBA_VOLUME_CONFIG_monitor=${monitor_share}" \
   /container/scripts/entrypoint.sh "$@"
