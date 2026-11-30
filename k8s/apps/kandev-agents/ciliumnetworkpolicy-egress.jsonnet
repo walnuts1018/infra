@@ -32,6 +32,21 @@ local app = import 'app.json5';
         toPorts: [{ ports: [{ port: '8000', protocol: 'TCP' }] }],
       },
       {
+        toEndpoints: [{
+          matchLabels: {
+            'k8s:io.kubernetes.pod.namespace': 'envoy-gateway-system',
+            'k8s:app.kubernetes.io/component': 'proxy',
+            'k8s:app.kubernetes.io/managed-by': 'envoy-gateway',
+            'k8s:app.kubernetes.io/name': 'envoy',
+          },
+        }],
+        toPorts: [{ ports: [{ port: '443', protocol: 'TCP' }, { port: '8443', protocol: 'TCP' }] }],
+      },
+      {
+        toFQDNs: [{ matchName: 'kandev.walnuts.dev' }],
+        toPorts: [{ ports: [{ port: '443', protocol: 'TCP' }] }],
+      },
+      {
         toCIDRSet: networkPolicy.publicInternetCIDRSet,
       },
     ],

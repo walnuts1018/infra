@@ -27,8 +27,7 @@ spec:
         command: [sh, -ceu]
         args:
         - |
-          test "$(stat -f -c %T /mnt/persistent-volumes)" = xfs
-          awk '$5 == "/mnt/persistent-volumes" && $0 ~ /(^|[, ])(prjquota|pquota)([, ]|$)/ {ok=1} END {exit !ok}' /proc/self/mountinfo
+          awk '$5 == "/mnt/persistent-volumes" && $0 ~ / - xfs / && $0 ~ /(^|[, ])(prjquota|pquota)([, ]|$)/ {ok=1} END {exit !ok}' /proc/self/mountinfo
         volumeMounts:
         - name: volumes-dir
           mountPath: /mnt/persistent-volumes
