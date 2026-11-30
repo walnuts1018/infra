@@ -8,8 +8,8 @@
   spec: {
     hard: {
       pods: '8',
-      persistentvolumeclaims: '9',
-      'requests.storage': '512Gi',
+      persistentvolumeclaims: '17',
+      'requests.storage': '640Gi',
     },
   },
 }

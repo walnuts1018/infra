@@ -6,7 +6,7 @@ local baseLabels = {
 };
 
 local gen = function(namespace)
-  local labels = if std.member(['coder-workspaces', 'kandev-agents'], namespace) then
+  local labels = if std.member(['coder-workspaces', 'kandev-agents', 'local-csi-driver'], namespace) then
     baseLabels { 'pod-security.kubernetes.io/enforce': 'privileged' }
   else
     baseLabels;

@@ -7,10 +7,23 @@ template:
     enableServiceLinks: false
     nodeSelector:
       kubernetes.io/hostname: cake
+      walnuts.dev/kandev-xfs: "true"
     securityContext:
       fsGroup: 1000
       fsGroupChangePolicy: OnRootMismatch
     initContainers:
+      - name: prepare-local-state
+        image: docker.io/library/docker:29.1.5-dind@sha256:0ff14e6a992f2fdb7bef46123cd7fe61a58df0494e8df8bb6f9a5dac7486e1cb
+        command: [sh, -ceu]
+        args:
+          - |
+            mkdir -p /state/docker /state/agent /state/tmp
+            chown 1000:1000 /state/agent
+            chmod 1777 /state/tmp
+        securityContext:
+          runAsUser: 0
+        volumeMounts:
+          - {name: environment-state, mountPath: /state}
       - name: docker-tools
         image: docker.io/library/docker:29.1.5-dind@sha256:0ff14e6a992f2fdb7bef46123cd7fe61a58df0494e8df8bb6f9a5dac7486e1cb
         command: [sh, -ceu]
@@ -69,15 +82,17 @@ template:
           seccompProfile:
             type: RuntimeDefault
         resources:
-          requests: {cpu: 250m, memory: 512Mi}
-          limits: {cpu: "8", memory: 12Gi}
+          requests: {cpu: 250m, memory: 512Mi, ephemeral-storage: 1Gi}
+          limits: {cpu: "8", memory: 12Gi, ephemeral-storage: 8Gi}
         env:
-          - {name: PATH, value: "/opt/worker-tools/bin:/tmp/mise-shims:/shared/cargo/bin:/data/.npm-global/bin:/usr/local/go/bin:/usr/local/cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"}
+          - {name: PATH, value: "/opt/worker-tools/bin:/tmp/mise-shims:/shared/cargo-install/bin:/shared/go/bin:/shared/npm/global/bin:/shared/uv/bin:/data/.npm-global/bin:/usr/local/go/bin:/usr/local/cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"}
           - {name: DOCKER_HOST, value: "unix:///run/docker/docker.sock"}
           - {name: GOMODCACHE, value: /shared/go/mod}
-          - {name: GOCACHE, value: /shared/go/build}
-          - {name: CARGO_HOME, value: /shared/cargo}
-          - {name: RUSTUP_HOME, value: /shared/rustup}
+          - {name: GOBIN, value: /shared/go/bin}
+          - {name: GOCACHE, value: /var/lib/kandev-state/go-build}
+          - {name: CARGO_HOME, value: /var/lib/kandev-state/cargo}
+          - {name: CARGO_INSTALL_ROOT, value: /shared/cargo-install}
+          - {name: RUSTUP_HOME, value: /var/lib/kandev-state/rustup}
           - {name: MISE_DATA_DIR, value: /shared/mise/data}
           - {name: MISE_CACHE_DIR, value: /shared/mise/cache}
           - {name: MISE_SYSTEM_CONFIG_DIR, value: /etc/kandev-worker}
@@ -85,14 +100,19 @@ template:
           - {name: MISE_TRUSTED_CONFIG_PATHS, value: /workspace}
           - {name: UV_CACHE_DIR, value: /shared/uv/cache}
           - {name: UV_PYTHON_INSTALL_DIR, value: /shared/uv/python}
-          - {name: UV_LINK_MODE, value: symlink}
+          - {name: UV_LINK_MODE, value: clone}
+          - {name: UV_TOOL_DIR, value: /shared/uv/tools}
+          - {name: UV_TOOL_BIN_DIR, value: /shared/uv/bin}
+          - {name: NPM_CONFIG_PREFIX, value: /shared/npm/global}
           - {name: NPM_CONFIG_CACHE, value: /shared/npm/cache}
           - {name: XDG_CACHE_HOME, value: /tmp/xdg-cache}
           - {name: npm_config_store_dir, value: /shared/pnpm/store}
-          - {name: npm_config_enable_global_virtual_store, value: "true"}
+          - {name: npm_config_enable_global_virtual_store, value: "false"}
+          - {name: npm_config_package_import_method, value: clone-or-copy}
           - {name: PNPM_CONFIG_STORE_DIR, value: /shared/pnpm/store}
-          - {name: PNPM_CONFIG_ENABLE_GLOBAL_VIRTUAL_STORE, value: "true"}
-          - {name: PNPM_CONFIG_VIRTUAL_STORE_TYPE, value: global}
+          - {name: PNPM_CONFIG_ENABLE_GLOBAL_VIRTUAL_STORE, value: "false"}
+          - {name: PNPM_CONFIG_VIRTUAL_STORE_TYPE, value: project}
+          - {name: PNPM_CONFIG_PACKAGE_IMPORT_METHOD, value: clone-or-copy}
           - {name: PIP_CACHE_DIR, value: /shared/pip/cache}
           - {name: BUN_INSTALL_CACHE_DIR, value: /shared/bun/cache}
           - {name: PLAYWRIGHT_BROWSERS_PATH, value: /shared/playwright}
@@ -103,7 +123,8 @@ template:
           - {name: tools, mountPath: /usr/local/libexec/docker/cli-plugins, subPath: cli-plugins, readOnly: true}
           - {name: worker-config, mountPath: /etc/kandev-worker, readOnly: true}
           - {name: docker-socket, mountPath: /run/docker}
-          - {name: tmp, mountPath: /tmp}
+          - {name: environment-state, mountPath: /var/lib/kandev-state, subPath: agent}
+          - {name: environment-state, mountPath: /tmp, subPath: tmp}
           - {name: shm, mountPath: /dev/shm}
       - name: docker-engine
         image: docker.io/library/docker:29.1.5-dind@sha256:0ff14e6a992f2fdb7bef46123cd7fe61a58df0494e8df8bb6f9a5dac7486e1cb
@@ -121,19 +142,19 @@ template:
           runAsGroup: 0
           privileged: true
         resources:
-          requests: {cpu: 250m, memory: 512Mi}
-          limits: {cpu: "8", memory: 8Gi}
+          requests: {cpu: 250m, memory: 512Mi, ephemeral-storage: 1Gi}
+          limits: {cpu: "8", memory: 8Gi, ephemeral-storage: 4Gi}
         volumeMounts:
           - {name: kandev-workspace, mountPath: /workspace, readOnly: false}
           - {name: shared, mountPath: /shared}
           - {name: docker-socket, mountPath: /run/docker}
-          - {name: docker-data, mountPath: /var/lib/docker}
+          - {name: environment-state, mountPath: /var/lib/docker, subPath: docker}
           - {name: worker-config, mountPath: /etc/docker/daemon.json, subPath: daemon.json, readOnly: true}
-          - {name: tmp, mountPath: /tmp}
+          - {name: environment-state, mountPath: /tmp, subPath: tmp}
     volumes:
       - name: shared
         persistentVolumeClaim:
-          claimName: kandev-shared
+          claimName: kandev-shared-xfs
       - name: worker-config
         configMap:
           name: kandev-agents-worker
@@ -141,9 +162,14 @@ template:
         emptyDir: {medium: Memory, sizeLimit: 16Mi}
       - name: docker-socket
         emptyDir: {medium: Memory, sizeLimit: 16Mi}
-      - name: docker-data
-        emptyDir: {sizeLimit: 32Gi}
-      - name: tmp
-        emptyDir: {medium: Memory, sizeLimit: 2Gi}
+      - name: environment-state
+        ephemeral:
+          volumeClaimTemplate:
+            spec:
+              storageClassName: kandev-xfs
+              accessModes: [ReadWriteOnce]
+              resources:
+                requests:
+                  storage: 32Gi
       - name: shm
         emptyDir: {medium: Memory, sizeLimit: 1Gi}

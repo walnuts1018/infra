@@ -2,14 +2,14 @@
   apiVersion: 'v1',
   kind: 'PersistentVolumeClaim',
   metadata: {
-    name: 'kandev-shared',
+    name: 'kandev-shared-xfs',
     namespace: 'kandev-agents',
     annotations: {
       'argocd.argoproj.io/sync-options': 'Prune=false',
     },
   },
   spec: {
-    storageClassName: 'local-path',
+    storageClassName: 'kandev-xfs',
     accessModes: ['ReadWriteOnce'],
     resources: {
       requests: {

@@ -17,7 +17,17 @@ done
 mkdir -p "$GOMODCACHE" "$GOCACHE" "$CARGO_HOME" "$RUSTUP_HOME" \
   "$MISE_DATA_DIR" "$MISE_CACHE_DIR" "$UV_CACHE_DIR" "$UV_PYTHON_INSTALL_DIR" \
   "$NPM_CONFIG_CACHE" "$PLAYWRIGHT_BROWSERS_PATH" "$PIP_CACHE_DIR" \
-  /shared/git /shared/pnpm/store /shared/locks
+  /shared/git /shared/pnpm/store /shared/locks "$GOBIN" "$CARGO_INSTALL_ROOT" \
+  "$UV_TOOL_DIR" "$UV_TOOL_BIN_DIR" "$NPM_CONFIG_PREFIX"
+
+if [ ! -e "$CARGO_HOME/config.toml" ] && [ ! -e "$CARGO_HOME/config" ]; then
+  cat > "$CARGO_HOME/config.toml" <<\'EOF\'
+[source.crates-io]
+replace-with = "kandev-crates"
+[source.kandev-crates]
+registry = "sparse+http://kellnr.kandev-cache.svc.cluster.local:8000/api/v1/cratesio/"
+EOF
+fi
 
 # イメージ内のstable toolchainを複製せず、追加バージョンだけ共有領域へインストールする。
 (
@@ -30,9 +40,9 @@ mkdir -p "$GOMODCACHE" "$GOCACHE" "$CARGO_HOME" "$RUSTUP_HOME" \
   if ! rustup show active-toolchain >/dev/null 2>&1; then
     rustup default kandev-system
   fi
-) 9>>/shared/locks/rustup.lock
+)
 
-# プロジェクト指定がない場合にもGlobal Virtual Store対応のpnpmを利用する。
+# プロジェクト指定がない場合にもpnpmを利用できるようにする。
 (
   flock 9
   cd /
@@ -66,9 +76,18 @@ if git -C "$workspace" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
     exit 1
   fi
   git -C "$workspace" remote set-url origin "$origin"
+  if [ -f "$workspace/.git/kandev-initializing" ]; then
+    git -C "$workspace" reset --hard HEAD
+    rm "$workspace/.git/kandev-initializing"
+  fi
   exit 0
 fi
 
+# 初期化中にPodが停止しても、利用者が作成したファイルは削除しない。
+clone_tmp="$workspace/.kandev-clone"
+if [ -d "$clone_tmp" ] && [ -f "$clone_tmp/.initializing" ]; then
+  rm -rf "$clone_tmp"
+fi
 if find "$workspace" -mindepth 1 -maxdepth 1 ! -name lost+found -print -quit | grep -q .; then
   echo 'Retained workspace is non-empty but not a valid checkout' >&2
   exit 1
@@ -77,33 +96,29 @@ fi
 key=$(printf '%s' "$origin" | sha256sum | cut -d ' ' -f 1)
 mirror="/shared/git/$key.git"
 
+mkdir "$clone_tmp"
+touch "$clone_tmp/.initializing"
+trap 'rm -rf "$clone_tmp"' EXIT
 (
   flock 9
   if [ ! -d "$mirror" ]; then
-    temporary=$(mktemp -d /shared/git/.init.XXXXXX)
-    trap 'rm -rf "$temporary"' EXIT
-    git init --bare --quiet "$temporary"
-    # Alternatesを使用する作業環境が古いオブジェクトを参照するため、
-    # fetchで参照が移動しても共有オブジェクトを自動削除しない。
-    git -C "$temporary" config gc.auto 0
-    git -C "$temporary" config gc.pruneExpire never
-    git -C "$temporary" config maintenance.auto false
-    mv "$temporary" "$mirror"
-    trap - EXIT
+    git init --bare --quiet "$mirror"
+    git -C "$mirror" config gc.autoDetach false
   fi
 
-  # 認証付きURLを共有リポジトリの設定やFETCH_HEADに保存しない。
-  git -C "$mirror" fetch --quiet --no-auto-maintenance --no-write-fetch-head \
-    "$repository_url" "+refs/heads/$repository_branch:refs/heads/$repository_branch"
+  # 共有リポジトリの参照を更新し、上流で削除された参照も削除する。
+  git -C "$mirror" fetch --quiet --prune --no-write-fetch-head \
+    "$repository_url" '+refs/heads/*:refs/heads/*' '+refs/tags/*:refs/tags/*'
 
-  clone_tmp=$(mktemp -d "$workspace/.clone.XXXXXX")
-  trap 'rm -rf "$clone_tmp"' EXIT
-  git clone --shared --no-checkout --branch "$repository_branch" -- "$mirror" "$clone_tmp"
-  git -C "$clone_tmp" remote set-url origin "$origin"
-  git -C "$clone_tmp" reset --hard HEAD
-  # 同一Volume内で移動することで、checkout済みファイルの再コピーを防ぐ。
-  find "$clone_tmp" -mindepth 1 -maxdepth 1 ! -name .git -exec mv -t "$workspace" -- {} +
-  mv "$clone_tmp/.git" "$workspace/.git"
-  rmdir "$clone_tmp"
-  trap - EXIT
+  # 上流の参照からcloneし、共有オブジェクトへの永続的な依存を残さない。
+  git clone --no-checkout --reference "$mirror" --dissociate \
+    --branch "$repository_branch" -- "$repository_url" "$clone_tmp/repository"
 ) 9>>"/shared/locks/git-$key.lock"
+
+git -C "$clone_tmp/repository" remote set-url origin "$origin"
+touch "$clone_tmp/repository/.git/kandev-initializing"
+mv "$clone_tmp/repository/.git" "$workspace/.git"
+rm -rf "$clone_tmp"
+trap - EXIT
+git -C "$workspace" reset --hard HEAD
+rm "$workspace/.git/kandev-initializing"

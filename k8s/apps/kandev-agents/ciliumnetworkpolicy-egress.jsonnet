@@ -24,6 +24,14 @@ local app = import 'app.json5';
         }],
       },
       {
+        toEndpoints: [{
+          matchLabels: {
+            'k8s:io.kubernetes.pod.namespace': 'kandev-cache',
+          },
+        }],
+        toPorts: [{ ports: [{ port: '8000', protocol: 'TCP' }] }],
+      },
+      {
         toCIDRSet: networkPolicy.publicInternetCIDRSet,
       },
     ],

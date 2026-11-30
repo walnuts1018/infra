@@ -19,7 +19,7 @@ resource "zitadel_application_oidc" "kandev" {
 
   redirect_uris               = ["https://kandev.walnuts.dev/oauth2/callback"]
   response_types              = ["OIDC_RESPONSE_TYPE_CODE"]
-  grant_types                 = ["OIDC_GRANT_TYPE_AUTHORIZATION_CODE"]
+  grant_types                 = ["OIDC_GRANT_TYPE_AUTHORIZATION_CODE", "OIDC_GRANT_TYPE_REFRESH_TOKEN"]
   auth_method_type            = "OIDC_AUTH_METHOD_TYPE_BASIC"
   post_logout_redirect_uris   = ["https://kandev.walnuts.dev/"]
   version                     = "OIDC_VERSION_1_0"

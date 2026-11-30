@@ -16,7 +16,7 @@
       pod_template_yaml: importstr '../../kandev-agents/_profiles/pod-template.yaml',
       'workspace.mode': 'managed_pvc',
       'workspace.size': '32Gi',
-      'workspace.storage_class': 'local-path',
+      'workspace.storage_class': 'kandev-xfs',
       'workspace.access_modes': '["ReadWriteOnce"]',
     },
     prepare_script: importstr '../../kandev-agents/_profiles/prepare.sh',
