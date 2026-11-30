@@ -17,7 +17,7 @@ template:
         command: [sh, -ceu]
         args:
           - |
-            mkdir -p /state/docker /state/agent /state/tmp
+            mkdir -p /state/docker /state/containerd /state/agent /state/tmp
             chown 1000:1000 /state/agent
             chmod 1777 /state/tmp
         securityContext:
@@ -136,7 +136,7 @@ template:
             test -n "$iface"
             mtu=$(cat "/sys/class/net/$iface/mtu")
             test "$mtu" -ge 576
-            exec dockerd --host=unix:///run/docker/docker.sock --group=1000 --mtu="$mtu" --default-network-opt=bridge=com.docker.network.driver.mtu="$mtu" --storage-driver=overlay2 --exec-opt native.cgroupdriver=cgroupfs --cgroup-parent=docker --log-driver=local --log-opt max-size=10m --log-opt max-file=2
+            exec dockerd --host=unix:///run/docker/docker.sock --group=1000 --mtu="$mtu" --default-network-opt=bridge=com.docker.network.driver.mtu="$mtu" --exec-opt native.cgroupdriver=cgroupfs --cgroup-parent=docker --log-driver=local --log-opt max-size=10m --log-opt max-file=2
         securityContext:
           runAsUser: 0
           runAsGroup: 0
@@ -149,6 +149,7 @@ template:
           - {name: shared, mountPath: /shared}
           - {name: docker-socket, mountPath: /run/docker}
           - {name: environment-state, mountPath: /var/lib/docker, subPath: docker}
+          - {name: environment-state, mountPath: /var/lib/containerd, subPath: containerd}
           - {name: worker-config, mountPath: /etc/docker/daemon.json, subPath: daemon.json, readOnly: true}
           - {name: environment-state, mountPath: /tmp, subPath: tmp}
     volumes:
