@@ -11,7 +11,7 @@ local externalSecretConfig = (import 'external-secrets.libsonnet').filerConfig;
     labels: labels(app.name),
   },
   spec: {
-    image: 'chrislusf/seaweedfs:4.48_large_disk_full@sha256:ecda8f2983f513d64b21af6d45931228ea1ca4254747883f6ba10ef2d2385097',
+    image: 'chrislusf/seaweedfs:4.56_large_disk_full@sha256:63a9620da717e54e126da442e921a6c3919dd9d7f70e8f5d3a9a1cfb7a4fcb50',
     master: {
       replicas: 3,
       volumeSizeLimitMB: 1024,
