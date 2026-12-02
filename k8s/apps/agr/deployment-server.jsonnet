@@ -33,7 +33,7 @@ local sa = import 'service-account-app.jsonnet';
         containers: [
           std.mergePatch((import '../../components/container.libsonnet') {
             name: 'app-service',
-            image: 'ghcr.io/walnuts1018/agr-server:0.1.75@sha256:613bfdb0fc273cf37a296ead5eb487501f4b1789d4c357c0010d85cbb1ddd661',
+            image: 'ghcr.io/walnuts1018/agr-server:0.1.76@sha256:3d6bfd8f47bc9ed824627fb042c2ab6a5f8ea99b91fcf218ea90e1b049169f2e',
             imagePullPolicy: 'IfNotPresent',
             ports: [
               { name: 'grpc-web', containerPort: 8080, protocol: 'TCP' },
@@ -58,6 +58,7 @@ local sa = import 'service-account-app.jsonnet';
               { name: 'AWS_REGION', value: 'us-east-1' },
               { name: 'AWS_ROLE_ARN', value: 'arn:aws:iam::role/agr-app-service' },
               { name: 'AWS_WEB_IDENTITY_TOKEN_FILE', value: '/projected/sts.seaweedfs.com/serviceaccount/token' },
+              { name: 'AGR_RPC_HANDLER_TIMEOUT_SECONDS', value: '120' },
               { name: 'RUST_BACKTRACE', value: '1' },
               { name: 'OTEL_EXPORTER_OTLP_ENDPOINT', value: 'http://default-collector.opentelemetry-collector.svc.cluster.local:4318' },
             ],
