@@ -25,7 +25,7 @@ function(app)
           containers: [
             (import '../../../container.libsonnet') {
               name: 'imgproxy',
-              image: 'ghcr.io/imgproxy/imgproxy:v4.0.22@sha256:b2953f6a7417be7e8a88819da9d3428270ca942cff280f8e143406fb5f962ed0',
+              image: 'ghcr.io/imgproxy/imgproxy:v4.0.26@sha256:f7011ddaba504ef0db94c6c7259568c8b58ae1031405397838afd6be7f079164',
               imagePullPolicy: 'IfNotPresent',
               envFrom: [
                 {
