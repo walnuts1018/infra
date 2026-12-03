@@ -21,7 +21,7 @@ local sa = import 'service-account-app.jsonnet';
       },
       spec: {
         automountServiceAccountToken: false,
-        nodeSelector: { 'kubernetes.io/hostname': 'lemon' },
+        nodeSelector: { 'kubernetes.io/hostname': 'rusk' },
         serviceAccountName: sa.metadata.name,
         imagePullSecrets: [{ name: 'ghcr-login-secret' }],
         securityContext: {
