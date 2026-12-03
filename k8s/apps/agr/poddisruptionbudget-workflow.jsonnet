@@ -8,7 +8,7 @@ local app = import 'app.json5';
     namespace: app.namespace,
   },
   spec: {
-    maxUnavailable: 0,
+    minAvailable: 1,
     selector: {
       matchLabels: {
         'app.kubernetes.io/name': app.name + '-workflow',
