@@ -18,4 +18,5 @@
     runAsGroup: 10001,
     seccompProfile: { type: 'RuntimeDefault' },
   },
+  imagePullSecrets: [{ name: 'ghcr-login-secret' }],
 }
