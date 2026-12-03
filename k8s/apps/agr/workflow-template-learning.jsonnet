@@ -568,6 +568,16 @@ local anyLookRejected = std.join(' || ', [
             '{{inputs.parameters.unit-index}}',
           ],
           env: s3Env('agr-actor', 'agr-actor', [
+            { name: 'SERVICE_ENDPOINT', value: 'http://agr-server.agr.svc.cluster.local:8080' },
+            {
+              name: 'SERVICE_GATEWAY_TOKEN',
+              valueFrom: {
+                secretKeyRef: {
+                  key: 'SERVICE_GATEWAY_TOKEN',
+                  name: 'agr-learning-token',
+                },
+              },
+            },
             { name: 'AGR_WORKER_IMAGE_REFERENCE', value: workerImage },
             { name: 'WORKER_S3_ENDPOINT', value: 'http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333' },
             { name: 'OMP_NUM_THREADS', value: '1' },
@@ -887,6 +897,16 @@ local anyLookRejected = std.join(' || ', [
             '{{inputs.parameters.unit-index}}',
           ],
           env: s3Env('agr-evaluator', 'agr-evaluator', [
+            { name: 'SERVICE_ENDPOINT', value: 'http://agr-server.agr.svc.cluster.local:8080' },
+            {
+              name: 'SERVICE_GATEWAY_TOKEN',
+              valueFrom: {
+                secretKeyRef: {
+                  key: 'SERVICE_GATEWAY_TOKEN',
+                  name: 'agr-learning-token',
+                },
+              },
+            },
             { name: 'AGR_WORKER_IMAGE_REFERENCE', value: workerImage },
             { name: 'WORKER_S3_ENDPOINT', value: 'http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333' },
             { name: 'OMP_NUM_THREADS', value: '1' },
