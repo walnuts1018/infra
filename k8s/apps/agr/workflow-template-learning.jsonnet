@@ -12,6 +12,18 @@ local workerRetryStrategy = {
     maxDuration: '5m',
   },
 };
+local serviceEnv = [
+  { name: 'SERVICE_ENDPOINT', value: 'http://agr-server.agr.svc.cluster.local:8080' },
+  {
+    name: 'SERVICE_GATEWAY_TOKEN',
+    valueFrom: {
+      secretKeyRef: {
+        key: 'SERVICE_GATEWAY_TOKEN',
+        name: 'agr-learning-token',
+      },
+    },
+  },
+];
 local s3Env(role, controllerId, extra=[]) =
   stagePod.s3Env(role, controllerId, [
     { name: 'AWS_ENDPOINT_URL_S3', value: 'http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333' },
@@ -363,17 +375,7 @@ local anyLookRejected = std.join(' || ', [
         container: {
           command: ['/app/.venv/bin/agr-create-attempt'],
           args: ['--argo-output-dir', '/tmp/create-attempt-output'],
-          env: s3Env('agr-planner', 'agr-planner', [
-            { name: 'SERVICE_ENDPOINT', value: 'http://agr-server.agr.svc.cluster.local:8080' },
-            {
-              name: 'SERVICE_GATEWAY_TOKEN',
-              valueFrom: {
-                secretKeyRef: {
-                  key: 'SERVICE_GATEWAY_TOKEN',
-                  name: 'agr-learning-token',
-                },
-              },
-            },
+          env: s3Env('agr-planner', 'agr-planner', serviceEnv + [
             { name: 'AGR_TRAINING_IMAGE_REFERENCE', value: trainingImage },
             { name: 'AGR_WORKFLOW_TRIGGER', value: '{{inputs.parameters.trigger}}' },
             { name: 'AGR_WORKFLOW_RETRY_GENERATION_ID', value: '{{inputs.parameters.retry-generation-id}}' },
@@ -470,17 +472,7 @@ local anyLookRejected = std.join(' || ', [
         container: {
           command: ['/app/.venv/bin/agr-plan'],
           args: ['--argo-output-dir', '/tmp/plan-output'],
-          env: s3Env('agr-planner', 'agr-planner', [
-            { name: 'SERVICE_ENDPOINT', value: 'http://agr-server.agr.svc.cluster.local:8080' },
-            {
-              name: 'SERVICE_GATEWAY_TOKEN',
-              valueFrom: {
-                secretKeyRef: {
-                  key: 'SERVICE_GATEWAY_TOKEN',
-                  name: 'agr-learning-token',
-                },
-              },
-            },
+          env: s3Env('agr-planner', 'agr-planner', serviceEnv + [
             { name: 'AGR_TRAINING_IMAGE_REFERENCE', value: trainingImage },
             { name: 'AGR_WORKFLOW_GENERATION_ID', value: '{{inputs.parameters.generation-id}}' },
           ]),
@@ -567,17 +559,7 @@ local anyLookRejected = std.join(' || ', [
             '--unit-index',
             '{{inputs.parameters.unit-index}}',
           ],
-          env: s3Env('agr-actor', 'agr-actor', [
-            { name: 'SERVICE_ENDPOINT', value: 'http://agr-server.agr.svc.cluster.local:8080' },
-            {
-              name: 'SERVICE_GATEWAY_TOKEN',
-              valueFrom: {
-                secretKeyRef: {
-                  key: 'SERVICE_GATEWAY_TOKEN',
-                  name: 'agr-learning-token',
-                },
-              },
-            },
+          env: s3Env('agr-actor', 'agr-actor', serviceEnv + [
             { name: 'AGR_WORKER_IMAGE_REFERENCE', value: workerImage },
             { name: 'WORKER_S3_ENDPOINT', value: 'http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333' },
             { name: 'OMP_NUM_THREADS', value: '1' },
@@ -656,7 +638,7 @@ local anyLookRejected = std.join(' || ', [
           image: trainingImage,
           command: ['/app/.venv/bin/agr-build-dataset'],
           args: ['--argo-output-dir', '/tmp/dataset-output'],
-          env: s3Env('agr-dataset', 'agr-dataset', [
+          env: s3Env('agr-dataset', 'agr-dataset', serviceEnv + [
             { name: 'OMP_NUM_THREADS', value: '1' },
             { name: 'MKL_NUM_THREADS', value: '1' },
             { name: 'AGR_TRAINING_IMAGE_REFERENCE', value: trainingImage },
@@ -711,7 +693,7 @@ local anyLookRejected = std.join(' || ', [
             '--argo-output-dir',
             '/tmp/train-output',
           ],
-          env: s3Env('agr-trainer', 'agr-trainer', [
+          env: s3Env('agr-trainer', 'agr-trainer', serviceEnv + [
             { name: 'OMP_NUM_THREADS', value: '2' },
             { name: 'MKL_NUM_THREADS', value: '2' },
             { name: 'OPENBLAS_NUM_THREADS', value: '2' },
@@ -809,7 +791,7 @@ local anyLookRejected = std.join(' || ', [
         container: {
           command: ['/app/.venv/bin/agr-validate'],
           args: ['--argo-output-dir', '/tmp/validate-output'],
-          env: s3Env('agr-validator', 'agr-validator', [
+          env: s3Env('agr-validator', 'agr-validator', serviceEnv + [
             { name: 'AGR_TRAINING_IMAGE_REFERENCE', value: trainingImage },
             { name: 'AGR_WORKFLOW_GENERATION_ID', value: '{{inputs.parameters.generation-id}}' },
             { name: 'AGR_WORKFLOW_PLAN_URI', value: '{{inputs.parameters.plan-uri}}' },
@@ -896,17 +878,7 @@ local anyLookRejected = std.join(' || ', [
             '--unit-index',
             '{{inputs.parameters.unit-index}}',
           ],
-          env: s3Env('agr-evaluator', 'agr-evaluator', [
-            { name: 'SERVICE_ENDPOINT', value: 'http://agr-server.agr.svc.cluster.local:8080' },
-            {
-              name: 'SERVICE_GATEWAY_TOKEN',
-              valueFrom: {
-                secretKeyRef: {
-                  key: 'SERVICE_GATEWAY_TOKEN',
-                  name: 'agr-learning-token',
-                },
-              },
-            },
+          env: s3Env('agr-evaluator', 'agr-evaluator', serviceEnv + [
             { name: 'AGR_WORKER_IMAGE_REFERENCE', value: workerImage },
             { name: 'WORKER_S3_ENDPOINT', value: 'http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333' },
             { name: 'OMP_NUM_THREADS', value: '1' },
@@ -995,7 +967,7 @@ local anyLookRejected = std.join(' || ', [
         container: {
           command: ['/app/.venv/bin/agr-aggregate-evaluation'],
           args: ['--argo-output-dir', '/tmp/aggregate-output'],
-          env: s3Env('agr-evaluator', 'agr-evaluator', [
+          env: s3Env('agr-evaluator', 'agr-evaluator', serviceEnv + [
             { name: 'AGR_TRAINING_IMAGE_REFERENCE', value: trainingImage },
             { name: 'AGR_WORKFLOW_GENERATION_ID', value: '{{inputs.parameters.generation-id}}' },
             { name: 'AGR_WORKFLOW_PLAN_URI', value: '{{inputs.parameters.plan-uri}}' },
@@ -1044,7 +1016,7 @@ local anyLookRejected = std.join(' || ', [
         container: {
           command: ['/app/.venv/bin/agr-decide-promotion'],
           args: ['--argo-output-dir', '/tmp/decision-output'],
-          env: s3Env('agr-evaluator', 'agr-evaluator', [
+          env: s3Env('agr-evaluator', 'agr-evaluator', serviceEnv + [
             { name: 'AGR_TRAINING_IMAGE_REFERENCE', value: trainingImage },
             { name: 'AGR_WORKFLOW_GENERATION_ID', value: '{{inputs.parameters.generation-id}}' },
             { name: 'AGR_WORKFLOW_PLAN_URI', value: '{{inputs.parameters.plan-uri}}' },
@@ -1111,7 +1083,7 @@ local anyLookRejected = std.join(' || ', [
             '--argo-output-dir',
             '/tmp/rejection-output',
           ],
-          env: s3Env('agr-evaluator', 'agr-evaluator', [
+          env: s3Env('agr-evaluator', 'agr-evaluator', serviceEnv + [
             { name: 'AGR_TRAINING_IMAGE_REFERENCE', value: trainingImage },
             { name: 'AGR_WORKFLOW_GENERATION_ID', value: '{{inputs.parameters.generation-id}}' },
             { name: 'AGR_WORKFLOW_PLAN_URI', value: '{{inputs.parameters.plan-uri}}' },
@@ -1151,7 +1123,7 @@ local anyLookRejected = std.join(' || ', [
           command: [
             '/app/.venv/bin/agr-publish',
           ],
-          env: s3Env('agr-promoter', 'agr-promoter', [
+          env: s3Env('agr-promoter', 'agr-promoter', serviceEnv + [
             { name: 'AGR_TRAINING_IMAGE_REFERENCE', value: trainingImage },
             { name: 'AGR_EVALUATION_REPORT_URI', value: '{{inputs.parameters.report-uri}}' },
             { name: 'AGR_WORKFLOW_GENERATION_ID', value: '{{inputs.parameters.generation-id}}' },
@@ -1243,23 +1215,10 @@ local anyLookRejected = std.join(' || ', [
               value: 'agr-planner',
             },
             {
-              name: 'SERVICE_ENDPOINT',
-              value: 'http://agr-server.agr.svc.cluster.local:8080',
-            },
-            {
-              name: 'SERVICE_GATEWAY_TOKEN',
-              valueFrom: {
-                secretKeyRef: {
-                  key: 'SERVICE_GATEWAY_TOKEN',
-                  name: 'agr-learning-token',
-                },
-              },
-            },
-            {
               name: 'AGR_WORKFLOW_UID',
               value: '{{workflow.uid}}',
             },
-          ],
+          ] + serviceEnv,
           image: trainingImage,
           resources: {
             limits: {
