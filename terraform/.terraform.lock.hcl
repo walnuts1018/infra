@@ -2,18 +2,24 @@
 # Manual edits may be lost in future updates.
 
 provider "registry.terraform.io/1password/onepassword" {
-  version     = "3.3.1"
-  constraints = "3.3.1"
+  version     = "3.5.0"
+  constraints = "3.5.0"
   hashes = [
-    "h1:Tg8bJ+ATy5pla6ZTn87lb3nIyiTJTgQHJdxOWQjFF9k=",
-    "zh:02d93a7f520ec69ad8944a68dcbf512e2f9920a6696628b8d05e6ad408309f35",
-    "zh:0f91a902da84470af95f0da4dc21127b84e23c856a431ff9ecfe45d9c6775ef0",
-    "zh:161bc55c466214a5d425ba85753d74ed5078212db965f726e6650d2e1524d633",
-    "zh:3de4a9f212e1046016a3ace8816e2cb15cfb7b9579161e468a08b9034d6a5f51",
-    "zh:730105346065ea3d2bd6acc6f5fe36f7b8a2b54c513d20a46bcd51d656e82bb4",
+    "h1:CGSCs+uJHKjA6rkBrJEt3TcuAV0zGv8vmLPymvZ2qok=",
+    "h1:c/GLuMJFzvxUF6+pvUGVbpxCXeoX+qkD7G/lRshpuV0=",
+    "h1:fmevcsu2w/Vo2Tz61HAof7hS35Ika84OsAZipaVxX/A=",
+    "h1:kYarvmAPI18wfTZg0bIuUvQNB+6tOpVbbnv/R0oZGS0=",
+    "h1:oIo/vHWCNNw0LdlB7lSMnFFZI7Q5Nyngr6A2XDUrM2Q=",
+    "h1:wr0d0bRlnnB09ykdNef/O+KURqlz3u9piY2Zs7PB5OA=",
+    "h1:xnKV/xPa9RYVxT6+emQnqUq0pF5AXgK1P5aWTwy6wOs=",
+    "zh:35ec60b33351648e26c64698b3e00410efa912b6464780b4a3ad77a19cac3302",
+    "zh:49da3c00d83d16610740b9170bfa44880f140b9bcb156d2f3019cbcba2226661",
+    "zh:5dc7910f14de1d782ae11c2f2cb17fb03d9c77e69a7d5b95306760b5bb28774d",
+    "zh:66f1a7abd28cb98252e27170a95bcf6a2e5b9b5e99c507a4fdab668e418bff85",
+    "zh:70d01b125da9f7f3a56c40aba117bf9b7cab9b30fda946f5f87624cd2a59b475",
     "zh:890df766e9b839623b1f0437355032a3c006226a6c200cd911e15ee1a9014e9f",
-    "zh:c29f6025d099bc8f1f96e7bb4cd66c5d07209b4141d2fd7720228cf20c9c8efd",
-    "zh:d8ea431d396986ca6baf033fa9aaccb73d6a9f9b7d42bea7af8dc73b9ef20297",
+    "zh:a2776a3006863e3996acfdc04d3f8cdc63d30fe3b94c2dcc664b5b68dc8edb4c",
+    "zh:b6528cc0f20c10fa1128715bab241527046eb2817add3ebb04da67b9c5e95429",
   ]
 }
 
