@@ -4,6 +4,6 @@ local app = import 'app.json5';
   namespace: app.namespace,
   chart: 'argo-workflows',
   repoURL: 'https://argoproj.github.io/argo-helm',
-  targetRevision: '2.0.18',
+  targetRevision: '2.0.20',
   values: (importstr 'values.yaml'),
 }
