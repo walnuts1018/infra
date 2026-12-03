@@ -1,0 +1,51 @@
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: kandev
+  namespace: kandev
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: kandev
+  oidc:
+    provider:
+      issuer: https://auth.walnuts.dev
+    clientIDRef:
+      name: kandev-oidc-gateway
+    clientSecret:
+      name: kandev-oidc-gateway
+    redirectURL: https://kandev.walnuts.dev/oauth2/callback
+    logoutPath: /oauth2/logout
+    cookieNames:
+      accessToken: kandev-access-token
+      idToken: kandev-id-token
+      suffix: kandev
+    forwardAccessToken: false
+    refreshToken: true
+    scopes:
+      - openid
+      - email
+      - profile
+      - offline_access
+  jwt:
+    providers:
+      - name: zitadel
+        issuer: https://auth.walnuts.dev
+        remoteJWKS:
+          uri: https://auth.walnuts.dev/oauth/v2/keys
+        extractFrom:
+          cookies:
+            - kandev-access-token
+  authorization:
+    defaultAction: Deny
+    rules:
+      - name: kandev-owner
+        action: Allow
+        principal:
+          jwt:
+            provider: zitadel
+            claims:
+              - name: sub
+                values:
+                  - "237477703714865517"

@@ -27,6 +27,8 @@ module "onepassword" {
   longhorn_client_secret        = module.zitadel.longhorn_oidc_client_secret
   webtop_client_id              = module.zitadel.webtop_oidc_client_id
   webtop_client_secret          = module.zitadel.webtop_oidc_client_secret
+  kandev_client_id              = module.zitadel.kandev_oidc_client_id
+  kandev_client_secret          = module.zitadel.kandev_oidc_client_secret
   netbox_client_id              = module.zitadel.netbox_oidc_client_id
   netbox_client_secret          = module.zitadel.netbox_oidc_client_secret
   oekaki_client_id              = module.zitadel.oekaki_oidc_client_id

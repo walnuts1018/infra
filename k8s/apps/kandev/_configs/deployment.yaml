@@ -1,0 +1,129 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kandev
+  namespace: kandev
+  labels:
+    app: kandev
+    app.kubernetes.io/name: kandev
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: kandev
+  template:
+    metadata:
+      labels:
+        app: kandev
+        app.kubernetes.io/name: kandev
+    spec:
+      serviceAccountName: kandev-executor
+      automountServiceAccountToken: true
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: kandev
+          image: ghcr.io/kdlbs/kandev:0.104.0-universal
+          ports:
+            - name: backend
+              containerPort: 38429
+              protocol: TCP
+          env:
+            - name: KANDEV_HOME_DIR
+              value: /data
+            - name: KANDEV_DOCKER_ENABLED
+              value: "false"
+            - name: KANDEV_DATABASE_DRIVER
+              value: sqlite
+            - name: KANDEV_FEATURES_AUTH
+              value: "true"
+            - name: KANDEV_SERVER_HOST
+              value: 0.0.0.0
+            - name: KANDEV_LOG_LEVEL
+              value: info
+            - name: KANDEV_GITHUB_CREDENTIAL_BROKER_PUBLIC_BASE_URL
+              value: https://kandev.walnuts.dev
+            - name: KANDEV_AUTH_COOKIE_NAME
+              value: kandev_session
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              memory: 2Gi
+          startupProbe:
+            httpGet:
+              path: /health
+              port: backend
+            periodSeconds: 5
+            failureThreshold: 60
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: backend
+            periodSeconds: 30
+            timeoutSeconds: 5
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: backend
+            periodSeconds: 10
+            timeoutSeconds: 3
+          volumeMounts:
+            - name: data
+              mountPath: /data
+        - name: profile-sync
+          image: python:3.14.10-alpine@sha256:5862d971d1f0ae26b258cefa4e893556b1d3aba81bd2ff30888704ad378bab67
+          command: [python, -B, /etc/kandev-sync/reconcile.py]
+          env:
+            - name: KANDEV_ADMIN_EMAIL
+              valueFrom:
+                secretKeyRef:
+                  name: kandev-admin
+                  key: email
+            - name: KANDEV_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: kandev-admin
+                  key: password
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {memory: 128Mi}
+          readinessProbe:
+            exec:
+              command: [test, -f, /tmp/kandev-sync/ready]
+            periodSeconds: 5
+          volumeMounts:
+            - name: sync-config
+              mountPath: /etc/kandev-sync
+              readOnly: true
+            - name: sync-state
+              mountPath: /tmp/kandev-sync
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: kandev-data
+        - name: sync-config
+          configMap:
+            name: kandev-sync
+        - name: sync-state
+          emptyDir: {}
