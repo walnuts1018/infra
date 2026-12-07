@@ -34,7 +34,7 @@ local sa = import 'service-account-app.jsonnet';
         containers: [
           std.mergePatch((import '../../components/container.libsonnet') {
             name: 'app-agent',
-            image: 'ghcr.io/walnuts1018/agr-server:0.1.95@sha256:641ea56b0eeeec627d28648adce3ac85e44dc09b1215b1826c6d9d48758399d6',
+            image: 'ghcr.io/walnuts1018/agr-server:0.1.95@sha256:d12325ff1397161825873f3cf0f308b5ecd5bd481422526baa516f56d8f9fb70',
             imagePullPolicy: 'IfNotPresent',
             command: ['/usr/local/bin/agr-agent'],
             ports: [
