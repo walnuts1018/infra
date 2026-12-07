@@ -40,7 +40,7 @@ local stagePod = import '_workflow_templates/stage-pod.libsonnet';
     templates: [{
       name: 'operate-model',
       container: {
-        image: 'ghcr.io/walnuts1018/agr-training:0.1.95@sha256:52f37ac402d8a00012bd797aaf4c07bdb996270705e8fc264b75e247479cb8ea',
+        image: 'ghcr.io/walnuts1018/agr-training:0.1.95@sha256:a5857c8881a99d8984d616b57edad13c2751bb5294b2c36193d0d3085cb42dc4',
         command: ['/app/.venv/bin/agr-model-operation'],
         args: ['--operation', '{{workflow.parameters.operation}}', '--target-id', '{{workflow.parameters.target-id}}', '--expected-revision', '{{workflow.parameters.expected-revision}}', '--operation-id', '{{workflow.parameters.operation-id}}', '--reason', '{{workflow.parameters.reason}}'],
         env: stagePod.s3Env('agr-promoter', 'agr-promoter', [
