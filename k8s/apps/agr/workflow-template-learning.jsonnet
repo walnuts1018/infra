@@ -688,7 +688,7 @@ local anyLookRejected = std.join(' || ', [
             '--initial-artifact-uri',
             '{{inputs.parameters.learner-artifact-uri}}',
             '--behavior-policy-id',
-            'shared-policy-v3',
+            "{{=inputs.parameters['learner-sha256'] == '' ? 'heuristic-v1' : 'shared-policy-v3'}}",
             '--behavior-policy-artifact-sha256',
             '{{inputs.parameters.learner-sha256}}',
             '--argo-output-dir',
