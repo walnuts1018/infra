@@ -1,5 +1,7 @@
+local x86_64_v3 = import 'x86-64-v3.libsonnet';
 {
   priorityClassName: 'agr-learning',
+  nodeSelector: x86_64_v3.nodeSelector,
   topologySpreadConstraints: [
     {
       maxSkew: 1,

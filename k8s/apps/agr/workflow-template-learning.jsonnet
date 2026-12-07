@@ -1,4 +1,31 @@
-local podSpecPatch = std.manifestJsonEx(import '_workflow_templates/pod-spec-patch.libsonnet', '', '', ':');
+local basePodSpecPatch = import '_workflow_templates/pod-spec-patch.libsonnet';
+local podSpecPatch = std.manifestJsonEx(basePodSpecPatch, '', '', ':');
+local trainPodSpecPatch = std.manifestJsonEx(basePodSpecPatch {
+  affinity: {
+    nodeAffinity: {
+      preferredDuringSchedulingIgnoredDuringExecution: [
+        {
+          weight: 100,
+          preference: {
+            matchExpressions: [
+              // i7-1165G7を最優先
+              { key: 'feature.node.kubernetes.io/cpu-cpuid.AVX512F', operator: 'In', values: ['true'] },
+            ],
+          },
+        },
+        {
+          weight: 50,
+          preference: {
+            matchExpressions: [
+              // 次点でAVX-VNNI対応を優先
+              { key: 'feature.node.kubernetes.io/cpu-cpuid.AVXVNNI', operator: 'In', values: ['true'] },
+            ],
+          },
+        },
+      ],
+    },
+  },
+}, '', '', ':');
 local stagePod = import '_workflow_templates/stage-pod.libsonnet';
 local trainingImage = 'ghcr.io/walnuts1018/agr-training:0.1.95@sha256:52f37ac402d8a00012bd797aaf4c07bdb996270705e8fc264b75e247479cb8ea';
 local trainingImageRef = 'ghcr.io/walnuts1018/agr-training:0.1.95@sha256:52f37ac402d8a00012bd797aaf4c07bdb996270705e8fc264b75e247479cb8ea';
@@ -674,7 +701,7 @@ local anyLookRejected = std.join(' || ', [
             { name: 'learner-sha256' },
           ],
         },
-        podSpecPatch: podSpecPatch,
+        podSpecPatch: trainPodSpecPatch,
         serviceAccountName: 'agr-trainer',
         volumes: stagePod.volumes('10Gi'),
         container: {
@@ -699,6 +726,7 @@ local anyLookRejected = std.join(' || ', [
             { name: 'MKL_NUM_THREADS', value: '2' },
             { name: 'OPENBLAS_NUM_THREADS', value: '2' },
             { name: 'TORCH_NUM_THREADS', value: '2' },
+            { name: 'MALLOC_ARENA_MAX', value: '2' },
             { name: 'AGR_TRAINING_IMAGE_REFERENCE', value: trainingImageRef },
             { name: 'AGR_WORKFLOW_GENERATION_ID', value: '{{inputs.parameters.generation-id}}' },
             { name: 'AGR_WORKFLOW_PLAN_URI', value: '{{inputs.parameters.plan-uri}}' },

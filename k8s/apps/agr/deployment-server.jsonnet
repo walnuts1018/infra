@@ -1,4 +1,5 @@
 local labels = import '../../components/labels.libsonnet';
+local x86_64_v3 = import '_workflow_templates/x86-64-v3.libsonnet';
 local app = import 'app.json5';
 local valkeyCredential = import 'external-secret-valkey.jsonnet';
 local database = import 'external-secret.jsonnet';
@@ -21,7 +22,7 @@ local sa = import 'service-account-app.jsonnet';
       },
       spec: {
         automountServiceAccountToken: false,
-        nodeSelector: { 'kubernetes.io/hostname': 'rusk' },
+        nodeSelector: x86_64_v3.nodeSelector,
         serviceAccountName: sa.metadata.name,
         imagePullSecrets: [{ name: 'ghcr-login-secret' }],
         securityContext: {
