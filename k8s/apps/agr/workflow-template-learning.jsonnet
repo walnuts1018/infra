@@ -37,7 +37,7 @@ local workerRetryStrategy = {
   backoff: {
     duration: '10s',
     factor: 2,
-    maxDuration: '5m',
+    maxDuration: '30m',
   },
 };
 local serviceEnv = [
