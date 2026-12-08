@@ -28,7 +28,7 @@ local app = import 'app.json5';
         containers: [
           std.mergePatch((import '../../components/container.libsonnet') {
             name: 'web',
-            image: 'ghcr.io/walnuts1018/agr-web:0.1.99@sha256:079812f2fa3ae41812a0e3c798efeb56c70972c18237d6610bf13d00dc9ded72',
+            image: 'ghcr.io/walnuts1018/agr-web:0.1.100@sha256:602dba3380b556eb3cf02ccfc37ef7e757e7a497bf911040c25d18297631b955',
             imagePullPolicy: 'IfNotPresent',
             ports: [
               { name: 'http', containerPort: 3000, protocol: 'TCP' },
