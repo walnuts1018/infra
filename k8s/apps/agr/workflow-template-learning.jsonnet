@@ -71,7 +71,7 @@ local workerResources = {
     'ephemeral-storage': '512Mi',
   },
   limits: {
-    cpu: '1',
+    cpu: '1500m',
     memory: '4Gi',
     'ephemeral-storage': '3Gi',
   },
@@ -507,12 +507,12 @@ local anyLookRejected = std.join(' || ', [
           image: trainingImage,
           resources: {
             limits: {
-              cpu: '500m',
+              cpu: '1',
               'ephemeral-storage': '1Gi',
               memory: '4Gi',
             },
             requests: {
-              cpu: '100m',
+              cpu: '200m',
               'ephemeral-storage': '128Mi',
               memory: '1Gi',
             },
@@ -533,7 +533,7 @@ local anyLookRejected = std.join(' || ', [
             { name: 'unit-count' },
           ],
         },
-        parallelism: 8,
+        parallelism: 12,
         dag: {
           tasks: [
             {
@@ -722,10 +722,10 @@ local anyLookRejected = std.join(' || ', [
             '/tmp/train-output',
           ],
           env: s3Env('agr-trainer', 'agr-trainer', serviceEnv + [
-            { name: 'OMP_NUM_THREADS', value: '2' },
-            { name: 'MKL_NUM_THREADS', value: '2' },
-            { name: 'OPENBLAS_NUM_THREADS', value: '2' },
-            { name: 'TORCH_NUM_THREADS', value: '2' },
+            { name: 'OMP_NUM_THREADS', value: '4' },
+            { name: 'MKL_NUM_THREADS', value: '4' },
+            { name: 'OPENBLAS_NUM_THREADS', value: '4' },
+            { name: 'TORCH_NUM_THREADS', value: '4' },
             { name: 'MALLOC_ARENA_MAX', value: '2' },
             { name: 'AGR_TRAINING_IMAGE_REFERENCE', value: trainingImageRef },
             { name: 'AGR_WORKFLOW_GENERATION_ID', value: '{{inputs.parameters.generation-id}}' },
@@ -738,12 +738,12 @@ local anyLookRejected = std.join(' || ', [
           ]),
           resources: {
             limits: {
-              cpu: '2',
+              cpu: '4',
               'ephemeral-storage': '10Gi',
               memory: '16Gi',
             },
             requests: {
-              cpu: '2',
+              cpu: '4',
               'ephemeral-storage': '2Gi',
               memory: '8Gi',
             },
@@ -869,7 +869,7 @@ local anyLookRejected = std.join(' || ', [
             for i in std.range(1, 4)
           ],
         },
-        parallelism: 8,
+        parallelism: 12,
         dag: {
           tasks: evaluationLookTasks,
         },
