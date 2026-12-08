@@ -831,14 +831,14 @@ local anyLookRejected = std.join(' || ', [
           image: trainingImage,
           resources: {
             limits: {
-              cpu: '500m',
+              cpu: '1',
               'ephemeral-storage': '2Gi',
-              memory: '1Gi',
+              memory: '4Gi',
             },
             requests: {
-              cpu: '100m',
+              cpu: '250m',
               'ephemeral-storage': '512Mi',
-              memory: '256Mi',
+              memory: '512Mi',
             },
           },
           securityContext: stagePod.securityContext,
@@ -1013,14 +1013,14 @@ local anyLookRejected = std.join(' || ', [
           image: trainingImage,
           resources: {
             limits: {
-              cpu: '500m',
+              cpu: '1',
               'ephemeral-storage': '2Gi',
-              memory: '1Gi',
+              memory: '4Gi',
             },
             requests: {
-              cpu: '100m',
+              cpu: '250m',
               'ephemeral-storage': '512Mi',
-              memory: '256Mi',
+              memory: '512Mi',
             },
           },
           securityContext: stagePod.securityContext,
@@ -1062,9 +1062,9 @@ local anyLookRejected = std.join(' || ', [
           image: trainingImage,
           resources: {
             limits: {
-              cpu: '500m',
+              cpu: '1',
               'ephemeral-storage': '1Gi',
-              memory: '1Gi',
+              memory: '2Gi',
             },
             requests: {
               cpu: '100m',
@@ -1133,14 +1133,14 @@ local anyLookRejected = std.join(' || ', [
           image: trainingImage,
           resources: {
             limits: {
-              cpu: '500m',
+              cpu: '1',
               'ephemeral-storage': '2Gi',
-              memory: '1Gi',
+              memory: '4Gi',
             },
             requests: {
-              cpu: '100m',
+              cpu: '250m',
               'ephemeral-storage': '512Mi',
-              memory: '256Mi',
+              memory: '512Mi',
             },
           },
           securityContext: stagePod.securityContext,
@@ -1169,14 +1169,14 @@ local anyLookRejected = std.join(' || ', [
           image: trainingImage,
           resources: {
             limits: {
-              cpu: '500m',
+              cpu: '1',
               'ephemeral-storage': '2Gi',
-              memory: '1Gi',
+              memory: '4Gi',
             },
             requests: {
-              cpu: '100m',
+              cpu: '250m',
               'ephemeral-storage': '512Mi',
-              memory: '256Mi',
+              memory: '512Mi',
             },
           },
           securityContext: stagePod.securityContext,
@@ -1259,9 +1259,9 @@ local anyLookRejected = std.join(' || ', [
           image: trainingImage,
           resources: {
             limits: {
-              cpu: '500m',
+              cpu: '1',
               'ephemeral-storage': '1Gi',
-              memory: '1Gi',
+              memory: '2Gi',
             },
             requests: {
               cpu: '100m',
