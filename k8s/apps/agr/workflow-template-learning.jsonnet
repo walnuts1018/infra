@@ -33,7 +33,7 @@ local workerImage = 'ghcr.io/walnuts1018/agr-worker:0.1.101@sha256:46aaf5563cc0d
 local workerRetryStrategy = {
   limit: '5',
   retryPolicy: 'Always',
-  expression: 'lastRetry.status == "Error" || asInt(lastRetry.exitCode) == 75 || lastRetry.message contains "low on resource" || lastRetry.message contains "Evicted"',
+  expression: 'lastRetry.status == "Error" || asInt(lastRetry.exitCode) == 75 || asInt(lastRetry.exitCode) == 137 || lastRetry.message contains "low on resource" || lastRetry.message contains "Evicted"',
   backoff: {
     duration: '10s',
     factor: 2,
