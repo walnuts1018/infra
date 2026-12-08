@@ -1,7 +1,7 @@
 local stagePod = import '_workflow_templates/stage-pod.libsonnet';
 local app = import 'app.json5';
 local podSpecPatch = std.manifestJsonEx(import '_workflow_templates/pod-spec-patch.libsonnet', '', '', ':');
-local image = 'ghcr.io/walnuts1018/agr-training:0.1.101@sha256:3bc22349e38eea983b61db495ca5a589d4a5657a5d42c9837cb5b59317d171c7';
+local image = 'ghcr.io/walnuts1018/agr-training:0.1.102@sha256:ad04c0b587b55150ced5ce8d5fbb6c49f3dcd242b75cfa6f6a7e29e0d0149763';
 {
   apiVersion: 'argoproj.io/v1alpha1',
   kind: 'CronWorkflow',
