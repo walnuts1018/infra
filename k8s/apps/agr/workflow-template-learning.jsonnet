@@ -637,7 +637,6 @@ local anyLookRejected = std.join(' || ', [
             { name: 'AGR_WORKFLOW_GENERATION_ID', value: '{{inputs.parameters.generation-id}}' },
             { name: 'AGR_WORKFLOW_PLAN_URI', value: '{{inputs.parameters.plan-uri}}' },
             { name: 'AGR_WORKFLOW_PLAN_SHA256', value: '{{inputs.parameters.plan-sha256}}' },
-            { name: 'AGR_CANDIDATE_VALIDATION_URI', value: '{{inputs.parameters.validation-uri}}' },
           ]),
           resources: verifyResources,
           securityContext: stagePod.securityContext,
@@ -677,7 +676,6 @@ local anyLookRejected = std.join(' || ', [
             { name: 'AGR_WORKFLOW_GENERATION_ID', value: '{{inputs.parameters.generation-id}}' },
             { name: 'AGR_WORKFLOW_PLAN_URI', value: '{{inputs.parameters.plan-uri}}' },
             { name: 'AGR_WORKFLOW_PLAN_SHA256', value: '{{inputs.parameters.plan-sha256}}' },
-            { name: 'AGR_CANDIDATE_VALIDATION_URI', value: '{{inputs.parameters.validation-uri}}' },
           ]),
           resources: {
             limits: {
@@ -975,7 +973,6 @@ local anyLookRejected = std.join(' || ', [
             { name: 'AGR_WORKFLOW_GENERATION_ID', value: '{{inputs.parameters.generation-id}}' },
             { name: 'AGR_WORKFLOW_PLAN_URI', value: '{{inputs.parameters.plan-uri}}' },
             { name: 'AGR_WORKFLOW_PLAN_SHA256', value: '{{inputs.parameters.plan-sha256}}' },
-            { name: 'AGR_CANDIDATE_VALIDATION_URI', value: '{{inputs.parameters.validation-uri}}' },
           ]),
           resources: verifyResources,
           securityContext: stagePod.securityContext,
