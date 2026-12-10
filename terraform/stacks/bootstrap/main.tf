@@ -228,16 +228,6 @@ resource "aws_iam_role_policy" "ses_management" {
   })
 }
 
-resource "aws_iam_role_policy_attachment" "identity_center" {
-  role       = aws_iam_role.state["aws-identity"].name
-  policy_arn = "arn:aws:iam::aws:policy/AWSSSOMasterAccountAdministrator"
-}
-
-resource "aws_iam_role_policy_attachment" "identity_store" {
-  role       = aws_iam_role.state["aws-identity"].name
-  policy_arn = "arn:aws:iam::aws:policy/AWSIdentityStoreFullAccess"
-}
-
 output "runner_aws_configmaps" {
   value = yamlencode({
     apiVersion = "v1"
