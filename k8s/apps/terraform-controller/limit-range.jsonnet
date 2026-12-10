@@ -1,25 +1,20 @@
-local app = import 'app.json5';
-local values = std.parseYaml(importstr 'values.yaml');
-[
-  {
-    apiVersion: 'v1',
-    kind: 'LimitRange',
-    metadata: {
-      name: app.name + '-runner',
-      namespace: namespace,
-    },
-    spec: {
-      limits: [{
-        type: 'Container',
-        defaultRequest: {
-          cpu: '100m',
-          memory: '192Mi',
-        },
-        default: {
-          memory: '2Gi',
-        },
-      }],
-    },
-  }
-  for namespace in [app.namespace] + values.runner.namespaces
-]
+{
+  apiVersion: 'v1',
+  kind: 'LimitRange',
+  metadata: {
+    name: 'terraform-runner',
+    namespace: 'terraform-runner',
+  },
+  spec: {
+    limits: [{
+      type: 'Container',
+      defaultRequest: {
+        cpu: '100m',
+        memory: '192Mi',
+      },
+      default: {
+        memory: '2Gi',
+      },
+    }],
+  },
+}

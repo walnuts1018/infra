@@ -70,21 +70,23 @@ local token = scraper + '-token';
           'app.kubernetes.io/name': 'terraform-controller-for-argocd',
         },
       },
-      endpoints: [{
-        port: 'https',
-        path: '/metrics',
-        scheme: 'https',
-        authorization: {
-          type: 'Bearer',
-          credentials: {
-            name: token,
-            key: 'token',
+      endpoints: [
+        {
+          port: 'https',
+          path: '/metrics',
+          scheme: 'https',
+          authorization: {
+            type: 'Bearer',
+            credentials: {
+              name: token,
+              key: 'token',
+            },
+          },
+          tlsConfig: {
+            insecureSkipVerify: true,
           },
         },
-        tlsConfig: {
-          insecureSkipVerify: true,
-        },
-      }],
+      ],
     },
   },
 ]

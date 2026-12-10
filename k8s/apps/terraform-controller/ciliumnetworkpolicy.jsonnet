@@ -1,6 +1,4 @@
 local app = import 'app.json5';
-local values = std.parseYaml(importstr 'values.yaml');
-local namespaces = [app.namespace] + values.runner.namespaces;
 local controller = {
   'k8s:app.kubernetes.io/instance': app.name,
   'k8s:app.kubernetes.io/name': 'terraform-controller-for-argocd',
@@ -48,7 +46,6 @@ local github = [
   'codeload.github.com',
 ];
 local grpc = [{ ports: [{ port: '30000', protocol: 'TCP' }] }];
-
 [
   {
     apiVersion: 'cilium.io/v2',
@@ -81,28 +78,24 @@ local grpc = [{ ports: [{ port: '30000', protocol: 'TCP' }] }];
         https(github),
         {
           toEndpoints: [{
-            matchLabels: runner,
-            matchExpressions: [{
-              key: 'k8s:io.kubernetes.pod.namespace',
-              operator: 'In',
-              values: namespaces,
-            }],
+            matchLabels: runner + {
+              'k8s:io.kubernetes.pod.namespace': 'terraform-runner',
+            },
           }],
           toPorts: grpc,
         },
       ],
     },
   },
-] + [
   {
     apiVersion: 'cilium.io/v2',
     kind: 'CiliumNetworkPolicy',
     metadata: {
       name: app.name + '-runner',
-      namespace: namespace,
+      namespace: 'terraform-runner',
     },
     spec: {
-      endpointSelector: if namespace == app.namespace then { matchLabels: runner } else {},
+      endpointSelector: {},
       ingress: [{
         fromEndpoints: [{
           matchLabels: controller + {
@@ -122,6 +115,5 @@ local grpc = [{ ports: [{ port: '30000', protocol: 'TCP' }] }];
         ]),
       ],
     },
-  }
-  for namespace in namespaces
+  },
 ]
