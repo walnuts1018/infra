@@ -9,7 +9,7 @@ terraform {
 
 provider "aws" {
   region  = "ap-northeast-1"
-  profile = "infra-aws"
+  profile = "infra-bootstrap"
 }
 
 data "aws_ssoadmin_instances" "this" {}

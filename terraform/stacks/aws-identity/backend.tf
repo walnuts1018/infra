@@ -5,7 +5,7 @@ terraform {
     bucket       = "walnuts-dev-infra-state-v2"
     key          = "aws-identity/terraform.tfstate"
     region       = "ap-northeast-1"
-    profile      = "infra-state"
+    profile      = "infra-bootstrap"
     encrypt      = true
     use_lockfile = true
   }
@@ -14,7 +14,7 @@ terraform {
     key_provider "aws_kms" "state" {
       kms_key_id = "alias/infra-state-runner"
       region     = "ap-northeast-1"
-      profile    = "infra-state"
+      profile    = "infra-bootstrap"
       key_spec   = "AES_256"
       encryption_context = {
         Stack = "aws-identity"
