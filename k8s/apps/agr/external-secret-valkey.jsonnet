@@ -7,8 +7,8 @@ local app = import 'app.json5';
     {
       secretKey: 'valkey_password',
       remoteRef: {
-        key: 'terraform-runtime',
-        property: 'agr-redis-password',
+        key: 'terraform-runtime-agr-redis-password',
+        property: 'password',
       },
     },
   ],

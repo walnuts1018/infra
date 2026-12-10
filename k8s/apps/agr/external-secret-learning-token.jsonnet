@@ -7,8 +7,8 @@ local app = import 'app.json5';
     {
       secretKey: 'gateway_token',
       remoteRef: {
-        key: 'terraform-runtime',
-        property: 'agr-gateway-token',
+        key: 'terraform-runtime-agr-gateway-token',
+        property: 'password',
       },
     },
   ],

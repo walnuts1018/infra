@@ -10,8 +10,8 @@ local app = import 'app.json5';
       {
         secretKey: 'password',
         remoteRef: {
-          key: 'terraform-runtime',
-          property: 'dependency-track-database-password',
+          key: 'terraform-runtime-dependency-track-database-password',
+          property: 'password',
         },
       },
     ],
@@ -28,7 +28,7 @@ local app = import 'app.json5';
       {
         secretKey: 'kek',
         remoteRef: {
-          key: 'terraform-runtime',
+          key: 'terraform-external-secrets',
           property: 'dependency-track-kek',
         },
       },
@@ -42,8 +42,8 @@ local app = import 'app.json5';
       {
         secretKey: 'password',
         remoteRef: {
-          key: 'terraform-runtime',
-          property: 'dependency-track-admin-password',
+          key: 'terraform-runtime-dependency-track-admin-password',
+          property: 'password',
         },
       },
     ],

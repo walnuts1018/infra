@@ -14,8 +14,8 @@ local app = import 'app.json5';
     {
       secretKey: 'AGR_LEARNING_ADMIN_GATEWAY_TOKEN',
       remoteRef: {
-        key: 'terraform-runtime',
-        property: 'agr-learning-admin-gateway-token',
+        key: 'terraform-runtime-agr-learning-admin-gateway-token',
+        property: 'password',
       },
     },
   ],
