@@ -22,6 +22,9 @@ local gen = function(namespace)
     metadata: {
       name: namespace,
       labels: labels + ghcrLabels,
+      [if namespace == 'terraform' || std.startsWith(namespace, 'terraform-') then 'annotations']: {
+        'argocd.argoproj.io/sync-options': 'Prune=confirm,Delete=confirm',
+      },
     },
   };
 
