@@ -23,7 +23,7 @@ variable "billing_account_id" {
 locals {
   free_project_id = "walnuts-horse-gemini-free"
   paid_project_id = "walnuts-horse-gemini-paid"
-  subject         = "system:serviceaccount:terraform-google-cloud:terraform-google-cloud"
+  subjects        = toset(["system:serviceaccount:terraform-runner:terraform-google-cloud", "system:serviceaccount:terraform-runner:terraform-horse"])
 }
 
 data "google_project" "free" {
@@ -41,7 +41,7 @@ resource "google_iam_workload_identity_pool_provider" "runner" {
   workload_identity_pool_id          = google_iam_workload_identity_pool.runner.workload_identity_pool_id
   workload_identity_pool_provider_id = "kurumi"
   attribute_mapping                  = { "google.subject" = "assertion.sub" }
-  attribute_condition                = "assertion.sub == '${local.subject}'"
+  attribute_condition                = "assertion.sub in ${jsonencode(sort(tolist(local.subjects)))}"
 
   oidc {
     issuer_uri        = var.issuer_uri
@@ -57,9 +57,10 @@ resource "google_service_account" "runner" {
 }
 
 resource "google_service_account_iam_member" "runner" {
+  for_each           = local.subjects
   service_account_id = google_service_account.runner.name
   role               = "roles/iam.workloadIdentityUser"
-  member             = "principal://iam.googleapis.com/${google_iam_workload_identity_pool.runner.name}/subject/${local.subject}"
+  member             = "principal://iam.googleapis.com/${google_iam_workload_identity_pool.runner.name}/subject/${each.value}"
 }
 
 locals {
@@ -138,7 +139,7 @@ output "runner_configmap" {
     kind       = "ConfigMap"
     metadata = {
       name      = "terraform-google-cloud-wif"
-      namespace = "terraform-google-cloud"
+      namespace = "terraform-runner"
     }
     data = {
       "credentials.json" = jsonencode({

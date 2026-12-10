@@ -1,14 +1,4 @@
-local stacks = [
-  'aws-identity',
-  'aws-ses',
-  'cloudflare',
-  'google-cloud',
-  'b2',
-  'zitadel',
-  'netbird',
-  'seaweedfs',
-  'secrets',
-];
+local stacks = import '../../../terraform/stack-names.json';
 [
   {
     apiVersion: 'cert-manager.io/v1',
@@ -41,7 +31,7 @@ local stacks = [
   {
     apiVersion: 'cert-manager.io/v1',
     kind: 'Certificate',
-    metadata: { name: 'terraform-' + stack, namespace: 'terraform-' + stack },
+    metadata: { name: 'terraform-' + stack, namespace: 'terraform-runner' },
     spec: {
       secretName: 'terraform-' + stack + '-certificate',
       commonName: 'terraform-' + stack,

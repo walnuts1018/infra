@@ -40,7 +40,7 @@ provider "aws" {
 }
 
 locals {
-  stacks = toset(["aws-identity", "aws-ses", "cloudflare", "google-cloud", "b2", "zitadel", "netbird", "seaweedfs", "secrets"])
+  stacks = toset(jsondecode(file("${path.module}/../../stack-names.json")))
 }
 
 resource "aws_s3_bucket" "state" {
@@ -202,7 +202,7 @@ output "state_profile_arns" {
 
 resource "aws_iam_role_policy" "ses_management" {
   name = "ses-management"
-  role = aws_iam_role.state["aws-ses"].name
+  role = aws_iam_role.state["stalwart"].name
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
@@ -238,7 +238,7 @@ output "runner_aws_configmaps" {
       for stack, role in aws_iam_role.state : {
         apiVersion = "v1"
         kind       = "ConfigMap"
-        metadata   = { name = "terraform-${stack}-aws-config", namespace = "terraform-${stack}" }
+        metadata   = { name = "terraform-${stack}-aws-config", namespace = "terraform-runner" }
         data = {
           config = join("\n", [
             "[profile infra-state]",
