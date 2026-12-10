@@ -10,6 +10,7 @@ terraform {
 variable "cloudflare_api_token" {
   type      = string
   sensitive = true
+  ephemeral = true
 }
 
 variable "amazonses_verification_token_walnuts_dev" {

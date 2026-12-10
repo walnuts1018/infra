@@ -10,6 +10,7 @@ terraform {
 variable "jwt_profile_json" {
   type      = string
   sensitive = true
+  ephemeral = true
 }
 
 variable "google_idp_client_secret" {

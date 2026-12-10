@@ -10,6 +10,7 @@ terraform {
 variable "management_token" {
   type        = string
   sensitive   = true
+  ephemeral   = true
   description = "NetBird Management API admin PAT used by Terraform"
 }
 
