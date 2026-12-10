@@ -109,23 +109,22 @@ variable "bootstrap_state_passphrase" {
   sensitive = true
 }
 
-variable "oidc_issuer" {
-  type = string
-  validation {
-    condition     = can(regex("^https://[A-Za-z0-9.-]+(/.*)?$", var.oidc_issuer)) && !can(regex("^https://[0-9.]+(/|$)", var.oidc_issuer))
-    error_message = "AWS federation requires a publicly reachable HTTPS issuer with discovery and JWKS endpoints."
+variable "runner_ca_certificate" {
+  type        = string
+  description = "PEM-encoded public CA certificate for the runner workload certificates"
+}
+
+resource "aws_rolesanywhere_trust_anchor" "runner" {
+  name    = "infra-terraform"
+  enabled = true
+
+  source {
+    source_type = "CERTIFICATE_BUNDLE"
+
+    source_data {
+      x509_certificate_data = var.runner_ca_certificate
+    }
   }
-}
-
-variable "oidc_thumbprints" {
-  type    = list(string)
-  default = []
-}
-
-resource "aws_iam_openid_connect_provider" "runner" {
-  url             = var.oidc_issuer
-  client_id_list  = ["sts.amazonaws.com"]
-  thumbprint_list = var.oidc_thumbprints
 }
 
 resource "aws_iam_role" "state" {
@@ -135,12 +134,14 @@ resource "aws_iam_role" "state" {
     Version = "2012-10-17"
     Statement = [{
       Effect    = "Allow"
-      Principal = { Federated = aws_iam_openid_connect_provider.runner.arn }
-      Action    = "sts:AssumeRoleWithWebIdentity"
+      Principal = { Service = "rolesanywhere.amazonaws.com" }
+      Action    = ["sts:AssumeRole", "sts:SetSourceIdentity", "sts:TagSession"]
       Condition = {
+        ArnEquals = {
+          "aws:SourceArn" = aws_rolesanywhere_trust_anchor.runner.arn
+        }
         StringEquals = {
-          "${trimprefix(var.oidc_issuer, "https://")}:aud" = "sts.amazonaws.com"
-          "${trimprefix(var.oidc_issuer, "https://")}:sub" = "system:serviceaccount:terraform:terraform-${each.key}"
+          "aws:PrincipalTag/x509Subject/CN" = "terraform-${each.key}"
         }
       }
     }]
@@ -181,4 +182,20 @@ resource "aws_iam_role_policy" "state" {
 
 output "state_role_arns" {
   value = { for name, role in aws_iam_role.state : name => role.arn }
+}
+
+resource "aws_rolesanywhere_profile" "state" {
+  for_each         = aws_iam_role.state
+  name             = "infra-state-${each.key}"
+  enabled          = true
+  duration_seconds = 3600
+  role_arns        = [each.value.arn]
+}
+
+output "trust_anchor_arn" {
+  value = aws_rolesanywhere_trust_anchor.runner.arn
+}
+
+output "state_profile_arns" {
+  value = { for name, profile in aws_rolesanywhere_profile.state : name => profile.arn }
 }

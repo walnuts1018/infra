@@ -11,6 +11,8 @@ local stacks = [
   'secrets',
 ];
 local enabledStacks = [];
+local runnerImage = null;
+assert std.length(enabledStacks) == 0 || (runnerImage != null && std.length(std.split(runnerImage, '@sha256:')) == 2) : 'Enabled stacks require a verified runner image digest';
 [
   {
     apiVersion: 'infra.argoproj-labs.io/v1alpha1',
@@ -54,6 +56,7 @@ local enabledStacks = [];
       },
       runner: {
         binary: 'tofu',
+        [if runnerImage != null then 'image']: runnerImage,
         alwaysCleanup: true,
         serviceAccountName: 'terraform-' + stack,
         podTemplate: {
@@ -72,26 +75,8 @@ local enabledStacks = [];
             ] else []),
             volumes: [
               {
-                name: 'identity',
-                projected: {
-                  sources: [
-                    {
-                      serviceAccountToken: {
-                        audience: 'sts.amazonaws.com',
-                        expirationSeconds: 3600,
-                        path: 'aws',
-                      },
-                    },
-                  ] + (if stack == 'seaweedfs' then [
-                    {
-                      serviceAccountToken: {
-                        audience: 'sts.seaweedfs.com',
-                        expirationSeconds: 3600,
-                        path: 'seaweedfs',
-                      },
-                    },
-                  ] else []),
-                },
+                name: 'aws-certificate',
+                secret: { secretName: 'terraform-' + stack + '-certificate' },
               },
               {
                 name: 'aws-config',
@@ -99,11 +84,28 @@ local enabledStacks = [];
                   secretName: 'terraform-' + stack + '-aws-config',
                 },
               },
-            ],
+            ] + (if stack == 'seaweedfs' then [
+              {
+                name: 'identity',
+                projected: {
+                  sources: [
+                    {
+                      serviceAccountToken: {
+                        audience: 'sts.seaweedfs.com',
+                        expirationSeconds: 3600,
+                        path: 'seaweedfs',
+                      },
+                    },
+                  ],
+                },
+              },
+            ] else []),
             volumeMounts: [
-              { name: 'identity', mountPath: '/var/run/infra-identity', readOnly: true },
+              { name: 'aws-certificate', mountPath: '/var/run/aws-identity', readOnly: true },
               { name: 'aws-config', mountPath: '/home/runner/.aws', readOnly: true },
-            ],
+            ] + (if stack == 'seaweedfs' then [
+              { name: 'identity', mountPath: '/var/run/infra-identity', readOnly: true },
+            ] else []),
             resources: {
               requests: { cpu: '100m', memory: '256Mi' },
               limits: { memory: '2Gi' },
