@@ -1,5 +1,5 @@
 local app = import 'app.json5';
-local values = std.parseYaml(importstr 'values.yaml')[0];
+local values = std.parseYaml(importstr 'values.yaml');
 local namespaces = [app.namespace] + values.runner.namespaces;
 local controller = {
   'k8s:app.kubernetes.io/instance': app.name,
