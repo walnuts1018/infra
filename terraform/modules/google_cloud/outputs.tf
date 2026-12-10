@@ -10,15 +10,3 @@ output "gemini_paid_api_key" {
 
 output "gemini_free_project_id" { value = google_project.gemini_free.project_id }
 output "gemini_paid_project_id" { value = google_project.gemini_paid.project_id }
-
-output "terraform_cloud_workload_provider_name" {
-  value = google_iam_workload_identity_pool_provider.terraform_cloud.name
-}
-
-output "terraform_cloud_plan_service_account_email" {
-  value = google_service_account.terraform_cloud_plan.email
-}
-
-output "terraform_cloud_apply_service_account_email" {
-  value = google_service_account.terraform_cloud_apply.email
-}

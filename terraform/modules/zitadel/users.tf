@@ -45,13 +45,6 @@ locals {
   }
 }
 
-resource "zitadel_machine_user" "terraform" {
-  org_id            = zitadel_org.ZITADEL.id
-  user_name         = "terraform"
-  name              = "terraform"
-  access_token_type = "ACCESS_TOKEN_TYPE_JWT"
-}
-
 resource "zitadel_machine_user" "thermohygrometer_exporter" {
   org_id            = zitadel_org.ZITADEL.id
   user_name         = "thermohygrometer-exporter"
@@ -64,13 +57,6 @@ resource "zitadel_machine_user" "kurumi" {
   user_name         = "kurumi"
   name              = "kurumi"
   access_token_type = "ACCESS_TOKEN_TYPE_JWT"
-}
-
-resource "zitadel_machine_key" "terraform" {
-  org_id          = zitadel_org.ZITADEL.id
-  user_id         = zitadel_machine_user.terraform.id
-  key_type        = "KEY_TYPE_JSON"
-  expiration_date = "9999-12-31T23:59:59Z"
 }
 
 resource "zitadel_machine_key" "thermohygrometer_exporter" {
@@ -88,9 +74,4 @@ resource "zitadel_instance_member" "zitadel_admin" {
 resource "zitadel_instance_member" "walnuts" {
   user_id = local.zitadel_human_user_ids.walnuts
   roles   = ["IAM_OWNER", "IAM_ORG_MANAGER", "IAM_USER_MANAGER", "IAM_OWNER_VIEWER"]
-}
-
-resource "zitadel_instance_member" "terraform" {
-  user_id = zitadel_machine_user.terraform.id
-  roles   = ["IAM_OWNER"]
 }

@@ -27,18 +27,6 @@ resource "google_billing_account_iam_member" "billing_admin" {
   member             = "user:ryota.juglans@gmail.com"
 }
 
-resource "google_project_iam_member" "existing_terraform_cloud_plan_viewer" {
-  project = google_project.existing.project_id
-  role    = "roles/viewer"
-  member  = "serviceAccount:${google_service_account.terraform_cloud_plan.email}"
-}
-
-resource "google_project_iam_member" "existing_terraform_cloud_apply_viewer" {
-  project = google_project.existing.project_id
-  role    = "roles/viewer"
-  member  = "serviceAccount:${google_service_account.terraform_cloud_apply.email}"
-}
-
 resource "google_logging_project_bucket_config" "existing_default" {
   project          = "projects/${google_project.existing.project_id}"
   location         = "global"
@@ -76,18 +64,6 @@ import {
 import {
   to = google_billing_account_iam_member.billing_admin
   id = "${local.billing_account_id} roles/billing.admin user:ryota.juglans@gmail.com"
-}
-
-import {
-  to = google_project_iam_member.existing_terraform_cloud_plan_viewer
-
-  id = "walnuts-dev-498009 roles/viewer serviceAccount:horse-tfc-plan@walnuts-horse-gemini-free.iam.gserviceaccount.com"
-}
-
-import {
-  to = google_project_iam_member.existing_terraform_cloud_apply_viewer
-
-  id = "walnuts-dev-498009 roles/viewer serviceAccount:horse-tfc-apply@walnuts-horse-gemini-free.iam.gserviceaccount.com"
 }
 
 import {

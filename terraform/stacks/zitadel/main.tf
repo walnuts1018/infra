@@ -1,5 +1,5 @@
 module "zitadel" {
-  source                   = "./modules/zitadel"
+  source                   = "../../modules/zitadel"
   jwt_profile_json         = var.zitadel_jwt_profile_json
   google_idp_client_secret = var.zitadel_google_idp_client_secret
   # github_idp_client_secret = var.zitadel_github_idp_client_secret
@@ -69,11 +69,6 @@ output "kubernetes_oidc_cli_client_id" {
   description = "Public OIDC client ID for Kubernetes CLI device authorization"
 }
 
-output "terraform_cloud_saml_metadata_url" {
-  value       = module.zitadel.terraform_cloud_saml_metadata_url
-  description = "Zitadel SAML metadata URL for Terraform Cloud"
-}
-
 output "penpot_oidc_client_id" {
   value       = module.zitadel.penpot_oidc_client_id
   description = "Client ID for Penpot's ZITADEL OIDC application"
@@ -99,4 +94,14 @@ output "agr_oidc_client_secret" {
   value       = module.zitadel.agr_oidc_client_secret
   sensitive   = true
   description = "OIDC client secret for agr"
+}
+
+variable "zitadel_jwt_profile_json" {
+  type = string
+  sensitive = true
+}
+
+variable "zitadel_google_idp_client_secret" {
+  type = string
+  sensitive = true
 }
