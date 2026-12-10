@@ -12,14 +12,14 @@ local app = import 'app.json5';
     {
       secretKey: 'AWS_ACCESS_KEY_ID',
       remoteRef: {
-        key: 'terraform-runtime',
+        key: 'terraform-external-secrets',
         property: 'horse-s3-access-key',
       },
     },
     {
       secretKey: 'AWS_SECRET_ACCESS_KEY',
       remoteRef: {
-        key: 'terraform-runtime',
+        key: 'terraform-external-secrets',
         property: 'horse-s3-secret-key',
       },
     },

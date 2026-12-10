@@ -28,22 +28,22 @@ externalSecret {
     {
       secretKey: 'apiSecretKey',
       remoteRef: {
-        key: 'terraform-runtime',
+        key: 'terraform-external-secrets',
         property: 'penpot-api-secret-key',
       },
     },
     {
       secretKey: 'databasePassword',
       remoteRef: {
-        key: 'terraform-runtime',
-        property: 'penpot-database-password',
+        key: 'terraform-runtime-penpot-database-password',
+        property: 'password',
       },
     },
     {
       secretKey: 'redisPassword',
       remoteRef: {
-        key: 'terraform-runtime',
-        property: 'penpot-redis-password',
+        key: 'terraform-runtime-penpot-redis-password',
+        property: 'password',
       },
     },
   ],

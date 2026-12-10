@@ -4,14 +4,14 @@
     {
       secretKey: 'postgres_password',
       remoteRef: {
-        key: 'terraform-runtime',
-        property: 'mcl-playground-database-password',
+        key: 'terraform-runtime-mcl-playground-database-password',
+        property: 'password',
       },
     },
     {
       secretKey: 'rate_limit_hmac_secret',
       remoteRef: {
-        key: 'terraform-runtime',
+        key: 'terraform-external-secrets',
         property: 'mcl-playground-rate-limit-secret',
       },
     },

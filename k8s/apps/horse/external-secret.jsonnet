@@ -18,21 +18,21 @@
     {
       secretKey: 'postgres_password',
       remoteRef: {
-        key: 'terraform-runtime',
-        property: 'horse-database-password',
+        key: 'terraform-runtime-horse-database-password',
+        property: 'password',
       },
     },
     {
       secretKey: 'rabbitmq_password',
       remoteRef: {
-        key: 'terraform-runtime',
-        property: 'horse-rabbitmq-password',
+        key: 'terraform-runtime-horse-rabbitmq-password',
+        property: 'password',
       },
     },
     {
       secretKey: 'email_body_encryption_keys',
       remoteRef: {
-        key: 'terraform-runtime',
+        key: 'terraform-external-secrets',
         property: 'horse-email-body-encryption-keys',
       },
     },
