@@ -229,3 +229,28 @@ resource "aws_iam_role_policy_attachment" "identity_store" {
   role       = aws_iam_role.state["aws-identity"].name
   policy_arn = "arn:aws:iam::aws:policy/AWSIdentityStoreFullAccess"
 }
+
+output "runner_aws_configmaps" {
+  value = yamlencode({
+    apiVersion = "v1"
+    kind       = "List"
+    items = [
+      for stack, role in aws_iam_role.state : {
+        apiVersion = "v1"
+        kind       = "ConfigMap"
+        metadata   = { name = "terraform-${stack}-aws-config", namespace = "terraform-${stack}" }
+        data = {
+          config = join("\n", [
+            "[profile infra-state]",
+            "region = ap-northeast-1",
+            "credential_process = /usr/local/bin/aws_signing_helper credential-process --certificate /var/run/aws-identity/tls.crt --private-key /var/run/aws-identity/tls.key --trust-anchor-arn ${aws_rolesanywhere_trust_anchor.runner.arn} --profile-arn ${aws_rolesanywhere_profile.state[stack].arn} --role-arn ${role.arn}",
+            "[profile infra-aws]",
+            "region = ap-northeast-1",
+            "credential_process = /usr/local/bin/aws_signing_helper credential-process --certificate /var/run/aws-identity/tls.crt --private-key /var/run/aws-identity/tls.key --trust-anchor-arn ${aws_rolesanywhere_trust_anchor.runner.arn} --profile-arn ${aws_rolesanywhere_profile.state[stack].arn} --role-arn ${role.arn}",
+            ""
+          ])
+        }
+      }
+    ]
+  })
+}

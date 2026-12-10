@@ -30,7 +30,7 @@ jobs:
 
       - uses: jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c # v5.2.6
         with:
-          install_args: go go-jsonnet kubeconform trivy jactionlint
+          install_args: go go-jsonnet kubeconform trivy jactionlint opentofu
 
       - parallel:
           - name: Check Jsonnet format
@@ -38,6 +38,14 @@ jobs:
 
           - name: Lint GitHub Actions workflows
             run: mise run lint:gha
+
+      - name: Validate OpenTofu stacks
+        run: |
+          set -euo pipefail
+          for stack in terraform/stacks/*; do
+            tofu -chdir="$stack" init -backend=false -input=false -lockfile=readonly
+            tofu -chdir="$stack" validate
+          done
 
       - name: Generate snapshots
         run: mise run snapshot

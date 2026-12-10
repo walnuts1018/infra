@@ -131,3 +131,24 @@ resource "google_project_iam_member" "existing_viewer" {
   role    = "roles/viewer"
   member  = "serviceAccount:${google_service_account.runner.email}"
 }
+
+output "runner_configmap" {
+  value = yamlencode({
+    apiVersion = "v1"
+    kind       = "ConfigMap"
+    metadata = {
+      name      = "terraform-google-cloud-wif"
+      namespace = "terraform-google-cloud"
+    }
+    data = {
+      "credentials.json" = jsonencode({
+        type                              = "external_account"
+        audience                          = "//iam.googleapis.com/${google_iam_workload_identity_pool_provider.runner.name}"
+        subject_token_type                = "urn:ietf:params:oauth:token-type:jwt"
+        token_url                         = "https://sts.googleapis.com/v1/token"
+        service_account_impersonation_url = "https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/${google_service_account.runner.email}:generateAccessToken"
+        credential_source                 = { file = "/var/run/google-identity/token" }
+      })
+    }
+  })
+}

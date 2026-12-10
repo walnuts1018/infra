@@ -19,6 +19,7 @@ assert std.length(enabledStacks) == 0 || (runnerImage != null && std.length(std.
     metadata: {
       name: stack,
       namespace: 'terraform-' + stack,
+      annotations: { 'argocd.argoproj.io/sync-options': 'SkipDryRunOnMissingResource=true' },
     },
     spec: {
       source: {
@@ -82,8 +83,8 @@ assert std.length(enabledStacks) == 0 || (runnerImage != null && std.length(std.
               },
               {
                 name: 'aws-config',
-                secret: {
-                  secretName: 'terraform-' + stack + '-aws-config',
+                configMap: {
+                  name: 'terraform-' + stack + '-aws-config',
                 },
               },
             ] + (if stack == 'seaweedfs' then [
