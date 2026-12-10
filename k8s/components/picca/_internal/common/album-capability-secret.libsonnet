@@ -7,14 +7,14 @@ function(app, useSuffix=true)
       {
         secretKey: 'capability_keys',
         remoteRef: {
-          key: 'terraform-external-secrets',
+          key: 'terraform-runtime',
           property: app.name + '-album-capability-keys',
         },
       },
       {
         secretKey: 'capability_active_key_id',
         remoteRef: {
-          key: 'terraform-external-secrets',
+          key: 'terraform-runtime',
           property: app.name + '-album-capability-active-key-id',
         },
       },

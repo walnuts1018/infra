@@ -4,7 +4,7 @@
     {
       secretKey: 'jwt_secret',
       remoteRef: {
-        key: 'terraform-external-secrets',
+        key: 'terraform-runtime',
         property: 'visual-regression-tracker-jwt-secret',
       },
     },
@@ -18,14 +18,14 @@
     {
       secretKey: 'admin_password',
       remoteRef: {
-        key: 'terraform-external-secrets',
+        key: 'terraform-runtime',
         property: 'visual-regression-tracker-admin-password',
       },
     },
     {
       secretKey: 'admin_api_key',
       remoteRef: {
-        key: 'terraform-external-secrets',
+        key: 'terraform-runtime',
         property: 'visual-regression-tracker-admin-api-key',
       },
     },
