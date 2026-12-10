@@ -12,10 +12,13 @@ terraform {
 
   encryption {
     key_provider "aws_kms" "state" {
-      kms_key_id = "alias/infra-state-penpot"
+      kms_key_id = "alias/infra-state-runner"
       region     = "ap-northeast-1"
       profile    = "infra-state"
       key_spec   = "AES_256"
+      encryption_context = {
+        Stack = "penpot"
+      }
     }
 
     method "aes_gcm" "state" {

@@ -89,7 +89,7 @@ resource "aws_s3_bucket_policy" "state" {
 }
 
 resource "aws_kms_key" "state" {
-  for_each                = setunion(local.stacks, toset(["google-cloud-auth"]))
+  for_each                = toset(["runner", "google-cloud-auth"])
   description             = "OpenTofu state and plan: ${each.key}"
   enable_key_rotation     = true
   deletion_window_in_days = 30
@@ -173,8 +173,16 @@ resource "aws_iam_role_policy" "state" {
       },
       {
         Effect   = "Allow"
-        Action   = ["kms:Encrypt", "kms:Decrypt", "kms:GenerateDataKey", "kms:DescribeKey"]
-        Resource = aws_kms_key.state[each.key].arn
+        Action   = ["kms:Encrypt", "kms:Decrypt", "kms:GenerateDataKey"]
+        Resource = aws_kms_key.state["runner"].arn
+        Condition = {
+          StringEquals = { "kms:EncryptionContext:Stack" = each.key }
+        }
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["kms:DescribeKey"]
+        Resource = aws_kms_key.state["runner"].arn
       }
     ]
   })
