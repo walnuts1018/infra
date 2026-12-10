@@ -2,19 +2,19 @@
   {
     db_name: 'horse',
     user_name: 'horse',
-    secret_source_key: 'terraform-external-secrets',
+    secret_source_key: 'terraform-runtime',
     secret_source_property: 'horse-database-password',
   },
   {
     db_name: 'agr',
     user_name: 'agr',
-    secret_source_key: 'terraform-external-secrets',
+    secret_source_key: 'terraform-runtime',
     secret_source_property: 'agr-database-password',
   },
   {
     db_name: 'argo_workflows',
     user_name: 'argo_workflows',
-    secret_source_key: 'terraform-external-secrets',
+    secret_source_key: 'terraform-runtime',
     secret_source_property: 'argo-workflows-database-password',
     in_roles: [],
   },
@@ -28,7 +28,7 @@
   {
     db_name: 'beast',
     user_name: 'beast',
-    secret_source_key: 'terraform-external-secrets',
+    secret_source_key: 'terraform-runtime',
     secret_source_property: 'beast-database-password',
   },
   {
@@ -57,7 +57,7 @@
   {
     db_name: 'penpot',
     user_name: 'penpot',
-    secret_source_key: 'terraform-external-secrets',
+    secret_source_key: 'terraform-runtime',
     secret_source_property: 'penpot-database-password',
   },
   {
@@ -107,7 +107,7 @@
   {
     db_name: 'coder',
     user_name: 'coder',
-    secret_source_key: 'terraform-external-secrets',
+    secret_source_key: 'terraform-runtime',
     secret_source_property: 'coder-database-password',
   },
   {
@@ -122,14 +122,14 @@
   {
     db_name: 'mcl_playground',
     user_name: 'mcl_playground',
-    secret_source_key: 'terraform-external-secrets',
+    secret_source_key: 'terraform-runtime',
     secret_source_property: 'mcl-playground-database-password',
     in_roles: [],
   },
   {
     db_name: 'dependency_track',
     user_name: 'dependency_track',
-    secret_source_key: 'terraform-external-secrets',
+    secret_source_key: 'terraform-runtime',
     secret_source_property: 'dependency-track-database-password',
     in_roles: [],
   },

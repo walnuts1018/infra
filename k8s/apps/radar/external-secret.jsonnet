@@ -7,14 +7,14 @@ local app = import 'app.json5';
     {
       secretKey: 'auth-secret',
       remoteRef: {
-        key: 'terraform-external-secrets',
+        key: 'terraform-runtime',
         property: 'radar-auth-secret',
       },
     },
     {
       secretKey: 'client-secret',
       remoteRef: {
-        key: 'terraform-external-secrets',
+        key: 'terraform-oidc',
         property: 'radar-client-secret',
       },
     },

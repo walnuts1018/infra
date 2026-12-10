@@ -7,42 +7,42 @@ externalSecret {
     {
       secretKey: 'oidcClientID',
       remoteRef: {
-        key: 'terraform-external-secrets',
+        key: 'terraform-oidc',
         property: 'penpot-client-id',
       },
     },
     {
       secretKey: 'oidcClientSecret',
       remoteRef: {
-        key: 'terraform-external-secrets',
+        key: 'terraform-oidc',
         property: 'penpot-client-secret',
       },
     },
     {
       secretKey: 'oidcRequiredRole',
       remoteRef: {
-        key: 'terraform-external-secrets',
+        key: 'terraform-oidc',
         property: 'penpot-oidc-required-role',
       },
     },
     {
       secretKey: 'apiSecretKey',
       remoteRef: {
-        key: 'terraform-external-secrets',
+        key: 'terraform-runtime',
         property: 'penpot-api-secret-key',
       },
     },
     {
       secretKey: 'databasePassword',
       remoteRef: {
-        key: 'terraform-external-secrets',
+        key: 'terraform-runtime',
         property: 'penpot-database-password',
       },
     },
     {
       secretKey: 'redisPassword',
       remoteRef: {
-        key: 'terraform-external-secrets',
+        key: 'terraform-runtime',
         property: 'penpot-redis-password',
       },
     },
