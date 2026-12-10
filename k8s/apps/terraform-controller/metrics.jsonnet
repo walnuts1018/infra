@@ -1,5 +1,5 @@
-local app = import 'app.json5';
 local collector = import '../opentelemetry-collectors/app.json5';
+local app = import 'app.json5';
 local scraper = app.name + '-metrics-reader';
 local token = scraper + '-token';
 [

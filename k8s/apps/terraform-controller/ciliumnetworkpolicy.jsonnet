@@ -78,7 +78,7 @@ local grpc = [{ ports: [{ port: '30000', protocol: 'TCP' }] }];
         https(github),
         {
           toEndpoints: [{
-            matchLabels: runner + {
+            matchLabels: runner {
               'k8s:io.kubernetes.pod.namespace': 'terraform-runner',
             },
           }],
@@ -98,7 +98,7 @@ local grpc = [{ ports: [{ port: '30000', protocol: 'TCP' }] }];
       endpointSelector: {},
       ingress: [{
         fromEndpoints: [{
-          matchLabels: controller + {
+          matchLabels: controller {
             'k8s:io.kubernetes.pod.namespace': app.namespace,
           },
         }],
