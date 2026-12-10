@@ -7,14 +7,14 @@ function(app, useSuffix=true)
       {
         secretKey: 'imgproxy_key',
         remoteRef: {
-          key: 'terraform-runtime',
+          key: 'terraform-external-secrets',
           property: app.name + '-imgproxy-key',
         },
       },
       {
         secretKey: 'imgproxy_salt',
         remoteRef: {
-          key: 'terraform-runtime',
+          key: 'terraform-external-secrets',
           property: app.name + '-imgproxy-salt',
         },
       },
