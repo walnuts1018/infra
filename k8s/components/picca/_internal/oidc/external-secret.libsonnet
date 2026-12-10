@@ -7,14 +7,14 @@ function(app, useSuffix=true)
       {
         secretKey: 'oidc_client_id',
         remoteRef: {
-          key: 'terraform-oidc',
+          key: 'terraform-oidc-picca',
           property: app.name + '-client-id',
         },
       },
       {
         secretKey: 'oidc_client_secret',
         remoteRef: {
-          key: 'terraform-oidc',
+          key: 'terraform-oidc-picca',
           property: app.name + '-client-secret',
         },
       },

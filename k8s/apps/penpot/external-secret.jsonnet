@@ -7,21 +7,21 @@ externalSecret {
     {
       secretKey: 'oidcClientID',
       remoteRef: {
-        key: 'terraform-oidc',
+        key: 'terraform-oidc-penpot',
         property: 'penpot-client-id',
       },
     },
     {
       secretKey: 'oidcClientSecret',
       remoteRef: {
-        key: 'terraform-oidc',
+        key: 'terraform-oidc-penpot',
         property: 'penpot-client-secret',
       },
     },
     {
       secretKey: 'oidcRequiredRole',
       remoteRef: {
-        key: 'terraform-oidc',
+        key: 'terraform-oidc-penpot',
         property: 'penpot-oidc-required-role',
       },
     },

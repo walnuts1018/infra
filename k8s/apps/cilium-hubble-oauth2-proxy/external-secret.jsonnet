@@ -5,14 +5,14 @@ local app = import 'app.json5';
     {
       secretKey: 'client-id',
       remoteRef: {
-        key: 'terraform-oidc',
+        key: 'terraform-oidc-hubble',
         property: 'hubble-client-id',
       },
     },
     {
       secretKey: 'client-secret',
       remoteRef: {
-        key: 'terraform-oidc',
+        key: 'terraform-oidc-hubble',
         property: 'hubble-client-secret',
       },
     },

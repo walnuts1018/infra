@@ -14,7 +14,7 @@ local app = import 'app.json5';
     {
       secretKey: 'client-secret',
       remoteRef: {
-        key: 'terraform-oidc',
+        key: 'terraform-oidc-kubernetes',
         property: 'radar-client-secret',
       },
     },

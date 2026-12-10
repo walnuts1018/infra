@@ -4,14 +4,14 @@
     {
       secretKey: 'client-id',
       remoteRef: {
-        key: 'terraform-oidc',
+        key: 'terraform-oidc-longhorn',
         property: 'longhorn-client-id',
       },
     },
     {
       secretKey: 'client-secret',
       remoteRef: {
-        key: 'terraform-oidc',
+        key: 'terraform-oidc-longhorn',
         property: 'longhorn-client-secret',
       },
     },

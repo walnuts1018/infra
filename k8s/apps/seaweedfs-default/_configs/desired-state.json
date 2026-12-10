@@ -560,21 +560,11 @@
             "claim": "sub",
             "value": "system:serviceaccount:agr:agr-gc",
             "role": "agr-gc"
-          }
-        ]
-      },
-      {
-        "name": "terraform_cloud",
-        "type": "oidc",
-        "issuer": "https://app.terraform.io",
-        "clientId": "aws.workload.identity",
-        "jwksUri": "https://app.terraform.io/.well-known/jwks",
-        "defaultRole": "S3DenyAllRole",
-        "mappings": [
+          },
           {
-            "claim": "aud",
-            "value": "aws.workload.identity",
-            "role": "TerraformCloud"
+            "claim": "sub",
+            "value": "system:serviceaccount:terraform-runner:terraform-seaweedfs",
+            "role": "OpenTofu"
           }
         ]
       }
@@ -1263,6 +1253,30 @@
             ]
           }
         ]
+      },
+      {
+        "name": "OpenTofuBucketConfiguration",
+        "statements": [
+          {
+            "effect": "Allow",
+            "actions": [
+              "s3:GetBucketPolicy",
+              "s3:PutBucketPolicy",
+              "s3:DeleteBucketPolicy",
+              "s3:GetBucketCORS",
+              "s3:PutBucketCORS",
+              "s3:DeleteBucketCORS",
+              "s3:GetBucketLocation"
+            ],
+            "buckets": [
+              "picca",
+              "picca-dev",
+              "misskey",
+              "penpot",
+              "oekaki-dengon-game"
+            ]
+          }
+        ]
       }
     ],
     "roles": [
@@ -1270,16 +1284,6 @@
         "name": "S3DenyAllRole",
         "policies": [
           "DenyAllPolicy"
-        ]
-      },
-      {
-        "name": "TerraformCloud",
-        "policies": [
-          "AdministratorAccess"
-        ],
-        "provider": "terraform_cloud",
-        "subjectPatterns": [
-          "organization:walnuts-dev:project:*:workspace:*:run_phase:*"
         ]
       },
       {
@@ -1421,6 +1425,16 @@
           "agr-gc"
         ],
         "provider": "k8s"
+      },
+      {
+        "name": "OpenTofu",
+        "policies": [
+          "OpenTofuBucketConfiguration"
+        ],
+        "provider": "k8s",
+        "subjectPatterns": [
+          "system:serviceaccount:terraform-runner:terraform-seaweedfs"
+        ]
       }
     ]
   }

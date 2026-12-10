@@ -4,14 +4,14 @@
     {
       secretKey: 'client_id',
       remoteRef: {
-        key: 'terraform-oidc',
+        key: 'terraform-oidc-horse',
         property: 'horse-client-id',
       },
     },
     {
       secretKey: 'client_secret',
       remoteRef: {
-        key: 'terraform-oidc',
+        key: 'terraform-oidc-horse',
         property: 'horse-client-secret',
       },
     },

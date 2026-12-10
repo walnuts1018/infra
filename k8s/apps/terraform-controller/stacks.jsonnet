@@ -1,14 +1,4 @@
-local stacks = [
-  'aws-identity',
-  'aws-ses',
-  'cloudflare',
-  'google-cloud',
-  'b2',
-  'zitadel',
-  'netbird',
-  'seaweedfs',
-  'secrets',
-];
+local stacks = import '../../../terraform/stack-names.json';
 local enabledStacks = [];
 local runnerImage = null;
 assert std.length(enabledStacks) == 0 || (runnerImage != null && std.length(std.split(runnerImage, '@sha256:')) == 2) : 'Enabled stacks require a verified runner image digest';
@@ -18,7 +8,7 @@ assert std.length(enabledStacks) == 0 || (runnerImage != null && std.length(std.
     kind: 'Terraform',
     metadata: {
       name: stack,
-      namespace: 'terraform-' + stack,
+      namespace: 'terraform-runner',
       annotations: { 'argocd.argoproj.io/sync-options': 'SkipDryRunOnMissingResource=true' },
     },
     spec: {
@@ -33,23 +23,12 @@ assert std.length(enabledStacks) == 0 || (runnerImage != null && std.length(std.
       interval: '10m',
       retryInterval: '2m',
       suspend: !std.member(enabledStacks, stack),
-      approvePlan: if stack == 'aws-identity' then '' else 'auto',
+      approvePlan: if std.member(['aws-identity', 'aws-sso'], stack) then '' else 'auto',
       destroyResourcesOnDeletion: false,
       upgradeOnInit: false,
       storeReadablePlan: 'none',
       enableInventory: false,
-      backendConfig: {
-        customConfiguration: |||
-          backend "s3" {
-            bucket       = "walnuts-dev-infra-state-v2"
-            key          = "%s/terraform.tfstate"
-            region       = "ap-northeast-1"
-            profile      = "infra-state"
-            encrypt      = true
-            use_lockfile = true
-          }
-        ||| % stack,
-      },
+      backendConfig: { disable: true },
       tfstate: {
         forceUnlock: 'no',
         lockTimeout: '5m',
@@ -64,16 +43,14 @@ assert std.length(enabledStacks) == 0 || (runnerImage != null && std.length(std.
             labels: { 'walnuts.dev/terraform-stack': stack },
           },
           spec: {
-            envFrom: [{ secretRef: { name: 'terraform-' + stack } }] + (if std.member(['cloudflare', 'netbird'], stack) then [
-              { secretRef: { name: 'terraform-' + stack + '-dependencies' } },
-            ] else []),
+            envFrom: if std.member(['aws-identity', 'google-cloud', 'seaweedfs'], stack) then [] else [{ secretRef: { name: 'terraform-' + stack } }],
             env: [
               { name: 'AWS_CONFIG_FILE', value: '/home/runner/.aws/config' },
               { name: 'TF_IN_AUTOMATION', value: '1' },
               { name: 'AWS_EC2_METADATA_DISABLED', value: 'true' },
             ] + (if stack == 'seaweedfs' then [
               { name: 'TF_VAR_seaweedfs_web_identity_token_file', value: '/var/run/infra-identity/seaweedfs' },
-            ] else []) + (if stack == 'google-cloud' then [
+            ] else []) + (if std.member(['google-cloud', 'horse'], stack) then [
               { name: 'GOOGLE_APPLICATION_CREDENTIALS', value: '/var/run/google-identity/credentials.json' },
             ] else []),
             volumes: [
@@ -102,7 +79,7 @@ assert std.length(enabledStacks) == 0 || (runnerImage != null && std.length(std.
                   ],
                 },
               },
-            ] else []) + (if stack == 'google-cloud' then [
+            ] else []) + (if std.member(['google-cloud', 'horse'], stack) then [
               {
                 name: 'google-identity',
                 projected: {
@@ -118,13 +95,9 @@ assert std.length(enabledStacks) == 0 || (runnerImage != null && std.length(std.
               { name: 'aws-config', mountPath: '/home/runner/.aws', readOnly: true },
             ] + (if stack == 'seaweedfs' then [
               { name: 'identity', mountPath: '/var/run/infra-identity', readOnly: true },
-            ] else []) + (if stack == 'google-cloud' then [
+            ] else []) + (if std.member(['google-cloud', 'horse'], stack) then [
               { name: 'google-identity', mountPath: '/var/run/google-identity', readOnly: true },
             ] else []),
-            resources: {
-              requests: { cpu: '100m', memory: '256Mi' },
-              limits: { memory: '2Gi' },
-            },
           },
         },
       },
