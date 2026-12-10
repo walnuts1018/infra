@@ -1,6 +1,6 @@
+local terraformController = import '../../apps/terraform-controller/helm.jsonnet';
 local helm = import '../../components/helm.libsonnet';
 local app = import 'app.json5';
-local terraformController = import '../../apps/terraform-controller/helm.jsonnet';
 local terraformVersion = terraformController.spec.source.targetRevision;
 function(domain, ingressClassName='cilium', enableHPA=true) (helm) {
   name: app.name,
