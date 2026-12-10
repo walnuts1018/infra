@@ -1,5 +1,31 @@
 terraform {
   required_version = "~> 1.13.0"
+
+  backend "s3" {
+    bucket       = "walnuts-dev-infra-state-v2"
+    key          = "bootstrap/terraform.tfstate"
+    region       = "ap-northeast-1"
+    profile      = "infra-bootstrap"
+    encrypt      = true
+    use_lockfile = true
+  }
+
+  encryption {
+    key_provider "pbkdf2" "bootstrap" {
+      passphrase = var.bootstrap_state_passphrase
+    }
+    method "aes_gcm" "bootstrap" {
+      keys = key_provider.pbkdf2.bootstrap
+    }
+    state {
+      method   = method.aes_gcm.bootstrap
+      enforced = true
+    }
+    plan {
+      method   = method.aes_gcm.bootstrap
+      enforced = true
+    }
+  }
   required_providers {
     aws = {
       source  = "hashicorp/aws"
@@ -9,7 +35,8 @@ terraform {
 }
 
 provider "aws" {
-  region = "ap-northeast-1"
+  region  = "ap-northeast-1"
+  profile = "infra-bootstrap"
 }
 
 locals {
@@ -77,8 +104,17 @@ resource "aws_kms_alias" "state" {
   target_key_id = each.value.key_id
 }
 
+variable "bootstrap_state_passphrase" {
+  type      = string
+  sensitive = true
+}
+
 variable "oidc_issuer" {
   type = string
+  validation {
+    condition     = can(regex("^https://[A-Za-z0-9.-]+(/.*)?$", var.oidc_issuer)) && !can(regex("^https://[0-9.]+(/|$)", var.oidc_issuer))
+    error_message = "AWS federation requires a publicly reachable HTTPS issuer with discovery and JWKS endpoints."
+  }
 }
 
 variable "oidc_thumbprints" {

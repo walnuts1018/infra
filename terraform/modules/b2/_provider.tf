@@ -10,6 +10,7 @@ terraform {
 variable "application_key" {
   type      = string
   sensitive = true
+  ephemeral = true
 }
 
 variable "application_key_id" {

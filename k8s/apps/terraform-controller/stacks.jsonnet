@@ -1,5 +1,16 @@
 local app = import 'app.json5';
-local stacks = ['aws-identity', 'aws-ses', 'cloudflare', 'google-cloud', 'b2', 'zitadel', 'netbird', 'seaweedfs', 'secrets'];
+local stacks = [
+  'aws-identity',
+  'aws-ses',
+  'cloudflare',
+  'google-cloud',
+  'b2',
+  'zitadel',
+  'netbird',
+  'seaweedfs',
+  'secrets',
+];
+local enabledStacks = [];
 [
   {
     apiVersion: 'infra.argoproj-labs.io/v1alpha1',
@@ -19,7 +30,7 @@ local stacks = ['aws-identity', 'aws-ses', 'cloudflare', 'google-cloud', 'b2', '
       path: './terraform/stacks/' + stack,
       interval: '10m',
       retryInterval: '2m',
-      suspend: true,
+      suspend: !std.member(enabledStacks, stack),
       approvePlan: 'auto',
       destroyResourcesOnDeletion: false,
       upgradeOnInit: false,
@@ -50,7 +61,9 @@ local stacks = ['aws-identity', 'aws-ses', 'cloudflare', 'google-cloud', 'b2', '
             labels: { 'walnuts.dev/terraform-stack': stack },
           },
           spec: {
-            envFrom: [{ secretRef: { name: 'terraform-' + stack } }],
+            envFrom: [{ secretRef: { name: 'terraform-' + stack } }] + (if std.member(['cloudflare', 'netbird'], stack) then [
+              { secretRef: { name: 'terraform-' + stack + '-dependencies' } },
+            ] else []),
             env: [
               { name: 'AWS_CONFIG_FILE', value: '/home/runner/.aws/config' },
               { name: 'TF_IN_AUTOMATION', value: '1' },

@@ -99,6 +99,7 @@ output "agr_oidc_client_secret" {
 variable "zitadel_jwt_profile_json" {
   type = string
   sensitive = true
+  ephemeral = true
 }
 
 variable "zitadel_google_idp_client_secret" {

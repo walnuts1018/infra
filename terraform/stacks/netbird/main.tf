@@ -13,6 +13,7 @@ output "netbird_vyos_router_setup_key" {
 variable "netbird_management_token" {
   type = string
   sensitive = true
+  ephemeral = true
 }
 
 variable "netbird_oidc_client_id" {

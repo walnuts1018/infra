@@ -13,6 +13,7 @@ output "b2_application_key" {
 variable "b2_application_key" {
   type = string
   sensitive = true
+  ephemeral = true
 }
 
 variable "b2_application_key_id" {

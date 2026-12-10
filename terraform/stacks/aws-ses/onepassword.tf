@@ -1,12 +1,3 @@
-terraform {
-  required_providers {
-    onepassword = {
-      source  = "1Password/onepassword"
-      version = "3.3.1"
-    }
-  }
-}
-
 variable "onepassword_vault" {
   type = string
 }
