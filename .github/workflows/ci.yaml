@@ -34,7 +34,12 @@ jobs:
 
       - parallel:
           - name: Check Jsonnet format
-            run: mise run fmt:jsonnet:check
+            run: |
+              mise run fmt:jsonnet:check || {
+                mise run fmt:jsonnet
+                git diff -- k8s
+                exit 1
+              }
 
           - name: Lint GitHub Actions workflows
             run: mise run lint:gha
