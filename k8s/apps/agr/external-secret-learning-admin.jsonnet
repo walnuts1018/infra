@@ -7,14 +7,14 @@ local app = import 'app.json5';
     {
       secretKey: 'AGR_LEARNING_ADMIN_IDENTITIES',
       remoteRef: {
-        key: 'terraform-external-secrets',
+        key: 'terraform-oidc',
         property: 'agr-learning-admin-identities',
       },
     },
     {
       secretKey: 'AGR_LEARNING_ADMIN_GATEWAY_TOKEN',
       remoteRef: {
-        key: 'terraform-external-secrets',
+        key: 'terraform-runtime',
         property: 'agr-learning-admin-gateway-token',
       },
     },

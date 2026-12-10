@@ -7,7 +7,7 @@ local app = import 'app.json5';
     {
       secretKey: 'password',
       remoteRef: {
-        key: 'terraform-external-secrets',
+        key: 'terraform-runtime',
         property: 'argo-workflows-database-password',
       },
     },

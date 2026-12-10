@@ -8,7 +8,7 @@ local app = import 'app.json5';
     {
       secretKey: 'database_password',
       remoteRef: {
-        key: 'terraform-external-secrets',
+        key: 'terraform-runtime',
         property: 'coder-database-password',
       },
     },
