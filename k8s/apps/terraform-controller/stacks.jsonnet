@@ -23,7 +23,7 @@ assert std.length(enabledStacks) == 0 || (runnerImage != null && std.length(std.
       interval: '10m',
       retryInterval: '2m',
       suspend: !std.member(enabledStacks, stack),
-      approvePlan: if std.member(['aws-identity', 'aws-sso'], stack) then '' else 'auto',
+      approvePlan: if stack == 'aws-sso' then '' else 'auto',
       destroyResourcesOnDeletion: false,
       upgradeOnInit: false,
       storeReadablePlan: 'none',
@@ -43,7 +43,7 @@ assert std.length(enabledStacks) == 0 || (runnerImage != null && std.length(std.
             labels: { 'walnuts.dev/terraform-stack': stack },
           },
           spec: {
-            envFrom: if std.member(['aws-identity', 'google-cloud', 'seaweedfs'], stack) then [] else [{ secretRef: { name: 'terraform-' + stack } }],
+            envFrom: if std.member(['google-cloud', 'seaweedfs'], stack) then [] else [{ secretRef: { name: 'terraform-' + stack } }],
             env: [
               { name: 'AWS_CONFIG_FILE', value: '/home/runner/.aws/config' },
               { name: 'TF_IN_AUTOMATION', value: '1' },
@@ -85,7 +85,7 @@ assert std.length(enabledStacks) == 0 || (runnerImage != null && std.length(std.
                 projected: {
                   sources: [
                     { serviceAccountToken: { audience: 'opentofu-google-cloud', expirationSeconds: 3600, path: 'token' } },
-                    { configMap: { name: 'terraform-google-cloud-wif', items: [{ key: 'credentials.json', path: 'credentials.json' }] } },
+                    { configMap: { name: 'terraform-' + stack + '-wif', items: [{ key: 'credentials.json', path: 'credentials.json' }] } },
                   ],
                 },
               },
