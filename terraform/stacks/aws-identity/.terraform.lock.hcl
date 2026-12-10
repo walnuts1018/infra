@@ -2,7 +2,7 @@
 
 provider "registry.opentofu.org/hashicorp/aws" {
   version     = "6.69.1"
-  constraints = "6.58.0, ~> 6.69.0"
+  constraints = "6.69.1"
   hashes = [
     "h1:JwemSDdwpiD/nw7exJlatpTTckHvwOoo9L53L+AdoZw=",
     "h1:P8yFqjGg6/8HbZOY0qtFSKm9v67asCwQEbqQzxYVzoI=",
