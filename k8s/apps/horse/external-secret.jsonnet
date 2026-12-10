@@ -4,29 +4,29 @@
     {
       secretKey: 'client_id',
       remoteRef: {
-        key: 'terraform-external-secrets',
+        key: 'terraform-oidc',
         property: 'horse-client-id',
       },
     },
     {
       secretKey: 'client_secret',
       remoteRef: {
-        key: 'terraform-external-secrets',
+        key: 'terraform-oidc',
         property: 'horse-client-secret',
       },
     },
     {
       secretKey: 'postgres_password',
       remoteRef: {
-        key: 'terraform-external-secrets',
-        property: 'horse-database-password',
+        key: 'terraform-runtime-horse-database-password',
+        property: 'password',
       },
     },
     {
       secretKey: 'rabbitmq_password',
       remoteRef: {
-        key: 'terraform-external-secrets',
-        property: 'horse-rabbitmq-password',
+        key: 'terraform-runtime-horse-rabbitmq-password',
+        property: 'password',
       },
     },
     {

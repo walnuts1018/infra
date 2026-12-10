@@ -29,7 +29,7 @@ local app = import 'app.json5';
       {
         secretKey: 'cli-client-id',
         remoteRef: {
-          key: 'terraform-external-secrets',
+          key: 'terraform-oidc',
           property: 'argocd-cli-client-id',
         },
       },

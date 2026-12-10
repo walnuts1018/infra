@@ -7,15 +7,15 @@ local app = import 'app.json5';
     {
       secretKey: 'database_password',
       remoteRef: {
-        key: 'terraform-external-secrets',
-        property: 'agr-database-password',
+        key: 'terraform-runtime-agr-database-password',
+        property: 'password',
       },
     },
     {
       secretKey: 'gateway_token',
       remoteRef: {
-        key: 'terraform-external-secrets',
-        property: 'agr-gateway-token',
+        key: 'terraform-runtime-agr-gateway-token',
+        property: 'password',
       },
     },
   ],
