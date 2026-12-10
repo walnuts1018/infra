@@ -5,28 +5,6 @@ resource "google_project" "existing" {
   deletion_policy = "PREVENT"
 }
 
-locals {
-  owner_project_ids = {
-    existing = google_project.existing.project_id
-    free     = google_project.gemini_free.project_id
-    paid     = google_project.gemini_paid.project_id
-  }
-}
-
-resource "google_project_iam_member" "owner" {
-  for_each = local.owner_project_ids
-
-  project = each.value
-  role    = "roles/owner"
-  member  = "user:ryota.juglans@gmail.com"
-}
-
-resource "google_billing_account_iam_member" "billing_admin" {
-  billing_account_id = local.billing_account_id
-  role               = "roles/billing.admin"
-  member             = "user:ryota.juglans@gmail.com"
-}
-
 resource "google_logging_project_bucket_config" "existing_default" {
   project          = "projects/${google_project.existing.project_id}"
   location         = "global"
@@ -52,18 +30,6 @@ resource "google_logging_project_sink" "existing_default" {
 import {
   to = google_project.existing
   id = "walnuts-dev-498009"
-}
-
-import {
-  for_each = local.owner_project_ids
-
-  to = google_project_iam_member.owner[each.key]
-  id = "${each.value} roles/owner user:ryota.juglans@gmail.com"
-}
-
-import {
-  to = google_billing_account_iam_member.billing_admin
-  id = "${local.billing_account_id} roles/billing.admin user:ryota.juglans@gmail.com"
 }
 
 import {

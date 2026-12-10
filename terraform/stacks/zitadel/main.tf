@@ -1,6 +1,6 @@
 module "zitadel" {
   source                   = "../../modules/zitadel"
-  jwt_profile_json         = var.zitadel_jwt_profile_json
+  jwt_profile_json         = ephemeral.onepassword_item.zitadel.note_value
   google_idp_client_secret = var.zitadel_google_idp_client_secret
   # github_idp_client_secret = var.zitadel_github_idp_client_secret
 }
@@ -96,11 +96,6 @@ output "agr_oidc_client_secret" {
   description = "OIDC client secret for agr"
 }
 
-variable "zitadel_jwt_profile_json" {
-  type = string
-  sensitive = true
-  ephemeral = true
-}
 
 variable "zitadel_google_idp_client_secret" {
   type = string

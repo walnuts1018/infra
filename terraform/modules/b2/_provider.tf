@@ -14,7 +14,8 @@ variable "application_key" {
 }
 
 variable "application_key_id" {
-  type = string
+  type      = string
+  ephemeral = true
 }
 
 provider "b2" {

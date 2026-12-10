@@ -89,7 +89,7 @@ resource "aws_s3_bucket_policy" "state" {
 }
 
 resource "aws_kms_key" "state" {
-  for_each                = local.stacks
+  for_each                = setunion(local.stacks, toset(["google-cloud-auth"]))
   description             = "OpenTofu state and plan: ${each.key}"
   enable_key_rotation     = true
   deletion_window_in_days = 30
@@ -198,4 +198,34 @@ output "trust_anchor_arn" {
 
 output "state_profile_arns" {
   value = { for name, profile in aws_rolesanywhere_profile.state : name => profile.arn }
+}
+
+resource "aws_iam_role_policy" "ses_management" {
+  name = "ses-management"
+  role = aws_iam_role.state["aws-ses"].name
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect   = "Allow"
+        Action   = ["ses:GetIdentity*", "ses:VerifyDomainIdentity", "ses:VerifyDomainDkim", "ses:SetIdentityMailFromDomain", "ses:DeleteIdentity", "ses:ListIdentities"]
+        Resource = "*"
+      },
+      {
+        Effect = "Allow"
+        Action = ["iam:GetUser", "iam:CreateUser", "iam:DeleteUser", "iam:TagUser", "iam:UntagUser", "iam:ListUserTags", "iam:ListUserPolicies", "iam:GetUserPolicy", "iam:PutUserPolicy", "iam:DeleteUserPolicy", "iam:ListAccessKeys", "iam:CreateAccessKey", "iam:DeleteAccessKey", "iam:UpdateAccessKey"]
+        Resource = "arn:aws:iam::*:user/stalwart-ses-smtp"
+      }
+    ]
+  })
+}
+
+resource "aws_iam_role_policy_attachment" "identity_center" {
+  role       = aws_iam_role.state["aws-identity"].name
+  policy_arn = "arn:aws:iam::aws:policy/AWSSSOMasterAccountAdministrator"
+}
+
+resource "aws_iam_role_policy_attachment" "identity_store" {
+  role       = aws_iam_role.state["aws-identity"].name
+  policy_arn = "arn:aws:iam::aws:policy/AWSIdentityStoreFullAccess"
 }
