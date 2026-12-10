@@ -1,4 +1,3 @@
-local app = import 'app.json5';
 local stacks = [
   'aws-identity',
   'aws-ses',
@@ -19,7 +18,7 @@ assert std.length(enabledStacks) == 0 || (runnerImage != null && std.length(std.
     kind: 'Terraform',
     metadata: {
       name: stack,
-      namespace: app.namespace,
+      namespace: 'terraform-' + stack,
     },
     spec: {
       source: {
@@ -120,20 +119,20 @@ assert std.length(enabledStacks) == 0 || (runnerImage != null && std.length(std.
   {
     apiVersion: 'v1',
     kind: 'ServiceAccount',
-    metadata: { name: 'terraform-' + stack, namespace: app.namespace },
+    metadata: { name: 'terraform-' + stack, namespace: 'terraform-' + stack },
   }
   for stack in stacks
 ] + [
   {
     apiVersion: 'rbac.authorization.k8s.io/v1',
     kind: 'RoleBinding',
-    metadata: { name: 'terraform-' + stack, namespace: app.namespace },
+    metadata: { name: 'terraform-' + stack, namespace: 'terraform-' + stack },
     roleRef: {
       apiGroup: 'rbac.authorization.k8s.io',
       kind: 'ClusterRole',
       name: 'terraform-controller-runner',
     },
-    subjects: [{ kind: 'ServiceAccount', name: 'terraform-' + stack, namespace: app.namespace }],
+    subjects: [{ kind: 'ServiceAccount', name: 'terraform-' + stack, namespace: 'terraform-' + stack }],
   }
   for stack in stacks
 ]

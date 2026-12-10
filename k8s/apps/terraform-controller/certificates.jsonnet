@@ -1,4 +1,3 @@
-local app = import 'app.json5';
 local stacks = [
   'aws-identity',
   'aws-ses',
@@ -14,13 +13,13 @@ local stacks = [
   {
     apiVersion: 'cert-manager.io/v1',
     kind: 'Issuer',
-    metadata: { name: 'terraform-selfsigned', namespace: app.namespace },
+    metadata: { name: 'terraform-selfsigned', namespace: 'cert-manager' },
     spec: { selfSigned: {} },
   },
   {
     apiVersion: 'cert-manager.io/v1',
     kind: 'Certificate',
-    metadata: { name: 'terraform-ca', namespace: app.namespace },
+    metadata: { name: 'terraform-ca', namespace: 'cert-manager' },
     spec: {
       secretName: 'terraform-ca',
       isCA: true,
@@ -34,15 +33,15 @@ local stacks = [
   },
   {
     apiVersion: 'cert-manager.io/v1',
-    kind: 'Issuer',
-    metadata: { name: 'terraform-ca', namespace: app.namespace },
+    kind: 'ClusterIssuer',
+    metadata: { name: 'terraform-ca' },
     spec: { ca: { secretName: 'terraform-ca' } },
   },
 ] + [
   {
     apiVersion: 'cert-manager.io/v1',
     kind: 'Certificate',
-    metadata: { name: 'terraform-' + stack, namespace: app.namespace },
+    metadata: { name: 'terraform-' + stack, namespace: 'terraform-' + stack },
     spec: {
       secretName: 'terraform-' + stack + '-certificate',
       commonName: 'terraform-' + stack,
@@ -50,7 +49,7 @@ local stacks = [
       renewBefore: '8h',
       privateKey: { algorithm: 'ECDSA', size: 256, rotationPolicy: 'Always' },
       usages: ['digital signature', 'client auth'],
-      issuerRef: { name: 'terraform-ca', kind: 'Issuer' },
+      issuerRef: { name: 'terraform-ca', kind: 'ClusterIssuer' },
     },
   }
   for stack in stacks

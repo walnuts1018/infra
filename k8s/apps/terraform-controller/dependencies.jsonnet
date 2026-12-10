@@ -1,4 +1,3 @@
-local app = import 'app.json5';
 local dependencies = {
   cloudflare: [
     { name: 'TF_VAR_amazonses_verification_token_walnuts_dev', item: 'terraform-ses', property: 'verification-token' },
@@ -15,7 +14,7 @@ local dependencies = {
     kind: 'ExternalSecret',
     metadata: {
       name: 'terraform-' + stack + '-dependencies',
-      namespace: app.namespace,
+      namespace: 'terraform-' + stack,
     },
     spec: {
       refreshInterval: '5m',
