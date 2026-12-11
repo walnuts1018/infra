@@ -21,7 +21,7 @@ local app = import 'app.json5';
         containers: [
           (import '../../components/container.libsonnet') {
             name: 'ubuntu-debug',
-            image: 'ghcr.io/cybozu/ubuntu-debug:26.04@sha256:849ff246a809eb94da7732eb70c4599659e891a3a9bab0cb2acb20201c8f8fd2',
+            image: 'ghcr.io/cybozu/ubuntu-debug:26.04@sha256:ae7ee9248a94241981ea9452fe8cccefcb9c4b584720f281c3dd9d6eeb6790b4',
             securityContext:: null,
             command: ['sleep', 'infinity'],
             resources: {
