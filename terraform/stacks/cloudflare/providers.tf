@@ -27,7 +27,7 @@ variable "terraform_vault" {
 
 ephemeral "onepassword_item" "cloudflare" {
   vault = var.terraform_vault
-  title = "cloudflare"
+  title = "cloudflare-runner"
 }
 
 provider "cloudflare" {
