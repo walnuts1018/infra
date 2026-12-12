@@ -1,5 +1,5 @@
 local stacks = import '../../../terraform/stack-names.json';
-local autoApplyStacks = ['aws-sso', 'cloudflare', 'google-cloud', 'seaweedfs'];
+local autoApplyStacks = ['apps', 'aws-sso', 'cloudflare', 'google-cloud', 'seaweedfs'];
 local enabledStacks = autoApplyStacks + ['apps'];
 local triggers(stack) =
   ['../../../k8s/apps/burrito'] +
