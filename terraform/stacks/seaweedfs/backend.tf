@@ -1,15 +1,6 @@
 terraform {
   required_version = "~> 1.13.0"
 
-  backend "s3" {
-    bucket       = "walnuts-dev-infra-state-v2"
-    key          = "seaweedfs/terraform.tfstate"
-    region       = "ap-northeast-1"
-    profile      = "infra-state"
-    encrypt      = true
-    use_lockfile = true
-  }
-
   encryption {
     key_provider "pbkdf2" "state" {
       passphrase = var.state_passphrase

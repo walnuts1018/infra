@@ -49,7 +49,9 @@ assert std.length(enabledStacks) == 0 || (runnerImage != null && std.length(std.
       upgradeOnInit: false,
       storeReadablePlan: 'none',
       enableInventory: false,
-      backendConfig: { disable: true },
+      backendConfig: {
+        customConfiguration: std.format('backend "s3" {\n  bucket = "walnuts-dev-infra-state-v2"\n  key = "%s/terraform.tfstate"\n  region = "ap-northeast-1"\n  profile = "infra-state"\n  encrypt = true\n  use_lockfile = true\n}', [stack]),
+      },
       tfstate: {
         forceUnlock: 'no',
         lockTimeout: '5m',
