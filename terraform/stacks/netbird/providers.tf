@@ -44,6 +44,14 @@ ephemeral "onepassword_item" "netbird" {
   title = "terraform-netbird-management"
 }
 
+locals {
+  netbird_credentials = {
+    for field in flatten([
+      for section in ephemeral.onepassword_item.netbird.section : section.field
+    ]) : field.label => field.value
+  }
+}
+
 provider "zitadel" {
   domain           = "auth.walnuts.dev"
   insecure         = false
@@ -70,5 +78,5 @@ locals {
 
 provider "netbird" {
   management_url = "https://netbird.walnuts.dev"
-  token          = ephemeral.onepassword_item.netbird.credential
+  token          = local.netbird_credentials["token"]
 }

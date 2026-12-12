@@ -44,6 +44,14 @@ ephemeral "onepassword_item" "b2" {
   title = "b2"
 }
 
+locals {
+  b2_credentials = {
+    for field in flatten([
+      for section in ephemeral.onepassword_item.b2.section : section.field
+    ]) : field.label => field.value
+  }
+}
+
 provider "zitadel" {
   domain           = "auth.walnuts.dev"
   insecure         = false
@@ -69,6 +77,6 @@ locals {
 }
 
 provider "b2" {
-  application_key_id = ephemeral.onepassword_item.b2.username
-  application_key    = ephemeral.onepassword_item.b2.password
+  application_key_id = local.b2_credentials["key_id"]
+  application_key    = local.b2_credentials["application_key"]
 }
