@@ -22,5 +22,4 @@
     namespace: $.gateway.metadata.namespace,
     sectionName: 'https',
   },
-
 }
