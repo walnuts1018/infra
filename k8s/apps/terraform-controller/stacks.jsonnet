@@ -31,18 +31,18 @@ assert std.length(enabledStacks) == 0 || (runnerImage != null && std.length(std.
         kind: 'Secret',
         name: 'terraform-' + stack,
         varsKeys: ['state_passphrase'] +
-          (if std.member(onepasswordProviderStacks, stack) then ['onepassword_service_account_token'] else []) +
-          (if stack == 'zitadel' then ['zitadel_google_idp_client_secret'] else []),
+                  (if std.member(onepasswordProviderStacks, stack) then ['onepassword_service_account_token'] else []) +
+                  (if stack == 'zitadel' then ['zitadel_google_idp_client_secret'] else []),
       }],
       vars: (if std.member(onepasswordProviderStacks, stack) then [
                { name: 'terraform_vault', value: terraformVaultId },
              ] else []) + (if std.member(onepasswordItemStacks, stack) then [
-                            { name: 'onepassword_vault', value: managedItemsVaultId },
-                          ] else []) + (if stack == 'horse' then [
-                              { name: 'google_cloud_billing_account_id', value: googleCloudBillingAccountId },
-                            ] else []) + (if stack == 'seaweedfs' then [
-                                            { name: 'seaweedfs_web_identity_token_file', value: '/var/run/infra-identity/seaweedfs' },
-                                          ] else []),
+                             { name: 'onepassword_vault', value: managedItemsVaultId },
+                           ] else []) + (if stack == 'horse' then [
+                                           { name: 'google_cloud_billing_account_id', value: googleCloudBillingAccountId },
+                                         ] else []) + (if stack == 'seaweedfs' then [
+                                                         { name: 'seaweedfs_web_identity_token_file', value: '/var/run/infra-identity/seaweedfs' },
+                                                       ] else []),
       suspend: !std.member(enabledStacks, stack),
       approvePlan: if std.member(['aws-sso', 'cloudflare'], stack) then '' else 'auto',
       destroyResourcesOnDeletion: false,
