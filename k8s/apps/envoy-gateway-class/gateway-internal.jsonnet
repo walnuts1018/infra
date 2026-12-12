@@ -41,7 +41,7 @@ local httpsListener(name, hostname) = {
     name: 'envoy-gateway-internal',
     namespace: (import 'app.json5').namespace,
     annotations: {
-      'external-dns-local.alpha.kubernetes.io/target': '192.168.12.144',
+      'external-dns-local.alpha.kubernetes.io/target': '192.168.12.137',
     },
   },
   spec: {
@@ -49,7 +49,7 @@ local httpsListener(name, hostname) = {
     addresses: [
       {
         type: 'IPAddress',
-        value: '192.168.12.144',
+        value: '192.168.12.137',
       },
     ],
     listeners: [
