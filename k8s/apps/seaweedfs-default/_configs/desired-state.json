@@ -105,30 +105,6 @@
       }
     },
     {
-      "name": "cortex-blocks",
-      "publicRead": [],
-      "placement": {
-        "diskType": "ssd",
-        "replication": "001"
-      }
-    },
-    {
-      "name": "cortex-ruler",
-      "publicRead": [],
-      "placement": {
-        "diskType": "ssd",
-        "replication": "001"
-      }
-    },
-    {
-      "name": "cortex-alertmanager",
-      "publicRead": [],
-      "placement": {
-        "diskType": "ssd",
-        "replication": "001"
-      }
-    },
-    {
       "name": "ipu",
       "publicRead": [],
       "placement": {
@@ -537,11 +513,6 @@
           },
           {
             "claim": "sub",
-            "value": "system:serviceaccount:cortex:iwashi-cortex",
-            "role": "cortex"
-          },
-          {
-            "claim": "sub",
             "value": "system:serviceaccount:agr:agr-app-service",
             "role": "agr-app-service"
           },
@@ -801,27 +772,6 @@
         ]
       },
       {
-        "name": "cortex",
-        "statements": [
-          {
-            "effect": "Allow",
-            "actions": [
-              "s3:Get*",
-              "s3:Put*",
-              "s3:Delete*",
-              "s3:List*",
-              "s3:*Tagging",
-              "s3:AbortMultipartUpload"
-            ],
-            "buckets": [
-              "cortex-blocks",
-              "cortex-ruler",
-              "cortex-alertmanager"
-            ]
-          }
-        ]
-      },
-      {
         "name": "agr-app-service-read",
         "statements": [
           {
@@ -867,7 +817,8 @@
               "StringLike": {
                 "s3:prefix": [
                   "worker-runs/models/*",
-                  "worker-runs/generations/*"
+                  "worker-runs/generations/*",
+                  "worker-runs/definitions/*"
                 ]
               }
             }
@@ -879,7 +830,10 @@
             ],
             "resources": [
               "arn:aws:s3:::agr-ai/worker-runs/models/*",
-              "arn:aws:s3:::agr-ai/worker-runs/generations/*/plan.json"
+              "arn:aws:s3:::agr-ai/worker-runs/generations/*",
+              "arn:aws:s3:::agr-ai/worker-runs/definitions/*",
+              "arn:aws:s3:::agr-ai/worker-runs/semantics/*",
+              "arn:aws:s3:::agr-ai/worker-runs/operations/*"
             ]
           },
           {
@@ -893,7 +847,8 @@
               "arn:aws:s3:::agr-ai/worker-runs/semantics/*",
               "arn:aws:s3:::agr-ai/worker-runs/operations/*",
               "arn:aws:s3:::agr-ai/worker-runs/generations/*/attempts/*/attempt.json",
-              "arn:aws:s3:::agr-ai/worker-runs/generations/*/attempts/*/stage-metrics/*"
+              "arn:aws:s3:::agr-ai/worker-runs/generations/*/attempts/*/stage-metrics/*",
+              "arn:aws:s3:::agr-ai/worker-runs/definitions/*"
             ]
           }
         ]
@@ -903,24 +858,55 @@
         "statements": [
           {
             "effect": "Allow",
-            "actions": ["s3:ListBucket"],
-            "resources": ["arn:aws:s3:::agr-ai"],
-            "condition": {"StringLike": {"s3:prefix": ["worker-runs/generations/*", "worker-runs/rollout/*"]}}
+            "actions": [
+              "s3:ListBucket"
+            ],
+            "resources": [
+              "arn:aws:s3:::agr-ai"
+            ],
+            "condition": {
+              "StringLike": {
+                "s3:prefix": [
+                  "worker-runs/generations/*",
+                  "worker-runs/rollout/*",
+                  "worker-runs/definitions/*",
+                  "worker-runs/semantics/*"
+                ]
+              }
+            }
           },
           {
             "effect": "Allow",
-            "actions": ["s3:GetObject"],
-            "resources": ["arn:aws:s3:::agr-ai/worker-runs/generations/*/plan.json", "arn:aws:s3:::agr-ai/worker-runs/models/*"]
+            "actions": [
+              "s3:GetObject"
+            ],
+            "resources": [
+              "arn:aws:s3:::agr-ai/worker-runs/generations/*/plan.json",
+              "arn:aws:s3:::agr-ai/worker-runs/models/*"
+            ]
           },
           {
             "effect": "Allow",
-            "actions": ["s3:GetObject"],
-            "resources": ["arn:aws:s3:::agr-ai/worker-runs/rollout/*"]
+            "actions": [
+              "s3:GetObject"
+            ],
+            "resources": [
+              "arn:aws:s3:::agr-ai/worker-runs/rollout/*",
+              "arn:aws:s3:::agr-ai/worker-runs/definitions/*",
+              "arn:aws:s3:::agr-ai/worker-runs/semantics/*"
+            ]
           },
           {
             "effect": "Allow",
-            "actions": ["s3:PutObject", "s3:AbortMultipartUpload"],
-            "resources": ["arn:aws:s3:::agr-ai/worker-runs/rollout/*"]
+            "actions": [
+              "s3:PutObject",
+              "s3:AbortMultipartUpload"
+            ],
+            "resources": [
+              "arn:aws:s3:::agr-ai/worker-runs/rollout/*",
+              "arn:aws:s3:::agr-ai/worker-runs/definitions/*",
+              "arn:aws:s3:::agr-ai/worker-runs/semantics/*"
+            ]
           }
         ]
       },
@@ -929,19 +915,44 @@
         "statements": [
           {
             "effect": "Allow",
-            "actions": ["s3:ListBucket"],
-            "resources": ["arn:aws:s3:::agr-ai"],
-            "condition": {"StringLike": {"s3:prefix": ["worker-runs/rollout/*", "worker-runs/datasets/*", "worker-runs/generations/*"]}}
+            "actions": [
+              "s3:ListBucket"
+            ],
+            "resources": [
+              "arn:aws:s3:::agr-ai"
+            ],
+            "condition": {
+              "StringLike": {
+                "s3:prefix": [
+                  "worker-runs/rollout/*",
+                  "worker-runs/datasets/*",
+                  "worker-runs/generations/*"
+                ]
+              }
+            }
           },
           {
             "effect": "Allow",
-            "actions": ["s3:GetObject"],
-            "resources": ["arn:aws:s3:::agr-ai/worker-runs/rollout/*", "arn:aws:s3:::agr-ai/worker-runs/generations/*/plan.json"]
+            "actions": [
+              "s3:GetObject"
+            ],
+            "resources": [
+              "arn:aws:s3:::agr-ai/worker-runs/rollout/*",
+              "arn:aws:s3:::agr-ai/worker-runs/datasets/*",
+              "arn:aws:s3:::agr-ai/worker-runs/generations/*/plan.json",
+              "arn:aws:s3:::agr-ai/worker-runs/generations/*/attempts/*/stage-metrics/*"
+            ]
           },
           {
             "effect": "Allow",
-            "actions": ["s3:PutObject", "s3:AbortMultipartUpload"],
-            "resources": ["arn:aws:s3:::agr-ai/worker-runs/datasets/*", "arn:aws:s3:::agr-ai/worker-runs/generations/*/attempts/*/stage-metrics/*"]
+            "actions": [
+              "s3:PutObject",
+              "s3:AbortMultipartUpload"
+            ],
+            "resources": [
+              "arn:aws:s3:::agr-ai/worker-runs/datasets/*",
+              "arn:aws:s3:::agr-ai/worker-runs/generations/*/attempts/*/stage-metrics/*"
+            ]
           }
         ]
       },
@@ -950,19 +961,51 @@
         "statements": [
           {
             "effect": "Allow",
-            "actions": ["s3:ListBucket"],
-            "resources": ["arn:aws:s3:::agr-ai"],
-            "condition": {"StringLike": {"s3:prefix": ["worker-runs/datasets/*", "worker-runs/models/*", "worker-runs/training/*", "worker-runs/generations/*"]}}
+            "actions": [
+              "s3:ListBucket"
+            ],
+            "resources": [
+              "arn:aws:s3:::agr-ai"
+            ],
+            "condition": {
+              "StringLike": {
+                "s3:prefix": [
+                  "worker-runs/datasets/*",
+                  "worker-runs/models/*",
+                  "worker-runs/training/*",
+                  "worker-runs/generations/*"
+                ]
+              }
+            }
           },
           {
             "effect": "Allow",
-            "actions": ["s3:GetObject"],
-            "resources": ["arn:aws:s3:::agr-ai/worker-runs/datasets/*", "arn:aws:s3:::agr-ai/worker-runs/models/*", "arn:aws:s3:::agr-ai/worker-runs/training/*", "arn:aws:s3:::agr-ai/worker-runs/generations/*/plan.json", "arn:aws:s3:::agr-ai/worker-runs/generations/*/replay-pin.json", "arn:aws:s3:::agr-ai/worker-runs/rollout/*/trajectory.parquet", "arn:aws:s3:::agr-ai/worker-runs/semantics/*"]
+            "actions": [
+              "s3:GetObject"
+            ],
+            "resources": [
+              "arn:aws:s3:::agr-ai/worker-runs/datasets/*",
+              "arn:aws:s3:::agr-ai/worker-runs/models/*",
+              "arn:aws:s3:::agr-ai/worker-runs/training/*",
+              "arn:aws:s3:::agr-ai/worker-runs/generations/*/plan.json",
+              "arn:aws:s3:::agr-ai/worker-runs/generations/*/replay-pin.json",
+              "arn:aws:s3:::agr-ai/worker-runs/generations/*/attempts/*/stage-metrics/*",
+              "arn:aws:s3:::agr-ai/worker-runs/rollout/*/trajectory.parquet",
+              "arn:aws:s3:::agr-ai/worker-runs/semantics/*"
+            ]
           },
           {
             "effect": "Allow",
-            "actions": ["s3:PutObject", "s3:AbortMultipartUpload"],
-            "resources": ["arn:aws:s3:::agr-ai/worker-runs/training/*", "arn:aws:s3:::agr-ai/worker-runs/models/candidates/*", "arn:aws:s3:::agr-ai/worker-runs/generations/*/attempts/*/stage-metrics/*", "arn:aws:s3:::agr-ai/worker-runs/generations/*/replay-pin.json"]
+            "actions": [
+              "s3:PutObject",
+              "s3:AbortMultipartUpload"
+            ],
+            "resources": [
+              "arn:aws:s3:::agr-ai/worker-runs/training/*",
+              "arn:aws:s3:::agr-ai/worker-runs/models/candidates/*",
+              "arn:aws:s3:::agr-ai/worker-runs/generations/*/attempts/*/stage-metrics/*",
+              "arn:aws:s3:::agr-ai/worker-runs/generations/*/replay-pin.json"
+            ]
           }
         ]
       },
@@ -971,19 +1014,43 @@
         "statements": [
           {
             "effect": "Allow",
-            "actions": ["s3:ListBucket"],
-            "resources": ["arn:aws:s3:::agr-ai"],
-            "condition": {"StringLike": {"s3:prefix": ["worker-runs/models/candidates/*", "worker-runs/generations/*"]}}
+            "actions": [
+              "s3:ListBucket"
+            ],
+            "resources": [
+              "arn:aws:s3:::agr-ai"
+            ],
+            "condition": {
+              "StringLike": {
+                "s3:prefix": [
+                  "worker-runs/models/candidates/*",
+                  "worker-runs/generations/*"
+                ]
+              }
+            }
           },
           {
             "effect": "Allow",
-            "actions": ["s3:GetObject"],
-            "resources": ["arn:aws:s3:::agr-ai/worker-runs/models/candidates/*", "arn:aws:s3:::agr-ai/worker-runs/generations/*/plan.json"]
+            "actions": [
+              "s3:GetObject"
+            ],
+            "resources": [
+              "arn:aws:s3:::agr-ai/worker-runs/models/candidates/*",
+              "arn:aws:s3:::agr-ai/worker-runs/generations/*/plan.json",
+              "arn:aws:s3:::agr-ai/worker-runs/generations/*/validation.json",
+              "arn:aws:s3:::agr-ai/worker-runs/generations/*/attempts/*/stage-metrics/*"
+            ]
           },
           {
             "effect": "Allow",
-            "actions": ["s3:PutObject", "s3:AbortMultipartUpload"],
-            "resources": ["arn:aws:s3:::agr-ai/worker-runs/generations/*/validation.json", "arn:aws:s3:::agr-ai/worker-runs/generations/*/attempts/*/stage-metrics/*"]
+            "actions": [
+              "s3:PutObject",
+              "s3:AbortMultipartUpload"
+            ],
+            "resources": [
+              "arn:aws:s3:::agr-ai/worker-runs/generations/*/validation.json",
+              "arn:aws:s3:::agr-ai/worker-runs/generations/*/attempts/*/stage-metrics/*"
+            ]
           }
         ]
       },
@@ -992,24 +1059,61 @@
         "statements": [
           {
             "effect": "Allow",
-            "actions": ["s3:ListBucket"],
-            "resources": ["arn:aws:s3:::agr-ai"],
-            "condition": {"StringLike": {"s3:prefix": ["worker-runs/generations/*", "worker-runs/models/*", "worker-runs/evaluations/*"]}}
+            "actions": [
+              "s3:ListBucket"
+            ],
+            "resources": [
+              "arn:aws:s3:::agr-ai"
+            ],
+            "condition": {
+              "StringLike": {
+                "s3:prefix": [
+                  "worker-runs/generations/*",
+                  "worker-runs/models/*",
+                  "worker-runs/evaluations/*",
+                  "worker-runs/definitions/*",
+                  "worker-runs/semantics/*"
+                ]
+              }
+            }
           },
           {
             "effect": "Allow",
-            "actions": ["s3:GetObject"],
-            "resources": ["arn:aws:s3:::agr-ai/worker-runs/generations/*/plan.json", "arn:aws:s3:::agr-ai/worker-runs/generations/*/validation.json", "arn:aws:s3:::agr-ai/worker-runs/models/*"]
+            "actions": [
+              "s3:GetObject"
+            ],
+            "resources": [
+              "arn:aws:s3:::agr-ai/worker-runs/generations/*/plan.json",
+              "arn:aws:s3:::agr-ai/worker-runs/generations/*/validation.json",
+              "arn:aws:s3:::agr-ai/worker-runs/models/*"
+            ]
           },
           {
             "effect": "Allow",
-            "actions": ["s3:GetObject"],
-            "resources": ["arn:aws:s3:::agr-ai/worker-runs/evaluations/*", "arn:aws:s3:::agr-ai/worker-runs/generations/*/attempts/*/stage-metrics/*"]
+            "actions": [
+              "s3:GetObject"
+            ],
+            "resources": [
+              "arn:aws:s3:::agr-ai/worker-runs/evaluations/*",
+              "arn:aws:s3:::agr-ai/worker-runs/generations/*/attempts/*/stage-metrics/*",
+              "arn:aws:s3:::agr-ai/worker-runs/generations/*/promotion-decision.json",
+              "arn:aws:s3:::agr-ai/worker-runs/definitions/*",
+              "arn:aws:s3:::agr-ai/worker-runs/semantics/*"
+            ]
           },
           {
             "effect": "Allow",
-            "actions": ["s3:PutObject", "s3:AbortMultipartUpload"],
-            "resources": ["arn:aws:s3:::agr-ai/worker-runs/evaluations/*", "arn:aws:s3:::agr-ai/worker-runs/generations/*/attempts/*/stage-metrics/*", "arn:aws:s3:::agr-ai/worker-runs/generations/*/promotion-decision.json"]
+            "actions": [
+              "s3:PutObject",
+              "s3:AbortMultipartUpload"
+            ],
+            "resources": [
+              "arn:aws:s3:::agr-ai/worker-runs/evaluations/*",
+              "arn:aws:s3:::agr-ai/worker-runs/generations/*/attempts/*/stage-metrics/*",
+              "arn:aws:s3:::agr-ai/worker-runs/generations/*/promotion-decision.json",
+              "arn:aws:s3:::agr-ai/worker-runs/definitions/*",
+              "arn:aws:s3:::agr-ai/worker-runs/semantics/*"
+            ]
           }
         ]
       },
@@ -1018,19 +1122,48 @@
         "statements": [
           {
             "effect": "Allow",
-            "actions": ["s3:ListBucket"],
-            "resources": ["arn:aws:s3:::agr-ai"],
-            "condition": {"StringLike": {"s3:prefix": ["worker-runs/models/*", "worker-runs/evaluations/*", "worker-runs/generations/*"]}}
+            "actions": [
+              "s3:ListBucket"
+            ],
+            "resources": [
+              "arn:aws:s3:::agr-ai"
+            ],
+            "condition": {
+              "StringLike": {
+                "s3:prefix": [
+                  "worker-runs/models/*",
+                  "worker-runs/evaluations/*",
+                  "worker-runs/generations/*"
+                ]
+              }
+            }
           },
           {
             "effect": "Allow",
-            "actions": ["s3:GetObject"],
-            "resources": ["arn:aws:s3:::agr-ai/worker-runs/models/*", "arn:aws:s3:::agr-ai/worker-runs/evaluations/*", "arn:aws:s3:::agr-ai/worker-runs/generations/*/validation.json", "arn:aws:s3:::agr-ai/worker-runs/generations/*/plan.json", "arn:aws:s3:::agr-ai/worker-runs/generations/*/promotion-decision.json"]
+            "actions": [
+              "s3:GetObject"
+            ],
+            "resources": [
+              "arn:aws:s3:::agr-ai/worker-runs/models/*",
+              "arn:aws:s3:::agr-ai/worker-runs/evaluations/*",
+              "arn:aws:s3:::agr-ai/worker-runs/generations/*/validation.json",
+              "arn:aws:s3:::agr-ai/worker-runs/generations/*/plan.json",
+              "arn:aws:s3:::agr-ai/worker-runs/generations/*/promotion-decision.json",
+              "arn:aws:s3:::agr-ai/worker-runs/generations/*/attempts/*/stage-metrics/*"
+            ]
           },
           {
             "effect": "Allow",
-            "actions": ["s3:PutObject", "s3:AbortMultipartUpload"],
-            "resources": ["arn:aws:s3:::agr-ai/worker-runs/models/releases/*", "arn:aws:s3:::agr-ai/worker-runs/models/active.json", "arn:aws:s3:::agr-ai/worker-runs/models/active.json.operations/*", "arn:aws:s3:::agr-ai/worker-runs/generations/*/attempts/*/stage-metrics/*"]
+            "actions": [
+              "s3:PutObject",
+              "s3:AbortMultipartUpload"
+            ],
+            "resources": [
+              "arn:aws:s3:::agr-ai/worker-runs/models/releases/*",
+              "arn:aws:s3:::agr-ai/worker-runs/models/active.json",
+              "arn:aws:s3:::agr-ai/worker-runs/models/active.json.operations/*",
+              "arn:aws:s3:::agr-ai/worker-runs/generations/*/attempts/*/stage-metrics/*"
+            ]
           }
         ]
       },
@@ -1039,19 +1172,43 @@
         "statements": [
           {
             "effect": "Allow",
-            "actions": ["s3:ListBucket"],
-            "resources": ["arn:aws:s3:::agr-ai"],
-            "condition": {"StringLike": {"s3:prefix": ["worker-runs/models/releases/*", "worker-runs/models/active.json", "worker-runs/generations/*"]}}
+            "actions": [
+              "s3:ListBucket"
+            ],
+            "resources": [
+              "arn:aws:s3:::agr-ai"
+            ],
+            "condition": {
+              "StringLike": {
+                "s3:prefix": [
+                  "worker-runs/models/releases/*",
+                  "worker-runs/models/active.json",
+                  "worker-runs/generations/*"
+                ]
+              }
+            }
           },
           {
             "effect": "Allow",
-            "actions": ["s3:GetObject"],
-            "resources": ["arn:aws:s3:::agr-ai/worker-runs/models/releases/*", "arn:aws:s3:::agr-ai/worker-runs/models/active.json", "arn:aws:s3:::agr-ai/worker-runs/generations/*/plan.json", "arn:aws:s3:::agr-ai/worker-runs/generations/*/attempts/*/stage-metrics/*"]
+            "actions": [
+              "s3:GetObject"
+            ],
+            "resources": [
+              "arn:aws:s3:::agr-ai/worker-runs/models/releases/*",
+              "arn:aws:s3:::agr-ai/worker-runs/models/active.json",
+              "arn:aws:s3:::agr-ai/worker-runs/generations/*/plan.json",
+              "arn:aws:s3:::agr-ai/worker-runs/generations/*/attempts/*/stage-metrics/*"
+            ]
           },
           {
             "effect": "Allow",
-            "actions": ["s3:PutObject", "s3:AbortMultipartUpload"],
-            "resources": ["arn:aws:s3:::agr-ai/worker-runs/generations/*/attempts/*/stage-metrics/*"]
+            "actions": [
+              "s3:PutObject",
+              "s3:AbortMultipartUpload"
+            ],
+            "resources": [
+              "arn:aws:s3:::agr-ai/worker-runs/generations/*/attempts/*/stage-metrics/*"
+            ]
           }
         ]
       },
@@ -1060,8 +1217,13 @@
         "statements": [
           {
             "effect": "Allow",
-            "actions": ["s3:ListBucket", "s3:ListBucketVersions"],
-            "resources": ["arn:aws:s3:::agr-ai"],
+            "actions": [
+              "s3:ListBucket",
+              "s3:ListBucketVersions"
+            ],
+            "resources": [
+              "arn:aws:s3:::agr-ai"
+            ],
             "condition": {
               "StringLike": {
                 "s3:prefix": [
@@ -1079,7 +1241,9 @@
           },
           {
             "effect": "Allow",
-            "actions": ["s3:GetObject"],
+            "actions": [
+              "s3:GetObject"
+            ],
             "resources": [
               "arn:aws:s3:::agr-ai/worker-runs/models/active.json",
               "arn:aws:s3:::agr-ai/worker-runs/rollout/*/*/episodes/*/complete.json",
@@ -1088,7 +1252,9 @@
           },
           {
             "effect": "Allow",
-            "actions": ["s3:DeleteObjectVersion"],
+            "actions": [
+              "s3:DeleteObjectVersion"
+            ],
             "resources": [
               "arn:aws:s3:::agr-ai/worker-runs/rollout/*/*/episodes/*/attempts/*/trajectory.parquet",
               "arn:aws:s3:::agr-ai/worker-runs/rollout/*/*/episodes/*/attempts/*/record.json",
@@ -1187,13 +1353,6 @@
         "provider": "k8s"
       },
       {
-        "name": "cortex",
-        "policies": [
-          "cortex"
-        ],
-        "provider": "k8s"
-      },
-      {
         "name": "agr-app-service",
         "policies": [
           "agr-app-service-read"
@@ -1209,42 +1368,58 @@
       },
       {
         "name": "agr-actor",
-        "policies": ["agr-actor"],
+        "policies": [
+          "agr-actor"
+        ],
         "provider": "k8s"
       },
       {
         "name": "agr-dataset",
-        "policies": ["agr-dataset"],
+        "policies": [
+          "agr-dataset"
+        ],
         "provider": "k8s"
       },
       {
         "name": "agr-trainer",
-        "policies": ["agr-trainer"],
+        "policies": [
+          "agr-trainer"
+        ],
         "provider": "k8s"
       },
       {
         "name": "agr-validator",
-        "policies": ["agr-validator"],
+        "policies": [
+          "agr-validator"
+        ],
         "provider": "k8s"
       },
       {
         "name": "agr-evaluator",
-        "policies": ["agr-evaluator"],
+        "policies": [
+          "agr-evaluator"
+        ],
         "provider": "k8s"
       },
       {
         "name": "agr-promoter",
-        "policies": ["agr-promoter"],
+        "policies": [
+          "agr-promoter"
+        ],
         "provider": "k8s"
       },
       {
         "name": "agr-verify",
-        "policies": ["agr-verify"],
+        "policies": [
+          "agr-verify"
+        ],
         "provider": "k8s"
       },
       {
         "name": "agr-gc",
-        "policies": ["agr-gc"],
+        "policies": [
+          "agr-gc"
+        ],
         "provider": "k8s"
       }
     ]

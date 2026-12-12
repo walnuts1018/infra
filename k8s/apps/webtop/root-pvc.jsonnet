@@ -4,7 +4,7 @@ local app = import 'app.json5';
   apiVersion: 'v1',
   kind: 'PersistentVolumeClaim',
   metadata: {
-    name: app.name + '-root',
+    name: app.name + '-root-cake',
     namespace: app.namespace,
     labels: labels(app.name),
     annotations: {

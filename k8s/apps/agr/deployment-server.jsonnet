@@ -1,5 +1,7 @@
 local labels = import '../../components/labels.libsonnet';
+local x86_64_v3 = import '_workflow_templates/x86-64-v3.libsonnet';
 local app = import 'app.json5';
+local valkeyCredential = import 'external-secret-valkey.jsonnet';
 local database = import 'external-secret.jsonnet';
 local sa = import 'service-account-app.jsonnet';
 {
@@ -11,7 +13,6 @@ local sa = import 'service-account-app.jsonnet';
     labels: labels(app.name + '-server'),
   },
   spec: {
-    replicas: 1,
     selector: {
       matchLabels: labels(app.name + '-server'),
     },
@@ -21,6 +22,7 @@ local sa = import 'service-account-app.jsonnet';
       },
       spec: {
         automountServiceAccountToken: false,
+        nodeSelector: x86_64_v3.nodeSelector,
         serviceAccountName: sa.metadata.name,
         imagePullSecrets: [{ name: 'ghcr-login-secret' }],
         securityContext: {
@@ -32,7 +34,7 @@ local sa = import 'service-account-app.jsonnet';
         containers: [
           std.mergePatch((import '../../components/container.libsonnet') {
             name: 'app-service',
-            image: 'ghcr.io/walnuts1018/agr-server:0.1.45@sha256:4aa1a441543ddeefaa6841e5b997b7f606dccf004dfba58367fccb345265d6a7',
+            image: 'ghcr.io/walnuts1018/agr-server:0.1.111@sha256:6e13303a07261a445f6b1a54f381087143ff2fa7ad52b313953b95c995524c6d',
             imagePullPolicy: 'IfNotPresent',
             ports: [
               { name: 'grpc-web', containerPort: 8080, protocol: 'TCP' },
@@ -40,16 +42,16 @@ local sa = import 'service-account-app.jsonnet';
             ],
             envFrom: [
               { secretRef: { name: database.spec.target.name } },
+              { secretRef: { name: valkeyCredential.spec.target.name } },
             ],
             env: [
               { name: 'SERVICE_LISTEN_ADDR', value: '0.0.0.0:8080' },
               { name: 'SERVICE_HEALTH_ADDR', value: '0.0.0.0:8081' },
               { name: 'AGR_LEARNING_JOB_IDENTITIES', value: 'agr-planner,agr-actor,agr-dataset,agr-trainer,agr-validator,agr-evaluator,agr-promoter,agr-verify' },
-              { name: 'AGR_LEARNING_ADVANCE_REQUESTS', value: '4' },
-              { name: 'AGR_LEARNING_CPU_TASKS', value: '4' },
-              { name: 'AGR_LEARNING_GAMES', value: '4' },
               { name: 'AGR_LEARNING_ADMIN_IDENTITIES', valueFrom: { secretKeyRef: { name: 'agr-learning-admin-credential', key: 'AGR_LEARNING_ADMIN_IDENTITIES' } } },
               { name: 'AGR_LEARNING_ADMIN_GATEWAY_TOKEN', valueFrom: { secretKeyRef: { name: 'agr-learning-admin-credential', key: 'AGR_LEARNING_ADMIN_GATEWAY_TOKEN' } } },
+              { name: 'AGR_AGENT_ENDPOINT', value: 'http://' + app.name + '-agent.' + app.namespace + '.svc.cluster.local:8080' },
+              { name: 'AGR_AGENT_GATEWAY_TOKEN', valueFrom: { secretKeyRef: { name: database.spec.target.name, key: 'SERVICE_GATEWAY_TOKEN' } } },
               { name: 'AGR_POLICY_MODEL_S3_URI', value: 's3://agr-ai/worker-runs/models/active.json' },
               { name: 'WORKER_S3_BUCKET', value: 'agr-ai' },
               { name: 'AWS_ENDPOINT_URL_S3', value: 'http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333' },
@@ -57,12 +59,13 @@ local sa = import 'service-account-app.jsonnet';
               { name: 'AWS_REGION', value: 'us-east-1' },
               { name: 'AWS_ROLE_ARN', value: 'arn:aws:iam::role/agr-app-service' },
               { name: 'AWS_WEB_IDENTITY_TOKEN_FILE', value: '/projected/sts.seaweedfs.com/serviceaccount/token' },
+              { name: 'AGR_RPC_HANDLER_TIMEOUT_SECONDS', value: '600' },
               { name: 'RUST_BACKTRACE', value: '1' },
-              { name: 'OTEL_EXPORTER_OTLP_ENDPOINT', value: 'http://default-collector.opentelemetry-collector.svc.cluster.local:4317' },
+              { name: 'OTEL_EXPORTER_OTLP_ENDPOINT', value: 'http://default-collector.opentelemetry-collector.svc.cluster.local:4318' },
             ],
             resources: {
-              requests: { cpu: '100m', memory: '256Mi' },
-              limits: { cpu: '2', memory: '2Gi' },
+              requests: { cpu: '500m', memory: '1Gi' },
+              limits: { cpu: '4', memory: '4Gi' },
             },
             startupProbe: {
               httpGet: { path: '/livez', port: 'health' },
@@ -70,16 +73,7 @@ local sa = import 'service-account-app.jsonnet';
               timeoutSeconds: 2,
               failureThreshold: 60,
             },
-            livenessProbe: {
-              httpGet: { path: '/livez', port: 'health' },
-              periodSeconds: 20,
-              timeoutSeconds: 2,
-            },
-            readinessProbe: {
-              httpGet: { path: '/readyz', port: 'health' },
-              periodSeconds: 10,
-              timeoutSeconds: 3,
-            },
+
             volumeMounts: [
               { name: 'tmp', mountPath: '/tmp' },
               { name: 'seaweedfs-sts-token', mountPath: '/projected/sts.seaweedfs.com/serviceaccount', readOnly: true },

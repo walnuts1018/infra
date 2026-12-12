@@ -9,14 +9,10 @@ topologySpreadConstraints:
       app.kubernetes.io/name: grafana
       app.kubernetes.io/instance: grafana
 autoscaling:
-  enabled: true
-  minReplicas: 1
-  maxReplicas: 3
-  targetCPU: "100"
-  targetMemory: ""
+  enabled: false
 resources:
   requests:
-    cpu: 120m
+    cpu: 200m
     memory: 812Mi
   limits:
     cpu: 500m
@@ -126,7 +122,7 @@ datasources:
     - name: VictoriaMetrics
       uid: P4169E866C3094E38
       type: prometheus
-      url: http://victoria-metrics-victoria-metrics-cluster-vmselect.victoria-metrics.svc.cluster.local:8481/select/0/prometheus
+      url: http://vm-query-victoria-metrics-cluster-vmselect.victoria-metrics.svc.cluster.local:8481/select/0/prometheus
       access: proxy
       isDefault: true
     - name: Loki
@@ -201,12 +197,12 @@ alerting:
           model:
             conditions:
             - evaluator:
-                params: [0]
+                params: [ 0 ]
                 type: gt
               operator:
                 type: and
               query:
-                params: [B]
+                params: [ B ]
               reducer:
                 params: []
                 type: last

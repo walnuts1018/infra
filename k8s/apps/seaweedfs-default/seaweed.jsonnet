@@ -133,7 +133,7 @@ local externalSecretConfig = (import 'external-secrets.libsonnet').filerConfig;
       replicas: 2,
       requests: {
         cpu: '60m',
-        memory: '512Mi',
+        memory: '350Mi',
       },
       limits: {
         memory: '2Gi',
@@ -142,6 +142,9 @@ local externalSecretConfig = (import 'external-secrets.libsonnet').filerConfig;
         type: 'ClusterIP',
       },
       config: '',
+      extraArgs: [
+        '-disk=ssd',
+      ],
       affinity: {
         nodeAffinity: storage.avoidSlowNodeAffinity.nodeAffinity,
         podAntiAffinity: {
@@ -206,8 +209,8 @@ local externalSecretConfig = (import 'external-secrets.libsonnet').filerConfig;
     s3: {
       replicas: 2,
       requests: {
-        cpu: '60m',
-        memory: '512Mi',
+        cpu: '20m',
+        memory: '90Mi',
       },
       limits: {
         memory: '2Gi',

@@ -46,6 +46,10 @@ local app = import 'app.json5';
                 },
               },
               {
+                name: 'UID_samba',
+                value: '1000',
+              },
+              {
                 name: 'SAMBA_CONF_LOG_LEVEL',
                 value: '3',
               },

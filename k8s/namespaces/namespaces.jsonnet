@@ -11,7 +11,7 @@ local gen = function(namespace)
   else
     baseLabels;
 
-  local ghcrLabels = if std.member(['agr', 'beast', 'iwashi-system', 'mcl-website', 'picca'], namespace) then
+  local ghcrLabels = if std.member(['agr', 'beast', 'mcl-website', 'picca'], namespace) then
     { 'walnuts.dev/ghcr-login-secret': 'true' }
   else
     {};
@@ -22,6 +22,9 @@ local gen = function(namespace)
     metadata: {
       name: namespace,
       labels: labels + ghcrLabels,
+      [if namespace == 'terraform' || std.startsWith(namespace, 'terraform-') then 'annotations']: {
+        'argocd.argoproj.io/sync-options': 'Prune=confirm,Delete=confirm',
+      },
     },
   };
 

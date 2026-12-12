@@ -209,7 +209,7 @@ function(
           },
         },
         'prometheus_remote_write/victoriametrics': {
-          endpoint: 'http://victoria-metrics-victoria-metrics-cluster-vminsert.victoria-metrics.svc.cluster.local:8480/insert/0/prometheus/api/v1/write',
+          endpoint: 'http://vmagent-victoria-metrics-agent.victoria-metrics.svc.cluster.local:8429/api/v1/write',
           timeout: '30s',
           resource_to_telemetry_conversion: {
             enabled: false,
@@ -243,81 +243,7 @@ function(
       receivers: {
         prometheus: {
           config: {
-            scrape_configs: [
-              {
-                job_name: 'cortex',
-                scrape_interval: '30s',
-                metrics_path: '/metrics',
-                static_configs: [
-                  {
-                    targets: [
-                      'iwashi-cortex-distributor.iwashi-system.svc.cluster.local:8080',
-                    ],
-                    labels: { cortex_component: 'distributor' },
-                  },
-                  {
-                    targets: [
-                      'iwashi-cortex-ingester.iwashi-system.svc.cluster.local:8080',
-                    ],
-                    labels: { cortex_component: 'ingester' },
-                  },
-                  {
-                    targets: [
-                      'iwashi-cortex-querier.iwashi-system.svc.cluster.local:8080',
-                    ],
-                    labels: { cortex_component: 'querier' },
-                  },
-                  {
-                    targets: [
-                      'iwashi-cortex-store-gateway.iwashi-system.svc.cluster.local:8080',
-                    ],
-                    labels: { cortex_component: 'store-gateway' },
-                  },
-                  {
-                    targets: [
-                      'iwashi-cortex-compactor.iwashi-system.svc.cluster.local:8080',
-                    ],
-                    labels: { cortex_component: 'compactor' },
-                  },
-                  {
-                    targets: [
-                      'iwashi-cortex-ruler.iwashi-system.svc.cluster.local:8080',
-                    ],
-                    labels: { cortex_component: 'ruler' },
-                  },
-                  {
-                    targets: [
-                      'iwashi-cortex-alertmanager.iwashi-system.svc.cluster.local:8080',
-                    ],
-                    labels: { cortex_component: 'alertmanager' },
-                  },
-                ],
-              },
-              {
-                job_name: 'iwashi',
-                scrape_interval: '30s',
-                metrics_path: '/metrics',
-                static_configs: [
-                  {
-                    targets: [
-                      'iwashi.iwashi-system.svc.cluster.local:8080',
-                    ],
-                  },
-                ],
-              },
-              {
-                job_name: 'iwashi-collector',
-                scrape_interval: '30s',
-                metrics_path: '/metrics',
-                static_configs: [
-                  {
-                    targets: [
-                      'iwashi-collector-collector-monitoring.iwashi-system.svc.cluster.local:8888',
-                    ],
-                  },
-                ],
-              },
-            ],
+            scrape_configs: [],
           },
         },
       },
