@@ -74,14 +74,14 @@ local oidc = importstr './_config/oidc.py';
       {
         secretKey: 'client_id',
         remoteRef: {
-          key: 'terraform-oidc-netbox',
+          key: 'terraform-external-secrets',
           property: 'netbox-oidc-client-id',
         },
       },
       {
         secretKey: 'client_secret',
         remoteRef: {
-          key: 'terraform-oidc-netbox',
+          key: 'terraform-external-secrets',
           property: 'netbox-oidc-client-secret',
         },
       },

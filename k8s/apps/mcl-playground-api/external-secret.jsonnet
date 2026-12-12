@@ -4,8 +4,8 @@
     {
       secretKey: 'postgres_password',
       remoteRef: {
-        key: 'terraform-runtime-mcl-playground-database-password',
-        property: 'password',
+        key: 'terraform-external-secrets',
+        property: 'mcl-playground-database-password',
       },
     },
     {

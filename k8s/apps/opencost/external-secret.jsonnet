@@ -4,14 +4,14 @@
     {
       secretKey: 'client-id',
       remoteRef: {
-        key: 'terraform-oidc-opencost',
+        key: 'terraform-external-secrets',
         property: 'opencost-client-id',
       },
     },
     {
       secretKey: 'client-secret',
       remoteRef: {
-        key: 'terraform-oidc-opencost',
+        key: 'terraform-external-secrets',
         property: 'opencost-client-secret',
       },
     },

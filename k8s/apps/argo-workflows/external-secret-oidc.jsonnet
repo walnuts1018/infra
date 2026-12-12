@@ -7,14 +7,14 @@ local app = import 'app.json5';
     {
       secretKey: 'client-id',
       remoteRef: {
-        key: 'terraform-oidc-argo-workflows',
+        key: 'terraform-external-secrets',
         property: 'argo-workflows-client-id',
       },
     },
     {
       secretKey: 'client-secret',
       remoteRef: {
-        key: 'terraform-oidc-argo-workflows',
+        key: 'terraform-external-secrets',
         property: 'argo-workflows-client-secret',
       },
     },

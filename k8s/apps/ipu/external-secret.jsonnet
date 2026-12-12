@@ -9,14 +9,14 @@
     {
       secretKey: 'client-id',
       remoteRef: {
-        key: 'terraform-oidc-ipu',
+        key: 'terraform-external-secrets',
         property: 'ipu-client-id',
       },
     },
     {
       secretKey: 'client-secret',
       remoteRef: {
-        key: 'terraform-oidc-ipu',
+        key: 'terraform-external-secrets',
         property: 'ipu-client-secret',
       },
     },

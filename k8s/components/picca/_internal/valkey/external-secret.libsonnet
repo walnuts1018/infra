@@ -7,8 +7,8 @@ function(app, useSuffix=true)
       {
         secretKey: 'valkey_password',
         remoteRef: {
-          key: 'terraform-runtime-' + app.name + '-redis-password',
-          property: 'password',
+          key: 'terraform-external-secrets',
+          property: app.name + '-redis-password',
         },
       },
     ],

@@ -7,8 +7,8 @@ function(app, useSuffix=true)
       {
         secretKey: 'rabbitmq_password',
         remoteRef: {
-          key: 'terraform-runtime-' + app.name + '-rabbitmq-password',
-          property: 'password',
+          key: 'terraform-external-secrets',
+          property: app.name + '-rabbitmq-password',
         },
       },
     ],

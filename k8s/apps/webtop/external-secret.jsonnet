@@ -7,14 +7,14 @@ local app = import 'app.json5';
     {
       secretKey: 'client-id',
       remoteRef: {
-        key: 'terraform-oidc-webtop',
+        key: 'terraform-external-secrets',
         property: 'webtop-client-id',
       },
     },
     {
       secretKey: 'client-secret',
       remoteRef: {
-        key: 'terraform-oidc-webtop',
+        key: 'terraform-external-secrets',
         property: 'webtop-client-secret',
       },
     },
