@@ -1,6 +1,15 @@
 local stacks = import '../../../terraform/stack-names.json';
 local np = import '../../components/network-policy.libsonnet';
+local gateway = import '../envoy-gateway-class/gateway.jsonnet';
 local app = import 'app.json5';
+local publicGatewayProxy = np.envoyGatewayProxy {
+  podSelector+: {
+    matchLabels+: {
+      'gateway.envoyproxy.io/owning-gateway-name': gateway.metadata.name,
+      'gateway.envoyproxy.io/owning-gateway-namespace': gateway.metadata.namespace,
+    },
+  },
+};
 local peer(namespace, labels) = {
   namespaceSelector: { matchLabels: { 'kubernetes.io/metadata.name': namespace } },
   podSelector: { matchLabels: labels },
@@ -24,7 +33,7 @@ local ingress(name, from, port) = {
   },
 };
 [
-  ingress('server', [np.envoyGatewayProxy], 8080),
+  ingress('server', [publicGatewayProxy], 8080),
   ingress('datastore', runners + [peer(app.namespace, component('controllers')), peer(app.namespace, component('server'))], 8080),
   ingress('hermitcrab', runners, 443),
   ingress('controllers', [np.otelPrometheusCollector], 8080),

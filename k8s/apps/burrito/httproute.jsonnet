@@ -1,4 +1,4 @@
-local gateway = import '../envoy-gateway-class/gateway-internal.jsonnet';
+local gateway = import '../envoy-gateway-class/gateway.jsonnet';
 local app = import 'app.json5';
 {
   apiVersion: 'gateway.networking.k8s.io/v1',
@@ -13,7 +13,7 @@ local app = import 'app.json5';
       namespace: gateway.metadata.namespace,
       sectionName: 'https',
     }],
-    hostnames: ['burrito.local.walnuts.dev'],
+    hostnames: ['burrito.walnuts.dev'],
     rules: [{
       backendRefs: [{ name: 'burrito-server', port: 80 }],
     }],

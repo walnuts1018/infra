@@ -1,6 +1,8 @@
 local stacks = import '../../../terraform/stack-names.json';
 local app = import 'app.json5';
-local host = 'burrito.local.walnuts.dev';
+local host = 'burrito.walnuts.dev';
+local oidcSecret = import 'external-secret-oidc-server.jsonnet';
+local users = import '../../../terraform/zitadel-users.json';
 local serviceDNS(name) = name + '.' + app.namespace + '.svc.cluster.local';
 (import '../../components/helm.libsonnet') {
   name: app.name,
@@ -38,8 +40,15 @@ local serviceDNS(name) = name + '.' + app.namespace + '.svc.cluster.local';
         },
         server: {
           publicUrl: 'https://' + host,
-          session: { secure: true },
-          basicAuth: { enabled: true },
+          session: { secure: true, maxAge: 28800 },
+          basicAuth: { enabled: false },
+          oidc: {
+            enabled: true,
+            issuerUrl: 'https://auth.walnuts.dev',
+            redirectUrl: 'https://' + host + '/auth/callback',
+            scopes: ['openid', 'profile', 'email'],
+            requiredClaims: { sub: [users.walnuts] },
+          },
         },
       },
     },
@@ -50,6 +59,12 @@ local serviceDNS(name) = name + '.' + app.namespace + '.svc.cluster.local';
       }
       for stack in stacks
     ],
+    server: {
+      deployment: {
+        replicas: 1,
+        envFrom: [{ secretRef: { name: oidcSecret.spec.target.name } }],
+      },
+    },
     controllers: {
       service: { enabled: true },
     },
