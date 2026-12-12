@@ -11,18 +11,11 @@ terraform {
   }
 }
 
-variable "onepassword_service_account_token" {
-  type      = string
-  sensitive = true
-  ephemeral = true
-}
-
-provider "onepassword" {
-  service_account_token = var.onepassword_service_account_token
-}
+provider "onepassword" {}
 
 variable "terraform_vault" {
-  type = string
+  type    = string
+  default = "njb3qyszkfycix7uosokugaviu"
 }
 
 ephemeral "onepassword_item" "cloudflare" {

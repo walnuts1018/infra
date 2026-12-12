@@ -3,7 +3,7 @@
     apiVersion: 'seaweed.seaweedfs.com/v1',
     kind: 'ResourceReferenceGrant',
     metadata: {
-      name: 'burrito-s3-credentials',
+      name: credential,
       namespace: 'terraform',
     },
     spec: {
@@ -15,8 +15,9 @@
       to: [{
         group: '',
         kind: 'Secret',
-        name: 'burrito-s3-credentials',
+        name: credential,
       }],
     },
-  },
+  }
+  for credential in ['seaweedfs-tofu-credentials']
 ]

@@ -1,5 +1,9 @@
 terraform {
   required_providers {
+    onepassword = {
+      source  = "1Password/onepassword"
+      version = "3.4.0"
+    }
     aws = {
       source  = "hashicorp/aws"
       version = "6.69.1"
@@ -19,15 +23,13 @@ provider "aws" {
     sts = "https://seaweedfs.walnuts.dev"
   }
 
-  assume_role_with_web_identity {
-    # SeaweedFSのroleArn形式(arn:aws:iam::role/<name>)はaccount-idフィールドを完全に省略しているためAWS provider側のARN検証でエラーになる
-    # account-idフィールドを空文字で明示したこちらの形式はSeaweedFS側でも有効なロールARNとして解釈されるので、こちらを使う
-    role_arn                = "arn:aws:iam:::role/OpenTofu"
-    web_identity_token_file = var.seaweedfs_web_identity_token_file
-    session_name            = "opentofu"
-  }
+  access_key = ephemeral.onepassword_item.seaweedfs.username
+  secret_key = ephemeral.onepassword_item.seaweedfs.password
 }
 
-variable "seaweedfs_web_identity_token_file" {
-  type = string
+ephemeral "onepassword_item" "seaweedfs" {
+  vault = "njb3qyszkfycix7uosokugaviu"
+  title = "terraform-provider-seaweedfs-s3"
 }
+
+provider "onepassword" {}

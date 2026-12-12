@@ -1,5 +1,9 @@
 terraform {
   required_providers {
+    onepassword = {
+      source  = "1Password/onepassword"
+      version = "3.4.0"
+    }
     google = {
       source  = "registry.opentofu.org/hashicorp/google"
       version = "8.7.0"
@@ -147,22 +151,12 @@ output "credentials_config" {
   value = local.credentials_config
 }
 
-output "runner_configmap" {
-  value = yamlencode({
-    apiVersion = "v1"
-    kind       = "List"
-    items = [
-      for stack, config in local.credentials_config : {
-        apiVersion = "v1"
-        kind       = "ConfigMap"
-        metadata = {
-          name      = "terraform-${stack}-wif"
-          namespace = "terraform-runner-${stack}"
-        }
-        data = {
-          "credentials.json" = jsonencode(config)
-        }
-      }
-    ]
-  })
+resource "onepassword_item" "runner_credentials" {
+  for_each   = local.credentials_config
+  vault      = "njb3qyszkfycix7uosokugaviu"
+  title      = "terraform-${each.key}-wif"
+  category   = "secure_note"
+  note_value = jsonencode(each.value)
 }
+
+provider "onepassword" {}

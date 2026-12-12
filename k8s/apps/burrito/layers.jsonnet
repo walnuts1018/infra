@@ -3,75 +3,71 @@ local autoApplyStacks = ['apps', 'aws-sso', 'cloudflare', 'google-cloud', 'horse
 local enabledStacks = autoApplyStacks;
 local triggers(stack) =
   ['../../../k8s/apps/burrito'] +
+  (if stack == 'apps' then ['../../modules/zitadel-oidc-app'] else []) +
   (if std.member(['google-cloud', 'horse'], stack) then ['../../google-common-services.json'] else []) +
   (if stack == 'seaweedfs' then ['../../../k8s/apps/seaweedfs-default/_configs/desired-state.json'] else []) +
   (if std.member(['apps', 'aws-sso', 'horse', 'minio-biscuit', 'netbird', 'stalwart', 'zitadel'], stack) then ['../../zitadel-users.json'] else []);
-local terraformRunnerVaultId = 'njb3qyszkfycix7uosokugaviu';
-local managedItemsVaultId = 'minkdglb4cfiuu6e3aixrukhba';
-local credentialVaultIds = {
-  cloudflare: terraformRunnerVaultId,
-  'minio-biscuit': terraformRunnerVaultId,
-  netbird: terraformRunnerVaultId,
-  stalwart: terraformRunnerVaultId,
-};
-local onepasswordItemStacks = ['apps', 'horse', 'minio-biscuit', 'netbird', 'stalwart', 'zitadel'];
-local googleCloudBillingAccountId = '019D78-92E856-0D00FC';
+local onepasswordProviderStacks = ['apps', 'aws-sso', 'cloudflare', 'horse', 'minio-biscuit', 'netbird', 'seaweedfs', 'stalwart', 'zitadel'];
 local apiVersion = 'config.terraform.padok.cloud/v1alpha1';
 local namespace(stack) = 'terraform-runner-' + stack;
 local activeStacks = [stack for stack in stacks if std.member(enabledStacks, stack)];
-local vars(stack) =
-  (if std.objectHas(credentialVaultIds, stack) then [{ name: 'terraform_vault', value: credentialVaultIds[stack] }] else []) +
-  (if std.member(onepasswordItemStacks, stack) then [{ name: 'onepassword_vault', value: managedItemsVaultId }] else []) +
-  (if stack == 'horse' then [{ name: 'google_cloud_billing_account_id', value: googleCloudBillingAccountId }] else []) +
-  (if stack == 'seaweedfs' then [{ name: 'seaweedfs_web_identity_token_file', value: '/var/run/infra-identity/seaweedfs' }] else []);
 local runnerEnv(stack) = [
-  { name: 'AWS_CONFIG_FILE', value: '/home/burrito/.aws/config' },
-  { name: 'AWS_PROFILE', value: 'infra-state' },
-  { name: 'AWS_EC2_METADATA_DISABLED', value: 'true' },
+  { name: 'AWS_EC2_METADATA_SERVICE_ENDPOINT', value: 'http://127.0.0.1:9911' },
 ] + (if std.member(['google-cloud', 'horse'], stack) then [
        { name: 'GOOGLE_APPLICATION_CREDENTIALS', value: '/var/run/google-identity/credentials.json' },
-     ] else []);
+     ] else []) + (if std.member(onepasswordProviderStacks, stack) then [
+                     { name: 'OP_SERVICE_ACCOUNT_TOKEN', valueFrom: { secretKeyRef: { name: 'terraform-' + stack + '-provider', key: 'token' } } },
+                   ] else []);
 local runnerVolumes(stack) = [
   {
     name: 'aws-certificate',
     secret: { secretName: 'terraform-' + stack + '-certificate' },
   },
-  {
-    name: 'aws-config',
-    configMap: { name: 'terraform-' + stack + '-aws-config' },
-  },
-] + (if stack == 'seaweedfs' then [
+] + (if std.member(['google-cloud', 'horse'], stack) then [
        {
-         name: 'identity',
+         name: 'google-identity',
          projected: {
-           sources: [{
-             serviceAccountToken: {
-               audience: 'sts.seaweedfs.com',
-               expirationSeconds: 3600,
-               path: 'seaweedfs',
-             },
-           }],
+           sources: [
+             { serviceAccountToken: { audience: 'opentofu-google-cloud', expirationSeconds: 3600, path: 'token' } },
+             { secret: { name: 'terraform-' + stack + '-wif', items: [{ key: 'credentials.json', path: 'credentials.json' }] } },
+           ],
          },
        },
-     ] else []) + (if std.member(['google-cloud', 'horse'], stack) then [
-                     {
-                       name: 'google-identity',
-                       projected: {
-                         sources: [
-                           { serviceAccountToken: { audience: 'opentofu-google-cloud', expirationSeconds: 3600, path: 'token' } },
-                           { configMap: { name: 'terraform-' + stack + '-wif', items: [{ key: 'credentials.json', path: 'credentials.json' }] } },
-                         ],
-                       },
-                     },
-                   ] else []);
-local runnerMounts(stack) = [
-  { name: 'aws-certificate', mountPath: '/var/run/aws-identity', readOnly: true },
-  { name: 'aws-config', mountPath: '/home/burrito/.aws', readOnly: true },
-] + (if stack == 'seaweedfs' then [
-       { name: 'identity', mountPath: '/var/run/infra-identity', readOnly: true },
-     ] else []) + (if std.member(['google-cloud', 'horse'], stack) then [
-                     { name: 'google-identity', mountPath: '/var/run/google-identity', readOnly: true },
-                   ] else []);
+     ] else []);
+local runnerMounts(stack) =
+  if std.member(['google-cloud', 'horse'], stack) then [
+    { name: 'google-identity', mountPath: '/var/run/google-identity', readOnly: true },
+  ] else [];
+local awsIdentity(stack) = {
+  name: 'aws-identity',
+  image: 'public.ecr.aws/rolesanywhere/credential-helper:latest@sha256:0dcc7f1bc7630d3bea5c80b9073ac1e6df8da32d5c1ee5b57b2bae5314647ebf',
+  restartPolicy: 'Always',
+  command: ['/usr/local/bin/aws_signing_helper'],
+  args: [
+    'serve',
+    '--certificate',
+    '/var/run/aws-identity/tls.crt',
+    '--private-key',
+    '/var/run/aws-identity/tls.key',
+    '--trust-anchor-arn',
+    '$(TRUST_ANCHOR_ARN)',
+    '--profile-arn',
+    '$(PROFILE_ARN)',
+    '--role-arn',
+    '$(ROLE_ARN)',
+    '--port',
+    '9911',
+  ],
+  env: [
+    {
+      name: std.asciiUpper(std.strReplace(field, '-', '_')),
+      valueFrom: { secretKeyRef: { name: 'terraform-' + stack + '-aws-identity', key: field } },
+    }
+    for field in ['trust-anchor-arn', 'profile-arn', 'role-arn']
+  ],
+  volumeMounts: [{ name: 'aws-certificate', mountPath: '/var/run/aws-identity', readOnly: true }],
+  securityContext: { allowPrivilegeEscalation: false, capabilities: { drop: ['ALL'] } },
+};
 [
   {
     apiVersion: apiVersion,
@@ -91,14 +87,14 @@ local runnerMounts(stack) = [
         onError: { maxRetries: 3 },
       },
       overrideRunnerSpec: {
-        imagePullPolicy: 'Always',
         serviceAccountName: 'terraform-' + stack,
         podSecurityContext: { runAsNonRoot: true, runAsUser: 65532, runAsGroup: 65532, fsGroup: 65532 },
         securityContext: { allowPrivilegeEscalation: false, capabilities: { drop: ['ALL'] } },
         env: runnerEnv(stack) + [
           { name: 'TF_IN_AUTOMATION', value: 'true' },
           { name: 'TF_INPUT', value: 'false' },
-        ] + [{ name: 'TF_VAR_' + v.name, value: v.value } for v in vars(stack)],
+        ],
+        initContainers: [awsIdentity(stack)],
         envFrom: [{ prefix: 'TF_VAR_', secretRef: { name: 'terraform-' + stack } }],
         volumes: runnerVolumes(stack),
         volumeMounts: runnerMounts(stack),

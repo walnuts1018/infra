@@ -10,6 +10,9 @@ local app = import 'app.json5';
     data: {
       AWS_ENDPOINT_URL_S3: 'http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333',
       AWS_REGION: 'us-east-1',
+      AWS_ENDPOINT_URL_STS: 'http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333',
+      AWS_ROLE_ARN: 'arn:aws:iam:::role/burrito-datastore',
+      AWS_WEB_IDENTITY_TOKEN_FILE: '/var/run/seaweedfs-identity/token',
       AWS_EC2_METADATA_DISABLED: 'true',
       AWS_REQUEST_CHECKSUM_CALCULATION: 'WHEN_REQUIRED',
       AWS_RESPONSE_CHECKSUM_VALIDATION: 'WHEN_REQUIRED',
@@ -36,29 +39,6 @@ local app = import 'app.json5';
         secretKey: 'encryption_key',
         remoteRef: { key: 'burrito', property: 'encryption_key' },
       }],
-    },
-  },
-  {
-    apiVersion: 'external-secrets.io/v1',
-    kind: 'ExternalSecret',
-    metadata: {
-      name: 'burrito-s3-credentials',
-      namespace: app.namespace,
-    },
-    spec: {
-      secretStoreRef: { kind: 'ClusterSecretStore', name: 'onepassword-terraform-runner' },
-      refreshInterval: '1h',
-      target: { name: 'burrito-s3-credentials' },
-      data: [
-        {
-          secretKey: 'AWS_ACCESS_KEY_ID',
-          remoteRef: { key: 'burrito', property: 's3_access_key_id' },
-        },
-        {
-          secretKey: 'AWS_SECRET_ACCESS_KEY',
-          remoteRef: { key: 'burrito', property: 's3_secret_access_key' },
-        },
-      ],
     },
   },
 ]

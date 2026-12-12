@@ -27,6 +27,10 @@ terraform {
     }
   }
   required_providers {
+    onepassword = {
+      source  = "1Password/onepassword"
+      version = "3.4.0"
+    }
     aws = {
       source  = "registry.opentofu.org/hashicorp/aws"
       version = "6.69.1"
@@ -222,27 +226,21 @@ resource "aws_iam_role_policy" "ses_management" {
   })
 }
 
-output "runner_aws_configmaps" {
-  value = yamlencode({
-    apiVersion = "v1"
-    kind       = "List"
-    items = [
-      for stack, role in aws_iam_role.state : {
-        apiVersion = "v1"
-        kind       = "ConfigMap"
-        metadata   = { name = "terraform-${stack}-aws-config", namespace = "terraform-runner-${stack}" }
-        data = {
-          config = join("\n", [
-            "[profile infra-state]",
-            "region = ap-northeast-1",
-            "credential_process = /usr/local/bin/aws_signing_helper credential-process --certificate /var/run/aws-identity/tls.crt --private-key /var/run/aws-identity/tls.key --trust-anchor-arn ${aws_rolesanywhere_trust_anchor.runner.arn} --profile-arn ${aws_rolesanywhere_profile.state[stack].arn} --role-arn ${role.arn}",
-            "[profile infra-aws]",
-            "region = ap-northeast-1",
-            "credential_process = /usr/local/bin/aws_signing_helper credential-process --certificate /var/run/aws-identity/tls.crt --private-key /var/run/aws-identity/tls.key --trust-anchor-arn ${aws_rolesanywhere_trust_anchor.runner.arn} --profile-arn ${aws_rolesanywhere_profile.state[stack].arn} --role-arn ${role.arn}",
-            ""
-          ])
-        }
+resource "onepassword_item" "runner_identity" {
+  for_each = aws_iam_role.state
+  vault    = "njb3qyszkfycix7uosokugaviu"
+  title    = "terraform-${each.key}-aws-identity"
+  category = "login"
+
+  section_map = {
+    terraform = {
+      field_map = {
+        "trust-anchor-arn" = { type = "STRING", value = aws_rolesanywhere_trust_anchor.runner.arn }
+        "profile-arn"      = { type = "STRING", value = aws_rolesanywhere_profile.state[each.key].arn }
+        "role-arn"         = { type = "STRING", value = each.value.arn }
       }
-    ]
-  })
+    }
+  }
 }
+
+provider "onepassword" {}

@@ -450,23 +450,31 @@
       ]
     },
     {
-      "name": "burrito",
+      "name": "opentofu",
       "secretTarget": {
         "namespace": "terraform",
-        "secretName": "burrito-s3-credentials",
-        "accessKeyField": "AWS_ACCESS_KEY_ID",
-        "secretKeyField": "AWS_SECRET_ACCESS_KEY"
+        "secretName": "seaweedfs-tofu-credentials",
+        "accessKeyField": "accesskey",
+        "secretKeyField": "secretkey"
       },
       "permissions": [
         {
           "effect": "Allow",
           "actions": [
-            "Read",
-            "Write",
-            "List"
+            "s3:GetBucketPolicy",
+            "s3:PutBucketPolicy",
+            "s3:DeleteBucketPolicy",
+            "s3:GetBucketCORS",
+            "s3:PutBucketCORS",
+            "s3:DeleteBucketCORS",
+            "s3:GetBucketLocation"
           ],
           "buckets": [
-            "burrito"
+            "picca",
+            "picca-dev",
+            "misskey",
+            "penpot",
+            "oekaki-dengon-game"
           ]
         }
       ]
@@ -594,8 +602,8 @@
           },
           {
             "claim": "sub",
-            "value": "system:serviceaccount:terraform-runner-seaweedfs:terraform-seaweedfs",
-            "role": "OpenTofu"
+            "value": "system:serviceaccount:terraform:burrito-datastore",
+            "role": "burrito-datastore"
           }
         ]
       }
@@ -1286,25 +1294,18 @@
         ]
       },
       {
-        "name": "OpenTofuBucketConfiguration",
+        "name": "burrito-datastore",
         "statements": [
           {
             "effect": "Allow",
             "actions": [
-              "s3:GetBucketPolicy",
-              "s3:PutBucketPolicy",
-              "s3:DeleteBucketPolicy",
-              "s3:GetBucketCORS",
-              "s3:PutBucketCORS",
-              "s3:DeleteBucketCORS",
-              "s3:GetBucketLocation"
+              "s3:ListBucket",
+              "s3:GetObject",
+              "s3:PutObject",
+              "s3:DeleteObject"
             ],
             "buckets": [
-              "picca",
-              "picca-dev",
-              "misskey",
-              "penpot",
-              "oekaki-dengon-game"
+              "burrito"
             ]
           }
         ]
@@ -1458,13 +1459,13 @@
         "provider": "k8s"
       },
       {
-        "name": "OpenTofu",
+        "name": "burrito-datastore",
         "policies": [
-          "OpenTofuBucketConfiguration"
+          "burrito-datastore"
         ],
         "provider": "k8s",
         "subjectPatterns": [
-          "system:serviceaccount:terraform-runner-seaweedfs:terraform-seaweedfs"
+          "system:serviceaccount:terraform:burrito-datastore"
         ]
       }
     ]

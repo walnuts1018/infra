@@ -29,72 +29,72 @@ import {
 }
 
 import {
-  to = zitadel_project.akvorado
+  to = module.akvorado.zitadel_project.this
   id = "385243484086337737:${local.zitadel_org_id}"
 }
 
 import {
-  to = zitadel_project_role.akvorado_admin
+  to = module.akvorado.zitadel_project_role.this[0]
   id = "385243484086337737:akvorado-admin:${local.zitadel_org_id}"
 }
 
 import {
-  to = zitadel_application_oidc.akvorado
+  to = module.akvorado.zitadel_application_oidc.this
   id = "385243484572877225:385243484086337737:${local.zitadel_org_id}"
 }
 
 import {
-  to = zitadel_user_grant.walnuts_akvorado
+  to = module.akvorado.zitadel_user_grant.this[0]
   id = "385243484807758025:237477703714865517:${local.zitadel_org_id}"
 }
 
 import {
-  to = zitadel_project.argo_workflows
+  to = module.argo_workflows.zitadel_project.this
   id = "400249317161435276:${local.zitadel_org_id}"
 }
 
 import {
-  to = zitadel_application_oidc.argo_workflows
+  to = module.argo_workflows.zitadel_application_oidc.this
   id = "400249318151291797:400249317161435276:${local.zitadel_org_id}"
 }
 
 import {
-  to = zitadel_project.beast
+  to = module.beast.zitadel_project.this
   id = "391616443902329228:${local.zitadel_org_id}"
 }
 
 import {
-  to = zitadel_project_role.beast_user
+  to = module.beast.zitadel_project_role.this[0]
   id = "391616443902329228:beast-user:${local.zitadel_org_id}"
 }
 
 import {
-  to = zitadel_application_oidc.beast
+  to = module.beast.zitadel_application_oidc.this
   id = "391616444254650414:391616443902329228:${local.zitadel_org_id}"
 }
 
 import {
-  to = zitadel_user_grant.walnuts_beast_user
+  to = module.beast.zitadel_user_grant.this[0]
   id = "391643700670759308:237477703714865517:${local.zitadel_org_id}"
 }
 
 import {
-  to = zitadel_project.coder
+  to = module.coder.zitadel_project.this
   id = "391293690900906311:${local.zitadel_org_id}"
 }
 
 import {
-  to = zitadel_application_oidc.coder
+  to = module.coder.zitadel_application_oidc.this
   id = "391293691303559495:391293690900906311:${local.zitadel_org_id}"
 }
 
 import {
-  to = zitadel_project_role.coder_admin
+  to = module.coder.zitadel_project_role.this[0]
   id = "391293690900906311:coder-admin:${local.zitadel_org_id}"
 }
 
 import {
-  to = zitadel_user_grant.walnuts_coder
+  to = module.coder.zitadel_user_grant.this[0]
   id = "391492526613200942:237477703714865517:${local.zitadel_org_id}"
 }
 
@@ -129,42 +129,42 @@ import {
 }
 
 import {
-  to = zitadel_project.hubble
+  to = module.hubble.zitadel_project.this
   id = "385243484187001257:${local.zitadel_org_id}"
 }
 
 import {
-  to = zitadel_project_role.hubble_user
+  to = module.hubble.zitadel_project_role.this[0]
   id = "385243484187001257:hubble-user:${local.zitadel_org_id}"
 }
 
 import {
-  to = zitadel_application_oidc.hubble
+  to = module.hubble.zitadel_application_oidc.this
   id = "385243484606431433:385243484187001257:${local.zitadel_org_id}"
 }
 
 import {
-  to = zitadel_user_grant.walnuts_hubble
+  to = module.hubble.zitadel_user_grant.this[0]
   id = "385243484958752969:237477703714865517:${local.zitadel_org_id}"
 }
 
 import {
-  to = zitadel_project.ipu_oauth2_proxy
+  to = module.ipu.zitadel_project.this
   id = "385244306220253385:${local.zitadel_org_id}"
 }
 
 import {
-  to = zitadel_project_role.ipu_viewer
+  to = module.ipu.zitadel_project_role.this[0]
   id = "385244306220253385:viewer:${local.zitadel_org_id}"
 }
 
 import {
-  to = zitadel_application_oidc.ipu_oauth2_proxy_app
+  to = module.ipu.zitadel_application_oidc.this
   id = "385244306606129577:385244306220253385:${local.zitadel_org_id}"
 }
 
 import {
-  to = zitadel_user_grant.walnuts_ipu_viewer
+  to = module.ipu.zitadel_user_grant.this[0]
   id = "385244306908119241:237477703714865517:${local.zitadel_org_id}"
 }
 
@@ -214,62 +214,62 @@ import {
 }
 
 import {
-  to = zitadel_project.longhorn
+  to = module.longhorn.zitadel_project.this
   id = "385243484069560521:${local.zitadel_org_id}"
 }
 
 import {
-  to = zitadel_project_role.longhorn_admin
+  to = module.longhorn.zitadel_project_role.this[0]
   id = "385243484069560521:longhorn-admin:${local.zitadel_org_id}"
 }
 
 import {
-  to = zitadel_application_oidc.longhorn
+  to = module.longhorn.zitadel_application_oidc.this
   id = "385243484438659273:385243484069560521:${local.zitadel_org_id}"
 }
 
 import {
-  to = zitadel_user_grant.walnuts_longhorn
+  to = module.longhorn.zitadel_user_grant.this[0]
   id = "385243485009084841:237477703714865517:${local.zitadel_org_id}"
 }
 
 import {
-  to = zitadel_project.netbox
+  to = module.netbox.zitadel_project.this
   id = "385243484203778473:${local.zitadel_org_id}"
 }
 
 import {
-  to = zitadel_project_role.netbox_admin
+  to = module.netbox.zitadel_project_role.this[0]
   id = "385243484203778473:netbox-admin:${local.zitadel_org_id}"
 }
 
 import {
-  to = zitadel_application_oidc.netbox
+  to = module.netbox.zitadel_application_oidc.this
   id = "385243484690317513:385243484203778473:${local.zitadel_org_id}"
 }
 
 import {
-  to = zitadel_user_grant.walnuts_netbox
+  to = module.netbox.zitadel_user_grant.this[0]
   id = "385243485025861833:237477703714865517:${local.zitadel_org_id}"
 }
 
 import {
-  to = zitadel_project.oekaki
+  to = module.oekaki.zitadel_project.this
   id = "379396091163967530:${local.zitadel_org_id}"
 }
 
 import {
-  to = zitadel_project_role.oekaki_admin
+  to = module.oekaki.zitadel_project_role.this[0]
   id = "379396091163967530:oekaki-admin:${local.zitadel_org_id}"
 }
 
 import {
-  to = zitadel_application_oidc.oekaki
+  to = module.oekaki.zitadel_application_oidc.this
   id = "385246376193163689:379396091163967530:${local.zitadel_org_id}"
 }
 
 import {
-  to = zitadel_user_grant.walnuts_oekaki
+  to = module.oekaki.zitadel_user_grant.this[0]
   id = "379396644728275381:237477703714865517:${local.zitadel_org_id}"
 }
 
@@ -289,12 +289,12 @@ import {
 }
 
 import {
-  to = zitadel_project.opencost
+  to = module.opencost.zitadel_project.this
   id = "385352712100774265:${local.zitadel_org_id}"
 }
 
 import {
-  to = zitadel_application_oidc.opencost
+  to = module.opencost.zitadel_application_oidc.this
   id = "385352712486649915:385352712100774265:${local.zitadel_org_id}"
 }
 
@@ -359,12 +359,12 @@ import {
 }
 
 import {
-  to = zitadel_project.shumoku
+  to = module.shumoku.zitadel_project.this
   id = "383952809537569106:${local.zitadel_org_id}"
 }
 
 import {
-  to = zitadel_application_oidc.shumoku
+  to = module.shumoku.zitadel_application_oidc.this
   id = "383952809923445074:383952809537569106:${local.zitadel_org_id}"
 }
 
@@ -419,22 +419,22 @@ import {
 }
 
 import {
-  to = zitadel_project.webtop
+  to = module.webtop.zitadel_project.this
   id = "393366993551491741:${local.zitadel_org_id}"
 }
 
 import {
-  to = zitadel_project_role.webtop_user
+  to = module.webtop.zitadel_project_role.this[0]
   id = "393366993551491741:webtop-user:${local.zitadel_org_id}"
 }
 
 import {
-  to = zitadel_application_oidc.webtop
+  to = module.webtop.zitadel_application_oidc.this
   id = "393366993970921720:393366993551491741:${local.zitadel_org_id}"
 }
 
 import {
-  to = zitadel_user_grant.walnuts_webtop_user
+  to = module.webtop.zitadel_user_grant.this[0]
   id = "393366994356798109:237477703714865517:${local.zitadel_org_id}"
 }
 

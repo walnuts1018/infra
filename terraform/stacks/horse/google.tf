@@ -1,6 +1,7 @@
 variable "google_cloud_billing_account_id" {
   type      = string
   sensitive = true
+  default   = "019D78-92E856-0D00FC"
 }
 
 locals {

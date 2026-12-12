@@ -16,19 +16,12 @@ local serviceDNS(name) = name + '.' + app.namespace + '.svc.cluster.local';
           types: ['layer', 'repository', 'run'],
           commitStatus: { enabled: false },
           timers: {
-            driftDetection: '1h',
+            driftDetection: '24h',
             repositorySync: '1m',
             failureGracePeriod: '30s',
           },
           maxConcurrentRunnerPods: 3,
           terraformMaxRetries: 10,
-        },
-        runner: {
-          image: {
-            repository: 'ghcr.io/walnuts1018/infra/burrito-runner',
-            tag: 'latest',
-            pullPolicy: 'Always',
-          },
         },
         datastore: {
           hostname: serviceDNS('burrito-datastore'),
@@ -74,10 +67,18 @@ local serviceDNS(name) = name + '.' + app.namespace + '.svc.cluster.local';
       },
       deployment: {
         envFrom: [
-          { secretRef: { name: 'burrito-s3-credentials' } },
           { secretRef: { name: 'burrito-datastore-encryption' } },
           { configMapRef: { name: 'burrito-s3-config' } },
         ],
+        extraVolumes: [{
+          name: 'seaweedfs-identity',
+          projected: {
+            sources: [{
+              serviceAccountToken: { audience: 'sts.seaweedfs.com', expirationSeconds: 3600, path: 'token' },
+            }],
+          },
+        }],
+        extraVolumeMounts: [{ name: 'seaweedfs-identity', mountPath: '/var/run/seaweedfs-identity', readOnly: true }],
       },
     },
     hermitcrab: {
