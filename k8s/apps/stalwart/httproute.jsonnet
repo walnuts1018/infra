@@ -31,8 +31,26 @@ local app = import 'app.json5';
         matches: [
           {
             path: {
-              type: 'PathPrefix',
-              value: '/',
+              type: 'Exact',
+              value: '/.well-known/autoconfig/mail/config-v1.1.xml',
+            },
+          },
+          {
+            path: {
+              type: 'Exact',
+              value: '/autodiscover/autodiscover.xml',
+            },
+          },
+          {
+            path: {
+              type: 'Exact',
+              value: '/Autodiscover/Autodiscover.xml',
+            },
+          },
+          {
+            path: {
+              type: 'Exact',
+              value: '/healthz/ready',
             },
           },
         ],
