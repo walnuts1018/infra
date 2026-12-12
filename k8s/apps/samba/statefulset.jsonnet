@@ -30,7 +30,7 @@ local app = import 'app.json5';
         },
         containers: [
           (import '../../components/container.libsonnet') {
-            image: 'ghcr.io/servercontainers/samba:a3.24.4-s4.23.8-r0@sha256:c14d1a0e7da2fd038fdcc39eb4c42c6995f73f0966c206a4116aca4fae89c49a',
+            image: 'ghcr.io/servercontainers/samba:a3.25.0-s4.23.10-r0@sha256:089534b7a8c459fb5756a4a11e088880bb4ff5fa8f53df96214ff8c178284d3e',
             imagePullPolicy: 'IfNotPresent',
             name: 'samba',
             command: ['/bin/sh', '/config/samba-entrypoint.sh'],
