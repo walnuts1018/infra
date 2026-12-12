@@ -1,5 +1,5 @@
 local stacks = import '../../../terraform/stack-names.json';
-local enabledStacks = ['aws-sso', 'cloudflare', 'google-cloud'];
+local enabledStacks = ['aws-sso', 'cloudflare', 'google-cloud', 'seaweedfs'];
 local terraformVaultId = 'l7bcsd62twctvdqj74464hu3c4';
 local managedItemsVaultId = 'minkdglb4cfiuu6e3aixrukhba';
 local onepasswordProviderStacks = ['apps', 'aws-sso', 'cloudflare', 'horse', 'minio-biscuit', 'netbird', 'stalwart', 'zitadel'];
@@ -76,7 +76,7 @@ local runnerMounts(stack) = [
       terraform: { enabled: false },
       opentofu: { enabled: true },
       remediationStrategy: {
-        autoApply: !std.member(['aws-sso'], stack),
+        autoApply: !std.member(['aws-sso', 'seaweedfs'], stack),
         applyWithoutPlanArtifact: false,
       },
       overrideRunnerSpec: {
