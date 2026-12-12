@@ -26,6 +26,12 @@ local externalSecret = import 'external-secret-oidc-filter.jsonnet';
       clientSecret: {
         name: externalSecret.spec.target.name,
       },
+      cookieNames: {
+        accessToken: 'picca-dev-access-token',
+        idToken: 'picca-dev-id-token',
+        suffix: 'picca-dev',
+      },
+      forwardAccessToken: false,
       scopes: [
         'openid',
         'email',
@@ -33,6 +39,40 @@ local externalSecret = import 'external-secret-oidc-filter.jsonnet';
       ],
       redirectURL: 'https://picca-dev.walnuts.dev/oauth2/callback',
       logoutPath: '/oauth2/logout',
+    },
+    jwt: {
+      providers: [
+        {
+          name: 'zitadel',
+          issuer: 'https://auth.walnuts.dev',
+          remoteJWKS: {
+            uri: 'https://auth.walnuts.dev/oauth/v2/keys',
+          },
+          extractFrom: {
+            cookies: ['picca-dev-access-token'],
+          },
+        },
+      ],
+    },
+    authorization: {
+      defaultAction: 'Deny',
+      rules: [
+        {
+          name: 'allow-walnuts',
+          action: 'Allow',
+          principal: {
+            jwt: {
+              provider: 'zitadel',
+              claims: [
+                {
+                  name: 'sub',
+                  values: ['237477703714865517'],
+                },
+              ],
+            },
+          },
+        },
+      ],
     },
   },
 }

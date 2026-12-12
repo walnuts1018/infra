@@ -1,3 +1,4 @@
+local gatewayInternal = import '../envoy-gateway-class/gateway-internal.jsonnet';
 local app = import 'app.json5';
 
 {
@@ -20,7 +21,7 @@ local app = import 'app.json5';
           {
             namespaceSelector: {
               matchLabels: {
-                'kubernetes.io/metadata.name': 'envoy-gateway-system',
+                'kubernetes.io/metadata.name': gatewayInternal.metadata.namespace,
               },
             },
             podSelector: {
@@ -28,6 +29,8 @@ local app = import 'app.json5';
                 'app.kubernetes.io/component': 'proxy',
                 'app.kubernetes.io/managed-by': 'envoy-gateway',
                 'app.kubernetes.io/name': 'envoy',
+                'gateway.envoyproxy.io/owning-gateway-name': gatewayInternal.metadata.name,
+                'gateway.envoyproxy.io/owning-gateway-namespace': gatewayInternal.metadata.namespace,
               },
             },
           },

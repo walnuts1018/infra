@@ -1,3 +1,4 @@
+local gatewayInternal = import 'gateway-internal.jsonnet';
 local gateway = import 'gateway.jsonnet';
 {
   apiVersion: 'gateway.envoyproxy.io/v1alpha1',
@@ -18,6 +19,11 @@ local gateway = import 'gateway.jsonnet';
         group: 'gateway.networking.k8s.io',
         kind: 'Gateway',
         name: gateway.metadata.name,
+      },
+      {
+        group: 'gateway.networking.k8s.io',
+        kind: 'Gateway',
+        name: gatewayInternal.metadata.name,
       },
     ],
   },
