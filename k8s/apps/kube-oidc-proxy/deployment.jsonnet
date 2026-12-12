@@ -54,7 +54,7 @@ local labels = {
         containers: [
           {
             name: 'kube-oidc-proxy',
-            image: 'ghcr.io/tremolosecurity/kube-oidc-proxy:1.0.13@sha256:076a87738b13ae65459c667a186e29ef0905967e5c41bec87710431275620023',
+            image: 'ghcr.io/tremolosecurity/kube-oidc-proxy:1.0.14@sha256:4fb16926a104782c500d7280e33fc8cf0d9bda9d40f7545368578ce6e17574a1',
             imagePullPolicy: 'IfNotPresent',
             command: ['kube-oidc-proxy'],
             args: [
