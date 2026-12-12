@@ -32,7 +32,7 @@ local app = import 'app.json5';
         containers: [
           {
             name: 'website',
-            image: 'ghcr.io/manifest-configuration-language/website:main@sha256:0676b7043d4d20adde51e7b0c9d93aa6da9a6f02753d23db337374e455703b39',
+            image: 'ghcr.io/manifest-configuration-language/website:main@sha256:f6aa604390b96506c810edd9fa85d6f0bfa3043d257706f1f4d6436016d906c8',
             imagePullPolicy: 'IfNotPresent',
             ports: [
               {
