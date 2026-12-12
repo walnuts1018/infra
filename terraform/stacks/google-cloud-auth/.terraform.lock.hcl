@@ -1,6 +1,6 @@
 # This file is maintained automatically by "tofu init".
 
-provider "registry.opentofu.org/hashicorp/google" {
+provider "registry.terraform.io/hashicorp/google" {
   version     = "8.7.0"
   constraints = "~> 8.0"
   hashes = [

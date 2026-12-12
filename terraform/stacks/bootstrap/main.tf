@@ -28,7 +28,7 @@ terraform {
   }
   required_providers {
     aws = {
-      source  = "hashicorp/aws"
+      source  = "registry.terraform.io/hashicorp/aws"
       version = "6.69.1"
     }
   }

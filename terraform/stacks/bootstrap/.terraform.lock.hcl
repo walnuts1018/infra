@@ -1,6 +1,6 @@
 # This file is maintained automatically by "tofu init".
 
-provider "registry.opentofu.org/hashicorp/aws" {
+provider "registry.terraform.io/hashicorp/aws" {
   version     = "6.69.1"
   constraints = "6.58.0, ~> 6.69.0"
   hashes = [
