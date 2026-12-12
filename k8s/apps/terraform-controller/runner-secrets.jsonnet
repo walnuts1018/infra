@@ -4,7 +4,6 @@ local namespace(stack) = 'terraform-runner-' + stack;
 local onepasswordStacks = ['apps', 'aws-sso', 'cloudflare', 'horse', 'minio-biscuit', 'netbird', 'stalwart', 'zitadel'];
 local variables(stack) =
   ['state_passphrase'] +
-  (if std.member(['apps', 'aws-sso', 'cloudflare', 'horse', 'minio-biscuit', 'netbird', 'stalwart', 'zitadel'], stack) then ['terraform_vault'] else []) +
   (if std.member(['apps', 'horse', 'minio-biscuit', 'netbird', 'stalwart', 'zitadel'], stack) then ['onepassword_vault'] else []) +
   (if stack == 'horse' then ['google_cloud_billing_account_id'] else []) +
   (if stack == 'zitadel' then ['zitadel_google_idp_client_secret'] else []);
@@ -48,6 +47,10 @@ local variables(stack) =
         }
         for variable in variables(stack)
       ] + (if std.member(onepasswordStacks, stack) then [
+             {
+               secretKey: 'TF_VAR_terraform_vault',
+               remoteRef: { key: 'terraform-cloudflare', property: 'terraform_vault' },
+             },
              {
                secretKey: 'TF_VAR_onepassword_service_account_token',
                remoteRef: { key: 'terraform-cloudflare', property: 'onepassword_service_account_token' },

@@ -46,7 +46,6 @@ assert std.length(enabledStacks) == 0 || (runnerImage != null && std.length(std.
             envFrom: [{ secretRef: { name: 'terraform-' + stack } }],
             env: [
               { name: 'AWS_CONFIG_FILE', value: '/home/runner/.aws/config' },
-              { name: 'TF_IN_AUTOMATION', value: '1' },
               { name: 'AWS_EC2_METADATA_DISABLED', value: 'true' },
             ] + (if stack == 'seaweedfs' then [
                    { name: 'TF_VAR_seaweedfs_web_identity_token_file', value: '/var/run/infra-identity/seaweedfs' },
