@@ -31,5 +31,10 @@ ephemeral "onepassword_item" "cloudflare" {
 }
 
 provider "cloudflare" {
-  api_token = ephemeral.onepassword_item.cloudflare.credential
+  api_token = one(flatten([
+    for section in ephemeral.onepassword_item.cloudflare.section : [
+      for field in section.field : field.value
+      if field.label == "credential"
+    ]
+  ]))
 }
