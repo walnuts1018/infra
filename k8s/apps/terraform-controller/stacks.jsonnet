@@ -22,6 +22,10 @@ assert std.length(enabledStacks) == 0 || (runnerImage != null && std.length(std.
       path: './terraform/stacks/' + stack,
       interval: '1h',
       retryInterval: '10m',
+      varsFrom: [{ kind: 'Secret', name: 'terraform-' + stack }],
+      vars: if stack == 'seaweedfs' then [
+        { name: 'seaweedfs_web_identity_token_file', value: '/var/run/infra-identity/seaweedfs' },
+      ] else [],
       suspend: !std.member(enabledStacks, stack),
       approvePlan: if std.member(['aws-sso', 'cloudflare'], stack) then '' else 'auto',
       destroyResourcesOnDeletion: false,
@@ -43,15 +47,12 @@ assert std.length(enabledStacks) == 0 || (runnerImage != null && std.length(std.
             labels: { 'walnuts.dev/terraform-stack': stack },
           },
           spec: {
-            envFrom: [{ secretRef: { name: 'terraform-' + stack } }],
             env: [
               { name: 'AWS_CONFIG_FILE', value: '/home/runner/.aws/config' },
               { name: 'AWS_EC2_METADATA_DISABLED', value: 'true' },
-            ] + (if stack == 'seaweedfs' then [
-                   { name: 'TF_VAR_seaweedfs_web_identity_token_file', value: '/var/run/infra-identity/seaweedfs' },
-                 ] else []) + (if std.member(['google-cloud', 'horse'], stack) then [
-                                 { name: 'GOOGLE_APPLICATION_CREDENTIALS', value: '/var/run/google-identity/credentials.json' },
-                               ] else []),
+            ] + (if std.member(['google-cloud', 'horse'], stack) then [
+                   { name: 'GOOGLE_APPLICATION_CREDENTIALS', value: '/var/run/google-identity/credentials.json' },
+                 ] else []),
             volumes: [
               {
                 name: 'aws-certificate',

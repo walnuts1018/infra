@@ -42,17 +42,17 @@ local variables(stack) =
       target: { name: 'terraform-' + stack },
       data: [
         {
-          secretKey: 'TF_VAR_' + variable,
+          secretKey: variable,
           remoteRef: { key: 'terraform-' + stack, property: variable },
         }
         for variable in variables(stack)
       ] + (if std.member(onepasswordStacks, stack) then [
              {
-               secretKey: 'TF_VAR_terraform_vault',
+               secretKey: 'terraform_vault',
                remoteRef: { key: 'terraform-cloudflare', property: 'terraform_vault' },
              },
              {
-               secretKey: 'TF_VAR_onepassword_service_account_token',
+               secretKey: 'onepassword_service_account_token',
                remoteRef: { key: 'terraform-cloudflare', property: 'onepassword_service_account_token' },
              },
            ] else []),
