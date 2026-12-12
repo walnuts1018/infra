@@ -7,7 +7,7 @@ resource "onepassword_item" "agr_oidc" {
     terraform = {
       field_map = {
         "agr-client-id"                 = { type = "STRING", value = local.agr_oidc_client_id }
-        "agr-client-secret"             = { type = "CONCEALED", value = coalesce(try(local.agr_oidc_client_secret, null), lookup(var.oidc_client_secrets, "agr-client-secret", "")) }
+        "agr-client-secret"             = { type = "CONCEALED", value = coalesce(try(local.agr_oidc_client_secret, null), lookup(var.oidc_client_secrets, "agr-client-secret", null), lookup(local.existing_oidc_client_secrets, "agr-client-secret", null)) }
         "agr-learning-admin-identities" = { type = "STRING", value = local.agr_learning_admin_identity }
       }
     }

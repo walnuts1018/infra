@@ -7,7 +7,7 @@ resource "onepassword_item" "netbox_oidc" {
     terraform = {
       field_map = {
         "netbox-oidc-client-id"     = { type = "STRING", value = local.netbox_oidc_client_id }
-        "netbox-oidc-client-secret" = { type = "CONCEALED", value = coalesce(try(local.netbox_oidc_client_secret, null), lookup(var.oidc_client_secrets, "netbox-oidc-client-secret", "")) }
+        "netbox-oidc-client-secret" = { type = "CONCEALED", value = coalesce(try(local.netbox_oidc_client_secret, null), lookup(var.oidc_client_secrets, "netbox-oidc-client-secret", null), lookup(local.existing_oidc_client_secrets, "netbox-oidc-client-secret", null)) }
       }
     }
   }

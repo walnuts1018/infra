@@ -7,7 +7,7 @@ resource "onepassword_item" "kubernetes_oidc" {
     terraform = {
       field_map = {
         "radar-client-id"     = { type = "STRING", value = local.radar_oidc_client_id }
-        "radar-client-secret" = { type = "CONCEALED", value = coalesce(try(local.radar_oidc_client_secret, null), lookup(var.oidc_client_secrets, "radar-client-secret", "")) }
+        "radar-client-secret" = { type = "CONCEALED", value = coalesce(try(local.radar_oidc_client_secret, null), lookup(var.oidc_client_secrets, "radar-client-secret", null), lookup(local.existing_oidc_client_secrets, "radar-client-secret", null)) }
       }
     }
   }

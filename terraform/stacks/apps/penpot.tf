@@ -7,7 +7,7 @@ resource "onepassword_item" "penpot_oidc" {
     terraform = {
       field_map = {
         "penpot-client-id"          = { type = "STRING", value = local.penpot_oidc_client_id }
-        "penpot-client-secret"      = { type = "CONCEALED", value = coalesce(try(local.penpot_oidc_client_secret, null), lookup(var.oidc_client_secrets, "penpot-client-secret", "")) }
+        "penpot-client-secret"      = { type = "CONCEALED", value = coalesce(try(local.penpot_oidc_client_secret, null), lookup(var.oidc_client_secrets, "penpot-client-secret", null), lookup(local.existing_oidc_client_secrets, "penpot-client-secret", null)) }
         "penpot-oidc-required-role" = { type = "STRING", value = "${local.penpot_project_id}:penpot-user" }
       }
     }

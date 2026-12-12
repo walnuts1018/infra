@@ -7,7 +7,7 @@ resource "onepassword_item" "hubble_oidc" {
     terraform = {
       field_map = {
         "hubble-client-id"     = { type = "STRING", value = local.hubble_oidc_client_id }
-        "hubble-client-secret" = { type = "CONCEALED", value = coalesce(try(local.hubble_oidc_client_secret, null), lookup(var.oidc_client_secrets, "hubble-client-secret", "")) }
+        "hubble-client-secret" = { type = "CONCEALED", value = coalesce(try(local.hubble_oidc_client_secret, null), lookup(var.oidc_client_secrets, "hubble-client-secret", null), lookup(local.existing_oidc_client_secrets, "hubble-client-secret", null)) }
       }
     }
   }

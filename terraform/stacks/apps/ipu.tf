@@ -7,7 +7,7 @@ resource "onepassword_item" "ipu_oidc" {
     terraform = {
       field_map = {
         "ipu-client-id"     = { type = "STRING", value = local.ipu_oauth2_proxy_client_id }
-        "ipu-client-secret" = { type = "CONCEALED", value = coalesce(try(local.ipu_oauth2_proxy_client_secret, null), lookup(var.oidc_client_secrets, "ipu-client-secret", "")) }
+        "ipu-client-secret" = { type = "CONCEALED", value = coalesce(try(local.ipu_oauth2_proxy_client_secret, null), lookup(var.oidc_client_secrets, "ipu-client-secret", null), lookup(local.existing_oidc_client_secrets, "ipu-client-secret", null)) }
       }
     }
   }

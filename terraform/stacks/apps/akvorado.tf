@@ -7,7 +7,7 @@ resource "onepassword_item" "akvorado_oidc" {
     terraform = {
       field_map = {
         "akvorado-client-id"     = { type = "STRING", value = local.akvorado_oidc_client_id }
-        "akvorado-client-secret" = { type = "CONCEALED", value = coalesce(try(local.akvorado_oidc_client_secret, null), lookup(var.oidc_client_secrets, "akvorado-client-secret", "")) }
+        "akvorado-client-secret" = { type = "CONCEALED", value = coalesce(try(local.akvorado_oidc_client_secret, null), lookup(var.oidc_client_secrets, "akvorado-client-secret", null), lookup(local.existing_oidc_client_secrets, "akvorado-client-secret", null)) }
       }
     }
   }

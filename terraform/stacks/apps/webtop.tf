@@ -7,7 +7,7 @@ resource "onepassword_item" "webtop_oidc" {
     terraform = {
       field_map = {
         "webtop-client-id"     = { type = "STRING", value = local.webtop_oidc_client_id }
-        "webtop-client-secret" = { type = "CONCEALED", value = coalesce(try(local.webtop_oidc_client_secret, null), lookup(var.oidc_client_secrets, "webtop-client-secret", "")) }
+        "webtop-client-secret" = { type = "CONCEALED", value = coalesce(try(local.webtop_oidc_client_secret, null), lookup(var.oidc_client_secrets, "webtop-client-secret", null), lookup(local.existing_oidc_client_secrets, "webtop-client-secret", null)) }
       }
     }
   }

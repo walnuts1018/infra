@@ -7,7 +7,7 @@ resource "onepassword_item" "opencost_oidc" {
     terraform = {
       field_map = {
         "opencost-client-id"     = { type = "STRING", value = local.opencost_oidc_client_id }
-        "opencost-client-secret" = { type = "CONCEALED", value = coalesce(try(local.opencost_oidc_client_secret, null), lookup(var.oidc_client_secrets, "opencost-client-secret", "")) }
+        "opencost-client-secret" = { type = "CONCEALED", value = coalesce(try(local.opencost_oidc_client_secret, null), lookup(var.oidc_client_secrets, "opencost-client-secret", null), lookup(local.existing_oidc_client_secrets, "opencost-client-secret", null)) }
       }
     }
   }

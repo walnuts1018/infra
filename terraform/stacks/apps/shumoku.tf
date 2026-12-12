@@ -7,7 +7,7 @@ resource "onepassword_item" "shumoku_oidc" {
     terraform = {
       field_map = {
         "shumoku-client-id"     = { type = "STRING", value = local.shumoku_oidc_client_id }
-        "shumoku-client-secret" = { type = "CONCEALED", value = coalesce(try(local.shumoku_oidc_client_secret, null), lookup(var.oidc_client_secrets, "shumoku-client-secret", "")) }
+        "shumoku-client-secret" = { type = "CONCEALED", value = coalesce(try(local.shumoku_oidc_client_secret, null), lookup(var.oidc_client_secrets, "shumoku-client-secret", null), lookup(local.existing_oidc_client_secrets, "shumoku-client-secret", null)) }
       }
     }
   }

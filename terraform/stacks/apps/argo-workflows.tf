@@ -7,7 +7,7 @@ resource "onepassword_item" "argo_workflows_oidc" {
     terraform = {
       field_map = {
         "argo-workflows-client-id"     = { type = "STRING", value = local.argo_workflows_oidc_client_id }
-        "argo-workflows-client-secret" = { type = "CONCEALED", value = coalesce(try(local.argo_workflows_oidc_client_secret, null), lookup(var.oidc_client_secrets, "argo-workflows-client-secret", "")) }
+        "argo-workflows-client-secret" = { type = "CONCEALED", value = coalesce(try(local.argo_workflows_oidc_client_secret, null), lookup(var.oidc_client_secrets, "argo-workflows-client-secret", null), lookup(local.existing_oidc_client_secrets, "argo-workflows-client-secret", null)) }
       }
     }
   }
