@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run a Terraform Controller stack locally against its configured remote state."""
+"""Run a Burrito stack locally with its configured variables and S3 state."""
 
 from __future__ import annotations
 
@@ -15,8 +15,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 STACKS_FILE = ROOT / "terraform" / "stack-names.json"
-STACKS_MANIFEST = ROOT / "k8s" / "apps" / "terraform-controller" / "stacks.jsonnet"
-PROFILE_PATTERN = re.compile(r'(?m)^(?P<indent>[ \t]*)profile\s*=\s*"[^"]+"[ \t]*$')
+LAYERS_MANIFEST = ROOT / "k8s" / "apps" / "burrito" / "layers.jsonnet"
 VALID_PROFILE = re.compile(r"[A-Za-z0-9_@.-]+\Z")
 VALID_TF_VAR = re.compile(r"[A-Za-z_][A-Za-z0-9_]*\Z")
 
@@ -42,8 +41,7 @@ def main() -> int:
         return fail("Usage: scripts/terraform-local STACK tofu-command [arguments...]")
 
     stack, *tofu_args = sys.argv[1:]
-    stacks = json.loads(STACKS_FILE.read_text())
-    if stack not in stacks:
+    if stack not in json.loads(STACKS_FILE.read_text()):
         return fail(f"Unknown Terraform stack: {stack}")
 
     tofu = shutil.which("tofu")
@@ -59,84 +57,69 @@ def main() -> int:
 
     namespace = f"terraform-runner-{stack}"
     rendered = subprocess.run(
-        [jsonnet, str(STACKS_MANIFEST)],
+        [jsonnet, str(LAYERS_MANIFEST)],
         cwd=ROOT,
         check=True,
         capture_output=True,
         text=True,
     )
-    terraform = next(
+    repository = next(
         (
             resource
             for resource in json.loads(rendered.stdout)
-            if resource.get("kind") == "Terraform"
-            and resource.get("metadata", {}).get("name") == stack
+            if resource.get("kind") == "TerraformRepository"
+            and resource.get("metadata", {}).get("name") == "infra"
+            and resource.get("metadata", {}).get("namespace") == namespace
         ),
         None,
     )
-    if terraform is None:
-        return fail(f"Terraform stack {stack} is not defined in {STACKS_MANIFEST}.")
-    backend = (terraform.get("spec", {}).get("backendConfig") or {}).get("customConfiguration", "")
-    if not backend:
-        return fail(f"Terraform stack {stack} has no custom remote backend configuration.")
+    if repository is None:
+        return fail(f"Terraform stack {stack} is not enabled in {LAYERS_MANIFEST}.")
 
-    profile_matches = list(PROFILE_PATTERN.finditer(backend))
-    if len(profile_matches) != 1:
-        return fail(f"Terraform stack {stack} must configure exactly one AWS profile in its backend.")
-    backend = PROFILE_PATTERN.sub(lambda match: f'{match.group("indent")}profile = "{profile}"', backend, count=1)
+    stack_dir = ROOT / "terraform" / "stacks" / stack
+    backend_file = stack_dir / "backend.tf"
+    if not backend_file.is_file() or 'backend "s3"' not in backend_file.read_text():
+        return fail(f"Terraform stack {stack} has no S3 backend in {backend_file}.")
 
     variables: dict[str, str] = {}
-    for variable in terraform.get("spec", {}).get("vars", []) or []:
-        name = variable.get("name", "")
-        if not VALID_TF_VAR.fullmatch(name):
-            return fail(f"Terraform stack {stack} has an invalid variable name.")
-        variables[name] = str(variable.get("value", ""))
+    runner_spec = repository.get("spec", {}).get("overrideRunnerSpec", {})
+    for variable in runner_spec.get("env", []) or []:
+        key = variable.get("name", "")
+        if key.startswith("TF_VAR_"):
+            name = key.removeprefix("TF_VAR_")
+            if not VALID_TF_VAR.fullmatch(name):
+                return fail(f"Terraform stack {stack} has an invalid variable name.")
+            variables[name] = str(variable.get("value", ""))
 
-    for source in terraform.get("spec", {}).get("varsFrom", []) or []:
-        if source.get("kind") != "Secret":
-            return fail(f"Terraform stack {stack} uses unsupported varsFrom kind {source.get('kind')}.")
-        secret = kubectl_json("get", "secret", source["name"], "-n", namespace)
-        data = secret.get("data", {})
-        keys = source.get("varsKeys") or list(data)
-        for name in keys:
-            if not VALID_TF_VAR.fullmatch(name) or name not in data:
-                return fail(f"Terraform stack {stack} is missing configured secret variable {name}.")
+    for source in runner_spec.get("envFrom", []) or []:
+        secret_ref = source.get("secretRef")
+        if secret_ref is None:
+            return fail(f"Terraform stack {stack} uses an unsupported envFrom source.")
+        prefix = source.get("prefix", "")
+        secret = kubectl_json("get", "secret", secret_ref["name"], "-n", namespace)
+        for key, encoded in secret.get("data", {}).items():
+            variable = prefix + key
+            if not variable.startswith("TF_VAR_"):
+                continue
+            name = variable.removeprefix("TF_VAR_")
+            if not VALID_TF_VAR.fullmatch(name):
+                return fail(f"Terraform stack {stack} has an invalid secret variable name.")
             try:
-                variables[name] = base64.b64decode(data[name], validate=True).decode()
+                variables[name] = base64.b64decode(encoded, validate=True).decode()
             except (ValueError, UnicodeDecodeError):
                 return fail(f"Terraform stack {stack} has a non-text secret variable {name}.")
 
-    stack_dir = ROOT / "terraform" / "stacks" / stack
-    local_backend = stack_dir / "backend.local.tf"
-    try:
-        fd = os.open(local_backend, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-    except FileExistsError:
-        return fail(f"Remove the existing local backend file before running this command: {local_backend}")
+    env = os.environ.copy()
+    env.pop("OP_ACCOUNT", None)
+    for name, value in variables.items():
+        env[f"TF_VAR_{name}"] = value
 
-    os.umask(0o077)
-    try:
-        with os.fdopen(fd, "w") as f:
-            f.write("terraform {\n")
-            f.write("\n".join(f"  {line}" if line else "" for line in backend.strip().splitlines()))
-            f.write("\n}\n")
-
-        env = os.environ.copy()
-        env.pop("OP_ACCOUNT", None)
-        for name, value in variables.items():
-            env[f"TF_VAR_{name}"] = value
-
-        workspace = terraform.get("spec", {}).get("workspace") or "default"
-        if workspace != "default":
-            env["TF_WORKSPACE"] = workspace
-
-        return subprocess.run(
-            [tofu, f"-chdir={stack_dir}", *tofu_args],
-            cwd=ROOT,
-            env=env,
-            check=False,
-        ).returncode
-    finally:
-        local_backend.unlink(missing_ok=True)
+    return subprocess.run(
+        [tofu, f"-chdir={stack_dir}", *tofu_args],
+        cwd=ROOT,
+        env=env,
+        check=False,
+    ).returncode
 
 
 if __name__ == "__main__":
