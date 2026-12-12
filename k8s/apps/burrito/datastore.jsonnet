@@ -1,0 +1,28 @@
+local app = import 'app.json5';
+local externalSecret = import '../../components/external-secret.libsonnet';
+[
+  {
+    apiVersion: 'v1',
+    kind: 'ConfigMap',
+    metadata: { name: 'burrito-s3-config', namespace: app.namespace },
+    data: {
+      AWS_ENDPOINT_URL_S3: 'http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333',
+      AWS_REGION: 'us-east-1',
+      AWS_EC2_METADATA_DISABLED: 'true',
+      AWS_REQUEST_CHECKSUM_CALCULATION: 'WHEN_REQUIRED',
+      AWS_RESPONSE_CHECKSUM_VALIDATION: 'WHEN_REQUIRED',
+    },
+  },
+  externalSecret {
+    name: 'burrito-datastore-encryption',
+    namespace: app.namespace,
+    use_suffix: false,
+    data: [{
+      secretKey: 'encryption_key',
+      remoteRef: { key: 'burrito', property: 'encryption_key' },
+    }],
+    template_data: {
+      BURRITO_DATASTORE_STORAGE_ENCRYPTION_KEY: '{{ .encryption_key }}',
+    },
+  },
+]

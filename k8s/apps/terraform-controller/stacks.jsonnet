@@ -1,5 +1,5 @@
 local stacks = import '../../../terraform/stack-names.json';
-local enabledStacks = ['cloudflare'];
+local enabledStacks = [];
 local terraformVaultId = 'l7bcsd62twctvdqj74464hu3c4';
 local managedItemsVaultId = 'minkdglb4cfiuu6e3aixrukhba';
 local onepasswordProviderStacks = ['apps', 'aws-sso', 'cloudflare', 'horse', 'minio-biscuit', 'netbird', 'stalwart', 'zitadel'];

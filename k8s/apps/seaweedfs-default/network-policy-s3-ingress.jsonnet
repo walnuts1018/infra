@@ -104,6 +104,7 @@ local piccaS3ClientNames = [
               },
             ],
           }),
+          peer('terraform', { matchLabels: { 'app.kubernetes.io/name': 'burrito-datastore' } }),
           peer('stalwart', { matchLabels: { 'app.kubernetes.io/name': 'stalwart' } }),
         ],
         ports: [{ protocol: 'TCP', port: 8333 }],
