@@ -1,5 +1,5 @@
 local stacks = import '../../../terraform/stack-names.json';
-local enabledStacks = [];
+local enabledStacks = ['cloudflare'];
 local runnerImage = 'ghcr.io/walnuts1018/infra/terraform-runner:v1.0.22@sha256:1f2e7b73342a1eeba323b6b745d457bfa6717a62c25aeb32bcfdbd28d586550b';
 assert std.length(enabledStacks) == 0 || (runnerImage != null && std.length(std.split(runnerImage, '@sha256:')) == 2) : 'Enabled stacks require a verified runner image digest';
 [
@@ -23,7 +23,7 @@ assert std.length(enabledStacks) == 0 || (runnerImage != null && std.length(std.
       interval: '1h',
       retryInterval: '10m',
       suspend: !std.member(enabledStacks, stack),
-      approvePlan: if stack == 'aws-sso' then '' else 'auto',
+      approvePlan: if std.member(['aws-sso', 'cloudflare'], stack) then '' else 'auto',
       destroyResourcesOnDeletion: false,
       upgradeOnInit: false,
       storeReadablePlan: 'none',

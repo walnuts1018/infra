@@ -1,9 +1,9 @@
 local stacks = import '../../../terraform/stack-names.json';
 local store = 'onepassword-terraform-runner';
 local namespace(stack) = 'terraform-runner-' + stack;
+local onepasswordStacks = ['apps', 'aws-sso', 'cloudflare', 'horse', 'minio-biscuit', 'netbird', 'stalwart', 'zitadel'];
 local variables(stack) =
   ['state_passphrase'] +
-  (if std.member(['google-cloud', 'seaweedfs'], stack) then [] else ['onepassword_service_account_token']) +
   (if std.member(['apps', 'aws-sso', 'cloudflare', 'horse', 'minio-biscuit', 'netbird', 'stalwart', 'zitadel'], stack) then ['terraform_vault'] else []) +
   (if std.member(['apps', 'horse', 'minio-biscuit', 'netbird', 'stalwart', 'zitadel'], stack) then ['onepassword_vault'] else []) +
   (if stack == 'horse' then ['google_cloud_billing_account_id'] else []) +
@@ -47,7 +47,12 @@ local variables(stack) =
           remoteRef: { key: 'terraform-' + stack, property: variable },
         }
         for variable in variables(stack)
-      ],
+      ] + (if std.member(onepasswordStacks, stack) then [
+             {
+               secretKey: 'TF_VAR_onepassword_service_account_token',
+               remoteRef: { key: 'terraform-cloudflare', property: 'onepassword_service_account_token' },
+             },
+           ] else []),
     },
   }
   for stack in stacks
