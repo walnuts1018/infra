@@ -26,7 +26,6 @@ local trustPolicy(providers, role) =
         Condition: {
           StringEquals: {
             'oidc:iss': p.issuer,
-            'oidc:aud': p.clientId,
           },
           StringLike: {
             'oidc:sub': subjects,
