@@ -103,7 +103,7 @@ local runnerMounts(stack) = [
       },
     },
   }
-  for stack in activeStacks
+  for stack in stacks
 ] + [
   {
     apiVersion: apiVersion,
