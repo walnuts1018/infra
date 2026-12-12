@@ -1,5 +1,10 @@
 local stacks = import '../../../terraform/stack-names.json';
 local enabledStacks = ['cloudflare'];
+local terraformVaultId = 'njb3qyszkfycix7uosokugaviu';
+local managedItemsVaultId = 'minkdglb4cfiuu6e3aixrukhba';
+local onepasswordProviderStacks = ['apps', 'aws-sso', 'cloudflare', 'horse', 'minio-biscuit', 'netbird', 'stalwart', 'zitadel'];
+local onepasswordItemStacks = ['apps', 'horse', 'minio-biscuit', 'netbird', 'stalwart', 'zitadel'];
+local googleCloudBillingAccountId = '019D78-92E856-0D00FC';
 local runnerImage = 'ghcr.io/walnuts1018/infra/terraform-runner:v1.0.22@sha256:1f2e7b73342a1eeba323b6b745d457bfa6717a62c25aeb32bcfdbd28d586550b';
 assert std.length(enabledStacks) == 0 || (runnerImage != null && std.length(std.split(runnerImage, '@sha256:')) == 2) : 'Enabled stacks require a verified runner image digest';
 [
@@ -22,10 +27,22 @@ assert std.length(enabledStacks) == 0 || (runnerImage != null && std.length(std.
       path: './terraform/stacks/' + stack,
       interval: '1h',
       retryInterval: '10m',
-      varsFrom: [{ kind: 'Secret', name: 'terraform-' + stack }],
-      vars: if stack == 'seaweedfs' then [
-        { name: 'seaweedfs_web_identity_token_file', value: '/var/run/infra-identity/seaweedfs' },
-      ] else [],
+      varsFrom: [{
+        kind: 'Secret',
+        name: 'terraform-' + stack,
+        varsKeys: ['state_passphrase'] +
+          (if std.member(onepasswordProviderStacks, stack) then ['onepassword_service_account_token'] else []) +
+          (if stack == 'zitadel' then ['zitadel_google_idp_client_secret'] else []),
+      }],
+      vars: (if std.member(onepasswordProviderStacks, stack) then [
+               { name: 'terraform_vault', value: terraformVaultId },
+             ] else []) + (if std.member(onepasswordItemStacks, stack) then [
+                            { name: 'onepassword_vault', value: managedItemsVaultId },
+                          ] else []) + (if stack == 'horse' then [
+                              { name: 'google_cloud_billing_account_id', value: googleCloudBillingAccountId },
+                            ] else []) + (if stack == 'seaweedfs' then [
+                                            { name: 'seaweedfs_web_identity_token_file', value: '/var/run/infra-identity/seaweedfs' },
+                                          ] else []),
       suspend: !std.member(enabledStacks, stack),
       approvePlan: if std.member(['aws-sso', 'cloudflare'], stack) then '' else 'auto',
       destroyResourcesOnDeletion: false,

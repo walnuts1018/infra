@@ -1,12 +1,22 @@
 local stacks = import '../../../terraform/stack-names.json';
 local store = 'onepassword-terraform-runner';
 local namespace(stack) = 'terraform-runner-' + stack;
-local onepasswordStacks = ['apps', 'aws-sso', 'cloudflare', 'horse', 'minio-biscuit', 'netbird', 'stalwart', 'zitadel'];
+local onepasswordProviderStacks = ['apps', 'aws-sso', 'cloudflare', 'horse', 'minio-biscuit', 'netbird', 'stalwart', 'zitadel'];
 local variables(stack) =
   ['state_passphrase'] +
-  (if std.member(['apps', 'horse', 'minio-biscuit', 'netbird', 'stalwart', 'zitadel'], stack) then ['onepassword_vault'] else []) +
-  (if stack == 'horse' then ['google_cloud_billing_account_id'] else []) +
   (if stack == 'zitadel' then ['zitadel_google_idp_client_secret'] else []);
+local remoteVariables(stack) = [
+  {
+    secretKey: variable,
+    remoteRef: { key: 'terraform-' + stack, property: variable },
+  }
+  for variable in variables(stack)
+] + (if std.member(onepasswordProviderStacks, stack) then [
+       {
+         secretKey: 'onepassword_service_account_token',
+         remoteRef: { key: 'terraform-cloudflare', property: 'onepassword_service_account_token' },
+       },
+     ] else []);
 [
   {
     apiVersion: 'external-secrets.io/v1',
@@ -40,22 +50,7 @@ local variables(stack) =
       secretStoreRef: { kind: 'ClusterSecretStore', name: store },
       refreshInterval: '1h',
       target: { name: 'terraform-' + stack },
-      data: [
-        {
-          secretKey: variable,
-          remoteRef: { key: 'terraform-' + stack, property: variable },
-        }
-        for variable in variables(stack)
-      ] + (if std.member(onepasswordStacks, stack) then [
-             {
-               secretKey: 'terraform_vault',
-               remoteRef: { key: 'terraform-cloudflare', property: 'terraform_vault' },
-             },
-             {
-               secretKey: 'onepassword_service_account_token',
-               remoteRef: { key: 'terraform-cloudflare', property: 'onepassword_service_account_token' },
-             },
-           ] else []),
+      data: remoteVariables(stack),
     },
   }
   for stack in stacks
