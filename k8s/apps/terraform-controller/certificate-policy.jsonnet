@@ -34,7 +34,15 @@ policy(
   |||
     object.spec.issuerRef.name != 'terraform-ca' ||
     (request.namespace == 'terraform-runner' &&
+     object.spec.issuerRef.kind == 'ClusterIssuer' &&
      object.metadata.name in %s &&
+     !has(object.spec.subject) &&
+     !has(object.spec.literalSubject) &&
+     !has(object.spec.dnsNames) &&
+     !has(object.spec.uris) &&
+     !has(object.spec.ipAddresses) &&
+     !has(object.spec.emailAddresses) &&
+     !has(object.spec.otherNames) &&
      object.spec.commonName == object.metadata.name &&
      object.spec.secretName == object.metadata.name + '-certificate' &&
      (!has(object.spec.isCA) || !object.spec.isCA))
@@ -46,6 +54,7 @@ policy(
     object.spec.issuerRef.name != 'terraform-ca' ||
     (request.userInfo.username == 'system:serviceaccount:cert-manager:cert-manager' &&
      request.namespace == 'terraform-runner' &&
+     object.spec.issuerRef.kind == 'ClusterIssuer' &&
      (!has(object.spec.isCA) || !object.spec.isCA))
   |||
 )
