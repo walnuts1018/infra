@@ -8,14 +8,14 @@
   {
     db_name: 'agr',
     user_name: 'agr',
-    secret_source_key: 'terraform-external-secrets',
-    secret_source_property: 'agr-database-password',
+    secret_source_key: 'terraform-runtime-agr-database-password',
+    secret_source_property: 'password',
   },
   {
     db_name: 'argo_workflows',
     user_name: 'argo_workflows',
-    secret_source_key: 'terraform-external-secrets',
-    secret_source_property: 'argo-workflows-database-password',
+    secret_source_key: 'terraform-runtime-argo-workflows-database-password',
+    secret_source_property: 'password',
   },
   {
     db_name: 'picca',
@@ -27,8 +27,8 @@
   {
     db_name: 'beast',
     user_name: 'beast',
-    secret_source_key: 'terraform-external-secrets',
-    secret_source_property: 'beast-database-password',
+    secret_source_key: 'terraform-runtime-beast-database-password',
+    secret_source_property: 'password',
   },
   {
     db_name: 'picca_dev',
@@ -56,8 +56,8 @@
   {
     db_name: 'penpot',
     user_name: 'penpot',
-    secret_source_key: 'terraform-external-secrets',
-    secret_source_property: 'penpot-database-password',
+    secret_source_key: 'terraform-runtime-penpot-database-password',
+    secret_source_property: 'password',
   },
   {
     db_name: 'oekaki_dengon_game',
@@ -106,8 +106,8 @@
   {
     db_name: 'coder',
     user_name: 'coder',
-    secret_source_key: 'terraform-external-secrets',
-    secret_source_property: 'coder-database-password',
+    secret_source_key: 'terraform-runtime-coder-database-password',
+    secret_source_property: 'password',
   },
   {
     db_name: 'visual_regression_tracker',
@@ -120,14 +120,14 @@
   {
     db_name: 'mcl_playground',
     user_name: 'mcl_playground',
-    secret_source_key: 'terraform-external-secrets',
-    secret_source_property: 'mcl-playground-database-password',
+    secret_source_key: 'terraform-runtime-mcl-playground-database-password',
+    secret_source_property: 'password',
   },
   {
     db_name: 'dependency_track',
     user_name: 'dependency_track',
-    secret_source_key: 'terraform-external-secrets',
-    secret_source_property: 'dependency-track-database-password',
+    secret_source_key: 'terraform-runtime-dependency-track-database-password',
+    secret_source_property: 'password',
   },
   {
     db_name: 'gha_cache_server',
