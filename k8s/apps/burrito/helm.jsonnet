@@ -16,7 +16,7 @@ local serviceDNS(name) = name + '.' + app.namespace + '.svc.cluster.local';
           types: ['layer', 'repository', 'run'],
           commitStatus: { enabled: false },
           timers: {
-            driftDetection: '1h',
+            driftDetection: '24h',
             repositorySync: '1m',
             failureGracePeriod: '30s',
           },
