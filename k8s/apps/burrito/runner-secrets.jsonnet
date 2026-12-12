@@ -61,7 +61,7 @@ local remoteVariables(stack) = [
       target: { name: 'terraform-' + stack + '-provider' },
       data: [{
         secretKey: 'token',
-        remoteRef: { key: 'terraform-cloudflare', property: 'onepassword_service_account_token' },
+        remoteRef: { key: 'terraform-runner', property: 'service_account_token' },
       }],
     },
   }
