@@ -143,7 +143,7 @@ resource "aws_iam_role_policy" "state" {
         Effect    = "Allow"
         Action    = ["s3:ListBucket"]
         Resource  = aws_s3_bucket.state.arn
-        Condition = { StringLike = { "s3:prefix" = ["${each.key}/*", "env:/"] } }
+        Condition = { StringLike = { "s3:prefix" = "${each.key}/*" } }
       },
       {
         Effect   = "Allow"
