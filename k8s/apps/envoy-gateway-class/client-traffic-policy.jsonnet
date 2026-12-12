@@ -12,6 +12,9 @@ local gateway = import 'gateway.jsonnet';
     headers: {
       lateResponseHeaders: {
         remove: ['Server'],
+        addIfAbsent: [
+          { name: 'Strict-Transport-Security', value: 'max-age=31536000' },
+        ],
       },
     },
     targetRefs: [

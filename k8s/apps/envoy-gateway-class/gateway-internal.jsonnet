@@ -7,7 +7,7 @@ local httpListener(name, hostname) = {
   port: 80,
   allowedRoutes: {
     namespaces: {
-      from: 'All',
+      from: 'Same',
     },
   },
 };

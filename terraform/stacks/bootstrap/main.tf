@@ -179,6 +179,21 @@ output "state_profile_arns" {
   value = { for name, profile in aws_rolesanywhere_profile.state : name => profile.arn }
 }
 
+resource "aws_iam_policy" "stalwart_ses_smtp_boundary" {
+  name = "infra-stalwart-ses-smtp-boundary"
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect   = "Allow"
+      Action   = "ses:SendRawEmail"
+      Resource = "*"
+      Condition = {
+        StringLike = { "ses:FromAddress" = "*@walnuts.dev" }
+      }
+    }]
+  })
+}
+
 resource "aws_iam_role_policy" "ses_management" {
   name = "ses-management"
   role = aws_iam_role.state["stalwart"].name
@@ -192,8 +207,16 @@ resource "aws_iam_role_policy" "ses_management" {
       },
       {
         Effect   = "Allow"
-        Action   = ["iam:GetUser", "iam:CreateUser", "iam:DeleteUser", "iam:TagUser", "iam:UntagUser", "iam:ListUserTags", "iam:ListUserPolicies", "iam:GetUserPolicy", "iam:PutUserPolicy", "iam:DeleteUserPolicy", "iam:ListAccessKeys", "iam:CreateAccessKey", "iam:DeleteAccessKey", "iam:UpdateAccessKey"]
+        Action   = ["iam:GetUser", "iam:DeleteUser", "iam:TagUser", "iam:UntagUser", "iam:ListUserTags", "iam:ListUserPolicies", "iam:GetUserPolicy", "iam:DeleteUserPolicy", "iam:ListAccessKeys", "iam:CreateAccessKey", "iam:DeleteAccessKey", "iam:UpdateAccessKey"]
         Resource = "arn:aws:iam::*:user/stalwart-ses-smtp"
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["iam:CreateUser", "iam:PutUserPolicy", "iam:PutUserPermissionsBoundary"]
+        Resource = "arn:aws:iam::*:user/stalwart-ses-smtp"
+        Condition = {
+          StringEquals = { "iam:PermissionsBoundary" = aws_iam_policy.stalwart_ses_smtp_boundary.arn }
+        }
       }
     ]
   })

@@ -23,9 +23,4 @@
     sectionName: 'https',
   },
 
-  httpParentRef: {
-    name: $.gateway.metadata.name,
-    namespace: $.gateway.metadata.namespace,
-    sectionName: 'http',
-  },
 }
