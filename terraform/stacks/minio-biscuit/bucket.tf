@@ -2,6 +2,12 @@ resource "b2_bucket" "minio_biscuit_backup" {
   bucket_name = "walnuts-minio-biscuit-backup-81f18e5"
   bucket_type = "allPrivate"
 
+  lifecycle_rules {
+    days_from_hiding_to_deleting                           = 1
+    days_from_starting_to_canceling_unfinished_large_files = 0
+    days_from_uploading_to_hiding                          = 0
+  }
+
   lifecycle {
     prevent_destroy = true
   }
