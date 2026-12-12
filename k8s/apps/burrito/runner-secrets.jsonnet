@@ -11,7 +11,7 @@ local remoteVariables(stack) = [
     remoteRef: { key: 'terraform-' + stack, property: variable },
   }
   for variable in variables(stack)
-] + (if stack == 'aws-sso' then [{
+] + (if std.member(['apps', 'aws-sso', 'horse', 'minio-biscuit', 'netbird', 'stalwart', 'zitadel'], stack) then [{
        secretKey: 'zitadel_jwt_profile_json',
        remoteRef: { key: 'opentofu-zitadel-profile', property: 'notesPlain' },
      }] else []) + (if std.member(onepasswordProviderStacks, stack) then [

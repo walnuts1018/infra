@@ -33,24 +33,21 @@ provider "onepassword" {
   service_account_token = var.onepassword_service_account_token
 }
 
-variable "terraform_vault" {
-  type = string
-}
-
 variable "onepassword_vault" {
   type = string
 }
 
-ephemeral "onepassword_item" "zitadel" {
-  vault = var.terraform_vault
-  title = "zitadel"
+variable "zitadel_jwt_profile_json" {
+  type      = string
+  sensitive = true
+  ephemeral = true
 }
 
 provider "zitadel" {
   domain           = "auth.walnuts.dev"
   insecure         = false
   port             = "443"
-  jwt_profile_json = ephemeral.onepassword_item.zitadel.note_value
+  jwt_profile_json = var.zitadel_jwt_profile_json
 }
 
 data "zitadel_orgs" "organization" {
