@@ -44,7 +44,7 @@ assert std.length(enabledStacks) == 0 || (runnerImage != null && std.length(std.
                                                          { name: 'seaweedfs_web_identity_token_file', value: '/var/run/infra-identity/seaweedfs' },
                                                        ] else []),
       suspend: !std.member(enabledStacks, stack),
-      approvePlan: if std.member(['aws-sso', 'cloudflare'], stack) then '' else 'auto',
+      approvePlan: if stack == 'aws-sso' then '' else 'auto',
       destroyResourcesOnDeletion: false,
       upgradeOnInit: false,
       storeReadablePlan: 'none',
