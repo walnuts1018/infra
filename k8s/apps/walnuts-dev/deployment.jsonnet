@@ -34,7 +34,7 @@ local app = import 'app.json5';
                 restartPolicy: 'RestartContainer',
               },
             ],
-            image: 'ghcr.io/walnuts1018/walnuts.dev:81505dce2474a04b70a193c4aff64483c3653023-737@sha256:f668e35970e7633c220eb5740f05d0a719b5db44690e7fbd482772caa487f63c',
+            image: 'ghcr.io/walnuts1018/walnuts.dev:ae86c04b495b7ce251558a31fa17103453857b0c-746@sha256:9820bb0edfc6e814aaf6a20bd2bcccd8a7c1c960086fe2ace85d17ec279fb724',
             imagePullPolicy: 'IfNotPresent',
             ports: [
               {
