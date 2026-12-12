@@ -42,8 +42,11 @@ data "aws_iam_policy_document" "stalwart_ses_smtp" {
   }
 }
 
+data "aws_caller_identity" "current" {}
+
 resource "aws_iam_user" "stalwart_ses_smtp" {
-  name = "stalwart-ses-smtp"
+  name                 = "stalwart-ses-smtp"
+  permissions_boundary = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:policy/infra-stalwart-ses-smtp-boundary"
 }
 
 resource "aws_iam_user_policy" "stalwart_ses_smtp" {

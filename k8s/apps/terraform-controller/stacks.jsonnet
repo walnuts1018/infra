@@ -1,5 +1,5 @@
 local stacks = import '../../../terraform/stack-names.json';
-local enabledStacks = [];
+local enabledStacks = ['cloudflare'];
 local runnerImage = 'ghcr.io/walnuts1018/infra/terraform-runner:v1.0.22@sha256:1f2e7b73342a1eeba323b6b745d457bfa6717a62c25aeb32bcfdbd28d586550b';
 assert std.length(enabledStacks) == 0 || (runnerImage != null && std.length(std.split(runnerImage, '@sha256:')) == 2) : 'Enabled stacks require a verified runner image digest';
 [
@@ -22,8 +22,12 @@ assert std.length(enabledStacks) == 0 || (runnerImage != null && std.length(std.
       path: './terraform/stacks/' + stack,
       interval: '1h',
       retryInterval: '10m',
+      varsFrom: [{ kind: 'Secret', name: 'terraform-' + stack }],
+      vars: if stack == 'seaweedfs' then [
+        { name: 'seaweedfs_web_identity_token_file', value: '/var/run/infra-identity/seaweedfs' },
+      ] else [],
       suspend: !std.member(enabledStacks, stack),
-      approvePlan: if stack == 'aws-sso' then '' else 'auto',
+      approvePlan: if std.member(['aws-sso', 'cloudflare'], stack) then '' else 'auto',
       destroyResourcesOnDeletion: false,
       upgradeOnInit: false,
       storeReadablePlan: 'none',
@@ -43,16 +47,12 @@ assert std.length(enabledStacks) == 0 || (runnerImage != null && std.length(std.
             labels: { 'walnuts.dev/terraform-stack': stack },
           },
           spec: {
-            envFrom: [{ secretRef: { name: 'terraform-' + stack } }],
             env: [
               { name: 'AWS_CONFIG_FILE', value: '/home/runner/.aws/config' },
-              { name: 'TF_IN_AUTOMATION', value: '1' },
               { name: 'AWS_EC2_METADATA_DISABLED', value: 'true' },
-            ] + (if stack == 'seaweedfs' then [
-                   { name: 'TF_VAR_seaweedfs_web_identity_token_file', value: '/var/run/infra-identity/seaweedfs' },
-                 ] else []) + (if std.member(['google-cloud', 'horse'], stack) then [
-                                 { name: 'GOOGLE_APPLICATION_CREDENTIALS', value: '/var/run/google-identity/credentials.json' },
-                               ] else []),
+            ] + (if std.member(['google-cloud', 'horse'], stack) then [
+                   { name: 'GOOGLE_APPLICATION_CREDENTIALS', value: '/var/run/google-identity/credentials.json' },
+                 ] else []),
             volumes: [
               {
                 name: 'aws-certificate',
