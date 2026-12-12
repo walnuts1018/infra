@@ -41,7 +41,7 @@ variable "zitadel_jwt_profile_json" {
 
 ephemeral "onepassword_item" "netbird" {
   vault = var.terraform_vault
-  title = "netbird"
+  title = "terraform-netbird-management"
 }
 
 provider "zitadel" {
