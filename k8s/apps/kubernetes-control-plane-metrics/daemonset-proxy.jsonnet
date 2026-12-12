@@ -39,7 +39,7 @@ local app = import 'app.json5';
         containers: [
           {
             name: 'controller-manager',
-            image: 'docker.io/alpine/socat:1.8.1.3@sha256:fb3862c949af7c79996d0e514ee96128644d840835ed5368eeecb14a869de361',
+            image: 'docker.io/alpine/socat:1.8.1.3@sha256:2443f596b9f49110a2c7de7d55cf64f5398caa1943b9552ff11469afab3137ed',
             args: [
               '-d',
               '-d',
@@ -66,7 +66,7 @@ local app = import 'app.json5';
           },
           {
             name: 'scheduler',
-            image: 'docker.io/alpine/socat:1.8.1.3@sha256:fb3862c949af7c79996d0e514ee96128644d840835ed5368eeecb14a869de361',
+            image: 'docker.io/alpine/socat:1.8.1.3@sha256:2443f596b9f49110a2c7de7d55cf64f5398caa1943b9552ff11469afab3137ed',
             args: [
               '-d',
               '-d',
@@ -93,7 +93,7 @@ local app = import 'app.json5';
           },
           {
             name: 'etcd',
-            image: 'docker.io/alpine/socat:1.8.1.3@sha256:fb3862c949af7c79996d0e514ee96128644d840835ed5368eeecb14a869de361',
+            image: 'docker.io/alpine/socat:1.8.1.3@sha256:2443f596b9f49110a2c7de7d55cf64f5398caa1943b9552ff11469afab3137ed',
             args: [
               '-d',
               '-d',
