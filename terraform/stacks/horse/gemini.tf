@@ -49,7 +49,7 @@ resource "google_project_service" "gemini_paid_budgets_api" {
 resource "google_apikeys_key" "gemini_free" {
   name         = "horse-gemini-free"
   display_name = "Horse Gemini free project"
-  project      = google_project.gemini_free.project_id
+  project      = google_project.gemini_free.number
 
   restrictions {
     api_targets {
@@ -68,7 +68,7 @@ resource "google_apikeys_key" "gemini_free" {
 resource "google_apikeys_key" "gemini_paid" {
   name         = "horse-gemini-paid"
   display_name = "Horse Gemini paid project"
-  project      = google_project.gemini_paid.project_id
+  project      = google_project.gemini_paid.number
 
   restrictions {
     api_targets {
