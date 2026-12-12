@@ -4,17 +4,24 @@ variable "oidc_client_secrets" {
   default   = {}
 }
 
+data "onepassword_item" "existing_oidc" {
+  vault = var.onepassword_vault
+  title = "netbird-oidc"
+}
+
+locals {
+  netbird_oidc_secret = coalesce(try(local.netbird_oidc_client_secret, null), lookup(var.oidc_client_secrets, "netbird-client-secret", ""), data.onepassword_item.existing_oidc.password)
+}
+
 resource "onepassword_item" "oidc" {
   vault    = var.onepassword_vault
-  title    = "terraform-oidc-netbird"
+  title    = "netbird-oidc"
   category = "login"
+  username = local.netbird_oidc_client_id
+  password = local.netbird_oidc_secret
+}
 
-  section_map = {
-    terraform = {
-      field_map = {
-        "netbird-client-id" = { type = "STRING", value = local.netbird_oidc_client_id }
-        "netbird-client-secret" = { type = "CONCEALED", value = coalesce(try(local.netbird_oidc_client_secret, null), lookup(var.oidc_client_secrets, "netbird-client-secret", "")) }
-      }
-    }
-  }
+import {
+  to = onepassword_item.oidc
+  id = "vaults/minkdglb4cfiuu6e3aixrukhba/items/croil45ryzzihs377b5yyslddq"
 }

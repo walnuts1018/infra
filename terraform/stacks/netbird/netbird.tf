@@ -3,7 +3,7 @@ resource "netbird_identity_provider" "zitadel" {
   type          = "zitadel"
   issuer        = "https://auth.walnuts.dev"
   client_id     = local.netbird_oidc_client_id
-  client_secret = coalesce(try(local.netbird_oidc_client_secret, null), lookup(var.oidc_client_secrets, "netbird-client-secret", ""))
+  client_secret = local.netbird_oidc_secret
 
 }
 
