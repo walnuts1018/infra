@@ -66,6 +66,7 @@ local awsIdentity(stack) = {
     for field in ['trust-anchor-arn', 'profile-arn', 'role-arn']
   ],
   volumeMounts: [{ name: 'aws-certificate', mountPath: '/var/run/aws-identity', readOnly: true }],
+  resources: { requests: { cpu: '10m', memory: '32Mi' }, limits: { memory: '128Mi' } },
   securityContext: { allowPrivilegeEscalation: false, capabilities: { drop: ['ALL'] } },
 };
 [
