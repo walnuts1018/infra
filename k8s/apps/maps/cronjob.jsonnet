@@ -63,7 +63,7 @@ local updaterSa = import 'updater-sa.jsonnet';
             containers: [
               (container) {
                 name: 'rollout-restart',
-                image: 'registry.k8s.io/kubectl:v1.37.2@sha256:fe049faa65ae483ac200009a949a68fa4c9985daea12c9cb1195c9c7965301fc',
+                image: 'registry.k8s.io/kubectl:v1.37.4@sha256:ffa73f706fa1bd37dee6b5300670334b0275a8754ac263f7623b1ff51e219c21',
                 command: ['kubectl'],
                 args: [
                   'rollout',
