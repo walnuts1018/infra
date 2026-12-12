@@ -1,19 +1,19 @@
 # This file is maintained automatically by "tofu init".
 
 provider "registry.opentofu.org/backblaze/b2" {
-  version     = "0.14.0"
-  constraints = "0.14.0"
+  version     = "0.15.0"
+  constraints = "0.15.0"
   hashes = [
-    "h1:/DBlyQgzoUA4F9XLQByPgROfIuUMXzFKHoBiFuxWEjI=",
-    "h1:46Uwjs9cGzh4SfDdfNYE/b8jGVJK5s9tv3hQuRaSDOA=",
-    "h1:Sey48NR01ncfcHjuZrmskirj1UQcirB9vQxVlv3cEqc=",
-    "h1:nD6JAbUCge3ntZmAlMc2vTG/2k6O7D0+VprS0A5cw80=",
-    "h1:txSWoupc55QEYmajORgfUs/+JUDN+W4lQF13f8VbCRg=",
-    "zh:0251a184dec8b16f45f1b51836a060eb5192e4a32ee50d5112961208f38c736b",
-    "zh:21b4c87f066a2f668e9ac900ecde5d43228c6d4aab02d5feb477086d99129b24",
-    "zh:d5b4ab57c02e69a22978cde3f2662acb38f55c6109f69d684e8cebbb661e44be",
-    "zh:dd638846d0ce70fe0e7729b2c757d2127ea864f9ccf7e3a3a3fcd4a42879511b",
-    "zh:fabe243d49eb454117cfcad61990afeacec5389279171b4978c6d9dce8749fe7",
+    "h1:ClnOxc6PabJl1q59IscQAFSxy+B+HFaeftOHb1HDz5k=",
+    "h1:WYkK7vpC7JZR5jI+USqO2nWlKAmLXACqYi3GGlH7Vn0=",
+    "h1:YIc3q5y+h+IkFCcvrzXk1cos387u7mZ1huRzEMo0e14=",
+    "h1:ZlSIuPqeZ7G0O/rVXh4nz8kHksULFy+dKQ/ImOGg/pk=",
+    "h1:aA9MznByesZRd8z7RnovvpvM64jRGzIwocJ7P48xeqg=",
+    "zh:20826788287631b400987053b3bacbc99c98b4db94243c24886d126ec414b756",
+    "zh:43cdb3f18cb82ddb11ed5822b8573f70fd63f471722ff586ee2a519db935faaf",
+    "zh:568b9b62f783635c08c4ea3618c0d72ca9f5064ab9733105afeb041ee5a7ca2d",
+    "zh:9813b4cf57fae9b1664e18fb80e4489e77da923b82a6a7680386d6b0ff6107b5",
+    "zh:da21b1368a767fbfac21544932f1394315f729bf6b065ed3897a14e0282beb35",
   ]
 }
 
