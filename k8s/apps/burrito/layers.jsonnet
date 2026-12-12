@@ -73,7 +73,7 @@ local runnerMounts(stack) = [
     spec: {
       repository: { url: 'https://github.com/walnuts1018/infra.git' },
       terraform: { enabled: false },
-      opentofu: { enabled: true },
+      opentofu: { enabled: true, version: '1.13.1' },
       remediationStrategy: {
         autoApply: !std.member(['aws-sso'], stack),
         applyWithoutPlanArtifact: false,
