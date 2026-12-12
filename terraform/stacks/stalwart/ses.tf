@@ -55,13 +55,3 @@ resource "aws_iam_user_policy" "stalwart_ses_smtp" {
 resource "aws_iam_access_key" "stalwart_ses_smtp" {
   user = aws_iam_user.stalwart_ses_smtp.name
 }
-
-output "stalwart_ses_smtp_username" {
-  value     = aws_iam_access_key.stalwart_ses_smtp.id
-  sensitive = true
-}
-
-output "stalwart_ses_smtp_password" {
-  value     = aws_iam_access_key.stalwart_ses_smtp.ses_smtp_password_v4
-  sensitive = true
-}

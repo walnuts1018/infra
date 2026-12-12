@@ -40,15 +40,12 @@ jobs:
             run: mise run lint:gha
 
       - name: Validate OpenTofu stacks
-        env:
-          TF_PLUGIN_CACHE_DIR: ${{ runner.temp }}/tofu-plugin-cache
         run: |
           set -euo pipefail
-          mkdir -p "$TF_PLUGIN_CACHE_DIR"
-          for stack in terraform/stacks/*; do
-            tofu -chdir="$stack" init -backend=false -input=false -lockfile=readonly
-            tofu -chdir="$stack" validate
-          done
+          printf '%s\0' terraform/stacks/* | xargs -0 -n 1 -P 4 bash -eu -c '
+            tofu -chdir="$1" init -backend=false -input=false -lockfile=readonly
+            tofu -chdir="$1" validate
+          ' _
 
       - name: Generate snapshots
         run: mise run snapshot

@@ -84,8 +84,3 @@ resource "netbird_setup_key" "vyos_router" {
   revoked                = true
   usage_limit            = 1
 }
-
-output "netbird_vyos_router_setup_key" {
-  value     = netbird_setup_key.vyos_router.key
-  sensitive = true
-}

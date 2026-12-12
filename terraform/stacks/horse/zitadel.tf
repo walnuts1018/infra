@@ -33,11 +33,6 @@ output "horse_oidc_client_id" {
   value = local.horse_oidc_client_id
 }
 
-output "horse_oidc_client_secret" {
-  value = local.horse_oidc_client_secret
-  sensitive = true
-}
-
 locals {
   horse_oidc_client_id     = nonsensitive(zitadel_application_oidc.horse.client_id)
   horse_oidc_client_secret = zitadel_application_oidc.horse.client_secret
