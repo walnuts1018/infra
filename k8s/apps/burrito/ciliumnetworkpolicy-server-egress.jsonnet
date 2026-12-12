@@ -1,5 +1,5 @@
-local app = import 'app.json5';
 local gateway = import '../envoy-gateway-class/gateway.jsonnet';
+local app = import 'app.json5';
 {
   apiVersion: 'cilium.io/v2',
   kind: 'CiliumNetworkPolicy',

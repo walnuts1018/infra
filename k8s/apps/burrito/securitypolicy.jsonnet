@@ -1,6 +1,6 @@
 local app = import 'app.json5';
-local route = import 'httproute.jsonnet';
 local oidc = import 'external-secret-oidc-gateway.jsonnet';
+local route = import 'httproute.jsonnet';
 {
   apiVersion: 'gateway.envoyproxy.io/v1alpha1',
   kind: 'SecurityPolicy',

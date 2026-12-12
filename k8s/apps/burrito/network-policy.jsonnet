@@ -1,7 +1,7 @@
 local stacks = import '../../../terraform/stack-names.json';
 local np = import '../../components/network-policy.libsonnet';
-local app = import 'app.json5';
 local gateway = import '../envoy-gateway-class/gateway.jsonnet';
+local app = import 'app.json5';
 local publicGatewayProxy = np.envoyGatewayProxy {
   podSelector+: {
     matchLabels+: {

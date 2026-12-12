@@ -15,11 +15,11 @@ local remoteVariables(stack) = [
        secretKey: 'zitadel_jwt_profile_json',
        remoteRef: { key: 'opentofu-zitadel-profile', property: 'notesPlain' },
      }] else []) + (if std.member(onepasswordProviderStacks, stack) then [
-       {
-         secretKey: 'onepassword_service_account_token',
-         remoteRef: { key: 'terraform-cloudflare', property: 'onepassword_service_account_token' },
-       },
-     ] else []);
+                      {
+                        secretKey: 'onepassword_service_account_token',
+                        remoteRef: { key: 'terraform-cloudflare', property: 'onepassword_service_account_token' },
+                      },
+                    ] else []);
 [
   {
     apiVersion: 'external-secrets.io/v1',
