@@ -38,4 +38,27 @@ local app = import 'app.json5';
       }],
     },
   },
+  {
+    apiVersion: 'external-secrets.io/v1',
+    kind: 'ExternalSecret',
+    metadata: {
+      name: 'burrito-s3-credentials',
+      namespace: app.namespace,
+    },
+    spec: {
+      secretStoreRef: { kind: 'ClusterSecretStore', name: 'onepassword-terraform-runner' },
+      refreshInterval: '1h',
+      target: { name: 'burrito-s3-credentials' },
+      data: [
+        {
+          secretKey: 'AWS_ACCESS_KEY_ID',
+          remoteRef: { key: 'burrito', property: 's3_access_key_id' },
+        },
+        {
+          secretKey: 'AWS_SECRET_ACCESS_KEY',
+          remoteRef: { key: 'burrito', property: 's3_secret_access_key' },
+        },
+      ],
+    },
+  },
 ]
