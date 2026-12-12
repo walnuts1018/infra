@@ -1,7 +1,7 @@
 local stacks = import '../../../terraform/stack-names.json';
 local store = 'onepassword-terraform-runner';
 local namespace(stack) = 'terraform-runner-' + stack;
-local onepasswordProviderStacks = ['apps', 'aws-sso', 'cloudflare', 'horse', 'minio-biscuit', 'netbird', 'stalwart', 'zitadel'];
+local onepasswordProviderStacks = ['apps', 'cloudflare', 'horse', 'minio-biscuit', 'netbird', 'stalwart', 'zitadel'];
 local variables(stack) =
   ['state_passphrase'] +
   (if stack == 'zitadel' then ['zitadel_google_idp_client_secret'] else []);
@@ -11,7 +11,10 @@ local remoteVariables(stack) = [
     remoteRef: { key: 'terraform-' + stack, property: variable },
   }
   for variable in variables(stack)
-] + (if std.member(onepasswordProviderStacks, stack) then [
+] + (if stack == 'aws-sso' then [{
+       secretKey: 'zitadel_jwt_profile_json',
+       remoteRef: { key: 'opentofu-zitadel-profile', property: 'notesPlain' },
+     }] else []) + (if std.member(onepasswordProviderStacks, stack) then [
        {
          secretKey: 'onepassword_service_account_token',
          remoteRef: { key: 'terraform-cloudflare', property: 'onepassword_service_account_token' },

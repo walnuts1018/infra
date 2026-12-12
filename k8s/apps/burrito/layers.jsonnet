@@ -8,7 +8,7 @@ local triggers(stack) =
   (if std.member(['apps', 'aws-sso', 'horse', 'minio-biscuit', 'netbird', 'stalwart', 'zitadel'], stack) then ['../../zitadel-users.json'] else []);
 local terraformVaultId = 'l7bcsd62twctvdqj74464hu3c4';
 local managedItemsVaultId = 'minkdglb4cfiuu6e3aixrukhba';
-local onepasswordProviderStacks = ['apps', 'aws-sso', 'cloudflare', 'horse', 'minio-biscuit', 'netbird', 'stalwart', 'zitadel'];
+local onepasswordProviderStacks = ['apps', 'cloudflare', 'horse', 'minio-biscuit', 'netbird', 'stalwart', 'zitadel'];
 local onepasswordItemStacks = ['apps', 'horse', 'minio-biscuit', 'netbird', 'stalwart', 'zitadel'];
 local googleCloudBillingAccountId = '019D78-92E856-0D00FC';
 local apiVersion = 'config.terraform.padok.cloud/v1alpha1';
