@@ -1,5 +1,6 @@
 local stacks = import '../../../terraform/stack-names.json';
-local certificateNames = '[' + std.join(', ', ["'terraform-" + stack + "'" for stack in stacks]) + ']';
+local runnerNamespaces = '[' + std.join(', ', ["'terraform-runner-" + stack + "'" for stack in stacks]) + ']';
+local certificateNamespaces = std.manifestJson({ ['terraform-' + stack]: 'terraform-runner-' + stack for stack in stacks });
 local policy(name, resource, expression) = [
   {
     apiVersion: 'admissionregistration.k8s.io/v1',
@@ -33,19 +34,27 @@ policy(
   'certificates',
   |||
     object.spec.issuerRef.name != 'terraform-ca' ||
-    (request.namespace == 'terraform-runner' &&
-     object.metadata.name in %s &&
+    (object.spec.issuerRef.kind == 'ClusterIssuer' &&
+     %s.exists(name, name == object.metadata.name && %s[name] == request.namespace) &&
+     !has(object.spec.subject) &&
+     !has(object.spec.literalSubject) &&
+     !has(object.spec.dnsNames) &&
+     !has(object.spec.uris) &&
+     !has(object.spec.ipAddresses) &&
+     !has(object.spec.emailAddresses) &&
+     !has(object.spec.otherNames) &&
      object.spec.commonName == object.metadata.name &&
      object.spec.secretName == object.metadata.name + '-certificate' &&
      (!has(object.spec.isCA) || !object.spec.isCA))
-  ||| % certificateNames,
+  ||| % [certificateNamespaces, certificateNamespaces],
 ) + policy(
   'terraform-ca-certificate-requests',
   'certificaterequests',
   |||
     object.spec.issuerRef.name != 'terraform-ca' ||
     (request.userInfo.username == 'system:serviceaccount:cert-manager:cert-manager' &&
-     request.namespace == 'terraform-runner' &&
+     request.namespace in %s &&
+     object.spec.issuerRef.kind == 'ClusterIssuer' &&
      (!has(object.spec.isCA) || !object.spec.isCA))
-  |||
+  ||| % runnerNamespaces,
 )

@@ -11,15 +11,12 @@ terraform {
   }
 
   encryption {
-    key_provider "aws_kms" "state" {
-      kms_key_id = "alias/infra-state-google-cloud-auth"
-      region     = "ap-northeast-1"
-      profile    = "infra-bootstrap"
-      key_spec   = "AES_256"
+    key_provider "pbkdf2" "state" {
+      passphrase = var.state_passphrase
     }
 
     method "aes_gcm" "state" {
-      keys = key_provider.aws_kms.state
+      keys = key_provider.pbkdf2.state
     }
 
     state {
@@ -32,4 +29,9 @@ terraform {
       enforced = true
     }
   }
+}
+
+variable "state_passphrase" {
+  type      = string
+  sensitive = true
 }
