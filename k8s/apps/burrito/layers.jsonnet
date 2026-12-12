@@ -104,7 +104,10 @@ local runnerMounts(stack) = [
     metadata: {
       name: stack,
       namespace: namespace(stack),
-      annotations: { 'argocd.argoproj.io/sync-options': 'SkipDryRunOnMissingResource=true' },
+      annotations: {
+        'argocd.argoproj.io/sync-options': 'SkipDryRunOnMissingResource=true',
+        'config.terraform.padok.cloud/additionnal-trigger-paths': 'k8s/apps/burrito',
+      },
     },
     spec: {
       repository: { name: 'infra', namespace: namespace(stack) },
