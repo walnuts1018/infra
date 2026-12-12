@@ -10,6 +10,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 
@@ -114,12 +115,63 @@ def main() -> int:
     for name, value in variables.items():
         env[f"TF_VAR_{name}"] = value
 
-    return subprocess.run(
-        [tofu, f"-chdir={stack_dir}", *tofu_args],
-        cwd=ROOT,
-        env=env,
-        check=False,
-    ).returncode
+    with tempfile.TemporaryDirectory(prefix="terraform-local-") as directory:
+        temp_dir = Path(directory)
+        if stack == "seaweedfs":
+            token = subprocess.run(
+                [
+                    "kubectl",
+                    "create",
+                    "token",
+                    f"terraform-{stack}",
+                    "-n",
+                    namespace,
+                    "--audience=sts.seaweedfs.com",
+                    "--duration=1h",
+                ],
+                cwd=ROOT,
+                check=True,
+                capture_output=True,
+                text=True,
+            ).stdout
+            token_file = temp_dir / "seaweedfs-token"
+            token_file.write_text(token)
+            token_file.chmod(0o600)
+            env["TF_VAR_seaweedfs_web_identity_token_file"] = str(token_file)
+        elif stack in {"google-cloud", "horse"}:
+            token = subprocess.run(
+                [
+                    "kubectl",
+                    "create",
+                    "token",
+                    f"terraform-{stack}",
+                    "-n",
+                    namespace,
+                    "--audience=opentofu-google-cloud",
+                    "--duration=1h",
+                ],
+                cwd=ROOT,
+                check=True,
+                capture_output=True,
+                text=True,
+            ).stdout
+            token_file = temp_dir / "google-identity-token"
+            token_file.write_text(token)
+            token_file.chmod(0o600)
+            config_map = kubectl_json("get", "configmap", f"terraform-{stack}-wif", "-n", namespace)
+            credentials = json.loads(config_map["data"]["credentials.json"])
+            credentials["credential_source"]["file"] = str(token_file)
+            credentials_file = temp_dir / "google-credentials.json"
+            credentials_file.write_text(json.dumps(credentials))
+            credentials_file.chmod(0o600)
+            env["GOOGLE_APPLICATION_CREDENTIALS"] = str(credentials_file)
+
+        return subprocess.run(
+            [tofu, f"-chdir={stack_dir}", *tofu_args],
+            cwd=ROOT,
+            env=env,
+            check=False,
+        ).returncode
 
 
 if __name__ == "__main__":

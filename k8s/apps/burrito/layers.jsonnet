@@ -75,7 +75,7 @@ local runnerMounts(stack) = [
       terraform: { enabled: false },
       opentofu: { enabled: true },
       remediationStrategy: {
-        autoApply: !std.member(['aws-sso', 'seaweedfs'], stack),
+        autoApply: !std.member(['aws-sso'], stack),
         applyWithoutPlanArtifact: false,
       },
       overrideRunnerSpec: {
