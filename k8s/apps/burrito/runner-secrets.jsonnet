@@ -112,8 +112,8 @@ local remoteVariables(stack) = [
       refreshInterval: '1h',
       target: { name: 'seaweedfs-tofu-credentials' },
       data: [
-        { secretKey: 'accesskey', remoteRef: { key: 'terraform-seaweedfs-provider', property: 'username' } },
-        { secretKey: 'secretkey', remoteRef: { key: 'terraform-seaweedfs-provider', property: 'password' } },
+        { secretKey: 'accesskey', remoteRef: { key: 'terraform-provider-seaweedfs-s3', property: 'username' } },
+        { secretKey: 'secretkey', remoteRef: { key: 'terraform-provider-seaweedfs-s3', property: 'password' } },
       ],
     },
   },

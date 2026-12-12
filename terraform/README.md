@@ -12,3 +12,14 @@ tofu apply
 ```
 
 The runner uses AWS Roles Anywhere and native provider credential chains. The bootstrap and google-cloud-auth stacks publish runner identity information to 1Password, which External Secrets synchronizes automatically.
+
+## 1Password items
+
+Items in the `Terraform Runner` vault use names based on their contents:
+
+- `terraform-<stack>` is a Secure Note for that stack's `state_passphrase` and other stack-only inputs.
+- `terraform-runner` is a Secure Note for the shared `service_account_token` used by OpenTofu runners.
+- `terraform-<stack>-aws-identity` and `terraform-<stack>-wif` are generated AWS and Google Cloud runner credentials.
+- `terraform-provider-seaweedfs-s3` is a Login item for the SeaweedFS S3 provider's username and password.
+
+Application login items such as `terraform-oidc-<application>` belong in the `kurumi` vault because applications consume them directly. Keep application credentials separate from credentials used by the runner itself.

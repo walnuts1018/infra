@@ -29,7 +29,7 @@ provider "aws" {
 
 ephemeral "onepassword_item" "seaweedfs" {
   vault = "njb3qyszkfycix7uosokugaviu"
-  title = "terraform-seaweedfs-provider"
+  title = "terraform-provider-seaweedfs-s3"
 }
 
 provider "onepassword" {}
