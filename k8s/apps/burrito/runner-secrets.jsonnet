@@ -1,7 +1,7 @@
 local stacks = import '../../../terraform/stack-names.json';
 local store = 'onepassword-terraform-runner';
 local namespace(stack) = 'terraform-runner-' + stack;
-local onepasswordProviderStacks = ['apps', 'cloudflare', 'horse', 'minio-biscuit', 'netbird', 'stalwart', 'zitadel'];
+local onepasswordProviderStacks = ['apps', 'aws-sso', 'cloudflare', 'horse', 'minio-biscuit', 'netbird', 'seaweedfs', 'stalwart', 'zitadel'];
 local variables(stack) =
   ['state_passphrase'] +
   (if stack == 'zitadel' then ['zitadel_google_idp_client_secret'] else []);
@@ -11,15 +11,7 @@ local remoteVariables(stack) = [
     remoteRef: { key: 'terraform-' + stack, property: variable },
   }
   for variable in variables(stack)
-] + (if std.member(['apps', 'aws-sso', 'horse', 'minio-biscuit', 'netbird', 'stalwart', 'zitadel'], stack) then [{
-       secretKey: 'zitadel_jwt_profile_json',
-       remoteRef: { key: 'opentofu-zitadel-profile', property: 'notesPlain' },
-     }] else []) + (if std.member(onepasswordProviderStacks, stack) then [
-                      {
-                        secretKey: 'onepassword_service_account_token',
-                        remoteRef: { key: 'terraform-cloudflare', property: 'onepassword_service_account_token' },
-                      },
-                    ] else []);
+];
 [
   {
     apiVersion: 'external-secrets.io/v1',
@@ -57,4 +49,72 @@ local remoteVariables(stack) = [
     },
   }
   for stack in stacks
+]
++ [
+  {
+    apiVersion: 'external-secrets.io/v1',
+    kind: 'ExternalSecret',
+    metadata: { name: 'terraform-' + stack + '-provider', namespace: namespace(stack) },
+    spec: {
+      secretStoreRef: { kind: 'ClusterSecretStore', name: store },
+      refreshInterval: '1h',
+      target: { name: 'terraform-' + stack + '-provider' },
+      data: [{
+        secretKey: 'token',
+        remoteRef: { key: 'terraform-cloudflare', property: 'onepassword_service_account_token' },
+      }],
+    },
+  }
+  for stack in onepasswordProviderStacks
+] + [
+  {
+    apiVersion: 'external-secrets.io/v1',
+    kind: 'ExternalSecret',
+    metadata: { name: 'terraform-' + stack + '-aws-identity', namespace: namespace(stack) },
+    spec: {
+      secretStoreRef: { kind: 'ClusterSecretStore', name: store },
+      refreshInterval: '1h',
+      target: { name: 'terraform-' + stack + '-aws-identity' },
+      data: [
+        {
+          secretKey: field,
+          remoteRef: { key: 'terraform-' + stack + '-aws-identity', property: field },
+        }
+        for field in ['trust-anchor-arn', 'profile-arn', 'role-arn']
+      ],
+    },
+  }
+  for stack in stacks
+] + [
+  {
+    apiVersion: 'external-secrets.io/v1',
+    kind: 'ExternalSecret',
+    metadata: { name: 'terraform-' + stack + '-wif', namespace: namespace(stack) },
+    spec: {
+      secretStoreRef: { kind: 'ClusterSecretStore', name: store },
+      refreshInterval: '1h',
+      target: { name: 'terraform-' + stack + '-wif' },
+      data: [{
+        secretKey: 'credentials.json',
+        remoteRef: { key: 'terraform-' + stack + '-wif', property: 'notesPlain' },
+      }],
+    },
+  }
+  for stack in ['google-cloud', 'horse']
+]
++ [
+  {
+    apiVersion: 'external-secrets.io/v1',
+    kind: 'ExternalSecret',
+    metadata: { name: 'seaweedfs-tofu-credentials', namespace: 'terraform' },
+    spec: {
+      secretStoreRef: { kind: 'ClusterSecretStore', name: store },
+      refreshInterval: '1h',
+      target: { name: 'seaweedfs-tofu-credentials' },
+      data: [
+        { secretKey: 'accesskey', remoteRef: { key: 'terraform-seaweedfs-provider', property: 'username' } },
+        { secretKey: 'secretkey', remoteRef: { key: 'terraform-seaweedfs-provider', property: 'password' } },
+      ],
+    },
+  },
 ]

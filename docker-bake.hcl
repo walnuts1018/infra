@@ -3,7 +3,6 @@
 variable "IMAGES" {
   default = [
     "actions-runner",
-    "burrito-runner",
   ]
 }
 

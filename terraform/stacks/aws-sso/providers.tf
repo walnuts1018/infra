@@ -1,5 +1,9 @@
 terraform {
   required_providers {
+    onepassword = {
+      source  = "1Password/onepassword"
+      version = "3.4.0"
+    }
     zitadel = {
       source  = "zitadel/zitadel"
       version = "3.8.8"
@@ -7,17 +11,16 @@ terraform {
   }
 }
 
-variable "zitadel_jwt_profile_json" {
-  type      = string
-  sensitive = true
-  ephemeral = true
+ephemeral "onepassword_item" "zitadel_profile" {
+  vault = "njb3qyszkfycix7uosokugaviu"
+  title = "opentofu-zitadel-profile"
 }
 
 provider "zitadel" {
   domain           = "auth.walnuts.dev"
   insecure         = false
   port             = "443"
-  jwt_profile_json = var.zitadel_jwt_profile_json
+  jwt_profile_json = ephemeral.onepassword_item.zitadel_profile.note_value
 }
 
 data "zitadel_orgs" "organization" {
@@ -36,3 +39,5 @@ locals {
   zitadel_org_id         = one(data.zitadel_orgs.organization.ids)
   zitadel_human_user_ids = jsondecode(file("${path.module}/../../zitadel-users.json"))
 }
+
+provider "onepassword" {}

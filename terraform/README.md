@@ -1,15 +1,14 @@
 # Terraform stacks
 
-The Burrito runner executes OpenTofu in Kubernetes. Local OpenTofu commands use the same S3 backend declared in HCL and load variables from the Burrito Jsonnet configuration and referenced Kubernetes Secrets.
+Burrito and local OpenTofu use the same stack HCL, S3 state, encryption passphrase and state lock. No repository-specific wrapper or Kubernetes access is needed for local execution.
 
-Set `AWS_PROFILE` to an AWS profile that can read and write the state bucket, then run commands through `scripts/terraform-local`:
+Configure your AWS profile for state access and the AWS provider, Google Application Default Credentials (for Google stacks), and the 1Password desktop integration (set `OP_ACCOUNT` to your account). Alternatively, the 1Password provider supports its native service account environment variable. The existing stack encryption passphrase belongs in an ignored `local.auto.tfvars` file (`state_passphrase`, or `bootstrap_state_passphrase` for bootstrap). Include any other stack-specific input variables there as needed.
 
 ```sh
-AWS_PROFILE=infra-bootstrap scripts/terraform-local cloudflare init -reconfigure
-AWS_PROFILE=infra-bootstrap scripts/terraform-local cloudflare plan
-AWS_PROFILE=infra-bootstrap scripts/terraform-local cloudflare apply
+cd terraform/stacks/cloudflare
+tofu init
+tofu plan
+tofu apply
 ```
 
-The helper loads the stack's configured variables without printing their values. `tofu apply` keeps its normal interactive approval prompt. The S3 backend lock prevents local commands and Burrito from applying the same state at the same time.
-
-The helper needs `kubectl` access to the selected stack's referenced Secrets. It uses OpenTofu and Jsonnet from `mise.toml`. Choose an AWS profile with only the S3 state permissions required for the stack when one is available; `infra-bootstrap` is shown as an example profile.
+The runner uses AWS Roles Anywhere and native provider credential chains. The bootstrap and google-cloud-auth stacks publish runner identity information to 1Password, which External Secrets synchronizes automatically.

@@ -15,28 +15,21 @@ terraform {
   }
 }
 
-variable "onepassword_service_account_token" {
-  type      = string
-  sensitive = true
-  ephemeral = true
-}
-
-provider "onepassword" {
-  service_account_token = var.onepassword_service_account_token
-}
+provider "onepassword" {}
 
 variable "terraform_vault" {
-  type = string
+  type    = string
+  default = "njb3qyszkfycix7uosokugaviu"
 }
 
 variable "onepassword_vault" {
-  type = string
+  type    = string
+  default = "minkdglb4cfiuu6e3aixrukhba"
 }
 
-variable "zitadel_jwt_profile_json" {
-  type      = string
-  sensitive = true
-  ephemeral = true
+ephemeral "onepassword_item" "zitadel_profile" {
+  vault = "njb3qyszkfycix7uosokugaviu"
+  title = "opentofu-zitadel-profile"
 }
 
 ephemeral "onepassword_item" "b2" {
@@ -56,7 +49,7 @@ provider "zitadel" {
   domain           = "auth.walnuts.dev"
   insecure         = false
   port             = "443"
-  jwt_profile_json = var.zitadel_jwt_profile_json
+  jwt_profile_json = ephemeral.onepassword_item.zitadel_profile.note_value
 }
 
 data "zitadel_orgs" "organization" {
