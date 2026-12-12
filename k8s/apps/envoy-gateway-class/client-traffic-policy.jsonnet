@@ -9,6 +9,7 @@ local gateway = import 'gateway.jsonnet';
   },
   spec: {
     http3: {},
+    tls: { alpnProtocols: ['h2', 'http/1.1'] },
     headers: {
       lateResponseHeaders: {
         remove: ['Server'],
