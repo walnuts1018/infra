@@ -1,7 +1,22 @@
 resource "zitadel_project" "horse" {
   org_id                 = local.zitadel_org_id
   name                   = "Horse"
+  project_role_check     = true
   project_role_assertion = false
+}
+
+resource "zitadel_project_role" "horse_user" {
+  org_id       = local.zitadel_org_id
+  project_id   = zitadel_project.horse.id
+  role_key     = "horse-user"
+  display_name = "Horse User"
+}
+
+resource "zitadel_user_grant" "walnuts_horse_user" {
+  org_id     = local.zitadel_org_id
+  project_id = zitadel_project.horse.id
+  user_id    = local.zitadel_human_user_ids.walnuts
+  role_keys  = [zitadel_project_role.horse_user.role_key]
 }
 
 resource "zitadel_application_oidc" "horse" {

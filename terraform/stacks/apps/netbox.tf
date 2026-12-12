@@ -16,6 +16,7 @@ resource "onepassword_item" "netbox_oidc" {
 resource "zitadel_project" "netbox" {
   org_id                 = local.zitadel_org_id
   name                   = "netbox"
+  project_role_check     = true
   project_role_assertion = true
 }
 
