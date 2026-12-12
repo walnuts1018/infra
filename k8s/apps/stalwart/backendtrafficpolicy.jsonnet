@@ -1,4 +1,5 @@
 local app = import 'app.json5';
+local httpRouteLocal = import 'httproute-local.jsonnet';
 local httpRoute = import 'httproute.jsonnet';
 local routes = import 'tcproutes.libsonnet';
 
@@ -35,6 +36,11 @@ local routes = import 'tcproutes.libsonnet';
         group: 'gateway.networking.k8s.io',
         kind: 'HTTPRoute',
         name: httpRoute.metadata.name,
+      },
+      {
+        group: 'gateway.networking.k8s.io',
+        kind: 'HTTPRoute',
+        name: httpRouteLocal.metadata.name,
       },
     ],
     proxyProtocol: {

@@ -32,8 +32,40 @@ local httpRoute = import 'httproute.jsonnet';
         'email',
         'profile',
       ],
+      forwardAccessToken: true,
       redirectURL: 'https://shumoku.walnuts.dev/oauth2/callback',
       logoutPath: '/oauth2/logout',
+    },
+    jwt: {
+      providers: [
+        {
+          name: 'zitadel',
+          issuer: 'https://auth.walnuts.dev',
+          remoteJWKS: {
+            uri: 'https://auth.walnuts.dev/oauth/v2/keys',
+          },
+        },
+      ],
+    },
+    authorization: {
+      defaultAction: 'Deny',
+      rules: [
+        {
+          name: 'allow-walnuts',
+          action: 'Allow',
+          principal: {
+            jwt: {
+              provider: 'zitadel',
+              claims: [
+                {
+                  name: 'sub',
+                  values: ['237477703714865517'],
+                },
+              ],
+            },
+          },
+        },
+      ],
     },
   },
 }

@@ -5,26 +5,36 @@ local providerByName(providers, name) = std.filter(
   providers,
 )[0];
 
-local trustPolicy(providers, role) = {
-  Version: '2012-10-17',
-  Statement: [
-    {
-      Effect: 'Allow',
-      Principal: { Federated: '*' },
-      Action: ['sts:AssumeRoleWithWebIdentity'],
-    } + if !std.objectHas(role, 'provider') then {} else {
-      Condition: {
-        StringEquals: {
-          'oidc:iss': providerByName(providers, role.provider).issuer,
-        },
-      } + if !std.objectHas(role, 'subjectPatterns') then {} else {
-        StringLike: {
-          'oidc:sub': role.subjectPatterns,
+local subjectsForRole(p, role) =
+  if std.objectHas(role, 'subjectPatterns') then
+    role.subjectPatterns
+  else
+    [m.value for m in p.mappings if m.claim == 'sub' && m.role == role.name];
+
+local trustPolicy(providers, role) =
+  local p = if std.objectHas(role, 'provider') then providerByName(providers, role.provider) else null;
+  local subjects = if p == null then [] else subjectsForRole(p, role);
+  assert p == null || std.length(subjects) > 0 : 'STS role ' + role.name + ' must have oidc:sub restrictions';
+  {
+    Version: '2012-10-17',
+    Statement: [
+      {
+        Effect: 'Allow',
+        Principal: { Federated: '*' },
+        Action: ['sts:AssumeRoleWithWebIdentity'],
+      } + if p == null then {} else {
+        Condition: {
+          StringEquals: {
+            'oidc:iss': p.issuer,
+            'oidc:aud': p.clientId,
+          },
+          StringLike: {
+            'oidc:sub': subjects,
+          },
         },
       },
-    },
-  ],
-};
+    ],
+  };
 
 local provider(p) = {
   name: p.name,

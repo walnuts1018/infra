@@ -1,8 +1,9 @@
+local gatewayInternal = import '../envoy-gateway-class/gateway-internal.jsonnet';
 local gateway = import '../envoy-gateway-class/gateway.jsonnet';
 local app = import 'app.json5';
 local seaweed = import 'seaweed.jsonnet';
 
-local route(name, hostname) = {
+local route(name, hostname, targetGateway) = {
   apiVersion: 'gateway.networking.k8s.io/v1',
   kind: 'HTTPRoute',
   metadata: {
@@ -12,8 +13,8 @@ local route(name, hostname) = {
   spec: {
     parentRefs: [
       {
-        name: gateway.metadata.name,
-        namespace: gateway.metadata.namespace,
+        name: targetGateway.metadata.name,
+        namespace: targetGateway.metadata.namespace,
       },
     ],
     hostnames: [hostname],
@@ -44,8 +45,8 @@ local route(name, hostname) = {
 };
 
 [
-  route(app.name, 'seaweedfs.walnuts.dev'),
-  route(app.name + '-local', 'seaweedfs.local.walnuts.dev'),
+  route(app.name, 'seaweedfs.walnuts.dev', gateway),
+  route(app.name + '-local', 'seaweedfs.local.walnuts.dev', gatewayInternal),
   {
     apiVersion: 'gateway.networking.k8s.io/v1',
     kind: 'HTTPRoute',

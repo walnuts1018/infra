@@ -1,3 +1,4 @@
+local stacks = import '../../../terraform/stack-names.json';
 local app = import 'app.json5';
 local controller = {
   'k8s:app.kubernetes.io/instance': app.name,
@@ -79,20 +80,21 @@ local grpc = [{ ports: [{ port: '30000', protocol: 'TCP' }] }];
         {
           toEndpoints: [{
             matchLabels: runner {
-              'k8s:io.kubernetes.pod.namespace': 'terraform-runner',
+              'k8s:io.kubernetes.pod.namespace': 'terraform-runner-' + stack,
             },
-          }],
+          } for stack in stacks],
           toPorts: grpc,
         },
       ],
     },
   },
+] + [
   {
     apiVersion: 'cilium.io/v2',
     kind: 'CiliumNetworkPolicy',
     metadata: {
       name: app.name + '-runner',
-      namespace: 'terraform-runner',
+      namespace: 'terraform-runner-' + stack,
     },
     spec: {
       endpointSelector: {},
@@ -115,5 +117,6 @@ local grpc = [{ ports: [{ port: '30000', protocol: 'TCP' }] }];
         ]),
       ],
     },
-  },
+  }
+  for stack in stacks
 ]
