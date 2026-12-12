@@ -1,8 +1,8 @@
 terraform {
   required_providers {
     google = {
-      source  = "registry.terraform.io/hashicorp/google"
-      version = "~> 8.0"
+      source  = "registry.opentofu.org/hashicorp/google"
+      version = "8.7.0"
     }
   }
 }
