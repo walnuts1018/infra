@@ -30,7 +30,6 @@ local serviceDNS(name) = name + '.' + app.namespace + '.svc.cluster.local';
         },
         datastore: {
           hostname: serviceDNS('burrito-datastore'),
-          tls: { enabled: false },
           tenantServiceAccounts: ['terraform-runner-' + stack + '/terraform-' + stack for stack in stacks],
           storage: {
             encryption: { enabled: true },
@@ -56,15 +55,7 @@ local serviceDNS(name) = name + '.' + app.namespace + '.svc.cluster.local';
     },
     datastore: {
       tls: {
-        enabled: true,
-        certManager: {
-          certificate: {
-            spec: {
-              commonName: serviceDNS('burrito-datastore'),
-              dnsNames: [serviceDNS('burrito-datastore')],
-            },
-          },
-        },
+        enabled: false,
       },
       deployment: {
         envFrom: [
