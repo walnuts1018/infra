@@ -85,6 +85,45 @@ resource "google_apikeys_key" "gemini_paid" {
   ]
 }
 
+resource "google_apikeys_key" "gemini_free_rotated" {
+  name         = "horse-gemini-free-rotation-20261213"
+  display_name = "Horse Gemini free project rotated 2026-12-13"
+  project      = google_project.gemini_free.number
+
+  restrictions {
+    api_targets {
+      service = "generativelanguage.googleapis.com"
+    }
+  }
+
+  deletion_policy = "PREVENT"
+
+  depends_on = [
+    google_project_service.gemini_free_api,
+    google_project_service.gemini_free_apikeys_api,
+  ]
+}
+
+resource "google_apikeys_key" "gemini_paid_rotated" {
+  name         = "horse-gemini-paid-rotation-20261213"
+  display_name = "Horse Gemini paid project rotated 2026-12-13"
+  project      = google_project.gemini_paid.number
+
+  restrictions {
+    api_targets {
+      service = "generativelanguage.googleapis.com"
+    }
+  }
+
+  deletion_policy = "PREVENT"
+
+  depends_on = [
+    google_project_service.gemini_paid_api,
+    google_project_service.gemini_paid_apikeys_api,
+    restapi_object.gemini_paid_spend_cap,
+  ]
+}
+
 locals {
   gemini_paid_budget_filter = {
     projects             = ["projects/${google_project.gemini_paid.number}"]
