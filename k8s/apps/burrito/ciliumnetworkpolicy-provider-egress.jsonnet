@@ -11,7 +11,7 @@ local app = import 'app.json5';
     spec: {
       endpointSelector: {
         matchLabels: {
-          'k8s:app.kubernetes.io/name': 'tf-runner',
+          'k8s:burrito/component': 'runner',
         },
       },
       egress: [

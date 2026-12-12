@@ -3,7 +3,7 @@
 variable "IMAGES" {
   default = [
     "actions-runner",
-    "terraform-runner",
+    "burrito-runner",
   ]
 }
 

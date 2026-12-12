@@ -21,6 +21,13 @@ local serviceDNS(name) = name + '.' + app.namespace + '.svc.cluster.local';
           maxConcurrentRunnerPods: 3,
           terraformMaxRetries: 10,
         },
+        runner: {
+          image: {
+            repository: 'ghcr.io/walnuts1018/infra/burrito-runner',
+            tag: 'latest',
+            pullPolicy: 'Always',
+          },
+        },
         datastore: {
           hostname: serviceDNS('burrito-datastore'),
           tenantServiceAccounts: ['terraform-runner-' + stack + '/terraform-' + stack for stack in stacks],
@@ -37,7 +44,10 @@ local serviceDNS(name) = name + '.' + app.namespace + '.svc.cluster.local';
       },
     },
     tenants: [
-      { namespace: { name: 'terraform-runner-' + stack, create: false }, serviceAccounts: [] }
+      {
+        namespace: { name: 'terraform-runner-' + stack, create: false },
+        serviceAccounts: [],
+      }
       for stack in stacks
     ],
     controllers: {
