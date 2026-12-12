@@ -140,9 +140,9 @@ resource "aws_iam_role_policy" "state" {
     Version = "2012-10-17"
     Statement = [
       {
-        Effect   = "Allow"
-        Action   = ["s3:ListBucket"]
-        Resource = aws_s3_bucket.state.arn
+        Effect    = "Allow"
+        Action    = ["s3:ListBucket"]
+        Resource  = aws_s3_bucket.state.arn
         Condition = { StringLike = { "s3:prefix" = ["${each.key}/*", "env:/"] } }
       },
       {
@@ -191,8 +191,8 @@ resource "aws_iam_role_policy" "ses_management" {
         Resource = "*"
       },
       {
-        Effect = "Allow"
-        Action = ["iam:GetUser", "iam:CreateUser", "iam:DeleteUser", "iam:TagUser", "iam:UntagUser", "iam:ListUserTags", "iam:ListUserPolicies", "iam:GetUserPolicy", "iam:PutUserPolicy", "iam:DeleteUserPolicy", "iam:ListAccessKeys", "iam:CreateAccessKey", "iam:DeleteAccessKey", "iam:UpdateAccessKey"]
+        Effect   = "Allow"
+        Action   = ["iam:GetUser", "iam:CreateUser", "iam:DeleteUser", "iam:TagUser", "iam:UntagUser", "iam:ListUserTags", "iam:ListUserPolicies", "iam:GetUserPolicy", "iam:PutUserPolicy", "iam:DeleteUserPolicy", "iam:ListAccessKeys", "iam:CreateAccessKey", "iam:DeleteAccessKey", "iam:UpdateAccessKey"]
         Resource = "arn:aws:iam::*:user/stalwart-ses-smtp"
       }
     ]
