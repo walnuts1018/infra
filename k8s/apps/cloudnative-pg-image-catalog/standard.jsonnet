@@ -16,7 +16,7 @@
       },
       {
         major: 15,
-        image: 'ghcr.io/cloudnative-pg/postgresql:15.19-standard-trixie@sha256:8c49d9585037f3af6e72b7e49b272aee895b41a18292531baf524dbc84543345',
+        image: 'ghcr.io/cloudnative-pg/postgresql:15.20-standard-trixie@sha256:4f2948e980c0dd8d52ee6668ccdb5468a082d08f0aaaac7573ef504632d4575d',
       },
       {
         major: 16,
