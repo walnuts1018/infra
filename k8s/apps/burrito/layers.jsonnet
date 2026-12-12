@@ -10,8 +10,8 @@ local terraformRunnerVaultId = 'njb3qyszkfycix7uosokugaviu';
 local managedItemsVaultId = 'minkdglb4cfiuu6e3aixrukhba';
 local credentialVaultIds = {
   cloudflare: terraformRunnerVaultId,
-  'minio-biscuit': managedItemsVaultId,
-  netbird: managedItemsVaultId,
+  'minio-biscuit': terraformRunnerVaultId,
+  netbird: terraformRunnerVaultId,
   stalwart: terraformRunnerVaultId,
 };
 local onepasswordItemStacks = ['apps', 'horse', 'minio-biscuit', 'netbird', 'stalwart', 'zitadel'];
