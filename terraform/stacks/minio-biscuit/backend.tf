@@ -5,7 +5,6 @@ terraform {
     bucket       = "walnuts-dev-infra-state-v2"
     key          = "minio-biscuit/terraform.tfstate"
     region       = "ap-northeast-1"
-    profile      = "infra-state"
     encrypt      = true
     use_lockfile = true
   }

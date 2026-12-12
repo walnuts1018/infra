@@ -5,7 +5,6 @@ terraform {
     bucket       = "walnuts-dev-infra-state-v2"
     key          = "horse/terraform.tfstate"
     region       = "ap-northeast-1"
-    profile      = "infra-state"
     encrypt      = true
     use_lockfile = true
   }

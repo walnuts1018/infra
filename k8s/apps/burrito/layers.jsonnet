@@ -15,6 +15,7 @@ local vars(stack) =
   (if stack == 'seaweedfs' then [{ name: 'seaweedfs_web_identity_token_file', value: '/var/run/infra-identity/seaweedfs' }] else []);
 local runnerEnv(stack) = [
   { name: 'AWS_CONFIG_FILE', value: '/home/burrito/.aws/config' },
+  { name: 'AWS_PROFILE', value: 'infra-state' },
   { name: 'AWS_EC2_METADATA_DISABLED', value: 'true' },
 ] + (if std.member(['google-cloud', 'horse'], stack) then [
        { name: 'GOOGLE_APPLICATION_CREDENTIALS', value: '/var/run/google-identity/credentials.json' },

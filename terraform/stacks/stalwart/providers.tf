@@ -76,6 +76,5 @@ provider "cloudflare" {
 }
 
 provider "aws" {
-  region  = "ap-northeast-1"
-  profile = "infra-aws"
+  region = "ap-northeast-1"
 }
