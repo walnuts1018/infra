@@ -83,6 +83,7 @@ local runnerMounts(stack) = [
       remediationStrategy: {
         autoApply: std.member(autoApplyStacks, stack),
         applyWithoutPlanArtifact: false,
+        onError: { maxRetries: 3 },
       },
       overrideRunnerSpec: {
         imagePullPolicy: 'Always',
@@ -119,12 +120,7 @@ local runnerMounts(stack) = [
       repository: { name: 'infra', namespace: namespace(stack) },
       branch: 'main',
       path: 'terraform/stacks/' + stack,
-    } + (if std.member(['aws-sso', 'seaweedfs'], stack) then {
-      remediationStrategy: {
-        autoApply: std.member(autoApplyStacks, stack),
-        onError: { maxRetries: 4 },
-      },
-    } else {}),
+    },
   }
   for stack in activeStacks
 ]
