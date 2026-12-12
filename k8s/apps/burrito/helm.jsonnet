@@ -75,6 +75,11 @@ local serviceDNS(name) = name + '.' + app.namespace + '.svc.cluster.local';
     },
     hermitcrab: {
       enabled: true,
+      deployment: {
+        securityContext: {
+          capabilities: { add: ['NET_BIND_SERVICE'] },
+        },
+      },
       tls: {
         certManager: {
           certificate: {
