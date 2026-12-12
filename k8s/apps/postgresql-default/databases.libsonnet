@@ -16,7 +16,6 @@
     user_name: 'argo_workflows',
     secret_source_key: 'terraform-external-secrets',
     secret_source_property: 'argo-workflows-database-password',
-    in_roles: [],
   },
   {
     db_name: 'picca',
@@ -117,21 +116,18 @@
   {
     db_name: 'mcl_web',
     user_name: 'mcl_web',
-    in_roles: [],
   },
   {
     db_name: 'mcl_playground',
     user_name: 'mcl_playground',
     secret_source_key: 'terraform-external-secrets',
     secret_source_property: 'mcl-playground-database-password',
-    in_roles: [],
   },
   {
     db_name: 'dependency_track',
     user_name: 'dependency_track',
     secret_source_key: 'terraform-external-secrets',
     secret_source_property: 'dependency-track-database-password',
-    in_roles: [],
   },
   {
     db_name: 'gha_cache_server',

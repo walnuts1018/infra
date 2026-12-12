@@ -30,7 +30,7 @@ jobs:
 
       - uses: jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c # v5.2.6
         with:
-          install_args: go go-jsonnet kubeconform trivy jactionlint
+          install_args: go go-jsonnet kubeconform trivy jactionlint opentofu
 
       - parallel:
           - name: Check Jsonnet format
@@ -38,6 +38,15 @@ jobs:
 
           - name: Lint GitHub Actions workflows
             run: mise run lint:gha
+
+      - name: Validate OpenTofu stacks
+        run: |
+          set -euo pipefail
+          # shellcheck disable=SC2016
+          printf '%s\0' terraform/stacks/* | xargs -0 -n 1 -P 4 bash -eu -c '
+            tofu -chdir="$1" init -backend=false -input=false -lockfile=readonly
+            tofu -chdir="$1" validate
+          ' _
 
       - name: Generate snapshots
         run: mise run snapshot
@@ -234,7 +243,7 @@ jobs:
 
       - uses: jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c # v5.2.6
         with:
-          install_args: trivy pipx:sarif-tools jq
+          install_args: uv trivy pipx:sarif-tools jq
 
       - name: Compare Trivy SARIF reports
         run: |

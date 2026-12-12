@@ -1,3 +1,39 @@
+local certificate = import './certificate.jsonnet';
+
+local httpListener(name, hostname) = {
+  name: name,
+  hostname: hostname,
+  protocol: 'HTTP',
+  port: 80,
+  allowedRoutes: {
+    namespaces: {
+      from: 'Same',
+    },
+  },
+};
+
+local httpsListener(name, hostname) = {
+  name: name,
+  hostname: hostname,
+  protocol: 'HTTPS',
+  port: 443,
+  allowedRoutes: {
+    namespaces: {
+      from: 'All',
+    },
+  },
+  tls: {
+    mode: 'Terminate',
+    certificateRefs: [
+      {
+        kind: 'Secret',
+        name: certificate.spec.secretName,
+        group: '',
+      },
+    ],
+  },
+};
+
 {
   apiVersion: 'gateway.networking.k8s.io/v1',
   kind: 'Gateway',
@@ -6,7 +42,6 @@
     namespace: (import 'app.json5').namespace,
     annotations: {
       'external-dns-cloudflare.alpha.kubernetes.io/target': '111.100.165.117',
-      'external-dns-local.alpha.kubernetes.io/target': '192.168.12.138',
     },
   },
   spec: {
@@ -18,36 +53,16 @@
       },
     ],
     listeners: [
-      {
-        name: 'http',
-        protocol: 'HTTP',
-        port: 80,
-        allowedRoutes: {
-          namespaces: {
-            from: 'All',
-          },
-        },
-      },
-      {
-        name: 'https',
-        protocol: 'HTTPS',
-        port: 443,
-        allowedRoutes: {
-          namespaces: {
-            from: 'All',
-          },
-        },
-        tls: {
-          mode: 'Terminate',
-          certificateRefs: [
-            {
-              kind: 'Secret',
-              name: (import './certificate.jsonnet').spec.secretName,
-              group: '',
-            },
-          ],
-        },
-      },
+      httpListener('http', '*.walnuts.dev'),
+      httpListener('http-apex', 'walnuts.dev'),
+      httpListener('http-seaweedfs', '*.seaweedfs.walnuts.dev'),
+      httpListener('http-waln-uk', 'waln.uk'),
+      httpListener('http-waln-uk-wildcard', '*.waln.uk'),
+      httpsListener('https', '*.walnuts.dev'),
+      httpsListener('https-apex', 'walnuts.dev'),
+      httpsListener('https-seaweedfs', '*.seaweedfs.walnuts.dev'),
+      httpsListener('https-waln-uk', 'waln.uk'),
+      httpsListener('https-waln-uk-wildcard', '*.waln.uk'),
       {
         name: 'tls-passthrough',
         hostname: '*.tls.walnuts.dev',
