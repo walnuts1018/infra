@@ -24,8 +24,8 @@ locals {
   free_project_id = "walnuts-horse-gemini-free"
   paid_project_id = "walnuts-horse-gemini-paid"
   subjects = {
-    google-cloud = "system:serviceaccount:terraform-runner:terraform-google-cloud"
-    horse        = "system:serviceaccount:terraform-runner:terraform-horse"
+    google-cloud = "system:serviceaccount:terraform-runner-google-cloud:terraform-google-cloud"
+    horse        = "system:serviceaccount:terraform-runner-horse:terraform-horse"
   }
 }
 
@@ -157,7 +157,7 @@ output "runner_configmap" {
         kind       = "ConfigMap"
         metadata = {
           name      = "terraform-${stack}-wif"
-          namespace = "terraform-runner"
+          namespace = "terraform-runner-${stack}"
         }
         data = {
           "credentials.json" = jsonencode(config)

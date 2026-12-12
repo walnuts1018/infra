@@ -2,10 +2,20 @@ local stacks = import '../../../terraform/stack-names.json';
 [
   {
     apiVersion: 'v1',
+    kind: 'Namespace',
+    metadata: {
+      name: 'terraform-runner-' + stack,
+      annotations: { 'argocd.argoproj.io/sync-wave': '-1' },
+    },
+  }
+  for stack in stacks
+] + [
+  {
+    apiVersion: 'v1',
     kind: 'ServiceAccount',
     metadata: {
       name: 'terraform-' + stack,
-      namespace: 'terraform-runner',
+      namespace: 'terraform-runner-' + stack,
     },
   }
   for stack in stacks
@@ -15,7 +25,7 @@ local stacks = import '../../../terraform/stack-names.json';
     kind: 'RoleBinding',
     metadata: {
       name: 'terraform-' + stack,
-      namespace: 'terraform-runner',
+      namespace: 'terraform-runner-' + stack,
     },
     roleRef: {
       apiGroup: 'rbac.authorization.k8s.io',
@@ -25,7 +35,7 @@ local stacks = import '../../../terraform/stack-names.json';
     subjects: [{
       kind: 'ServiceAccount',
       name: 'terraform-' + stack,
-      namespace: 'terraform-runner',
+      namespace: 'terraform-runner-' + stack,
     }],
   }
   for stack in stacks

@@ -207,7 +207,7 @@ output "runner_aws_configmaps" {
       for stack, role in aws_iam_role.state : {
         apiVersion = "v1"
         kind       = "ConfigMap"
-        metadata   = { name = "terraform-${stack}-aws-config", namespace = "terraform-runner" }
+        metadata   = { name = "terraform-${stack}-aws-config", namespace = "terraform-runner-${stack}" }
         data = {
           config = join("\n", [
             "[profile infra-state]",

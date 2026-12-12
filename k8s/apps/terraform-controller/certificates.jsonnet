@@ -31,7 +31,7 @@ local stacks = import '../../../terraform/stack-names.json';
   {
     apiVersion: 'cert-manager.io/v1',
     kind: 'Certificate',
-    metadata: { name: 'terraform-' + stack, namespace: 'terraform-runner' },
+    metadata: { name: 'terraform-' + stack, namespace: 'terraform-runner-' + stack },
     spec: {
       secretName: 'terraform-' + stack + '-certificate',
       commonName: 'terraform-' + stack,
