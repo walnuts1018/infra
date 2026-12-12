@@ -6,16 +6,21 @@ local triggers(stack) =
   (if std.member(['google-cloud', 'horse'], stack) then ['../../google-common-services.json'] else []) +
   (if stack == 'seaweedfs' then ['../../../k8s/apps/seaweedfs-default/_configs/desired-state.json'] else []) +
   (if std.member(['apps', 'aws-sso', 'horse', 'minio-biscuit', 'netbird', 'stalwart', 'zitadel'], stack) then ['../../zitadel-users.json'] else []);
-local terraformVaultId = 'l7bcsd62twctvdqj74464hu3c4';
+local terraformRunnerVaultId = 'njb3qyszkfycix7uosokugaviu';
 local managedItemsVaultId = 'minkdglb4cfiuu6e3aixrukhba';
-local credentialVaultStacks = ['cloudflare', 'minio-biscuit', 'netbird', 'stalwart'];
+local credentialVaultIds = {
+  cloudflare: terraformRunnerVaultId,
+  'minio-biscuit': managedItemsVaultId,
+  netbird: managedItemsVaultId,
+  stalwart: terraformRunnerVaultId,
+};
 local onepasswordItemStacks = ['apps', 'horse', 'minio-biscuit', 'netbird', 'stalwart', 'zitadel'];
 local googleCloudBillingAccountId = '019D78-92E856-0D00FC';
 local apiVersion = 'config.terraform.padok.cloud/v1alpha1';
 local namespace(stack) = 'terraform-runner-' + stack;
 local activeStacks = [stack for stack in stacks if std.member(enabledStacks, stack)];
 local vars(stack) =
-  (if std.member(credentialVaultStacks, stack) then [{ name: 'terraform_vault', value: terraformVaultId }] else []) +
+  (if std.objectHas(credentialVaultIds, stack) then [{ name: 'terraform_vault', value: credentialVaultIds[stack] }] else []) +
   (if std.member(onepasswordItemStacks, stack) then [{ name: 'onepassword_vault', value: managedItemsVaultId }] else []) +
   (if stack == 'horse' then [{ name: 'google_cloud_billing_account_id', value: googleCloudBillingAccountId }] else []) +
   (if stack == 'seaweedfs' then [{ name: 'seaweedfs_web_identity_token_file', value: '/var/run/infra-identity/seaweedfs' }] else []);
