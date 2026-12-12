@@ -19,6 +19,7 @@ local runnerEnv(stack) = [
                      { name: 'OP_SERVICE_ACCOUNT_TOKEN', valueFrom: { secretKeyRef: { name: 'terraform-' + stack + '-provider', key: 'token' } } },
                    ] else []);
 local runnerVolumes(stack) = [
+  { name: 'tofu-bin', emptyDir: {} },
   {
     name: 'aws-certificate',
     secret: { secretName: 'terraform-' + stack + '-certificate' },
@@ -34,10 +35,10 @@ local runnerVolumes(stack) = [
          },
        },
      ] else []);
-local runnerMounts(stack) =
-  if std.member(['google-cloud', 'horse'], stack) then [
-    { name: 'google-identity', mountPath: '/var/run/google-identity', readOnly: true },
-  ] else [];
+local runnerMounts(stack) = [{ name: 'tofu-bin', mountPath: '/runner/bin' }] +
+                            if std.member(['google-cloud', 'horse'], stack) then [
+                              { name: 'google-identity', mountPath: '/var/run/google-identity', readOnly: true },
+                            ] else [];
 local awsIdentity(stack) = {
   name: 'aws-identity',
   image: 'public.ecr.aws/rolesanywhere/credential-helper:latest@sha256:0dcc7f1bc7630d3bea5c80b9073ac1e6df8da32d5c1ee5b57b2bae5314647ebf',
@@ -69,6 +70,15 @@ local awsIdentity(stack) = {
   resources: { requests: { cpu: '10m', memory: '32Mi' }, limits: { memory: '128Mi' } },
   securityContext: { allowPrivilegeEscalation: false, capabilities: { drop: ['ALL'] } },
 };
+local installTofu = {
+  name: 'install-tofu',
+  image: 'ghcr.io/opentofu/opentofu:1.13.1',
+  command: ['/bin/sh', '-c'],
+  args: ['version="$(tofu version | head -n 1 | cut -d " " -f 2 | cut -c 2-)"; mkdir -p "/runner/bin/OpenTofu/$version" && cp /usr/local/bin/tofu "/runner/bin/OpenTofu/$version/tofu"'],
+  volumeMounts: [{ name: 'tofu-bin', mountPath: '/runner/bin' }],
+  resources: { requests: { cpu: '10m', memory: '32Mi' }, limits: { memory: '128Mi' } },
+  securityContext: { allowPrivilegeEscalation: false, capabilities: { drop: ['ALL'] } },
+};
 [
   {
     apiVersion: apiVersion,
@@ -95,7 +105,7 @@ local awsIdentity(stack) = {
           { name: 'TF_IN_AUTOMATION', value: 'true' },
           { name: 'TF_INPUT', value: 'false' },
         ],
-        initContainers: [awsIdentity(stack)],
+        initContainers: [installTofu, awsIdentity(stack)],
         envFrom: [{ prefix: 'TF_VAR_', secretRef: { name: 'terraform-' + stack } }],
         volumes: runnerVolumes(stack),
         volumeMounts: runnerMounts(stack),
