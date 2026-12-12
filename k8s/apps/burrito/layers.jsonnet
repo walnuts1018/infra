@@ -17,6 +17,7 @@ local runnerEnv(stack) = [
   { name: 'AWS_CONFIG_FILE', value: '/home/burrito/.aws/config' },
   { name: 'AWS_PROFILE', value: 'infra-state' },
   { name: 'AWS_EC2_METADATA_DISABLED', value: 'true' },
+  { name: 'TOFUENV_REMOTE', value: 'https://github.com' },
 ] + (if std.member(['google-cloud', 'horse'], stack) then [
        { name: 'GOOGLE_APPLICATION_CREDENTIALS', value: '/var/run/google-identity/credentials.json' },
      ] else []);
