@@ -1,6 +1,6 @@
-local app = import 'app.json5';
 local stacks = import '../../../terraform/stack-names.json';
 local np = import '../../components/network-policy.libsonnet';
+local app = import 'app.json5';
 local peer(namespace, labels) = {
   namespaceSelector: { matchLabels: { 'kubernetes.io/metadata.name': namespace } },
   podSelector: { matchLabels: labels },

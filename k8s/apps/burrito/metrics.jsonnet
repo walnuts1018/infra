@@ -1,5 +1,5 @@
-local app = import 'app.json5';
 local collector = import '../opentelemetry-collectors/app.json5';
+local app = import 'app.json5';
 {
   apiVersion: 'monitoring.coreos.com/v1',
   kind: 'ServiceMonitor',

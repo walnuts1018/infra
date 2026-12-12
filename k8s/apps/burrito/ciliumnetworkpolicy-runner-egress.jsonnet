@@ -1,5 +1,5 @@
-local app = import 'app.json5';
 local stacks = import '../../../terraform/stack-names.json';
+local app = import 'app.json5';
 [
   {
     apiVersion: 'cilium.io/v2',

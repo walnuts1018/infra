@@ -23,7 +23,7 @@ local remoteVariables(stack) = [
     kind: 'ClusterSecretStore',
     metadata: { name: store },
     spec: {
-      conditions: [{ namespaces: [namespace(stack) for stack in stacks] }],
+      conditions: [{ namespaces: [namespace(stack) for stack in stacks] + ['terraform'] }],
       provider: {
         onepassword: {
           connectHost: 'http://onepassword-connect.onepassword.svc.cluster.local:8080',

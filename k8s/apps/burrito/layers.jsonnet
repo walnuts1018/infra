@@ -75,7 +75,7 @@ local runnerMounts(stack) = [
       terraform: { enabled: false },
       opentofu: { enabled: true },
       remediationStrategy: {
-        autoApply: !std.member(['aws-sso', 'cloudflare'], stack),
+        autoApply: !std.member(['aws-sso'], stack),
         applyWithoutPlanArtifact: !std.member(['aws-sso', 'cloudflare'], stack),
       },
       overrideRunnerSpec: {

@@ -1,5 +1,5 @@
-local app = import 'app.json5';
 local stacks = import '../../../terraform/stack-names.json';
+local app = import 'app.json5';
 local host = 'burrito.local.walnuts.dev';
 local serviceDNS(name) = name + '.' + app.namespace + '.svc.cluster.local';
 (import '../../components/helm.libsonnet') {

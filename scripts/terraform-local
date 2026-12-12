@@ -1,0 +1,130 @@
+#!/usr/bin/env python3
+"""Run a Burrito stack locally with its configured variables and S3 state."""
+
+from __future__ import annotations
+
+import base64
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parent.parent
+STACKS_FILE = ROOT / "terraform" / "stack-names.json"
+LAYERS_MANIFEST = ROOT / "k8s" / "apps" / "burrito" / "layers.jsonnet"
+VALID_PROFILE = re.compile(r"[A-Za-z0-9_@.-]+\Z")
+VALID_TF_VAR = re.compile(r"[A-Za-z_][A-Za-z0-9_]*\Z")
+
+
+def kubectl_json(*args: str) -> dict:
+    result = subprocess.run(
+        ["kubectl", *args, "-o", "json"],
+        cwd=ROOT,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    return json.loads(result.stdout)
+
+
+def fail(message: str) -> int:
+    print(message, file=sys.stderr)
+    return 1
+
+
+def main() -> int:
+    if len(sys.argv) < 3:
+        return fail("Usage: scripts/terraform-local STACK tofu-command [arguments...]")
+
+    stack, *tofu_args = sys.argv[1:]
+    if stack not in json.loads(STACKS_FILE.read_text()):
+        return fail(f"Unknown Terraform stack: {stack}")
+
+    tofu = shutil.which("tofu")
+    if tofu is None:
+        return fail("OpenTofu is required. Install the version pinned in mise.toml.")
+    jsonnet = shutil.which("jsonnet")
+    if jsonnet is None:
+        return fail("Jsonnet is required. Install the version pinned in mise.toml.")
+
+    profile = os.environ.get("AWS_PROFILE", "")
+    if not profile or not VALID_PROFILE.fullmatch(profile):
+        return fail("Set AWS_PROFILE to an AWS profile with access to the Terraform state bucket.")
+
+    namespace = f"terraform-runner-{stack}"
+    rendered = subprocess.run(
+        [jsonnet, str(LAYERS_MANIFEST)],
+        cwd=ROOT,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    repository = next(
+        (
+            resource
+            for resource in json.loads(rendered.stdout)
+            if resource.get("kind") == "TerraformRepository"
+            and resource.get("metadata", {}).get("name") == "infra"
+            and resource.get("metadata", {}).get("namespace") == namespace
+        ),
+        None,
+    )
+    if repository is None:
+        return fail(f"Terraform stack {stack} is not enabled in {LAYERS_MANIFEST}.")
+
+    stack_dir = ROOT / "terraform" / "stacks" / stack
+    backend_file = stack_dir / "backend.tf"
+    if not backend_file.is_file() or 'backend "s3"' not in backend_file.read_text():
+        return fail(f"Terraform stack {stack} has no S3 backend in {backend_file}.")
+
+    variables: dict[str, str] = {}
+    runner_spec = repository.get("spec", {}).get("overrideRunnerSpec", {})
+    for variable in runner_spec.get("env", []) or []:
+        key = variable.get("name", "")
+        if key.startswith("TF_VAR_"):
+            name = key.removeprefix("TF_VAR_")
+            if not VALID_TF_VAR.fullmatch(name):
+                return fail(f"Terraform stack {stack} has an invalid variable name.")
+            variables[name] = str(variable.get("value", ""))
+
+    for source in runner_spec.get("envFrom", []) or []:
+        secret_ref = source.get("secretRef")
+        if secret_ref is None:
+            return fail(f"Terraform stack {stack} uses an unsupported envFrom source.")
+        prefix = source.get("prefix", "")
+        secret = kubectl_json("get", "secret", secret_ref["name"], "-n", namespace)
+        for key, encoded in secret.get("data", {}).items():
+            variable = prefix + key
+            if not variable.startswith("TF_VAR_"):
+                continue
+            name = variable.removeprefix("TF_VAR_")
+            if not VALID_TF_VAR.fullmatch(name):
+                return fail(f"Terraform stack {stack} has an invalid secret variable name.")
+            try:
+                variables[name] = base64.b64decode(encoded, validate=True).decode()
+            except (ValueError, UnicodeDecodeError):
+                return fail(f"Terraform stack {stack} has a non-text secret variable {name}.")
+
+    env = os.environ.copy()
+    env.pop("OP_ACCOUNT", None)
+    for name, value in variables.items():
+        env[f"TF_VAR_{name}"] = value
+
+    return subprocess.run(
+        [tofu, f"-chdir={stack_dir}", *tofu_args],
+        cwd=ROOT,
+        env=env,
+        check=False,
+    ).returncode
+
+
+if __name__ == "__main__":
+    try:
+        raise SystemExit(main())
+    except subprocess.CalledProcessError as error:
+        print(f"Command failed: {Path(error.cmd[0]).name}", file=sys.stderr)
+        raise SystemExit(error.returncode or 1)

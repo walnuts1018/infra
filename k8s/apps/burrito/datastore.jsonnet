@@ -1,5 +1,4 @@
 local app = import 'app.json5';
-local externalSecret = import '../../components/external-secret.libsonnet';
 [
   {
     apiVersion: 'v1',
@@ -16,16 +15,27 @@ local externalSecret = import '../../components/external-secret.libsonnet';
       AWS_RESPONSE_CHECKSUM_VALIDATION: 'WHEN_REQUIRED',
     },
   },
-  externalSecret {
-    name: 'burrito-datastore-encryption',
-    namespace: app.namespace,
-    use_suffix: false,
-    data: [{
-      secretKey: 'encryption_key',
-      remoteRef: { key: 'burrito', property: 'encryption_key' },
-    }],
-    template_data: {
-      BURRITO_DATASTORE_STORAGE_ENCRYPTION_KEY: '{{ .encryption_key }}',
+  {
+    apiVersion: 'external-secrets.io/v1',
+    kind: 'ExternalSecret',
+    metadata: {
+      name: 'burrito-datastore-encryption',
+      namespace: app.namespace,
+    },
+    spec: {
+      secretStoreRef: { kind: 'ClusterSecretStore', name: 'onepassword-terraform-runner' },
+      refreshInterval: '1h',
+      target: {
+        name: 'burrito-datastore-encryption',
+        template: {
+          engineVersion: 'v2',
+          data: { BURRITO_DATASTORE_STORAGE_ENCRYPTION_KEY: '{{ .encryption_key }}' },
+        },
+      },
+      data: [{
+        secretKey: 'encryption_key',
+        remoteRef: { key: 'burrito', property: 'encryption_key' },
+      }],
     },
   },
 ]
