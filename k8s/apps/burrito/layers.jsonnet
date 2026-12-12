@@ -113,7 +113,7 @@ local runnerMounts(stack) = [
       repository: { name: 'infra', namespace: namespace(stack) },
       branch: 'main',
       path: 'terraform/stacks/' + stack,
-    },
+    } + (if stack == 'seaweedfs' then { remediationStrategy: { autoApply: true, onError: { maxRetries: 4 } } } else {}),
   }
   for stack in activeStacks
 ]
