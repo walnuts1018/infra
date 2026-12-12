@@ -42,6 +42,7 @@ jobs:
       - name: Validate OpenTofu stacks
         run: |
           set -euo pipefail
+          # shellcheck disable=SC2016
           printf '%s\0' terraform/stacks/* | xargs -0 -n 1 -P 4 bash -eu -c '
             tofu -chdir="$1" init -backend=false -input=false -lockfile=readonly
             tofu -chdir="$1" validate
