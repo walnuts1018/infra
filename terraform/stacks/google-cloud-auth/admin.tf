@@ -21,5 +21,5 @@ import {
 
 import {
   to = google_billing_account_iam_member.billing_admin
-  id = "${var.billing_account_id} roles/billing.admin user:ryota.juglans@gmail.com"
+  id = "${nonsensitive(var.billing_account_id)} roles/billing.admin user:ryota.juglans@gmail.com"
 }
