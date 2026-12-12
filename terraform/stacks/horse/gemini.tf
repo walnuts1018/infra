@@ -66,7 +66,7 @@ resource "google_apikeys_key" "gemini_free" {
 }
 
 resource "google_apikeys_key" "gemini_paid" {
-  name         = "horse-gemini-paid"
+  name         = "8ac6d20e-0750-4b76-9541-367d3e8e2efa"
   display_name = "Horse Gemini paid project"
   project      = google_project.gemini_paid.number
 
@@ -130,8 +130,7 @@ resource "restapi_object" "gemini_paid_spend_cap" {
   id_attribute   = "name"
   data           = local.gemini_paid_spend_cap_data
 
-  ignore_changes_to       = ["spendCap.inputState"]
-  ignore_server_additions = true
+  ignore_changes_to = ["spendCap.inputState"]
 
   lifecycle {
     prevent_destroy = true

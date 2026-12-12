@@ -26,12 +26,12 @@ data "google_billing_account" "gemini_paid" {
 
 provider "restapi" {
   uri                  = "https://billingbudgets.googleapis.com"
-  bearer_token         = ephemeral.google_client_config.this.access_token
   write_returns_object = true
   debug                = false
 
   headers = {
     "Content-Type"        = "application/json"
+    "Authorization"       = "Bearer ${ephemeral.google_client_config.this.access_token}"
     "x-goog-user-project" = local.paid_project_id
   }
 }

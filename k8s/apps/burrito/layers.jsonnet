@@ -1,6 +1,6 @@
 local stacks = import '../../../terraform/stack-names.json';
-local autoApplyStacks = ['apps', 'aws-sso', 'cloudflare', 'google-cloud', 'seaweedfs'];
-local enabledStacks = autoApplyStacks + ['horse'];
+local autoApplyStacks = ['apps', 'aws-sso', 'cloudflare', 'google-cloud', 'horse', 'seaweedfs'];
+local enabledStacks = autoApplyStacks;
 local triggers(stack) =
   ['../../../k8s/apps/burrito'] +
   (if std.member(['google-cloud', 'horse'], stack) then ['../../google-common-services.json'] else []) +

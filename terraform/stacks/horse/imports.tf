@@ -20,5 +20,5 @@ import {
 
 import {
   to = restapi_object.gemini_paid_spend_cap
-  id = "billingAccounts/019D78-92E856-0D00FC/budgets/84051a41-3470-4cc5-9ee6-89e00401f306"
+  id = "/v1/billingAccounts/019D78-92E856-0D00FC/budgets/84051a41-3470-4cc5-9ee6-89e00401f306"
 }
