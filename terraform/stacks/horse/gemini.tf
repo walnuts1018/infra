@@ -120,9 +120,9 @@ locals {
 resource "restapi_object" "gemini_paid_spend_cap" {
   path           = "/v1/billingAccounts/${local.billing_account_id}/budgets"
   create_path    = "/v1/billingAccounts/${local.billing_account_id}/budgets"
-  read_path      = "/v1/{id}"
-  update_path    = "/v1/{id}?updateMask=displayName,amount,thresholdRules,notificationsRule,spendCap"
-  destroy_path   = "/v1/{id}"
+  read_path      = "/v1/billingAccounts/${local.billing_account_id}/budgets/{id}"
+  update_path    = "/v1/billingAccounts/${local.billing_account_id}/budgets/{id}?updateMask=displayName,amount,thresholdRules,notificationsRule,spendCap"
+  destroy_path   = "/v1/billingAccounts/${local.billing_account_id}/budgets/{id}"
   create_method  = "POST"
   read_method    = "GET"
   update_method  = "PATCH"
