@@ -34,7 +34,6 @@ local app = import 'app.json5';
         ],
         data: {
           masterkey: '{{ .masterkey }}',
-          postgres: '{{ .postgresdbpassword }}',
         },
       },
     },
@@ -44,13 +43,6 @@ local app = import 'app.json5';
         remoteRef: {
           key: 'zitadel',
           property: 'masterkey',
-        },
-      },
-      {
-        secretKey: 'postgresdbpassword',
-        remoteRef: {
-          key: 'postgres_passwords',
-          property: 'postgres',
         },
       },
       {
