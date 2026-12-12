@@ -1,30 +1,37 @@
 locals {
   passwords = {
-    "agr-database-password"                    = { length = 48, version = 1 }
-    "agr-gateway-token"                        = { length = 64, version = 1 }
-    "agr-learning-admin-gateway-token"         = { length = 64, version = 1 }
-    "agr-redis-password"                       = { length = 48, version = 1 }
-    "argo-workflows-database-password"         = { length = 48, version = 1 }
-    "beast-database-password"                  = { length = 32, version = 1 }
-    "coder-database-password"                  = { length = 32, version = 1 }
-    "dependency-track-admin-password"          = { length = 48, version = 1 }
-    "dependency-track-database-password"       = { length = 48, version = 1 }
-    "mcl-playground-database-password"         = { length = 48, version = 1 }
-    "penpot-database-password"                 = { length = 32, version = 1 }
-    "penpot-redis-password"                    = { length = 32, version = 1 }
-    "picca-dev-rabbitmq-password"              = { length = 32, version = 1 }
-    "picca-dev-redis-password"                 = { length = 32, version = 1 }
-    "picca-rabbitmq-password"                  = { length = 32, version = 1 }
-    "picca-redis-password"                     = { length = 32, version = 1 }
-    "visual-regression-tracker-admin-password" = { length = 24, version = 1 }
-    "visual-regression-tracker-jwt-secret"     = { length = 32, version = 1 }
+    "agr-database-password"                    = { version = 1 }
+    "agr-gateway-token"                        = { version = 1 }
+    "agr-learning-admin-gateway-token"         = { version = 1 }
+    "agr-redis-password"                       = { version = 1 }
+    "argo-workflows-database-password"         = { version = 1 }
+    "beast-database-password"                  = { version = 1 }
+    "coder-database-password"                  = { version = 1 }
+    "dependency-track-admin-password"          = { version = 1 }
+    "dependency-track-database-password"       = { version = 1 }
+    "mcl-playground-database-password"         = { version = 1 }
+    "penpot-database-password"                 = { version = 1 }
+    "penpot-redis-password"                    = { version = 1 }
+    "picca-dev-rabbitmq-password"              = { version = 1 }
+    "picca-dev-redis-password"                 = { version = 1 }
+    "picca-rabbitmq-password"                  = { version = 1 }
+    "picca-redis-password"                     = { version = 1 }
+    "visual-regression-tracker-admin-password" = { version = 1 }
+    "visual-regression-tracker-jwt-secret"     = { version = 1 }
   }
 }
 
-ephemeral "random_password" "runtime" {
-  for_each = local.passwords
-  length   = each.value.length
-  special  = false
+ephemeral "onepassword_item" "existing_runtime_secrets" {
+  vault = var.onepassword_vault
+  title = "terraform-external-secrets"
+}
+
+locals {
+  existing_runtime_passwords = {
+    for field in flatten([
+      for section in ephemeral.onepassword_item.existing_runtime_secrets.section : section.field
+    ]) : field.label => field.value
+  }
 }
 
 resource "onepassword_item" "password" {
@@ -32,7 +39,7 @@ resource "onepassword_item" "password" {
   vault               = var.onepassword_vault
   title               = "terraform-runtime-${each.key}"
   category            = "password"
-  password_wo         = ephemeral.random_password.runtime[each.key].result
+  password_wo         = local.existing_runtime_passwords[each.key]
   password_wo_version = each.value.version
 
   lifecycle {
