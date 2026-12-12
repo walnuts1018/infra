@@ -1,5 +1,11 @@
 local stacks = import '../../../terraform/stack-names.json';
-local enabledStacks = ['aws-sso', 'cloudflare', 'google-cloud', 'seaweedfs'];
+local autoApplyStacks = ['cloudflare', 'google-cloud', 'seaweedfs'];
+local enabledStacks = autoApplyStacks + ['aws-sso'];
+local triggers(stack) =
+  ['../../../k8s/apps/burrito'] +
+  (if std.member(['google-cloud', 'horse'], stack) then ['../../google-common-services.json'] else []) +
+  (if stack == 'seaweedfs' then ['../../../k8s/apps/seaweedfs-default/_configs/desired-state.json'] else []) +
+  (if std.member(['apps', 'aws-sso', 'horse', 'minio-biscuit', 'netbird', 'stalwart', 'zitadel'], stack) then ['../../zitadel-users.json'] else []);
 local terraformVaultId = 'l7bcsd62twctvdqj74464hu3c4';
 local managedItemsVaultId = 'minkdglb4cfiuu6e3aixrukhba';
 local onepasswordProviderStacks = ['apps', 'aws-sso', 'cloudflare', 'horse', 'minio-biscuit', 'netbird', 'stalwart', 'zitadel'];
@@ -75,7 +81,7 @@ local runnerMounts(stack) = [
       terraform: { enabled: false },
       opentofu: { enabled: true, version: '1.13.1' },
       remediationStrategy: {
-        autoApply: !std.member(['aws-sso'], stack),
+        autoApply: std.member(autoApplyStacks, stack),
         applyWithoutPlanArtifact: false,
       },
       overrideRunnerSpec: {
@@ -106,7 +112,7 @@ local runnerMounts(stack) = [
       namespace: namespace(stack),
       annotations: {
         'argocd.argoproj.io/sync-options': 'SkipDryRunOnMissingResource=true',
-        'config.terraform.padok.cloud/additionnal-trigger-paths': '../../k8s/apps/burrito',
+        'config.terraform.padok.cloud/additionnal-trigger-paths': std.join(',', triggers(stack)),
       },
     },
     spec: {
@@ -115,7 +121,7 @@ local runnerMounts(stack) = [
       path: 'terraform/stacks/' + stack,
     } + (if std.member(['aws-sso', 'seaweedfs'], stack) then {
       remediationStrategy: {
-        autoApply: stack != 'aws-sso',
+        autoApply: std.member(autoApplyStacks, stack),
         onError: { maxRetries: 4 },
       },
     } else {}),
