@@ -28,7 +28,7 @@ terraform {
   }
   required_providers {
     aws = {
-      source  = "hashicorp/aws"
+      source  = "registry.opentofu.org/hashicorp/aws"
       version = "6.69.1"
     }
   }
@@ -88,22 +88,6 @@ resource "aws_s3_bucket_policy" "state" {
   })
 }
 
-resource "aws_kms_key" "state" {
-  for_each                = toset(["runner", "google-cloud-auth"])
-  description             = "OpenTofu state and plan: ${each.key}"
-  enable_key_rotation     = true
-  deletion_window_in_days = 30
-  lifecycle {
-    prevent_destroy = true
-  }
-}
-
-resource "aws_kms_alias" "state" {
-  for_each      = aws_kms_key.state
-  name          = "alias/infra-state-${each.key}"
-  target_key_id = each.value.key_id
-}
-
 variable "bootstrap_state_passphrase" {
   type      = string
   sensitive = true
@@ -156,9 +140,9 @@ resource "aws_iam_role_policy" "state" {
     Version = "2012-10-17"
     Statement = [
       {
-        Effect   = "Allow"
-        Action   = ["s3:ListBucket"]
-        Resource = aws_s3_bucket.state.arn
+        Effect    = "Allow"
+        Action    = ["s3:ListBucket"]
+        Resource  = aws_s3_bucket.state.arn
         Condition = { StringLike = { "s3:prefix" = ["${each.key}/*", "env:/"] } }
       },
       {
@@ -170,19 +154,6 @@ resource "aws_iam_role_policy" "state" {
         Effect   = "Allow"
         Action   = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
         Resource = "${aws_s3_bucket.state.arn}/${each.key}/terraform.tfstate.tflock"
-      },
-      {
-        Effect   = "Allow"
-        Action   = ["kms:Encrypt", "kms:Decrypt", "kms:GenerateDataKey"]
-        Resource = aws_kms_key.state["runner"].arn
-        Condition = {
-          StringEquals = { "kms:EncryptionContext:Stack" = each.key }
-        }
-      },
-      {
-        Effect   = "Allow"
-        Action   = ["kms:DescribeKey"]
-        Resource = aws_kms_key.state["runner"].arn
       }
     ]
   })
@@ -220,8 +191,8 @@ resource "aws_iam_role_policy" "ses_management" {
         Resource = "*"
       },
       {
-        Effect = "Allow"
-        Action = ["iam:GetUser", "iam:CreateUser", "iam:DeleteUser", "iam:TagUser", "iam:UntagUser", "iam:ListUserTags", "iam:ListUserPolicies", "iam:GetUserPolicy", "iam:PutUserPolicy", "iam:DeleteUserPolicy", "iam:ListAccessKeys", "iam:CreateAccessKey", "iam:DeleteAccessKey", "iam:UpdateAccessKey"]
+        Effect   = "Allow"
+        Action   = ["iam:GetUser", "iam:CreateUser", "iam:DeleteUser", "iam:TagUser", "iam:UntagUser", "iam:ListUserTags", "iam:ListUserPolicies", "iam:GetUserPolicy", "iam:PutUserPolicy", "iam:DeleteUserPolicy", "iam:ListAccessKeys", "iam:CreateAccessKey", "iam:DeleteAccessKey", "iam:UpdateAccessKey"]
         Resource = "arn:aws:iam::*:user/stalwart-ses-smtp"
       }
     ]
@@ -236,7 +207,7 @@ output "runner_aws_configmaps" {
       for stack, role in aws_iam_role.state : {
         apiVersion = "v1"
         kind       = "ConfigMap"
-        metadata   = { name = "terraform-${stack}-aws-config", namespace = "terraform-runner" }
+        metadata   = { name = "terraform-${stack}-aws-config", namespace = "terraform-runner-${stack}" }
         data = {
           config = join("\n", [
             "[profile infra-state]",

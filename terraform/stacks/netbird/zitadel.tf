@@ -36,14 +36,8 @@ resource "zitadel_user_grant" "walnuts_netbird_user" {
 }
 
 output "netbird_oidc_client_id" {
-  value = local.netbird_oidc_client_id
+  value       = local.netbird_oidc_client_id
   description = "Client ID for NetBird's ZITADEL identity-provider connector"
-}
-
-output "netbird_oidc_client_secret" {
-  value = local.netbird_oidc_client_secret
-  sensitive   = true
-  description = "Client secret for NetBird's ZITADEL identity-provider connector"
 }
 
 locals {

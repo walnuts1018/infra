@@ -1,5 +1,7 @@
+local terraformController = import '../../apps/terraform-controller/helm.jsonnet';
 local helm = import '../../components/helm.libsonnet';
 local app = import 'app.json5';
+local terraformVersion = terraformController.spec.source.targetRevision;
 function(domain, ingressClassName='cilium', enableHPA=true) (helm) {
   name: app.name,
   namespace: app.namespace,
@@ -51,4 +53,16 @@ function(domain, ingressClassName='cilium', enableHPA=true) (helm) {
       },
     }
   ),
+  spec+: {
+    source+: {
+      helm+: {
+        fileParameters: [
+          {
+            name: 'configs.cm.resource\\.customizations\\.health\\.infra\\.argoproj-labs\\.io_Terraform',
+            path: 'https://raw.githubusercontent.com/argoproj-labs/terraform-controller-for-argocd/v%s/config/argocd/lua/health.lua' % terraformVersion,
+          },
+        ],
+      },
+    },
+  },
 }

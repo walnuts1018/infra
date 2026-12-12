@@ -501,7 +501,7 @@ resource "zitadel_application_oidc" "walnuts_dev_argocd_cli" {
 }
 
 output "argocd_cli_client_id" {
-  value = local.argocd_cli_client_id
+  value     = nonsensitive(local.argocd_cli_client_id)
   sensitive = false
 }
 
