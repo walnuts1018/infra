@@ -1,0 +1,247 @@
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: terraform-selfsigned
+  namespace: cert-manager
+spec:
+  selfSigned: {}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: terraform-ca
+  namespace: cert-manager
+spec:
+  commonName: terraform-runner-ca
+  duration: 87600h
+  isCA: true
+  issuerRef:
+    kind: Issuer
+    name: terraform-selfsigned
+  privateKey:
+    algorithm: ECDSA
+    rotationPolicy: Never
+    size: 256
+  renewBefore: 720h
+  secretName: terraform-ca
+  usages:
+    - cert sign
+    - crl sign
+---
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: terraform-ca
+spec:
+  ca:
+    secretName: terraform-ca
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: terraform-apps
+  namespace: terraform-runner-apps
+spec:
+  commonName: terraform-apps
+  duration: 24h
+  issuerRef:
+    kind: ClusterIssuer
+    name: terraform-ca
+  privateKey:
+    algorithm: ECDSA
+    rotationPolicy: Always
+    size: 256
+  renewBefore: 8h
+  secretName: terraform-apps-certificate
+  usages:
+    - digital signature
+    - client auth
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: terraform-aws-sso
+  namespace: terraform-runner-aws-sso
+spec:
+  commonName: terraform-aws-sso
+  duration: 24h
+  issuerRef:
+    kind: ClusterIssuer
+    name: terraform-ca
+  privateKey:
+    algorithm: ECDSA
+    rotationPolicy: Always
+    size: 256
+  renewBefore: 8h
+  secretName: terraform-aws-sso-certificate
+  usages:
+    - digital signature
+    - client auth
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: terraform-cloudflare
+  namespace: terraform-runner-cloudflare
+spec:
+  commonName: terraform-cloudflare
+  duration: 24h
+  issuerRef:
+    kind: ClusterIssuer
+    name: terraform-ca
+  privateKey:
+    algorithm: ECDSA
+    rotationPolicy: Always
+    size: 256
+  renewBefore: 8h
+  secretName: terraform-cloudflare-certificate
+  usages:
+    - digital signature
+    - client auth
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: terraform-google-cloud
+  namespace: terraform-runner-google-cloud
+spec:
+  commonName: terraform-google-cloud
+  duration: 24h
+  issuerRef:
+    kind: ClusterIssuer
+    name: terraform-ca
+  privateKey:
+    algorithm: ECDSA
+    rotationPolicy: Always
+    size: 256
+  renewBefore: 8h
+  secretName: terraform-google-cloud-certificate
+  usages:
+    - digital signature
+    - client auth
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: terraform-horse
+  namespace: terraform-runner-horse
+spec:
+  commonName: terraform-horse
+  duration: 24h
+  issuerRef:
+    kind: ClusterIssuer
+    name: terraform-ca
+  privateKey:
+    algorithm: ECDSA
+    rotationPolicy: Always
+    size: 256
+  renewBefore: 8h
+  secretName: terraform-horse-certificate
+  usages:
+    - digital signature
+    - client auth
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: terraform-minio-biscuit
+  namespace: terraform-runner-minio-biscuit
+spec:
+  commonName: terraform-minio-biscuit
+  duration: 24h
+  issuerRef:
+    kind: ClusterIssuer
+    name: terraform-ca
+  privateKey:
+    algorithm: ECDSA
+    rotationPolicy: Always
+    size: 256
+  renewBefore: 8h
+  secretName: terraform-minio-biscuit-certificate
+  usages:
+    - digital signature
+    - client auth
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: terraform-netbird
+  namespace: terraform-runner-netbird
+spec:
+  commonName: terraform-netbird
+  duration: 24h
+  issuerRef:
+    kind: ClusterIssuer
+    name: terraform-ca
+  privateKey:
+    algorithm: ECDSA
+    rotationPolicy: Always
+    size: 256
+  renewBefore: 8h
+  secretName: terraform-netbird-certificate
+  usages:
+    - digital signature
+    - client auth
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: terraform-seaweedfs
+  namespace: terraform-runner-seaweedfs
+spec:
+  commonName: terraform-seaweedfs
+  duration: 24h
+  issuerRef:
+    kind: ClusterIssuer
+    name: terraform-ca
+  privateKey:
+    algorithm: ECDSA
+    rotationPolicy: Always
+    size: 256
+  renewBefore: 8h
+  secretName: terraform-seaweedfs-certificate
+  usages:
+    - digital signature
+    - client auth
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: terraform-stalwart
+  namespace: terraform-runner-stalwart
+spec:
+  commonName: terraform-stalwart
+  duration: 24h
+  issuerRef:
+    kind: ClusterIssuer
+    name: terraform-ca
+  privateKey:
+    algorithm: ECDSA
+    rotationPolicy: Always
+    size: 256
+  renewBefore: 8h
+  secretName: terraform-stalwart-certificate
+  usages:
+    - digital signature
+    - client auth
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: terraform-zitadel
+  namespace: terraform-runner-zitadel
+spec:
+  commonName: terraform-zitadel
+  duration: 24h
+  issuerRef:
+    kind: ClusterIssuer
+    name: terraform-ca
+  privateKey:
+    algorithm: ECDSA
+    rotationPolicy: Always
+    size: 256
+  renewBefore: 8h
+  secretName: terraform-zitadel-certificate
+  usages:
+    - digital signature
+    - client auth

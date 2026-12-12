@@ -1,0 +1,180 @@
+apiVersion: config.terraform.padok.cloud/v1alpha1
+kind: TerraformRepository
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+  name: infra
+  namespace: terraform-runner-cloudflare
+spec:
+  opentofu:
+    enabled: true
+  overrideRunnerSpec:
+    env:
+      - name: AWS_CONFIG_FILE
+        value: /home/burrito/.aws/config
+      - name: AWS_PROFILE
+        value: infra-state
+      - name: AWS_EC2_METADATA_DISABLED
+        value: "true"
+      - name: TF_IN_AUTOMATION
+        value: "true"
+      - name: TF_INPUT
+        value: "false"
+      - name: TF_VAR_terraform_vault
+        value: l7bcsd62twctvdqj74464hu3c4
+    envFrom:
+      - prefix: TF_VAR_
+        secretRef:
+          name: terraform-cloudflare
+    extraApplyArgs:
+      - -lock-timeout=5m
+    extraPlanArgs:
+      - -lock-timeout=5m
+    imagePullPolicy: Always
+    metadata:
+      labels:
+        walnuts.dev/terraform-stack: cloudflare
+    podSecurityContext:
+      fsGroup: 65532
+      runAsGroup: 65532
+      runAsNonRoot: true
+      runAsUser: 65532
+    securityContext:
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop:
+          - ALL
+    serviceAccountName: terraform-cloudflare
+    volumeMounts:
+      - mountPath: /var/run/aws-identity
+        name: aws-certificate
+        readOnly: true
+      - mountPath: /home/burrito/.aws
+        name: aws-config
+        readOnly: true
+    volumes:
+      - name: aws-certificate
+        secret:
+          secretName: terraform-cloudflare-certificate
+      - configMap:
+          name: terraform-cloudflare-aws-config
+        name: aws-config
+  remediationStrategy:
+    applyWithoutPlanArtifact: false
+    autoApply: true
+  repository:
+    url: https://github.com/walnuts1018/infra.git
+  terraform:
+    enabled: false
+---
+apiVersion: config.terraform.padok.cloud/v1alpha1
+kind: TerraformRepository
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+  name: infra
+  namespace: terraform-runner-google-cloud
+spec:
+  opentofu:
+    enabled: true
+  overrideRunnerSpec:
+    env:
+      - name: AWS_CONFIG_FILE
+        value: /home/burrito/.aws/config
+      - name: AWS_PROFILE
+        value: infra-state
+      - name: AWS_EC2_METADATA_DISABLED
+        value: "true"
+      - name: GOOGLE_APPLICATION_CREDENTIALS
+        value: /var/run/google-identity/credentials.json
+      - name: TF_IN_AUTOMATION
+        value: "true"
+      - name: TF_INPUT
+        value: "false"
+    envFrom:
+      - prefix: TF_VAR_
+        secretRef:
+          name: terraform-google-cloud
+    extraApplyArgs:
+      - -lock-timeout=5m
+    extraPlanArgs:
+      - -lock-timeout=5m
+    imagePullPolicy: Always
+    metadata:
+      labels:
+        walnuts.dev/terraform-stack: google-cloud
+    podSecurityContext:
+      fsGroup: 65532
+      runAsGroup: 65532
+      runAsNonRoot: true
+      runAsUser: 65532
+    securityContext:
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop:
+          - ALL
+    serviceAccountName: terraform-google-cloud
+    volumeMounts:
+      - mountPath: /var/run/aws-identity
+        name: aws-certificate
+        readOnly: true
+      - mountPath: /home/burrito/.aws
+        name: aws-config
+        readOnly: true
+      - mountPath: /var/run/google-identity
+        name: google-identity
+        readOnly: true
+    volumes:
+      - name: aws-certificate
+        secret:
+          secretName: terraform-google-cloud-certificate
+      - configMap:
+          name: terraform-google-cloud-aws-config
+        name: aws-config
+      - name: google-identity
+        projected:
+          sources:
+            - serviceAccountToken:
+                audience: opentofu-google-cloud
+                expirationSeconds: 3600
+                path: token
+            - configMap:
+                items:
+                  - key: credentials.json
+                    path: credentials.json
+                name: terraform-google-cloud-wif
+  remediationStrategy:
+    applyWithoutPlanArtifact: false
+    autoApply: true
+  repository:
+    url: https://github.com/walnuts1018/infra.git
+  terraform:
+    enabled: false
+---
+apiVersion: config.terraform.padok.cloud/v1alpha1
+kind: TerraformLayer
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+  name: cloudflare
+  namespace: terraform-runner-cloudflare
+spec:
+  branch: main
+  path: terraform/stacks/cloudflare
+  repository:
+    name: infra
+    namespace: terraform-runner-cloudflare
+---
+apiVersion: config.terraform.padok.cloud/v1alpha1
+kind: TerraformLayer
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+  name: google-cloud
+  namespace: terraform-runner-google-cloud
+spec:
+  branch: main
+  path: terraform/stacks/google-cloud
+  repository:
+    name: infra
+    namespace: terraform-runner-google-cloud

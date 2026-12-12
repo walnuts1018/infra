@@ -1,0 +1,18 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  labels:
+    app: burrito
+    app.kubernetes.io/name: burrito
+  name: burrito
+  namespace: opentelemetry-collector
+spec:
+  endpoints:
+    - path: /metrics
+      port: metrics
+  namespaceSelector:
+    matchNames:
+      - terraform
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: burrito-controllers

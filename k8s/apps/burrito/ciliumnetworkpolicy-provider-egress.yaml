@@ -1,0 +1,409 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: burrito-provider-egress
+  namespace: terraform-runner-apps
+spec:
+  egress:
+    - toFQDNs:
+        - matchName: api.cloudflare.com
+        - matchName: auth.walnuts.dev
+        - matchName: netbird.walnuts.dev
+        - matchName: seaweedfs.walnuts.dev
+        - matchPattern: '*.amazonaws.com'
+        - matchPattern: '*.*.amazonaws.com'
+        - matchPattern: '*.*.*.amazonaws.com'
+        - matchPattern: '*.*.api.aws'
+        - matchPattern: '*.googleapis.com'
+        - matchPattern: '*.1password.com'
+        - matchPattern: '*.1password.ca'
+        - matchPattern: '*.1password.eu'
+        - matchPattern: '*.backblazeb2.com'
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:app.kubernetes.io/component: proxy
+            k8s:app.kubernetes.io/managed-by: envoy-gateway
+            k8s:app.kubernetes.io/name: envoy
+            k8s:gateway.envoyproxy.io/owning-gateway-name: envoy-gateway
+            k8s:gateway.envoyproxy.io/owning-gateway-namespace: envoy-gateway-system
+            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+      toPorts:
+        - ports:
+            - port: "10443"
+              protocol: TCP
+  endpointSelector:
+    matchLabels:
+      k8s:burrito/component: runner
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: burrito-provider-egress
+  namespace: terraform-runner-aws-sso
+spec:
+  egress:
+    - toFQDNs:
+        - matchName: api.cloudflare.com
+        - matchName: auth.walnuts.dev
+        - matchName: netbird.walnuts.dev
+        - matchName: seaweedfs.walnuts.dev
+        - matchPattern: '*.amazonaws.com'
+        - matchPattern: '*.*.amazonaws.com'
+        - matchPattern: '*.*.*.amazonaws.com'
+        - matchPattern: '*.*.api.aws'
+        - matchPattern: '*.googleapis.com'
+        - matchPattern: '*.1password.com'
+        - matchPattern: '*.1password.ca'
+        - matchPattern: '*.1password.eu'
+        - matchPattern: '*.backblazeb2.com'
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:app.kubernetes.io/component: proxy
+            k8s:app.kubernetes.io/managed-by: envoy-gateway
+            k8s:app.kubernetes.io/name: envoy
+            k8s:gateway.envoyproxy.io/owning-gateway-name: envoy-gateway
+            k8s:gateway.envoyproxy.io/owning-gateway-namespace: envoy-gateway-system
+            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+      toPorts:
+        - ports:
+            - port: "10443"
+              protocol: TCP
+  endpointSelector:
+    matchLabels:
+      k8s:burrito/component: runner
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: burrito-provider-egress
+  namespace: terraform-runner-cloudflare
+spec:
+  egress:
+    - toFQDNs:
+        - matchName: api.cloudflare.com
+        - matchName: auth.walnuts.dev
+        - matchName: netbird.walnuts.dev
+        - matchName: seaweedfs.walnuts.dev
+        - matchPattern: '*.amazonaws.com'
+        - matchPattern: '*.*.amazonaws.com'
+        - matchPattern: '*.*.*.amazonaws.com'
+        - matchPattern: '*.*.api.aws'
+        - matchPattern: '*.googleapis.com'
+        - matchPattern: '*.1password.com'
+        - matchPattern: '*.1password.ca'
+        - matchPattern: '*.1password.eu'
+        - matchPattern: '*.backblazeb2.com'
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:app.kubernetes.io/component: proxy
+            k8s:app.kubernetes.io/managed-by: envoy-gateway
+            k8s:app.kubernetes.io/name: envoy
+            k8s:gateway.envoyproxy.io/owning-gateway-name: envoy-gateway
+            k8s:gateway.envoyproxy.io/owning-gateway-namespace: envoy-gateway-system
+            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+      toPorts:
+        - ports:
+            - port: "10443"
+              protocol: TCP
+  endpointSelector:
+    matchLabels:
+      k8s:burrito/component: runner
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: burrito-provider-egress
+  namespace: terraform-runner-google-cloud
+spec:
+  egress:
+    - toFQDNs:
+        - matchName: api.cloudflare.com
+        - matchName: auth.walnuts.dev
+        - matchName: netbird.walnuts.dev
+        - matchName: seaweedfs.walnuts.dev
+        - matchPattern: '*.amazonaws.com'
+        - matchPattern: '*.*.amazonaws.com'
+        - matchPattern: '*.*.*.amazonaws.com'
+        - matchPattern: '*.*.api.aws'
+        - matchPattern: '*.googleapis.com'
+        - matchPattern: '*.1password.com'
+        - matchPattern: '*.1password.ca'
+        - matchPattern: '*.1password.eu'
+        - matchPattern: '*.backblazeb2.com'
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:app.kubernetes.io/component: proxy
+            k8s:app.kubernetes.io/managed-by: envoy-gateway
+            k8s:app.kubernetes.io/name: envoy
+            k8s:gateway.envoyproxy.io/owning-gateway-name: envoy-gateway
+            k8s:gateway.envoyproxy.io/owning-gateway-namespace: envoy-gateway-system
+            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+      toPorts:
+        - ports:
+            - port: "10443"
+              protocol: TCP
+  endpointSelector:
+    matchLabels:
+      k8s:burrito/component: runner
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: burrito-provider-egress
+  namespace: terraform-runner-horse
+spec:
+  egress:
+    - toFQDNs:
+        - matchName: api.cloudflare.com
+        - matchName: auth.walnuts.dev
+        - matchName: netbird.walnuts.dev
+        - matchName: seaweedfs.walnuts.dev
+        - matchPattern: '*.amazonaws.com'
+        - matchPattern: '*.*.amazonaws.com'
+        - matchPattern: '*.*.*.amazonaws.com'
+        - matchPattern: '*.*.api.aws'
+        - matchPattern: '*.googleapis.com'
+        - matchPattern: '*.1password.com'
+        - matchPattern: '*.1password.ca'
+        - matchPattern: '*.1password.eu'
+        - matchPattern: '*.backblazeb2.com'
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:app.kubernetes.io/component: proxy
+            k8s:app.kubernetes.io/managed-by: envoy-gateway
+            k8s:app.kubernetes.io/name: envoy
+            k8s:gateway.envoyproxy.io/owning-gateway-name: envoy-gateway
+            k8s:gateway.envoyproxy.io/owning-gateway-namespace: envoy-gateway-system
+            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+      toPorts:
+        - ports:
+            - port: "10443"
+              protocol: TCP
+  endpointSelector:
+    matchLabels:
+      k8s:burrito/component: runner
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: burrito-provider-egress
+  namespace: terraform-runner-minio-biscuit
+spec:
+  egress:
+    - toFQDNs:
+        - matchName: api.cloudflare.com
+        - matchName: auth.walnuts.dev
+        - matchName: netbird.walnuts.dev
+        - matchName: seaweedfs.walnuts.dev
+        - matchPattern: '*.amazonaws.com'
+        - matchPattern: '*.*.amazonaws.com'
+        - matchPattern: '*.*.*.amazonaws.com'
+        - matchPattern: '*.*.api.aws'
+        - matchPattern: '*.googleapis.com'
+        - matchPattern: '*.1password.com'
+        - matchPattern: '*.1password.ca'
+        - matchPattern: '*.1password.eu'
+        - matchPattern: '*.backblazeb2.com'
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:app.kubernetes.io/component: proxy
+            k8s:app.kubernetes.io/managed-by: envoy-gateway
+            k8s:app.kubernetes.io/name: envoy
+            k8s:gateway.envoyproxy.io/owning-gateway-name: envoy-gateway
+            k8s:gateway.envoyproxy.io/owning-gateway-namespace: envoy-gateway-system
+            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+      toPorts:
+        - ports:
+            - port: "10443"
+              protocol: TCP
+  endpointSelector:
+    matchLabels:
+      k8s:burrito/component: runner
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: burrito-provider-egress
+  namespace: terraform-runner-netbird
+spec:
+  egress:
+    - toFQDNs:
+        - matchName: api.cloudflare.com
+        - matchName: auth.walnuts.dev
+        - matchName: netbird.walnuts.dev
+        - matchName: seaweedfs.walnuts.dev
+        - matchPattern: '*.amazonaws.com'
+        - matchPattern: '*.*.amazonaws.com'
+        - matchPattern: '*.*.*.amazonaws.com'
+        - matchPattern: '*.*.api.aws'
+        - matchPattern: '*.googleapis.com'
+        - matchPattern: '*.1password.com'
+        - matchPattern: '*.1password.ca'
+        - matchPattern: '*.1password.eu'
+        - matchPattern: '*.backblazeb2.com'
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:app.kubernetes.io/component: proxy
+            k8s:app.kubernetes.io/managed-by: envoy-gateway
+            k8s:app.kubernetes.io/name: envoy
+            k8s:gateway.envoyproxy.io/owning-gateway-name: envoy-gateway
+            k8s:gateway.envoyproxy.io/owning-gateway-namespace: envoy-gateway-system
+            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+      toPorts:
+        - ports:
+            - port: "10443"
+              protocol: TCP
+  endpointSelector:
+    matchLabels:
+      k8s:burrito/component: runner
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: burrito-provider-egress
+  namespace: terraform-runner-seaweedfs
+spec:
+  egress:
+    - toFQDNs:
+        - matchName: api.cloudflare.com
+        - matchName: auth.walnuts.dev
+        - matchName: netbird.walnuts.dev
+        - matchName: seaweedfs.walnuts.dev
+        - matchPattern: '*.amazonaws.com'
+        - matchPattern: '*.*.amazonaws.com'
+        - matchPattern: '*.*.*.amazonaws.com'
+        - matchPattern: '*.*.api.aws'
+        - matchPattern: '*.googleapis.com'
+        - matchPattern: '*.1password.com'
+        - matchPattern: '*.1password.ca'
+        - matchPattern: '*.1password.eu'
+        - matchPattern: '*.backblazeb2.com'
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:app.kubernetes.io/component: proxy
+            k8s:app.kubernetes.io/managed-by: envoy-gateway
+            k8s:app.kubernetes.io/name: envoy
+            k8s:gateway.envoyproxy.io/owning-gateway-name: envoy-gateway
+            k8s:gateway.envoyproxy.io/owning-gateway-namespace: envoy-gateway-system
+            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+      toPorts:
+        - ports:
+            - port: "10443"
+              protocol: TCP
+  endpointSelector:
+    matchLabels:
+      k8s:burrito/component: runner
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: burrito-provider-egress
+  namespace: terraform-runner-stalwart
+spec:
+  egress:
+    - toFQDNs:
+        - matchName: api.cloudflare.com
+        - matchName: auth.walnuts.dev
+        - matchName: netbird.walnuts.dev
+        - matchName: seaweedfs.walnuts.dev
+        - matchPattern: '*.amazonaws.com'
+        - matchPattern: '*.*.amazonaws.com'
+        - matchPattern: '*.*.*.amazonaws.com'
+        - matchPattern: '*.*.api.aws'
+        - matchPattern: '*.googleapis.com'
+        - matchPattern: '*.1password.com'
+        - matchPattern: '*.1password.ca'
+        - matchPattern: '*.1password.eu'
+        - matchPattern: '*.backblazeb2.com'
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:app.kubernetes.io/component: proxy
+            k8s:app.kubernetes.io/managed-by: envoy-gateway
+            k8s:app.kubernetes.io/name: envoy
+            k8s:gateway.envoyproxy.io/owning-gateway-name: envoy-gateway
+            k8s:gateway.envoyproxy.io/owning-gateway-namespace: envoy-gateway-system
+            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+      toPorts:
+        - ports:
+            - port: "10443"
+              protocol: TCP
+  endpointSelector:
+    matchLabels:
+      k8s:burrito/component: runner
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: burrito-provider-egress
+  namespace: terraform-runner-zitadel
+spec:
+  egress:
+    - toFQDNs:
+        - matchName: api.cloudflare.com
+        - matchName: auth.walnuts.dev
+        - matchName: netbird.walnuts.dev
+        - matchName: seaweedfs.walnuts.dev
+        - matchPattern: '*.amazonaws.com'
+        - matchPattern: '*.*.amazonaws.com'
+        - matchPattern: '*.*.*.amazonaws.com'
+        - matchPattern: '*.*.api.aws'
+        - matchPattern: '*.googleapis.com'
+        - matchPattern: '*.1password.com'
+        - matchPattern: '*.1password.ca'
+        - matchPattern: '*.1password.eu'
+        - matchPattern: '*.backblazeb2.com'
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:app.kubernetes.io/component: proxy
+            k8s:app.kubernetes.io/managed-by: envoy-gateway
+            k8s:app.kubernetes.io/name: envoy
+            k8s:gateway.envoyproxy.io/owning-gateway-name: envoy-gateway
+            k8s:gateway.envoyproxy.io/owning-gateway-namespace: envoy-gateway-system
+            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+      toPorts:
+        - ports:
+            - port: "10443"
+              protocol: TCP
+  endpointSelector:
+    matchLabels:
+      k8s:burrito/component: runner

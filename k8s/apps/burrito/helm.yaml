@@ -1,0 +1,140 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+  name: burrito-helm
+  namespace: argocd
+spec:
+  destination:
+    namespace: terraform
+    server: https://kubernetes.default.svc
+  project: default
+  source:
+    chart: burrito
+    helm:
+      releaseName: burrito
+      valuesObject:
+        config:
+          burrito:
+            controller:
+              commitStatus:
+                enabled: false
+              maxConcurrentRunnerPods: 3
+              terraformMaxRetries: 10
+              timers:
+                driftDetection: 1h
+                failureGracePeriod: 30s
+                repositorySync: 1m
+              types:
+                - layer
+                - repository
+                - run
+            datastore:
+              hostname: burrito-datastore.terraform.svc.cluster.local
+              storage:
+                encryption:
+                  enabled: true
+                s3:
+                  bucket: burrito
+                  usePathStyle: true
+              tenantServiceAccounts:
+                - terraform-runner-apps/terraform-apps
+                - terraform-runner-aws-sso/terraform-aws-sso
+                - terraform-runner-cloudflare/terraform-cloudflare
+                - terraform-runner-google-cloud/terraform-google-cloud
+                - terraform-runner-horse/terraform-horse
+                - terraform-runner-minio-biscuit/terraform-minio-biscuit
+                - terraform-runner-netbird/terraform-netbird
+                - terraform-runner-seaweedfs/terraform-seaweedfs
+                - terraform-runner-stalwart/terraform-stalwart
+                - terraform-runner-zitadel/terraform-zitadel
+            runner:
+              image:
+                pullPolicy: Always
+                repository: ghcr.io/walnuts1018/infra/burrito-runner
+                tag: latest
+            server:
+              basicAuth:
+                enabled: true
+              publicUrl: https://burrito.local.walnuts.dev
+              session:
+                secure: true
+        controllers:
+          service:
+            enabled: true
+        datastore:
+          deployment:
+            envFrom:
+              - secretRef:
+                  name: burrito-s3-credentials
+              - secretRef:
+                  name: burrito-datastore-encryption
+              - configMapRef:
+                  name: burrito-s3-config
+          tls:
+            enabled: false
+        hermitcrab:
+          deployment:
+            securityContext:
+              capabilities:
+                add:
+                  - NET_BIND_SERVICE
+          enabled: true
+          tls:
+            certManager:
+              certificate:
+                spec:
+                  commonName: burrito-hermitcrab.terraform.svc.cluster.local
+                  dnsNames:
+                    - burrito-hermitcrab.terraform.svc.cluster.local
+        tenants:
+          - namespace:
+              create: false
+              name: terraform-runner-apps
+            serviceAccounts: []
+          - namespace:
+              create: false
+              name: terraform-runner-aws-sso
+            serviceAccounts: []
+          - namespace:
+              create: false
+              name: terraform-runner-cloudflare
+            serviceAccounts: []
+          - namespace:
+              create: false
+              name: terraform-runner-google-cloud
+            serviceAccounts: []
+          - namespace:
+              create: false
+              name: terraform-runner-horse
+            serviceAccounts: []
+          - namespace:
+              create: false
+              name: terraform-runner-minio-biscuit
+            serviceAccounts: []
+          - namespace:
+              create: false
+              name: terraform-runner-netbird
+            serviceAccounts: []
+          - namespace:
+              create: false
+              name: terraform-runner-seaweedfs
+            serviceAccounts: []
+          - namespace:
+              create: false
+              name: terraform-runner-stalwart
+            serviceAccounts: []
+          - namespace:
+              create: false
+              name: terraform-runner-zitadel
+            serviceAccounts: []
+    repoURL: ghcr.io/padok-team/charts
+    targetRevision: 0.16.0
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true
+      - FailOnSharedResource=true

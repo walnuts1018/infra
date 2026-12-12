@@ -1,0 +1,214 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: burrito-server
+  namespace: terraform
+spec:
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: envoy-gateway-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: proxy
+              app.kubernetes.io/managed-by: envoy-gateway
+              app.kubernetes.io/name: envoy
+      ports:
+        - port: 8080
+          protocol: TCP
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: burrito-server
+  policyTypes:
+    - Ingress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: burrito-datastore
+  namespace: terraform
+spec:
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: terraform-runner-apps
+          podSelector:
+            matchLabels:
+              burrito/component: runner
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: terraform-runner-aws-sso
+          podSelector:
+            matchLabels:
+              burrito/component: runner
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: terraform-runner-cloudflare
+          podSelector:
+            matchLabels:
+              burrito/component: runner
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: terraform-runner-google-cloud
+          podSelector:
+            matchLabels:
+              burrito/component: runner
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: terraform-runner-horse
+          podSelector:
+            matchLabels:
+              burrito/component: runner
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: terraform-runner-minio-biscuit
+          podSelector:
+            matchLabels:
+              burrito/component: runner
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: terraform-runner-netbird
+          podSelector:
+            matchLabels:
+              burrito/component: runner
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: terraform-runner-seaweedfs
+          podSelector:
+            matchLabels:
+              burrito/component: runner
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: terraform-runner-stalwart
+          podSelector:
+            matchLabels:
+              burrito/component: runner
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: terraform-runner-zitadel
+          podSelector:
+            matchLabels:
+              burrito/component: runner
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: terraform
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: burrito-controllers
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: terraform
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: burrito-server
+      ports:
+        - port: 8080
+          protocol: TCP
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: burrito-datastore
+  policyTypes:
+    - Ingress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: burrito-hermitcrab
+  namespace: terraform
+spec:
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: terraform-runner-apps
+          podSelector:
+            matchLabels:
+              burrito/component: runner
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: terraform-runner-aws-sso
+          podSelector:
+            matchLabels:
+              burrito/component: runner
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: terraform-runner-cloudflare
+          podSelector:
+            matchLabels:
+              burrito/component: runner
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: terraform-runner-google-cloud
+          podSelector:
+            matchLabels:
+              burrito/component: runner
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: terraform-runner-horse
+          podSelector:
+            matchLabels:
+              burrito/component: runner
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: terraform-runner-minio-biscuit
+          podSelector:
+            matchLabels:
+              burrito/component: runner
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: terraform-runner-netbird
+          podSelector:
+            matchLabels:
+              burrito/component: runner
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: terraform-runner-seaweedfs
+          podSelector:
+            matchLabels:
+              burrito/component: runner
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: terraform-runner-stalwart
+          podSelector:
+            matchLabels:
+              burrito/component: runner
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: terraform-runner-zitadel
+          podSelector:
+            matchLabels:
+              burrito/component: runner
+      ports:
+        - port: 443
+          protocol: TCP
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: burrito-hermitcrab
+  policyTypes:
+    - Ingress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: burrito-controllers
+  namespace: terraform
+spec:
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: opentelemetry-collector
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: opentelemetry-collector
+              app.kubernetes.io/instance: opentelemetry-collector.prometheus
+      ports:
+        - port: 8080
+          protocol: TCP
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: burrito-controllers
+  policyTypes:
+    - Ingress

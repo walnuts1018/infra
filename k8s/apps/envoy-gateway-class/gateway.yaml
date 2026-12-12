@@ -1,0 +1,149 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  annotations:
+    external-dns-cloudflare.alpha.kubernetes.io/target: 111.100.165.117
+  name: envoy-gateway
+  namespace: envoy-gateway-system
+spec:
+  addresses:
+    - type: IPAddress
+      value: 192.168.12.138
+  gatewayClassName: envoy-gateway
+  listeners:
+    - allowedRoutes:
+        namespaces:
+          from: Same
+      hostname: '*.walnuts.dev'
+      name: http
+      port: 80
+      protocol: HTTP
+    - allowedRoutes:
+        namespaces:
+          from: Same
+      hostname: walnuts.dev
+      name: http-apex
+      port: 80
+      protocol: HTTP
+    - allowedRoutes:
+        namespaces:
+          from: Same
+      hostname: '*.seaweedfs.walnuts.dev'
+      name: http-seaweedfs
+      port: 80
+      protocol: HTTP
+    - allowedRoutes:
+        namespaces:
+          from: Same
+      hostname: waln.uk
+      name: http-waln-uk
+      port: 80
+      protocol: HTTP
+    - allowedRoutes:
+        namespaces:
+          from: Same
+      hostname: '*.waln.uk'
+      name: http-waln-uk-wildcard
+      port: 80
+      protocol: HTTP
+    - allowedRoutes:
+        namespaces:
+          from: All
+      hostname: '*.walnuts.dev'
+      name: https
+      port: 443
+      protocol: HTTPS
+      tls:
+        certificateRefs:
+          - group: ""
+            kind: Secret
+            name: envoy-gateway-cert
+        mode: Terminate
+    - allowedRoutes:
+        namespaces:
+          from: All
+      hostname: walnuts.dev
+      name: https-apex
+      port: 443
+      protocol: HTTPS
+      tls:
+        certificateRefs:
+          - group: ""
+            kind: Secret
+            name: envoy-gateway-cert
+        mode: Terminate
+    - allowedRoutes:
+        namespaces:
+          from: All
+      hostname: '*.seaweedfs.walnuts.dev'
+      name: https-seaweedfs
+      port: 443
+      protocol: HTTPS
+      tls:
+        certificateRefs:
+          - group: ""
+            kind: Secret
+            name: envoy-gateway-cert
+        mode: Terminate
+    - allowedRoutes:
+        namespaces:
+          from: All
+      hostname: waln.uk
+      name: https-waln-uk
+      port: 443
+      protocol: HTTPS
+      tls:
+        certificateRefs:
+          - group: ""
+            kind: Secret
+            name: envoy-gateway-cert
+        mode: Terminate
+    - allowedRoutes:
+        namespaces:
+          from: All
+      hostname: '*.waln.uk'
+      name: https-waln-uk-wildcard
+      port: 443
+      protocol: HTTPS
+      tls:
+        certificateRefs:
+          - group: ""
+            kind: Secret
+            name: envoy-gateway-cert
+        mode: Terminate
+    - allowedRoutes:
+        kinds:
+          - group: gateway.networking.k8s.io
+            kind: TLSRoute
+        namespaces:
+          from: All
+      hostname: '*.tls.walnuts.dev'
+      name: tls-passthrough
+      port: 8443
+      protocol: TLS
+      tls:
+        mode: Passthrough
+    - allowedRoutes:
+        namespaces:
+          from: All
+      name: smtp
+      port: 25
+      protocol: TCP
+    - allowedRoutes:
+        namespaces:
+          from: All
+      name: smtps
+      port: 465
+      protocol: TCP
+    - allowedRoutes:
+        namespaces:
+          from: All
+      name: submission
+      port: 587
+      protocol: TCP
+    - allowedRoutes:
+        namespaces:
+          from: All
+      name: imaps
+      port: 993
+      protocol: TCP
