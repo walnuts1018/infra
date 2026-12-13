@@ -5,7 +5,6 @@ terraform {
     bucket       = "walnuts-dev-infra-state-v2"
     key          = "bootstrap/terraform.tfstate"
     region       = "ap-northeast-1"
-    profile      = "infra-bootstrap"
     encrypt      = true
     use_lockfile = true
   }
@@ -39,8 +38,7 @@ terraform {
 }
 
 provider "aws" {
-  region  = "ap-northeast-1"
-  profile = "infra-bootstrap"
+  region = "ap-northeast-1"
 }
 
 locals {
