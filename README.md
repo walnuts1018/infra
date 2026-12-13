@@ -26,8 +26,7 @@ Walnuts 家の自宅サーバ全般のリポジトリです。
 
 このリポジトリでは MCL で Kubernetes マニフェストを管理しています。
 `mise run snapshot` で、Helm を含む各アプリの YAML を `k8s/snapshots/` に出力できます。
-Talos の初期構築用 YAML は `mise run snapshot:bootstrap` で `k8s/bootstrap-manifests/` に出力します。
-main への反映後、CI が [snapshot ブランチの同じ場所](https://github.com/walnuts1018/infra/tree/snapshot/k8s/bootstrap-manifests) に公開します。
+初回構築時は [berry](./k8s/bootstrap/berry/README.md) と [biscuit・kurumi](./k8s/bootstrap/spoke/README.md) の手順で、管理端末から MCL の出力を適用します。
 
 
 ## Renovate
