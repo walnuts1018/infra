@@ -16,6 +16,7 @@ uv = "0.13.9"
 "pipx:sarif-tools" = "3.0.5"
 jactionlint = "2.4.0"
 jq = "1.8.2"
+yq = "4.55.1"
 
 [tools."github:argoproj-labs/argocd-agent"]
 version = "0.11.1"
@@ -115,7 +116,7 @@ stage=""
 '''
 
 [tasks."agent:certificates"]
-description = "Distribute cert-manager-issued spoke TLS certificates and update resource-proxy credentials"
+description = "Synchronize agent credentials and register the cluster on first use"
 shell = "bash -c"
 run = '''
 set -euo pipefail
@@ -140,6 +141,9 @@ previous_client=$(k get secret argocd-agent-client-tls --ignore-not-found -o jso
 hub get secret argocd-agent-ca -o json | jq -e '{apiVersion,kind,type,data:{"ca.crt":.data["ca.crt"]},metadata:{name:"argocd-agent-ca",namespace:"argocd"}}' | apply
 copy "$site-client-tls" argocd-agent-client-tls
 copy "$site-redis-tls" argocd-redis-tls
+if [ -z "$(k get secret argocd-redis --ignore-not-found -o name)" ]; then
+  openssl rand -hex 32 | tr -d '\n' | k create secret generic argocd-redis --from-file=auth=/dev/stdin
+fi
 if [ "$site" = kurumi ]; then
   hub get secret berry-ui-issuer -o json | jq -e '{apiVersion:"v1",kind:"ConfigMap",metadata:{name:"berry-argocd-ca",namespace:"argocd"},data:{"ca.crt":(.data["tls.crt"]|@base64d)}}' | apply
 fi
@@ -153,6 +157,8 @@ if [ -n "$(hub get secret "cluster-$site" --ignore-not-found -o name)" ]; then
       select($config.tlsClientConfig.caData == $ca) |
       {data:{config:($config | .tlsClientConfig.certData=$tls.data["tls.crt"] | .tlsClientConfig.keyData=$tls.data["tls.key"] | tojson | @base64)}}' |
     hub patch secret "cluster-$site" --type=merge --patch-file=/dev/stdin
+else
+  argocd-agentctl agent create "$site" --principal-context berry --principal-namespace argocd --tls-from-secret "$site-resource-tls" --ca-from-secret argocd-agent-ca
 fi
 if [ -n "$previous" ] && [ "$previous" != "$(k get secret argocd-redis-tls -o jsonpath='{.data.tls\.crt}')" ]; then
   k rollout restart deploy/argocd-redis
@@ -162,4 +168,64 @@ if [ -n "$previous_client" ] && [ "$previous_client" != "$(k get secret argocd-a
   k rollout restart deploy/argocd-agent-agent
   k rollout status deploy/argocd-agent-agent --timeout=300s
 fi
+'''
+
+[tasks."snapshot:bootstrap"]
+description = "Render public Talos bootstrap manifests from the GitOps charts"
+shell = "bash -c"
+run = '''
+set -euo pipefail
+work=$(mktemp -d)
+trap 'rm -rf -- "$work"' EXIT
+charts=k8s/bootstrap/charts
+mkdir -p k8s/snapshots/bootstrap
+cat > "$work/kustomization.yaml" <<'YAML'
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - rendered.yaml
+transformers:
+  - namespace.yaml
+YAML
+render() {
+  local release=$1 chart=$2 ns=$3
+  shift 3
+  helm template "$release" "$charts/$chart" --namespace "$ns" --include-crds --skip-tests "$@" > "$work/rendered.yaml"
+  cat > "$work/namespace.yaml" <<YAML
+apiVersion: builtin
+kind: NamespaceTransformer
+metadata:
+  name: default-namespace
+  namespace: $ns
+unsetOnly: true
+fieldSpecs:
+  - path: metadata/namespace
+    create: true
+YAML
+  printf '%s\n' '---'
+  kubectl kustomize "$work"
+}
+for chart in argocd agent cilium csr-approver; do
+  helm dependency build "$charts/$chart" >&2
+done
+for site in biscuit kurumi; do
+  [[ -f "$charts/cilium/$site.yaml" ]] || continue
+  target="k8s/snapshots/bootstrap/$site.yaml"
+  values=(-f "$charts/cilium/$site.yaml")
+  if [[ -f "$charts/cilium/$site-bootstrap.yaml" ]]; then
+    values+=(-f "$charts/cilium/$site-bootstrap.yaml")
+  fi
+  {
+    cat k8s/bootstrap/talos/namespaces.yaml
+    render cilium cilium cilium-system "${values[@]}"
+    render kubelet-csr-approver csr-approver kube-system -f "$charts/csr-approver/$site.yaml"
+    render argocd argocd argocd -f "$charts/argocd/spoke.yaml"
+    render argocd-agent-agent agent argocd
+  } > "$target"
+  yq -o=json -I=0 'select(.kind == "Secret")' "$target" |
+    jq -s -e 'all(.[]; (((.data // {}) + (.stringData // {})) | length == 0) or
+      (.metadata.labels["argocd.argoproj.io/secret-type"] == "repository" and
+       (((.data // {}) + (.stringData // {})) | keys | all(. == "name" or . == "url" or . == "type" or . == "enableOCI"))))' >/dev/null
+  kubeconform -ignore-missing-schemas -strict -summary "$target"
+done
 '''
