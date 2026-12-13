@@ -30,13 +30,17 @@
   };
 
   boot.loader.generic-extlinux-compatible.configurationLimit = 5;
-  nix.settings.experimental-features = [ "nix-command" "flakes" ];
+  nix.settings = {
+    experimental-features = [ "nix-command" "flakes" ];
+    max-jobs = 1;
+    cores = 2;
+    auto-optimise-store = true;
+  };
   nix.gc = {
     automatic = true;
     dates = "weekly";
     options = "--delete-older-than 30d";
   };
-  nix.settings.auto-optimise-store = true;
   environment.systemPackages = [ pkgs.git ];
   system.stateVersion = "26.11";
 }

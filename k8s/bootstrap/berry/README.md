@@ -12,23 +12,16 @@ cd /root/infra/nix/berry
 nixos-rebuild switch --no-update-lock-file --flake .#cheese
 ```
 
-NixOSの設定とK3sは`nix/berry`で管理する。K3sのパッチバージョンはnixpkgsのflake.lockで決まる。Renovateのlock file maintenanceで更新する。更新はGitの変更を取得して`nixos-rebuild switch --flake .#cheese`を実行する。単一ノードのため無人OS更新は行わない。NixOSのロールバックはK3sのデータストアを巻き戻さないため、K3s更新前はデータストアとserver tokenをクラスター外に暗号化して保存する。
+NixOSの設定とK3sは`nix/berry`で管理する。K3sのパッチバージョンはnixpkgsのflake.lockで決まる。Renovateのlock file maintenanceで更新する。更新はGitの変更を取得して`nixos-rebuild switch --flake .#cheese`を実行する。単一ノードのため無人OS更新は行わない。Nixビルドの並列数を1、ビルドのCPUコア数を2に制限し、K3s稼働中のOS更新がメモリとCPUを使い切らないようにする。K3sではシステム用512MiB、Kubernetes用256MiBを予約し、未使用のlocal-storageも無効化する。K3sのSQLiteを使用し、追加ノードやetcdクラスターは構成しない。NixOSのロールバックはK3sのデータストアを巻き戻さないため、K3s更新前はデータストアとserver tokenをクラスター外に暗号化して保存する。
 
 管理用kubeconfigをSSH経由で取得し、serverを`https://192.168.0.14:6443`、context名をberryに設定する。
 
 ## Argo CD
 
-Macから実行する。argocd-agentctlはAgentと同じリリースを公式GitHub Releasesから取得する。
+Macから実行する。argocd-agentctlはAgentと同じリリースを公式GitHub Releasesから取得する。berryの初期化後はbootstrapを実行するだけで、既存のCA、証明書、JWT秘密鍵を上書きせずにArgo CDを初期構築できる。
 
 ```sh
-kubectl --context berry create namespace argocd
-argocd-agentctl pki init --principal-context berry --principal-namespace argocd
-argocd-agentctl pki issue principal --principal-context berry --principal-namespace argocd --ip 192.168.0.14
-argocd-agentctl pki issue resource-proxy --principal-context berry --principal-namespace argocd --dns argocd-agent-resource-proxy,argocd-agent-resource-proxy.argocd.svc.cluster.local
-argocd-agentctl jwt create-key --principal-context berry --principal-namespace argocd
-mise exec -- helmfile -f k8s/bootstrap/berry/helmfile.yaml.gotmpl --kube-context berry sync
-kubectl --context berry wait --for=condition=Established crd/applications.argoproj.io --timeout=120s
-kubectl --context berry apply --server-side -f k8s/bootstrap/berry/root.yaml
+mise run berry:bootstrap
 ```
 
 PKI初期化は初回のみ実施する。再構築時に既存Agentとの信頼関係を維持する場合はCAとJWT署名鍵を1Passwordから復元し、初期化を繰り返さない。上流ではargocd-agentctl内蔵PKIは開発・テスト用途とされるため、本番運用前に独立したCA発行および証明書更新方式を検証する。CA秘密鍵・JWT署名鍵・K3s server token・復旧用kubeconfigはGitに保存せず、クラスター外の1Passwordにも保存する。kurumiのサービスを復旧に必要としない構成にする。
