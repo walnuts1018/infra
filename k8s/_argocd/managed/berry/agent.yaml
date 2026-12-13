@@ -26,17 +26,12 @@ spec:
       destination:
         name: '{{.name}}'
         namespace: argocd
-      sources:
-        - repoURL: ghcr.io/argoproj-labs/argocd-agent
-          chart: argocd-agent-agent
-          targetRevision: 0.2.8
-          helm:
-            releaseName: argocd-agent-agent
-            valueFiles:
-              - $infra/k8s/bootstrap/spoke/agent/values.yaml
-        - repoURL: https://github.com/walnuts1018/infra
-          targetRevision: main
-          ref: infra
+      source:
+        repoURL: https://github.com/walnuts1018/infra
+        targetRevision: main
+        path: k8s/bootstrap/charts/agent
+        helm:
+          releaseName: argocd-agent-agent
       syncPolicy:
         automated:
           selfHeal: true
