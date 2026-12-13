@@ -2,7 +2,7 @@
 
 Burrito and local OpenTofu use the same stack HCL, AWS S3 state, encryption passphrase and state lock. Local execution does not depend on kurumi being available.
 
-Configure your AWS profile for state access and the AWS provider, Google Application Default Credentials (for Google stacks), and 1Password CLI integration with the desktop app. For local runs, set `OP_ACCOUNT=https://my.1password.com` and unset `OP_CONNECT_HOST`, `OP_CONNECT_TOKEN` and `OP_SERVICE_ACCOUNT_TOKEN` so the provider uses the personal account through the desktop app. The existing stack encryption passphrase belongs in an ignored `local.auto.tfvars` file (`state_passphrase`, or `bootstrap_state_passphrase` for bootstrap). Include any other stack-specific input variables there as needed.
+Configure your AWS profile for state access and the AWS provider, Google Application Default Credentials (for Google stacks), and 1Password CLI integration with the desktop app. For local runs, select the personal account with `export OP_ACCOUNT="$(op --account my account get --format json | jq -r '.id')"` and unset `OP_CONNECT_HOST`, `OP_CONNECT_TOKEN` and `OP_SERVICE_ACCOUNT_TOKEN` so the provider uses that account through the desktop app. The existing stack encryption passphrase belongs in an ignored `local.auto.tfvars` file (`state_passphrase`, or `bootstrap_state_passphrase` for bootstrap). Include any other stack-specific input variables there as needed.
 
 ```sh
 cd terraform/stacks/cloudflare
