@@ -7,22 +7,32 @@ export OP_ACCOUNT="$(op --account my account get --format json | jq -r '.id')"
 unset OP_CONNECT_HOST OP_CONNECT_TOKEN OP_SERVICE_ACCOUNT_TOKEN
 export AWS_PROFILE=walnuts1018
 stack=cloudflare
-export TF_VAR_state_passphrase="$(op --account my item get "terraform-${stack}" --vault 'Terraform Runner' --fields state_passphrase --reveal)"
+op_field() {
+  op --account my item get "$1" --vault 'Terraform Runner' --format json --reveal |
+    jq -r --arg label "$2" '.fields[] | select(.label == $label) | .value'
+}
+state_item="terraform-${stack}"
+if [ "$stack" = bootstrap ]; then state_item=terraform-bootstrap-state; fi
+export TF_VAR_state_passphrase="$(op_field "$state_item" state_passphrase)"
 cd "terraform/stacks/$stack"
+if [ "$stack" = bootstrap ]; then
+  export TF_VAR_runner_ca_certificate="$(op_field terraform-bootstrap-inputs runner_ca_certificate)"
+fi
+if [ "$stack" = google-cloud-auth ]; then
+  export TF_VAR_issuer_uri="$(op_field terraform-google-cloud-auth issuer_uri)"
+  export TF_VAR_jwks_json="$(op_field terraform-google-cloud-auth jwks_json)"
+  export TF_VAR_billing_account_id="$(op_field terraform-google-cloud-auth billing_account_id)"
+fi
+if [ "$stack" = zitadel ]; then
+  export TF_VAR_zitadel_google_idp_client_secret="$(op_field terraform-zitadel zitadel_google_idp_client_secret)"
+fi
+if [ "$stack" = google-cloud ] || [ "$stack" = google-cloud-auth ]; then
+  export GOOGLE_OAUTH_ACCESS_TOKEN="$(gcloud auth print-access-token)"
+fi
 tofu init
 tofu apply
 ```
 
-For Google Cloud stacks, provide a short-lived token from the authenticated gcloud account:
-
-```sh
-export GOOGLE_OAUTH_ACCESS_TOKEN="$(gcloud auth print-access-token)"
-```
-
-The remaining local-only inputs are read from these `Terraform Runner` items with `op item get --reveal --format json`:
-
-- `bootstrap`: `state_passphrase` from `terraform-bootstrap-state` and `runner_ca_certificate` from `terraform-bootstrap-inputs`.
-- `google-cloud-auth`: `state_passphrase`, `issuer_uri`, `jwks_json` and `billing_account_id` from `terraform-google-cloud-auth`.
-- `zitadel`: `zitadel_google_idp_client_secret` from `terraform-zitadel`.
+The bootstrap CA certificate and Google Cloud JWKS are multiline values, so the script reads them from JSON output through `jq` instead of using `op item get --fields`.
 
 The `bootstrap`, `aws-identity` and `google-cloud-auth` stacks are run locally because they configure runner identities or require AWS SSO administrator access.
