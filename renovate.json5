@@ -17,6 +17,17 @@
   customManagers: [
     {
       customType: 'regex',
+      managerFilePatterns: ['/^k8s/apps/renovate/_configs/config\\.js$/'],
+      matchStrings: [
+        '(?:^|\\n)const mclVersion = "(?<currentValue>[0-9]+\\.[0-9]+\\.[0-9]+)";',
+      ],
+      datasourceTemplate: 'github-releases',
+      depNameTemplate: 'manifest-configuration-language/mcl',
+      extractVersionTemplate: '^v(?<version>.+)$',
+      versioningTemplate: 'semver',
+    },
+    {
+      customType: 'regex',
       managerFilePatterns: ['/^k8s/.+\\.mcl$/'],
       matchStrings: [
         '#\\s*renovate: datasource=(?<datasource>helm|docker|github-releases|github-tags) depName=(?<depName>[^\\s]+)(?: packageName=(?<packageName>[^\\s]+))?(?: registryUrl=(?<registryUrl>[^\\s]+))?(?: extractVersion=(?<extractVersion>[^\\s]+))?\\s+(?:export )?let (?:version|[a-zA-Z0-9_]+Version) = "(?<currentValue>[^"\\s]+)"',
@@ -136,6 +147,11 @@
   ],
   nix: { enabled: true },
   packageRules: [
+    {
+      groupName: 'MCL CLI',
+      matchManagers: ['mise', 'custom.regex'],
+      matchPackageNames: ['manifest-configuration-language/mcl'],
+    },
     {
       groupName: 'argocd-agent',
       matchPackageNames: [
