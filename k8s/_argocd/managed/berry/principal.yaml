@@ -8,21 +8,26 @@ spec:
   destination:
     server: https://kubernetes.default.svc
     namespace: argocd
-  sources:
-    - repoURL: ghcr.io/argoproj-labs/argocd-agent
-      chart: argocd-agent-principal
-      targetRevision: 0.3.8
-      helm:
-        releaseName: argocd-agent-principal
-        valueFiles:
-          - $infra/k8s/bootstrap/berry/principal/values.yaml
-    - repoURL: https://github.com/walnuts1018/infra
-      targetRevision: main
-      ref: infra
+  source:
+    repoURL: https://github.com/walnuts1018/infra
+    targetRevision: main
+    path: k8s/bootstrap/charts/principal
+    helm:
+      releaseName: argocd-agent-principal
+  ignoreDifferences:
+    - group: apps
+      kind: Deployment
+      jsonPointers:
+        - /spec/template/metadata/annotations/reloader.stakater.com~1last-reloaded-from
+    - group: apps
+      kind: StatefulSet
+      jsonPointers:
+        - /spec/template/metadata/annotations/reloader.stakater.com~1last-reloaded-from
   syncPolicy:
     automated:
       selfHeal: true
       prune: true
     syncOptions:
       - ServerSideApply=true
+      - RespectIgnoreDifferences=true
       - PruneLast=true
