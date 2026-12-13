@@ -7,7 +7,7 @@
 ```bash
 set -euo pipefail
 umask 077
-cluster=biscuit
+cluster=biscuit # kurumi の構築時は kurumi に変更する
 kubectl --context "$cluster" get nodes -o wide
 kubectl --context "$cluster" get nodes -o json |
   jq -e --arg site "$cluster" 'all(.items[]; .status.nodeInfo.osImage|startswith("Talos")) and ([.items[].metadata.name]|sort == (if $site=="biscuit" then ["eclair"] else ["cake","hotate","lemon","rusk"] end))' >/dev/null
@@ -37,7 +37,11 @@ apply_mcl() {
   k apply --server-side --field-manager=argocd-controller -f "$output/main.yaml"
 }
 
-apply_mcl cilium cilium-system
+if [ "$cluster" = kurumi ]; then
+  apply_mcl cilium cilium-system --parameter bootstrap=true
+else
+  apply_mcl cilium cilium-system
+fi
 k -n cilium-system rollout status daemonset/cilium --timeout=600s
 k wait --for=condition=Ready nodes --all --timeout=600s
 apply_mcl csr-approver kube-system
