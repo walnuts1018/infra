@@ -1,0 +1,14 @@
+import text "./_configs/Corefile" as configConfigsCorefile
+
+param namespace: String
+
+emit resource "v1/ConfigMap":
+  metadata:
+    name: "coredns-config-0018fe"
+    namespace: namespace
+    labels:
+      app: "coredns"
+      "app.kubernetes.io/name": "coredns"
+  immutable: true
+  data:
+    Corefile: configConfigsCorefile

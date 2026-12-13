@@ -1,0 +1,41 @@
+param namespace: String
+
+emit resource "cert-manager.io/v1/Certificate":
+  metadata:
+    name: "stalwart-mx"
+    namespace: namespace
+  spec:
+    dnsNames:
+      - "mx.walnuts.dev"
+    issuerRef:
+      kind: "ClusterIssuer"
+      name: "letsencrypt-prod"
+      group: "cert-manager.io"
+    secretName: "stalwart-mx-tls"
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    namespace: namespace
+    name: "stalwart-c268e3"
+  spec:
+    refreshInterval: "1m"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword"
+    target:
+      name: "stalwart-c268e3"
+      template:
+        engineVersion: "v2"
+        type: "Opaque"
+        data:
+          postgres_password: "{{ .postgres_password }}"
+    data:
+      - remoteRef:
+          key: "postgres_passwords"
+          property: "stalwart"
+        secretKey: "postgres_password"
+
+emit resource "v1/Secret":
+  metadata:
+    name: "stalwart-s3-credentials"
+    namespace: namespace

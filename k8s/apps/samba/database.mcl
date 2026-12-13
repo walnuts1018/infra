@@ -1,0 +1,42 @@
+import "../../components/biscuit.mcl" as biscuit
+
+param namespace: String
+
+emit biscuit.volume("books", namespace, "longhorn", "40Gi")
+
+emit biscuit.volume("camera-roll", namespace, "longhorn", "160Gi")
+
+emit biscuit.volume("mega", namespace, "longhorn-single-encrypted", "224Gi")
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "mega"
+    namespace: namespace
+  spec:
+    secretStoreRef:
+      name: "onepassword"
+      kind: "ClusterSecretStore"
+    refreshInterval: "1m"
+    data:
+      - secretKey: "CRYPTO_KEY_VALUE"
+        remoteRef:
+          key: "samba"
+          property: "longhorn-encryption-key"
+    target:
+      name: "mega"
+      template:
+        engineVersion: "v2"
+        type: "Opaque"
+        data:
+          CRYPTO_KEY_VALUE: "{{ .CRYPTO_KEY_VALUE }}"
+          CRYPTO_KEY_PROVIDER: "secret"
+          CRYPTO_KEY_CIPHER: "aes-xts-plain64"
+          CRYPTO_KEY_HASH: "sha256"
+          CRYPTO_KEY_SIZE: "256"
+          CRYPTO_PBKDF: "argon2i"
+
+emit biscuit.volume("movies", namespace, "longhorn-single", "248Gi")
+
+emit biscuit.volume("musics", namespace, "longhorn", "40Gi")
+
+emit biscuit.volume("root", namespace, "longhorn", "64Gi")

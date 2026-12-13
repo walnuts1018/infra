@@ -1,0 +1,32 @@
+import text "./probe.sh" as configProbeSh
+import text "./samba-entrypoint.sh" as configSambaEntrypointSh
+
+param namespace: String
+
+emit resource "v1/ConfigMap":
+  metadata:
+    name: "samba-monitor"
+    namespace: namespace
+  data:
+    "probe.sh": configProbeSh
+    "samba-entrypoint.sh": configSambaEntrypointSh
+
+emit resource "monitoring.coreos.com/v1/ServiceMonitor":
+  metadata:
+    name: "samba-prober"
+    namespace: namespace
+    labels:
+      app: "samba-prober"
+      "app.kubernetes.io/name": "samba-prober"
+  spec:
+    endpoints:
+      - interval: "30s"
+        path: "/metrics"
+        port: "metrics"
+    namespaceSelector:
+      matchNames:
+        - "samba"
+    selector:
+      matchLabels:
+        app: "samba-prober"
+        "app.kubernetes.io/name": "samba-prober"

@@ -1,30 +1,26 @@
+import "../../cluster.mcl" as fleet
 import "std:manifest" as manifest
-import "../../cluster.mcl" as clusterConfig
-import "./bootstrap-configmap.mcl" as appBootstrapConfigmap
-import "./bootstrap-job.mcl" as appBootstrapJob
-import "./ciliumnetworkpolicy-webrtc-ingress.mcl" as appCiliumnetworkpolicyWebrtcIngress
-import "./deployment.mcl" as appDeployment
-import "./external-secret.mcl" as appExternalSecret
-import "./http-route.mcl" as appHttpRoute
-import "./launcher-configmap.mcl" as appLauncherConfigmap
-import "./networkpolicy-ingress.mcl" as appNetworkpolicyIngress
-import "./root-pvc.mcl" as appRootPvc
-import "./securitypolicy.mcl" as appSecuritypolicy
-import "./service.mcl" as appService
-import "./webrtc-service.mcl" as appWebrtcService
 
-param cluster: clusterConfig.Cluster = clusterConfig.kurumi
-param namespace: String = manifest.loadOne("./app.json").namespace
+param cluster: String
 
-emit each appBootstrapConfigmap.resources(namespace)
-emit each appBootstrapJob.resources(namespace)
-emit each appCiliumnetworkpolicyWebrtcIngress.resources(namespace)
-emit each appDeployment.resources(namespace)
-emit each appExternalSecret.resources(namespace)
-emit each appHttpRoute.resources(namespace)
-emit each appLauncherConfigmap.resources(namespace)
-emit each appNetworkpolicyIngress.resources(namespace)
-emit each appRootPvc.resources(namespace)
-emit each appSecuritypolicy.resources(namespace)
-emit each appService.resources(namespace)
-emit each appWebrtcService.resources(namespace)
+let namespace = manifest.loadOne("./app.json").namespace
+
+include "./configuration.mcl" with:
+  namespace: namespace
+
+include "./workloads.mcl" with:
+  namespace: namespace
+
+include "./network.mcl" with:
+  namespace: namespace
+
+include "./deployment.mcl" with:
+  namespace: namespace
+
+include "./identity.mcl" with:
+  namespace: namespace
+
+include "./database.mcl" with:
+  namespace: namespace
+
+validate value cluster using fleet.target

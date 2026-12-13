@@ -1,14 +1,15 @@
+import "../../cluster.mcl" as fleet
 import "std:manifest" as manifest
-import "../../cluster.mcl" as clusterConfig
-param cluster: clusterConfig.Cluster = clusterConfig.kurumi
-param namespace: String = manifest.loadOne("./app.json").namespace
+
+param cluster: String
+
+let namespace = manifest.loadOne("./app.json").namespace
 
 let hostname = "argocd.local.walnuts.dev"
+
 let proxyName = "argocd-proxy"
 
-let backendTlsPolicy = node:
-  apiVersion: "gateway.networking.k8s.io/v1"
-  kind: "BackendTLSPolicy"
+let backendTlsPolicy = resource "gateway.networking.k8s.io/v1/BackendTLSPolicy":
   metadata:
     name: proxyName
     namespace: namespace
@@ -24,9 +25,7 @@ let backendTlsPolicy = node:
           name: "berry-argocd-ca"
       hostname: hostname
 
-let backend = node:
-  apiVersion: "gateway.envoyproxy.io/v1alpha1"
-  kind: "Backend"
+let backend = resource "gateway.envoyproxy.io/v1alpha1/Backend":
   metadata:
     name: proxyName
     namespace: namespace
@@ -36,9 +35,7 @@ let backend = node:
           address: "192.168.0.14"
           port: 30444
 
-let httpRouteWww = node:
-  apiVersion: "gateway.networking.k8s.io/v1"
-  kind: "HTTPRoute"
+let httpRouteWww = resource "gateway.networking.k8s.io/v1/HTTPRoute":
   metadata:
     name: proxyName
     namespace: namespace
@@ -59,5 +56,57 @@ let httpRouteWww = node:
               value: "/"
 
 emit backendTlsPolicy
+
 emit backend
+
 emit httpRouteWww
+
+emit resource "v1/Service":
+  metadata:
+    name: "berry-cert-manager-metrics"
+    namespace: namespace
+    labels:
+      "app.kubernetes.io/name": "berry-cert-manager-metrics"
+  spec:
+    ports:
+      - name: "metrics"
+        port: 30445
+        targetPort: 30445
+
+emit resource "discovery.k8s.io/v1/EndpointSlice":
+  metadata:
+    name: "berry-cert-manager-metrics-ipv4"
+    namespace: namespace
+    labels:
+      "kubernetes.io/service-name": "berry-cert-manager-metrics"
+      "endpointslice.kubernetes.io/managed-by": "walnuts.dev/infra"
+  addressType: "IPv4"
+  ports:
+    - name: "metrics"
+      protocol: "TCP"
+      port: 30445
+  endpoints:
+    - addresses:
+        - "192.168.0.14"
+      conditions:
+        ready: true
+
+emit resource "monitoring.coreos.com/v1/ServiceMonitor":
+  metadata:
+    name: "berry-cert-manager-metrics"
+    namespace: namespace
+  spec:
+    serviceDiscoveryRole: "EndpointSlice"
+    selector:
+      matchLabels:
+        "app.kubernetes.io/name": "berry-cert-manager-metrics"
+    endpoints:
+      - port: "metrics"
+        interval: "60s"
+        path: "/metrics"
+        relabelings:
+          - action: "replace"
+            targetLabel: "management_cluster"
+            replacement: "berry"
+
+validate value cluster using fleet.target

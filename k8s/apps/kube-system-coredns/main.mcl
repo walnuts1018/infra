@@ -1,8 +1,33 @@
+import "../../cluster.mcl" as fleet
 import "std:manifest" as manifest
-import "../../cluster.mcl" as clusterConfig
-import "./ciliumnetworkpolicy-egress.mcl" as appCiliumnetworkpolicyEgress
 
-param cluster: clusterConfig.Cluster = clusterConfig.kurumi
-param namespace: String = manifest.loadOne("./app.json").namespace
+param cluster: String
 
-emit each appCiliumnetworkpolicyEgress.resources(namespace)
+let namespace = manifest.loadOne("./app.json").namespace
+
+emit resource "cilium.io/v2/CiliumNetworkPolicy":
+  metadata:
+    name: "kube-system-coredns-egress"
+    namespace: namespace
+  spec:
+    egress:
+      - toEntities:
+          - "kube-apiserver"
+        toPorts:
+          - ports:
+              - port: "6443"
+                protocol: "TCP"
+      - toCIDRSet:
+          - cidr: "192.168.0.1/32"
+          - cidr: "fd7e:bc2d:5f4a:100::1/128"
+        toPorts:
+          - ports:
+              - port: "53"
+                protocol: "UDP"
+              - port: "53"
+                protocol: "TCP"
+    endpointSelector:
+      matchLabels:
+        "k8s:k8s-app": "kube-dns"
+
+validate value cluster using fleet.target

@@ -1,0 +1,104 @@
+param namespace: String
+
+let service = resource "v1/Service":
+  metadata:
+    name: "misskey"
+    namespace: namespace
+    labels:
+      app: "misskey"
+      "app.kubernetes.io/name": "misskey"
+  spec:
+    ports:
+      - port: 8080
+        protocol: "TCP"
+        targetPort: 3000
+    selector:
+      app: "misskey"
+      "app.kubernetes.io/name": "misskey"
+    type: "ClusterIP"
+
+emit resource "gateway.networking.k8s.io/v1/HTTPRoute":
+  metadata:
+    name: "misskey"
+    namespace: namespace
+    annotations:
+      "external-dns-cloudflare.alpha.kubernetes.io/cloudflare-proxied": "true"
+  spec:
+    hostnames:
+      - "misskey.walnuts.dev"
+    parentRefs:
+      - name: "envoy-gateway"
+        namespace: "envoy-gateway-system"
+    rules:
+      - backendRefs:
+          - kind: "Service"
+            name: ref(service).metadata.name
+            port: 8080
+            weight: 1
+        matches:
+          - path:
+              type: "PathPrefix"
+              value: "/"
+
+emit resource "gateway.networking.k8s.io/v1/HTTPRoute":
+  metadata:
+    name: "misskey-usercontent"
+    namespace: namespace
+    annotations:
+      "external-dns-cloudflare.alpha.kubernetes.io/cloudflare-proxied": "true"
+  spec:
+    hostnames:
+      - "misskeyusercontent.walnuts.dev"
+    parentRefs:
+      - name: "envoy-gateway"
+        namespace: "envoy-gateway-system"
+    rules:
+      - backendRefs:
+          - kind: "Service"
+            name: "seaweedfs-default-s3"
+            namespace: "seaweedfs"
+            port: 8333
+            weight: 1
+        filters:
+          - type: "URLRewrite"
+            urlRewrite:
+              hostname: "seaweedfs.local.walnuts.dev"
+              path:
+                replacePrefixMatch: "/misskey/files"
+                type: "ReplacePrefixMatch"
+          - requestHeaderModifier:
+              add:
+                - name: "X-Forwarded-Prefix"
+                  value: "/files"
+            type: "RequestHeaderModifier"
+        matches:
+          - path:
+              type: "PathPrefix"
+              value: "/files"
+
+emit resource "networking.k8s.io/v1/NetworkPolicy":
+  metadata:
+    name: "misskey-ingress"
+    namespace: namespace
+  spec:
+    ingress:
+      - from:
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "envoy-gateway-system"
+            podSelector:
+              matchLabels:
+                "app.kubernetes.io/component": "proxy"
+                "app.kubernetes.io/managed-by": "envoy-gateway"
+                "app.kubernetes.io/name": "envoy"
+        ports:
+          - port: 3000
+            protocol: "TCP"
+    podSelector:
+      matchLabels:
+        app: "misskey"
+        "app.kubernetes.io/name": "misskey"
+    policyTypes:
+      - "Ingress"
+
+emit service

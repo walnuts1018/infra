@@ -43,8 +43,10 @@ type STS =
   policies: List<Policy>
   roles: List<Role>
 
-let desired = manifest.loadOne("./_configs/desired-state.json")
+export let desired = manifest.loadOne("./_configs/desired-state.json")
+
 let defaults = desired.bucketDefaults
+
 let sts: STS = desired.sts
 
 let aliases: Map<String, List<String>> =
@@ -161,22 +163,22 @@ let iam =
   roles: lists.map(sts.roles, role)
 
 export let iamJSON = json.encode(iam)
+
 export let signingKey = sts.signingKeyProperty
 
-fn bucket(namespace: String, config: Map<String, Any>) -> Map<String, Any>:
-  apiVersion: "seaweed.seaweedfs.com/v1"
-  kind: "Bucket"
-  metadata:
-    name: config.name
-    namespace: namespace
-  spec:
-    clusterRef:
-      name: "seaweedfs-default"
-    adoptExisting: config?.adoptExisting ?? defaults.adoptExisting
-    objectLock: config?.objectLock ?? defaults.objectLock
-    placement: config?.placement ?? defaults.placement
-    reclaimPolicy: config?.reclaimPolicy ?? defaults.reclaimPolicy
-    versioning: config?.versioning ?? defaults.versioning
+export fn bucket(namespace: String, config: Map<String, Any>) -> Map<String, Any>:
+  resource "seaweed.seaweedfs.com/v1/Bucket":
+    metadata:
+      name: config.name
+      namespace: namespace
+    spec:
+      clusterRef:
+        name: "seaweedfs-default"
+      adoptExisting: config?.adoptExisting ?? defaults.adoptExisting
+      objectLock: config?.objectLock ?? defaults.objectLock
+      placement: config?.placement ?? defaults.placement
+      reclaimPolicy: config?.reclaimPolicy ?? defaults.reclaimPolicy
+      versioning: config?.versioning ?? defaults.versioning
 
 let resourceNames: Map<String, String> =
   mac_hatena: "mac-hatena"
@@ -196,13 +198,12 @@ fn credentials(namespace: String, name: String, account: Map<String, Any>) -> Ma
   accessKeyField: target.accessKeyField
   secretKeyField: target.secretKeyField
 
-fn access(namespace: String, account: Map<String, Any>) -> List<Map<String, Any>>:
+export fn access(namespace: String, account: Map<String, Any>) -> List<Map<String, Any>>:
   let name = resourceNames?[account.name] ?? account.name
   let policyName = name + "-access-key"
   let seaweed =
     name: "seaweedfs-default"
-  - apiVersion: "seaweed.seaweedfs.com/v1"
-    kind: "S3Identity"
+  - resource "seaweed.seaweedfs.com/v1/S3Identity":
     metadata:
       name: name
       namespace: namespace
@@ -210,8 +211,7 @@ fn access(namespace: String, account: Map<String, Any>) -> List<Map<String, Any>
       name: account.name
       reclaimPolicy: "Retain"
       seaweedRef: seaweed
-  - apiVersion: "seaweed.seaweedfs.com/v1"
-    kind: "S3Credentials"
+  - resource "seaweed.seaweedfs.com/v1/S3Credentials":
     metadata:
       name: name
       namespace: namespace
@@ -221,8 +221,7 @@ fn access(namespace: String, account: Map<String, Any>) -> List<Map<String, Any>
         name: name
       reclaimPolicy: "Retain"
       secretRef: credentials(namespace, name, account)
-  - apiVersion: "seaweed.seaweedfs.com/v1"
-    kind: "S3Policy"
+  - resource "seaweed.seaweedfs.com/v1/S3Policy":
     metadata:
       name: policyName
       namespace: namespace
@@ -231,8 +230,7 @@ fn access(namespace: String, account: Map<String, Any>) -> List<Map<String, Any>
       policyDocument: json.encode(document(account.permissions))
       reclaimPolicy: "Retain"
       seaweedRef: seaweed
-  - apiVersion: "seaweed.seaweedfs.com/v1"
-    kind: "S3PolicyBinding"
+  - resource "seaweed.seaweedfs.com/v1/S3PolicyBinding":
     metadata:
       name: name
       namespace: namespace
@@ -245,8 +243,41 @@ fn access(namespace: String, account: Map<String, Any>) -> List<Map<String, Any>
         - kind: "S3Identity"
           name: name
 
-export fn resources(namespace: String) -> List<Map<String, Any>>:
-  lists.concat(
-    lists.map(desired.buckets, fn(config) => bucket(namespace, config)),
-    lists.flatMap(desired.accessKeyIdentities, fn(account) => access(namespace, account)),
-  )
+export let backups =
+  - name: "cloudnative-pg-backup"
+    schedule: "0 12 * * *"
+  - name: "ipu"
+    schedule: "15 12 * * *"
+  - name: "misskey"
+    schedule: "30 12 * * *"
+  - name: "netbox-media"
+    schedule: "45 12 * * *"
+  - name: "netbox-scripts"
+    schedule: "0 13 * * *"
+  - name: "oekaki-dengon-game"
+    schedule: "15 13 * * *"
+  - name: "penpot"
+    schedule: "30 13 * * *"
+  - name: "stalwart"
+    schedule: "45 13 * * *"
+  - name: "picca"
+    schedule: "0 14 * * *"
+
+let bucketNames: List<String> =
+  for item in backups:
+    item.name
+
+let reader =
+  name: "backup-reader"
+  permissions:
+    - effect: "Allow"
+      actions:
+        - "s3:GetBucketLocation"
+        - "s3:ListBucket"
+        - "s3:GetObject"
+        - "s3:GetObjectAttributes"
+        - "s3:GetObjectTagging"
+      buckets: bucketNames
+
+export fn backupReader(namespace: String) -> List<Map<String, Any>>:
+  access(namespace, reader)

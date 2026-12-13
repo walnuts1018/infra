@@ -1,18 +1,169 @@
+import "std:helm" as helm
 import "std:manifest" as manifest
-import "../../cluster.mcl" as clusterConfig
-import "./external-secret.mcl" as appExternalSecret
-import "./helm.mcl" as appHelm
-import "./network-policy-ingress.mcl" as appNetworkPolicyIngress
-import "./network-policy-metrics.mcl" as appNetworkPolicyMetrics
-import "./servicemonitor-self.mcl" as appServicemonitorSelf
-import "./vpa.mcl" as appVpa
+import "../../cluster.mcl" as fleet
+import "../../components/storage.mcl" as retention
+import "./storage-alerts.mcl" as storageAlerts
 
-param cluster: clusterConfig.Cluster = clusterConfig.kurumi
-param namespace: String = manifest.loadOne("./app.json").namespace
+param cluster: String
 
-emit each appExternalSecret.resources(namespace)
-emit each appHelm.resources(cluster, namespace)
-emit each appNetworkPolicyIngress.resources(namespace)
-emit each appNetworkPolicyMetrics.resources(namespace)
-emit each appServicemonitorSelf.resources(namespace)
-emit each appVpa.resources(namespace)
+let namespace = manifest.loadOne("./app.json").namespace
+
+let chart =
+  repository: "https://grafana-community.github.io/helm-charts"
+  chart: "grafana"
+  version: "14.9.0"
+
+let baseValues: Map<String, Any> = manifest.loadOne("./values.yaml")
+
+let options = fleet.helmOptions(fleet.clusters[cluster]) with:
+  releaseName: "grafana"
+  namespace: namespace
+  values: baseValues with:
+    alerting:
+      "backup-rules.yaml": storageAlerts.rules
+
+emit each retention.protect(helm.render(chart, options))
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    namespace: namespace
+    name: "grafana"
+  spec:
+    refreshInterval: "1m"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword"
+    target:
+      name: "grafana"
+      template:
+        engineVersion: "v2"
+        type: "Opaque"
+    data:
+      - remoteRef:
+          key: "grafana"
+          property: "admin-password"
+        secretKey: "admin-password"
+      - remoteRef:
+          key: "grafana"
+          property: "admin-username"
+        secretKey: "admin-username"
+      - remoteRef:
+          key: "grafana"
+          property: "client_secret"
+        secretKey: "client_secret"
+      - remoteRef:
+          key: "postgres_passwords"
+          property: "grafana"
+        secretKey: "postgres_password"
+      - remoteRef:
+          key: "grafana"
+          property: "smtp_password"
+        secretKey: "smtp_password"
+      - remoteRef:
+          key: "grafana"
+          property: "secret_key"
+        secretKey: "secret_key"
+      - remoteRef:
+          key: "grafana"
+          property: "github_token"
+        secretKey: "github_token"
+      - remoteRef:
+          key: "grafana"
+          property: "influxdb_token"
+        secretKey: "influxdb_token"
+
+emit resource "networking.k8s.io/v1/NetworkPolicy":
+  metadata:
+    name: "grafana-ingress"
+    namespace: namespace
+  spec:
+    ingress:
+      - from:
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "envoy-gateway-system"
+            podSelector:
+              matchLabels:
+                "app.kubernetes.io/component": "proxy"
+                "app.kubernetes.io/managed-by": "envoy-gateway"
+                "app.kubernetes.io/name": "envoy"
+        ports:
+          - port: 3000
+            protocol: "TCP"
+      - from:
+          - podSelector:
+              matchLabels:
+                "app.kubernetes.io/instance": "grafana"
+                "app.kubernetes.io/name": "grafana"
+        ports:
+          - port: 9094
+            protocol: "TCP"
+          - port: 9094
+            protocol: "UDP"
+    podSelector:
+      matchLabels:
+        "app.kubernetes.io/instance": "grafana"
+        "app.kubernetes.io/name": "grafana"
+    policyTypes:
+      - "Ingress"
+
+emit resource "networking.k8s.io/v1/NetworkPolicy":
+  metadata:
+    name: "grafana-metrics-collector"
+    namespace: namespace
+  spec:
+    ingress:
+      - from:
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "opentelemetry-collector"
+            podSelector:
+              matchLabels:
+                "app.kubernetes.io/name": "prometheus-collector"
+        ports:
+          - port: 3000
+            protocol: "TCP"
+    podSelector:
+      matchLabels:
+        "app.kubernetes.io/instance": "grafana"
+        "app.kubernetes.io/name": "grafana"
+    policyTypes:
+      - "Ingress"
+
+emit resource "monitoring.coreos.com/v1/ServiceMonitor":
+  metadata:
+    name: "grafana-alerting-self"
+    namespace: namespace
+  spec:
+    endpoints:
+      - interval: "30s"
+        path: "/metrics"
+        port: "service"
+    selector:
+      matchLabels:
+        "app.kubernetes.io/instance": "grafana"
+        "app.kubernetes.io/name": "grafana"
+
+emit resource "autoscaling.k8s.io/v1/VerticalPodAutoscaler":
+  metadata:
+    name: "grafana"
+    namespace: namespace
+    labels:
+      app: "grafana"
+      "app.kubernetes.io/name": "grafana"
+  spec:
+    resourcePolicy:
+      containerPolicies:
+        - containerName: "grafana"
+          controlledResources:
+            - "memory"
+          maxAllowed:
+            memory: "1Gi"
+          minAllowed:
+            memory: "256Mi"
+    targetRef:
+      apiVersion: "apps/v1"
+      kind: "Deployment"
+      name: "grafana"
+    updatePolicy:
+      updateMode: "Auto"

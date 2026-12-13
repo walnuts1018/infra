@@ -1,13 +1,15 @@
+import "std:helm" as helm
 import "std:manifest" as manifest
-import "../../cluster.mcl" as clusterConfig
+import "../../cluster.mcl" as fleet
 import "../../components/biscuit.mcl" as biscuit
-import "./helm.mcl" as chart
-import "./resources.mcl" as storage
-import "./network.mcl" as network
-param cluster: clusterConfig.Cluster = clusterConfig.kurumi
-param namespace: String = manifest.loadOne("./app.json").namespace
+import "../../components/storage.mcl" as retention
+
+param cluster: String
+
+let namespace = manifest.loadOne("./app.json").namespace
 
 let bucket = biscuit.buckets.longhorn
+
 let credentials = biscuit.credentials(bucket, namespace) with:
   spec:
     target:
@@ -19,7 +21,128 @@ let credentials = biscuit.credentials(bucket, namespace) with:
           AWS_ENDPOINTS: biscuit.endpoint
           VIRTUAL_HOSTED_STYLE: "false"
 
+let chart =
+  repository: "https://charts.longhorn.io"
+  chart: "longhorn"
+  version: "1.12.1"
+
+let baseValues: Map<String, Any> = manifest.load("./_configs/values.yaml")[0]
+
+let options = fleet.helmOptions(fleet.clusters[cluster]) with:
+  releaseName: "longhorn"
+  namespace: namespace
+  values: baseValues with:
+    defaultBackupStore:
+      backupTarget: "s3://" + bucket + "@" + biscuit.region + "/"
+      backupTargetCredentialSecret: biscuit.secretName(bucket)
+
+fn storageClass(name: String, parameters: Map<String, String>, reclaimPolicy: String) -> Map<String, Any>:
+  resource "storage.k8s.io/v1/StorageClass":
+    metadata:
+      annotations:
+        "argocd.argoproj.io/sync-options": "Prune=confirm,Delete=confirm"
+      name: name
+    provisioner: "driver.longhorn.io"
+    allowVolumeExpansion: true
+    parameters: parameters
+    reclaimPolicy: reclaimPolicy
+
+let encryptedBaseParameters: Map<String, String> =
+  numberOfReplicas: "1"
+  staleReplicaTimeout: "30"
+  fromBackup: ""
+  encrypted: "true"
+  "csi.storage.k8s.io/provisioner-secret-name": "${pvc.name}"
+  "csi.storage.k8s.io/provisioner-secret-namespace": "${pvc.namespace}"
+  "csi.storage.k8s.io/node-publish-secret-name": "${pvc.name}"
+  "csi.storage.k8s.io/node-publish-secret-namespace": "${pvc.namespace}"
+  "csi.storage.k8s.io/node-stage-secret-name": "${pvc.name}"
+  "csi.storage.k8s.io/node-stage-secret-namespace": "${pvc.namespace}"
+  "csi.storage.k8s.io/node-expand-secret-name": "${pvc.name}"
+  "csi.storage.k8s.io/node-expand-secret-namespace": "${pvc.namespace}"
+
+let encryptedLocalParameters = encryptedBaseParameters with:
+  dataLocality: "best-effort"
+
+let localParameters: Map<String, String> =
+  numberOfReplicas: "1"
+  dataLocality: "best-effort"
+  staleReplicaTimeout: "30"
+  fromBackup: ""
+
+let singleParameters: Map<String, String> =
+  numberOfReplicas: "1"
+  staleReplicaTimeout: "30"
+  fromBackup: ""
+
+fn ingress(namespace: String, name: String, app: String, port: Int, source: String, labels: Map<String, String>) -> Map<String, Any>:
+  resource "networking.k8s.io/v1/NetworkPolicy":
+    metadata:
+      name: name
+      namespace: namespace
+    spec:
+      podSelector:
+        matchLabels:
+          app: app
+      policyTypes:
+        - "Ingress"
+      ingress:
+        - from:
+            - namespaceSelector:
+                matchLabels:
+                  "kubernetes.io/metadata.name": source
+              podSelector:
+                matchLabels: labels
+          ports:
+            - port: port
+              protocol: "TCP"
+
+let collector =
+  "app.kubernetes.io/component": "opentelemetry-collector"
+  "app.kubernetes.io/instance": "opentelemetry-collector.prometheus"
+
+let proxy =
+  "app.kubernetes.io/component": "proxy"
+  "app.kubernetes.io/managed-by": "envoy-gateway"
+  "app.kubernetes.io/name": "envoy"
+
 emit credentials
-emit each chart.resources(cluster, namespace)
-emit each storage.resources(namespace)
-emit each network.resources(namespace)
+
+emit each retention.protect(helm.render(chart, options))
+
+emit storageClass("longhorn-coder-workspace", localParameters, "Delete")
+
+emit storageClass("longhorn-local", localParameters, "Retain")
+
+emit storageClass("longhorn-local-temporary", localParameters, "Delete")
+
+emit storageClass("longhorn-single", singleParameters, "Retain")
+
+emit storageClass("longhorn-local-encrypted", encryptedLocalParameters, "Retain")
+
+emit storageClass("longhorn-single-encrypted", encryptedBaseParameters, "Retain")
+
+emit resource "longhorn.io/v1beta2/RecurringJob":
+  metadata:
+    name: "snapshot"
+    namespace: namespace
+  spec:
+    concurrency: 1
+    cron: "30 16 * * ?"
+    groups:
+      - "biscuit"
+    name: "snapshot"
+    parameters: {}
+    retain: 2
+    task: "snapshot"
+
+emit ingress(
+  namespace,
+  "longhorn-manager-metrics-ingress",
+  "longhorn-manager",
+  9500,
+  "opentelemetry-collector",
+  collector,
+)
+
+emit ingress(namespace, "longhorn-ui-ingress", "longhorn-ui", 8000, "envoy-gateway-system", proxy)

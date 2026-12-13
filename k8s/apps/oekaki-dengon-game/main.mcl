@@ -1,42 +1,62 @@
+import "../../cluster.mcl" as fleet
 import "std:manifest" as manifest
-import "../../cluster.mcl" as clusterConfig
-import "./back/deployment.mcl" as appBackDeployment
-import "./back/hpa.mcl" as appBackHpa
-import "./back/networkpolicy.mcl" as appBackNetworkpolicy
-import "./back/service.mcl" as appBackService
-import "./back/vpa.mcl" as appBackVpa
-import "./external-secret.mcl" as appExternalSecret
-import "./front/deployment.mcl" as appFrontDeployment
-import "./front/hpa.mcl" as appFrontHpa
-import "./front/networkpolicy.mcl" as appFrontNetworkpolicy
-import "./front/service.mcl" as appFrontService
-import "./front/vpa.mcl" as appFrontVpa
-import "./oauth2-proxy/configmap.mcl" as appOauth2ProxyConfigmap
-import "./oauth2-proxy/external-secret.mcl" as appOauth2ProxyExternalSecret
-import "./oauth2-proxy/httproute.mcl" as appOauth2ProxyHttproute
-import "./oauth2-proxy/httproute-public.mcl" as appOauth2ProxyHttproutePublic
-import "./oauth2-proxy/securitypolicy.mcl" as appOauth2ProxySecuritypolicy
-import "./s3-credentials-secret.mcl" as appS3CredentialsSecret
-import "./s3-reference-grant.mcl" as appS3ReferenceGrant
 
-param cluster: clusterConfig.Cluster = clusterConfig.kurumi
-param namespace: String = manifest.loadOne("./app.json").namespace
+param cluster: String
 
-emit each appBackDeployment.resources(namespace)
-emit each appBackHpa.resources(namespace)
-emit each appBackNetworkpolicy.resources(namespace)
-emit each appBackService.resources(namespace)
-emit each appBackVpa.resources(namespace)
-emit each appExternalSecret.resources(namespace)
-emit each appFrontDeployment.resources(namespace)
-emit each appFrontHpa.resources(namespace)
-emit each appFrontNetworkpolicy.resources(namespace)
-emit each appFrontService.resources(namespace)
-emit each appFrontVpa.resources(namespace)
-emit each appOauth2ProxyConfigmap.resources(namespace)
-emit each appOauth2ProxyExternalSecret.resources(namespace)
-emit each appOauth2ProxyHttproute.resources(namespace)
-emit each appOauth2ProxyHttproutePublic.resources(namespace)
-emit each appOauth2ProxySecuritypolicy.resources(namespace)
-emit each appS3CredentialsSecret.resources(namespace)
-emit each appS3ReferenceGrant.resources(namespace)
+let namespace = manifest.loadOne("./app.json").namespace
+
+include "./back/deployment.mcl" with:
+  namespace: namespace
+
+include "./front/deployment.mcl" with:
+  namespace: namespace
+
+include "./back/hpa.mcl" with:
+  namespace: namespace
+
+include "./back/vpa.mcl" with:
+  namespace: namespace
+
+include "./front/hpa.mcl" with:
+  namespace: namespace
+
+include "./front/vpa.mcl" with:
+  namespace: namespace
+
+include "./back/networkpolicy.mcl" with:
+  namespace: namespace
+
+include "./back/service.mcl" with:
+  namespace: namespace
+
+include "./front/networkpolicy.mcl" with:
+  namespace: namespace
+
+include "./front/service.mcl" with:
+  namespace: namespace
+
+include "./oauth2-proxy/httproute.mcl" with:
+  namespace: namespace
+
+include "./oauth2-proxy/httproute-public.mcl" with:
+  namespace: namespace
+
+include "./oauth2-proxy/securitypolicy.mcl" with:
+  namespace: namespace
+
+include "./identity.mcl" with:
+  namespace: namespace
+
+include "./oauth2-proxy/external-secret.mcl" with:
+  namespace: namespace
+
+include "./identity-resources.mcl" with:
+  namespace: namespace
+
+include "./oauth2-proxy/configmap.mcl" with:
+  namespace: namespace
+
+include "./workloads.mcl" with:
+  namespace: namespace
+
+validate value cluster using fleet.target

@@ -1,0 +1,26 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: berry-root
+  namespace: argocd
+spec:
+  project: default
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  source:
+    repoURL: https://github.com/walnuts1018/infra
+    targetRevision: main
+    path: k8s/clusters/berry/management
+    plugin:
+      name: mcl
+      parameters:
+      - name: cluster
+        string: berry
+  syncPolicy:
+    automated:
+      selfHeal: true
+      prune: false
+    syncOptions:
+    - ServerSideApply=true
+    - FailOnSharedResource=true

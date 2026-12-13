@@ -1,0 +1,98 @@
+import "../../../cluster.mcl" as fleet
+import "std:manifest" as manifest
+
+param cluster: String
+
+emit each manifest.load("../../../bootstrap/berry/certificates.yaml")
+
+emit resource "v1/Service":
+  metadata:
+    name: "berry-cert-manager-metrics"
+    namespace: "cert-manager"
+  spec:
+    type: "NodePort"
+    externalTrafficPolicy: "Local"
+    ipFamilyPolicy: "PreferDualStack"
+    selector:
+      "app.kubernetes.io/name": "cert-manager"
+      "app.kubernetes.io/component": "controller"
+    ports:
+      - name: "metrics"
+        protocol: "TCP"
+        port: 9402
+        targetPort: 9402
+        nodePort: 30445
+
+emit resource "v1/Service":
+  metadata:
+    name: "argocd-agent-principal-lan"
+    namespace: "argocd"
+  spec:
+    type: "NodePort"
+    externalTrafficPolicy: "Local"
+    selector:
+      "app.kubernetes.io/name": "argocd-agent-principal"
+      "app.kubernetes.io/part-of": "argocd-agent"
+      "app.kubernetes.io/component": "principal"
+      "app.kubernetes.io/instance": "argocd-agent-principal"
+    ports:
+      - name: "grpc"
+        protocol: "TCP"
+        port: 443
+        targetPort: 8443
+        nodePort: 30443
+
+emit resource "v1/Service":
+  metadata:
+    name: "argocd-server-lan"
+    namespace: "argocd"
+  spec:
+    type: "NodePort"
+    externalTrafficPolicy: "Local"
+    selector:
+      "app.kubernetes.io/name": "argocd-server"
+      "app.kubernetes.io/instance": "argocd"
+    ports:
+      - name: "https"
+        protocol: "TCP"
+        port: 443
+        targetPort: 8080
+        nodePort: 30444
+
+emit resource "argoproj.io/v1alpha1/AppProject":
+  metadata:
+    name: "biscuit"
+    namespace: "argocd"
+    labels:
+      "argocd-agent": "true"
+  spec:
+    sourceRepos:
+      - "*"
+    sourceNamespaces:
+      - "argocd"
+    destinations:
+      - name: "biscuit"
+        namespace: "*"
+    clusterResourceWhitelist:
+      - group: "*"
+        kind: "*"
+
+emit resource "argoproj.io/v1alpha1/AppProject":
+  metadata:
+    name: "kurumi"
+    namespace: "argocd"
+    labels:
+      "argocd-agent": "true"
+  spec:
+    sourceRepos:
+      - "*"
+    sourceNamespaces:
+      - "argocd"
+    destinations:
+      - name: "kurumi"
+        namespace: "*"
+    clusterResourceWhitelist:
+      - group: "*"
+        kind: "*"
+
+validate value cluster using fleet.target

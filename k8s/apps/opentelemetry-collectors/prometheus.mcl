@@ -1,9 +1,11 @@
+import "../../components/security.mcl" as security
 import "./common.mcl" as common
 
-export fn clusterRoleBinding(namespace: String) -> Map<String, Any>:
-  node:
-    apiVersion: "rbac.authorization.k8s.io/v1"
-    kind: "ClusterRoleBinding"
+param namespace: String
+param cluster: String
+
+fn clusterRoleBinding(namespace: String) -> Map<String, Any>:
+  resource "rbac.authorization.k8s.io/v1/ClusterRoleBinding":
     metadata:
       name: "otel-prometheus-targetallocator"
     roleRef:
@@ -15,9 +17,7 @@ export fn clusterRoleBinding(namespace: String) -> Map<String, Any>:
         name: "otel-prometheus-targetallocator"
         namespace: namespace
 
-export let clusterRole = node:
-  apiVersion: "rbac.authorization.k8s.io/v1"
-  kind: "ClusterRole"
+let clusterRole = resource "rbac.authorization.k8s.io/v1/ClusterRole":
   metadata:
     name: "otel-prometheus-targetallocator"
   rules:
@@ -66,10 +66,8 @@ export let clusterRole = node:
         - "list"
         - "watch"
 
-export fn collector(clusterName: String, namespace: String) -> Map<String, Any>:
-  node:
-    apiVersion: "opentelemetry.io/v1beta1"
-    kind: "OpenTelemetryCollector"
+fn collector(clusterName: String, namespace: String) -> Map<String, Any>:
+  resource "opentelemetry.io/v1beta1/OpenTelemetryCollector":
     metadata:
       name: "prometheus"
       namespace: namespace
@@ -153,12 +151,7 @@ export fn collector(clusterName: String, namespace: String) -> Map<String, Any>:
           requests:
             cpu: "10m"
             memory: "167Mi"
-        securityContext:
-          allowPrivilegeEscalation: false
-          capabilities:
-            drop:
-              - "ALL"
-          readOnlyRootFilesystem: true
+        securityContext: security.restrictedContainer with:
           runAsGroup: 65532
           runAsNonRoot: true
           runAsUser: 65532
@@ -184,19 +177,15 @@ export fn collector(clusterName: String, namespace: String) -> Map<String, Any>:
             name: "kube-root-ca.crt"
           name: "kubernetes-ca"
 
-export fn sa(namespace: String) -> Map<String, Any>:
-  node:
-    apiVersion: "v1"
+fn sa(namespace: String) -> Map<String, Any>:
+  resource "v1/ServiceAccount":
     automountServiceAccountToken: false
-    kind: "ServiceAccount"
     metadata:
       name: "otel-prometheus-collector"
       namespace: namespace
 
-export fn secretRoleBinding(namespace: String) -> Map<String, Any>:
-  node:
-    apiVersion: "rbac.authorization.k8s.io/v1"
-    kind: "RoleBinding"
+fn secretRoleBinding(namespace: String) -> Map<String, Any>:
+  resource "rbac.authorization.k8s.io/v1/RoleBinding":
     metadata:
       name: "otel-prometheus-targetallocator-secrets"
       namespace: namespace
@@ -209,10 +198,8 @@ export fn secretRoleBinding(namespace: String) -> Map<String, Any>:
         name: "otel-prometheus-targetallocator"
         namespace: namespace
 
-export fn secretRole(namespace: String) -> Map<String, Any>:
-  node:
-    apiVersion: "rbac.authorization.k8s.io/v1"
-    kind: "Role"
+fn secretRole(namespace: String) -> Map<String, Any>:
+  resource "rbac.authorization.k8s.io/v1/Role":
     metadata:
       name: "otel-prometheus-targetallocator-secrets"
       namespace: namespace
@@ -226,10 +213,22 @@ export fn secretRole(namespace: String) -> Map<String, Any>:
           - "list"
           - "watch"
 
-export fn targetallocatorSa(namespace: String) -> Map<String, Any>:
-  node:
-    apiVersion: "v1"
-    kind: "ServiceAccount"
+fn targetallocatorSa(namespace: String) -> Map<String, Any>:
+  resource "v1/ServiceAccount":
     metadata:
       name: "otel-prometheus-targetallocator"
       namespace: namespace
+
+emit clusterRoleBinding(namespace)
+
+emit clusterRole
+
+emit collector(cluster, namespace)
+
+emit sa(namespace)
+
+emit secretRoleBinding(namespace)
+
+emit secretRole(namespace)
+
+emit targetallocatorSa(namespace)

@@ -1,6 +1,4 @@
-export let serviceControllerManager = node:
-  apiVersion: "v1"
-  kind: "Service"
+let serviceControllerManager = resource "v1/Service":
   metadata:
     labels:
       app: "kube-controller-manager-metrics-proxy"
@@ -17,9 +15,7 @@ export let serviceControllerManager = node:
     selector:
       app: "kubernetes-control-plane-metrics-proxy"
 
-export let serviceCoredns = node:
-  apiVersion: "v1"
-  kind: "Service"
+let serviceCoredns = resource "v1/Service":
   metadata:
     labels:
       app: "coredns-metrics"
@@ -36,9 +32,7 @@ export let serviceCoredns = node:
     selector:
       "k8s-app": "kube-dns"
 
-export let serviceEtcd = node:
-  apiVersion: "v1"
-  kind: "Service"
+let serviceEtcd = resource "v1/Service":
   metadata:
     labels:
       app: "kube-etcd-metrics-proxy"
@@ -55,9 +49,7 @@ export let serviceEtcd = node:
     selector:
       app: "kubernetes-control-plane-metrics-proxy"
 
-export let serviceKubelet = node:
-  apiVersion: "v1"
-  kind: "Service"
+let serviceKubelet = resource "v1/Service":
   metadata:
     labels:
       app: "kubernetes-control-plane-metrics"
@@ -77,9 +69,7 @@ export let serviceKubelet = node:
     selector:
       app: "kubelet-metrics-proxy"
 
-export let serviceScheduler = node:
-  apiVersion: "v1"
-  kind: "Service"
+let serviceScheduler = resource "v1/Service":
   metadata:
     labels:
       app: "kube-scheduler-metrics-proxy"
@@ -95,3 +85,13 @@ export let serviceScheduler = node:
         targetPort: 11059
     selector:
       app: "kubernetes-control-plane-metrics-proxy"
+
+emit serviceControllerManager
+
+emit serviceCoredns
+
+emit serviceEtcd
+
+emit serviceKubelet
+
+emit serviceScheduler

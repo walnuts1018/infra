@@ -1,30 +1,23 @@
+import "../../cluster.mcl" as fleet
 import "std:manifest" as manifest
-import "../../cluster.mcl" as clusterConfig
-import "./configmap.mcl" as appConfigmap
-import "./deployment.mcl" as appDeployment
-import "./dnsendpoint-local-static.mcl" as appDnsendpointLocalStatic
-import "./etcd-service.mcl" as appEtcdService
-import "./etcd-service-headless.mcl" as appEtcdServiceHeadless
-import "./etcd-statefulset.mcl" as appEtcdStatefulset
-import "./hpa.mcl" as appHpa
-import "./network-policy-egress.mcl" as appNetworkPolicyEgress
-import "./network-policy-etcd-ingress.mcl" as appNetworkPolicyEtcdIngress
-import "./pdb.mcl" as appPdb
-import "./service.mcl" as appService
-import "./vpa.mcl" as appVpa
 
-param cluster: clusterConfig.Cluster = clusterConfig.kurumi
-param namespace: String = manifest.loadOne("./app.json").namespace
+param cluster: String
 
-emit each appConfigmap.resources(namespace)
-emit each appDeployment.resources(namespace)
-emit each appDnsendpointLocalStatic.resources(namespace)
-emit each appEtcdService.resources(namespace)
-emit each appEtcdServiceHeadless.resources(namespace)
-emit each appEtcdStatefulset.resources(namespace)
-emit each appHpa.resources(namespace)
-emit each appNetworkPolicyEgress.resources(namespace)
-emit each appNetworkPolicyEtcdIngress.resources(namespace)
-emit each appPdb.resources(namespace)
-emit each appService.resources(namespace)
-emit each appVpa.resources(namespace)
+let namespace = manifest.loadOne("./app.json").namespace
+
+include "./configuration.mcl" with:
+  namespace: namespace
+
+include "./deployment.mcl" with:
+  namespace: namespace
+
+include "./workloads.mcl" with:
+  namespace: namespace
+
+include "./network.mcl" with:
+  namespace: namespace
+
+include "./monitoring.mcl" with:
+  namespace: namespace
+
+validate value cluster using fleet.target

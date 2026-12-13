@@ -1,0 +1,29 @@
+param namespace: String
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    namespace: namespace
+    name: "samba-secret-886ec5"
+  spec:
+    refreshInterval: "1m"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword"
+    target:
+      name: "samba-secret-886ec5"
+      template:
+        engineVersion: "v2"
+        type: "Opaque"
+    data:
+      - remoteRef:
+          key: "samba"
+          property: "password"
+        secretKey: "account-samba"
+      - remoteRef:
+          key: "samba"
+          property: "monitor-username"
+        secretKey: "monitor-username"
+      - remoteRef:
+          key: "samba"
+          property: "monitor-password"
+        secretKey: "monitor-password"

@@ -1,6 +1,5 @@
 export fn resources(namespace: String) -> List<Map<String, Any>>:
-  - apiVersion: "gateway.networking.k8s.io/v1"
-    kind: "HTTPRoute"
+  - resource "gateway.networking.k8s.io/v1/HTTPRoute":
     metadata:
       name: namespace + "-imgproxy"
       namespace: namespace
@@ -17,8 +16,7 @@ export fn resources(namespace: String) -> List<Map<String, Any>>:
               name: namespace + "-imgproxy"
               port: 80
               weight: 1
-  - apiVersion: "gateway.networking.k8s.io/v1"
-    kind: "HTTPRoute"
+  - resource "gateway.networking.k8s.io/v1/HTTPRoute":
     metadata:
       name: namespace
       namespace: namespace
@@ -107,8 +105,7 @@ export fn resources(namespace: String) -> List<Map<String, Any>>:
                   - name: "Permissions-Policy"
                     value: "camera=(), microphone=(), geolocation=(self), payment=(), usb=(), serial=(), bluetooth=(), accelerometer=(), gyroscope=(), magnetometer=()"
               type: "ResponseHeaderModifier"
-  - apiVersion: "gateway.envoyproxy.io/v1alpha1"
-    kind: "BackendTrafficPolicy"
+  - resource "gateway.envoyproxy.io/v1alpha1/BackendTrafficPolicy":
     metadata:
       name: namespace + "-rate-limit"
       namespace: namespace

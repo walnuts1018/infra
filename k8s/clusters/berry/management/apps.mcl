@@ -1,0 +1,49 @@
+emit resource "argoproj.io/v1alpha1/ApplicationSet":
+  metadata:
+    name: "apps"
+    namespace: "argocd"
+  spec:
+    syncPolicy:
+      preserveResourcesOnDeletion: true
+    goTemplate: true
+    generators:
+      - matrix:
+          generators:
+            - git:
+                repoURL: "https://github.com/walnuts1018/infra"
+                revision: "main"
+                files:
+                  - path: "k8s/apps/*/app.json"
+                  - path: "k8s/apps/burrito/app.json"
+                    exclude: true
+            - list:
+                elementsYaml: "{{- $targets := list -}}{{- range $site, $_ := .clusters -}}{{- $targets = append $targets (dict \"cluster\" $site) -}}{{- end -}}{{ $targets | toJson }}"
+    template:
+      metadata:
+        name: "{{ if and (ne .cluster \"kurumi\") (gt (len .clusters) 1) }}{{.cluster}}-{{end}}{{.name}}"
+        labels:
+          "argocd-agent": "{{ if eq .cluster \"berry\" }}false{{else}}true{{end}}"
+      spec:
+        project: "{{ if eq .cluster \"berry\" }}default{{else}}{{.cluster}}{{end}}"
+        destination:
+          name: "{{ if eq .cluster \"berry\" }}in-cluster{{else}}{{.cluster}}{{end}}"
+          namespace: "{{.namespace}}"
+        source:
+          repoURL: "https://github.com/walnuts1018/infra"
+          targetRevision: "main"
+          path: "{{.path.path}}"
+          plugin:
+            name: "mcl"
+            parameters:
+              - name: "cluster"
+                string: "{{.cluster}}"
+        syncPolicy:
+          automated:
+            selfHeal: true
+            prune: true
+          syncOptions:
+            - "ServerSideApply=true"
+            - "FailOnSharedResource=true"
+    templatePatch: "{{- with (dig \"annotations\" (dict) .) }}\nmetadata:\n  annotations: {{ . | toJson }}\n{{- end }}"
+    goTemplateOptions:
+      - "missingkey=error"

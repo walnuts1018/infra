@@ -1,0 +1,757 @@
+param namespace: String
+
+let routeAgrLearningAdmin = resource "gateway.networking.k8s.io/v1/HTTPRoute":
+  metadata:
+    name: "agr-learning-admin"
+    namespace: namespace
+  spec:
+    hostnames:
+      - "agr.walnuts.dev"
+    parentRefs:
+      - name: "envoy-gateway"
+        namespace: "envoy-gateway-system"
+    rules:
+      - backendRefs:
+          - kind: "Service"
+            name: "agr-server"
+            port: 8080
+        filters:
+          - requestHeaderModifier:
+              set:
+                - name: "content-type"
+                  value: "application/grpc-web+proto"
+            type: "RequestHeaderModifier"
+          - extensionRef:
+              kind: "HTTPRouteFilter"
+              name: "agr-gateway-credential"
+              group: "gateway.envoyproxy.io"
+            type: "ExtensionRef"
+          - extensionRef:
+              kind: "HTTPRouteFilter"
+              name: "agr-learning-admin-credential"
+              group: "gateway.envoyproxy.io"
+            type: "ExtensionRef"
+        matches:
+          - headers:
+              - name: "content-type"
+                type: "Exact"
+                value: "application/grpc-web+proto"
+            path:
+              type: "PathPrefix"
+              value: "/agr.v1.LearningAdminService/"
+        timeouts:
+          backendRequest: "0s"
+          request: "0s"
+      - backendRefs:
+          - kind: "Service"
+            name: "agr-server"
+            port: 8080
+        filters:
+          - requestHeaderModifier:
+              set:
+                - name: "content-type"
+                  value: "application/grpc-web-text"
+            type: "RequestHeaderModifier"
+          - extensionRef:
+              kind: "HTTPRouteFilter"
+              name: "agr-gateway-credential"
+              group: "gateway.envoyproxy.io"
+            type: "ExtensionRef"
+          - extensionRef:
+              kind: "HTTPRouteFilter"
+              name: "agr-learning-admin-credential"
+              group: "gateway.envoyproxy.io"
+            type: "ExtensionRef"
+        matches:
+          - headers:
+              - name: "content-type"
+                type: "Exact"
+                value: "application/grpc-web-text"
+            path:
+              type: "PathPrefix"
+              value: "/agr.v1.LearningAdminService/"
+        timeouts:
+          backendRequest: "0s"
+          request: "0s"
+
+let routeAgr = resource "gateway.networking.k8s.io/v1/HTTPRoute":
+  metadata:
+    name: "agr"
+    namespace: namespace
+  spec:
+    hostnames:
+      - "agr.walnuts.dev"
+    parentRefs:
+      - name: "envoy-gateway"
+        namespace: "envoy-gateway-system"
+    rules:
+      - backendRefs:
+          - kind: "Service"
+            name: "agr-agent"
+            port: 8080
+        filters:
+          - extensionRef:
+              kind: "HTTPRouteFilter"
+              name: "agr-gateway-credential"
+              group: "gateway.envoyproxy.io"
+            type: "ExtensionRef"
+        matches:
+          - path:
+              type: "PathPrefix"
+              value: "/agr.v1.AnalysisService/"
+        timeouts:
+          backendRequest: "0s"
+          request: "0s"
+      - backendRefs:
+          - kind: "Service"
+            name: "agr-server"
+            port: 8080
+        filters:
+          - requestHeaderModifier:
+              set:
+                - name: "content-type"
+                  value: "application/grpc-web+proto"
+            type: "RequestHeaderModifier"
+          - extensionRef:
+              kind: "HTTPRouteFilter"
+              name: "agr-gateway-credential"
+              group: "gateway.envoyproxy.io"
+            type: "ExtensionRef"
+        matches:
+          - headers:
+              - name: "content-type"
+                type: "Exact"
+                value: "application/grpc-web+proto"
+        timeouts:
+          backendRequest: "0s"
+          request: "0s"
+      - backendRefs:
+          - kind: "Service"
+            name: "agr-server"
+            port: 8080
+        filters:
+          - requestHeaderModifier:
+              set:
+                - name: "content-type"
+                  value: "application/grpc-web-text"
+            type: "RequestHeaderModifier"
+          - extensionRef:
+              kind: "HTTPRouteFilter"
+              name: "agr-gateway-credential"
+              group: "gateway.envoyproxy.io"
+            type: "ExtensionRef"
+        matches:
+          - headers:
+              - name: "content-type"
+                type: "Exact"
+                value: "application/grpc-web-text"
+        timeouts:
+          backendRequest: "0s"
+          request: "0s"
+      - backendRefs:
+          - kind: "Service"
+            name: "agr-web"
+            port: 3000
+        matches:
+          - path:
+              type: "PathPrefix"
+              value: "/"
+
+emit resource "cilium.io/v2/CiliumNetworkPolicy":
+  metadata:
+    name: "agr-server-apiserver-egress"
+    namespace: namespace
+  spec:
+    egress:
+      - toEntities:
+          - "kube-apiserver"
+        toPorts:
+          - ports:
+              - port: "443"
+                protocol: "TCP"
+              - port: "6443"
+                protocol: "TCP"
+    endpointSelector:
+      matchLabels:
+        "k8s:app.kubernetes.io/name": "agr-server"
+
+emit resource "cilium.io/v2/CiliumNetworkPolicy":
+  metadata:
+    name: "agr-workflow-apiserver-egress"
+    namespace: namespace
+  spec:
+    egress:
+      - toEntities:
+          - "kube-apiserver"
+        toPorts:
+          - ports:
+              - port: "443"
+                protocol: "TCP"
+              - port: "6443"
+                protocol: "TCP"
+    endpointSelector:
+      matchLabels:
+        "k8s:app.kubernetes.io/name": "agr-workflow"
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "agr-gateway-credential"
+    namespace: namespace
+  spec:
+    refreshInterval: "1m"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword"
+    target:
+      name: "agr-gateway-credential"
+      template:
+        engineVersion: "v2"
+        type: "Opaque"
+        data:
+          credential: "{{ .gateway_token }}"
+    data:
+      - remoteRef:
+          key: "terraform-runtime-agr-gateway-token"
+          property: "password"
+        secretKey: "gateway_token"
+
+emit resource "gateway.envoyproxy.io/v1alpha1/HTTPRouteFilter":
+  metadata:
+    name: "agr-learning-admin-credential"
+    namespace: namespace
+  spec:
+    credentialInjection:
+      credential:
+        valueRef:
+          name: "agr-learning-admin-credential"
+      header: "x-learning-admin-gateway-token"
+      overwrite: true
+
+emit resource "gateway.envoyproxy.io/v1alpha1/HTTPRouteFilter":
+  metadata:
+    name: "agr-gateway-credential"
+    namespace: namespace
+  spec:
+    credentialInjection:
+      credential:
+        valueRef:
+          name: "agr-gateway-credential"
+      header: "x-gateway-token"
+      overwrite: true
+
+emit routeAgrLearningAdmin
+
+emit routeAgr
+
+emit resource "networking.k8s.io/v1/NetworkPolicy":
+  metadata:
+    name: "agr-agent"
+    namespace: namespace
+  spec:
+    egress:
+      - ports:
+          - port: 6379
+            protocol: "TCP"
+        to:
+          - podSelector:
+              matchLabels:
+                "valkey.io/cluster": "agr-valkey"
+      - ports:
+          - port: 53
+            protocol: "UDP"
+          - port: 53
+            protocol: "TCP"
+        to:
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "kube-system"
+            podSelector:
+              matchLabels:
+                "k8s-app": "kube-dns"
+      - ports:
+          - port: 5432
+            protocol: "TCP"
+        to:
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "databases"
+            podSelector:
+              matchLabels:
+                "cnpg.io/cluster": "postgresql-default"
+                "cnpg.io/instanceRole": "primary"
+      - ports:
+          - port: 4318
+            protocol: "TCP"
+        to:
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "opentelemetry-collector"
+            podSelector:
+              matchLabels:
+                "app.kubernetes.io/component": "opentelemetry-collector"
+                "app.kubernetes.io/instance": "opentelemetry-collector.default"
+                "app.kubernetes.io/name": "default-collector"
+      - ports:
+          - port: 8333
+            protocol: "TCP"
+        to:
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "seaweedfs"
+            podSelector:
+              matchLabels:
+                "app.kubernetes.io/component": "s3"
+                "app.kubernetes.io/instance": "seaweedfs-default"
+                "app.kubernetes.io/name": "seaweedfs"
+      - ports:
+          - port: 10443
+            protocol: "TCP"
+        to:
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "envoy-gateway-system"
+            podSelector:
+              matchLabels:
+                "app.kubernetes.io/component": "proxy"
+                "app.kubernetes.io/managed-by": "envoy-gateway"
+                "app.kubernetes.io/name": "envoy"
+    ingress:
+      - from:
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "envoy-gateway-system"
+            podSelector:
+              matchLabels:
+                "app.kubernetes.io/component": "proxy"
+                "app.kubernetes.io/managed-by": "envoy-gateway"
+                "app.kubernetes.io/name": "envoy"
+        ports:
+          - port: 8080
+            protocol: "TCP"
+          - port: 8081
+            protocol: "TCP"
+      - from:
+          - podSelector:
+              matchLabels:
+                app: "agr-server"
+                "app.kubernetes.io/name": "agr-server"
+        ports:
+          - port: 8080
+            protocol: "TCP"
+    podSelector:
+      matchLabels:
+        app: "agr-agent"
+        "app.kubernetes.io/name": "agr-agent"
+    policyTypes:
+      - "Ingress"
+      - "Egress"
+
+emit resource "networking.k8s.io/v1/NetworkPolicy":
+  metadata:
+    name: "agr-learning"
+    namespace: namespace
+  spec:
+    egress:
+      - ports:
+          - port: 53
+            protocol: "UDP"
+          - port: 53
+            protocol: "TCP"
+        to:
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "kube-system"
+            podSelector:
+              matchLabels:
+                "k8s-app": "kube-dns"
+      - ports:
+          - port: 8080
+            protocol: "TCP"
+          - port: 8081
+            protocol: "TCP"
+        to:
+          - podSelector:
+              matchLabels:
+                app: "agr-server"
+                "app.kubernetes.io/name": "agr-server"
+      - ports:
+          - port: 8333
+            protocol: "TCP"
+        to:
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "seaweedfs"
+            podSelector:
+              matchLabels:
+                "app.kubernetes.io/component": "s3"
+                "app.kubernetes.io/instance": "seaweedfs-default"
+                "app.kubernetes.io/name": "seaweedfs"
+      - ports:
+          - port: 4318
+            protocol: "TCP"
+        to:
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "opentelemetry-collector"
+            podSelector:
+              matchLabels:
+                "app.kubernetes.io/component": "opentelemetry-collector"
+                "app.kubernetes.io/instance": "opentelemetry-collector.default"
+                "app.kubernetes.io/name": "default-collector"
+      - ports:
+          - port: 10443
+            protocol: "TCP"
+        to:
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "envoy-gateway-system"
+            podSelector:
+              matchLabels:
+                "app.kubernetes.io/component": "proxy"
+                "app.kubernetes.io/managed-by": "envoy-gateway"
+                "app.kubernetes.io/name": "envoy"
+    podSelector:
+      matchLabels:
+        app: "agr-learning"
+        "app.kubernetes.io/name": "agr-learning"
+    policyTypes:
+      - "Egress"
+
+emit resource "networking.k8s.io/v1/NetworkPolicy":
+  metadata:
+    name: "agr-server"
+    namespace: namespace
+  spec:
+    egress:
+      - ports:
+          - port: 6379
+            protocol: "TCP"
+        to:
+          - podSelector:
+              matchLabels:
+                "valkey.io/cluster": "agr-valkey"
+      - ports:
+          - port: 8080
+            protocol: "TCP"
+        to:
+          - podSelector:
+              matchLabels:
+                app: "agr-agent"
+                "app.kubernetes.io/name": "agr-agent"
+      - ports:
+          - port: 53
+            protocol: "UDP"
+          - port: 53
+            protocol: "TCP"
+        to:
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "kube-system"
+            podSelector:
+              matchLabels:
+                "k8s-app": "kube-dns"
+      - ports:
+          - port: 5432
+            protocol: "TCP"
+        to:
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "databases"
+            podSelector:
+              matchLabels:
+                "cnpg.io/cluster": "postgresql-default"
+                "cnpg.io/instanceRole": "primary"
+      - ports:
+          - port: 4318
+            protocol: "TCP"
+        to:
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "opentelemetry-collector"
+            podSelector:
+              matchLabels:
+                "app.kubernetes.io/component": "opentelemetry-collector"
+                "app.kubernetes.io/instance": "opentelemetry-collector.default"
+                "app.kubernetes.io/name": "default-collector"
+      - ports:
+          - port: 8333
+            protocol: "TCP"
+        to:
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "seaweedfs"
+            podSelector:
+              matchLabels:
+                "app.kubernetes.io/component": "s3"
+                "app.kubernetes.io/instance": "seaweedfs-default"
+                "app.kubernetes.io/name": "seaweedfs"
+      - ports:
+          - port: 10443
+            protocol: "TCP"
+        to:
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "envoy-gateway-system"
+            podSelector:
+              matchLabels:
+                "app.kubernetes.io/component": "proxy"
+                "app.kubernetes.io/managed-by": "envoy-gateway"
+                "app.kubernetes.io/name": "envoy"
+    ingress:
+      - from:
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "envoy-gateway-system"
+            podSelector:
+              matchLabels:
+                "app.kubernetes.io/component": "proxy"
+                "app.kubernetes.io/managed-by": "envoy-gateway"
+                "app.kubernetes.io/name": "envoy"
+        ports:
+          - port: 8080
+            protocol: "TCP"
+      - from:
+          - podSelector:
+              matchLabels:
+                app: "agr-learning"
+                "app.kubernetes.io/name": "agr-learning"
+          - podSelector:
+              matchLabels:
+                app: "agr-workflow"
+                "app.kubernetes.io/name": "agr-workflow"
+        ports:
+          - port: 8080
+            protocol: "TCP"
+          - port: 8081
+            protocol: "TCP"
+    podSelector:
+      matchLabels:
+        app: "agr-server"
+        "app.kubernetes.io/name": "agr-server"
+    policyTypes:
+      - "Ingress"
+      - "Egress"
+
+emit resource "networking.k8s.io/v1/NetworkPolicy":
+  metadata:
+    name: "agr-web"
+    namespace: namespace
+  spec:
+    egress:
+      - ports:
+          - port: 53
+            protocol: "UDP"
+          - port: 53
+            protocol: "TCP"
+        to:
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "kube-system"
+            podSelector:
+              matchLabels:
+                "k8s-app": "kube-dns"
+      - ports:
+          - port: 8080
+            protocol: "TCP"
+        to:
+          - podSelector:
+              matchLabels:
+                app: "agr-server"
+                "app.kubernetes.io/name": "agr-server"
+    ingress:
+      - from:
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "envoy-gateway-system"
+            podSelector:
+              matchLabels:
+                "app.kubernetes.io/component": "proxy"
+                "app.kubernetes.io/managed-by": "envoy-gateway"
+                "app.kubernetes.io/name": "envoy"
+        ports:
+          - port: 3000
+            protocol: "TCP"
+    podSelector:
+      matchLabels:
+        app: "agr-web"
+        "app.kubernetes.io/name": "agr-web"
+    policyTypes:
+      - "Ingress"
+      - "Egress"
+
+emit resource "networking.k8s.io/v1/NetworkPolicy":
+  metadata:
+    name: "agr-workflow"
+    namespace: namespace
+  spec:
+    egress:
+      - ports:
+          - port: 53
+            protocol: "UDP"
+          - port: 53
+            protocol: "TCP"
+        to:
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "kube-system"
+            podSelector:
+              matchLabels:
+                "k8s-app": "kube-dns"
+      - ports:
+          - port: 8080
+            protocol: "TCP"
+          - port: 8081
+            protocol: "TCP"
+        to:
+          - podSelector:
+              matchLabels:
+                app: "agr-server"
+                "app.kubernetes.io/name": "agr-server"
+      - ports:
+          - port: 10443
+            protocol: "TCP"
+        to:
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "envoy-gateway-system"
+            podSelector:
+              matchLabels:
+                "app.kubernetes.io/component": "proxy"
+                "app.kubernetes.io/managed-by": "envoy-gateway"
+                "app.kubernetes.io/name": "envoy"
+      - ports:
+          - port: 8333
+            protocol: "TCP"
+        to:
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "seaweedfs"
+            podSelector:
+              matchLabels:
+                "app.kubernetes.io/component": "s3"
+                "app.kubernetes.io/instance": "seaweedfs-default"
+                "app.kubernetes.io/name": "seaweedfs"
+    podSelector:
+      matchLabels:
+        app: "agr-workflow"
+        "app.kubernetes.io/name": "agr-workflow"
+    policyTypes:
+      - "Egress"
+
+emit resource "gateway.envoyproxy.io/v1alpha1/SecurityPolicy":
+  metadata:
+    name: ref(routeAgr).metadata.name
+    namespace: namespace
+    annotations:
+      "argocd.argoproj.io/sync-wave": "-1"
+  spec:
+    authorization:
+      defaultAction: "Deny"
+      rules:
+        - name: "agr-user"
+          action: "Allow"
+          principal:
+            jwt:
+              claims:
+                - name: "my:zitadel:grants"
+                  valueType: "StringArray"
+                  values:
+                    - "399549847444652339:agr-user"
+              provider: "zitadel"
+    jwt:
+      providers:
+        - name: "zitadel"
+          audiences:
+            - "399549847444652339"
+          claimToHeaders:
+            - claim: "sub"
+              header: "x-authenticated-controller-id"
+          extractFrom:
+            cookies:
+              - "agr-access-token"
+          issuer: "https://auth.walnuts.dev"
+          remoteJWKS:
+            uri: "https://auth.walnuts.dev/oauth/v2/keys"
+    oidc:
+      clientIDRef:
+        name: "agr-oidc"
+      clientSecret:
+        name: "agr-oidc"
+      cookieNames:
+        accessToken: "agr-access-token"
+        idToken: "agr-id-token"
+        suffix: "agr"
+      forwardAccessToken: false
+      logoutPath: "/logout"
+      provider:
+        issuer: "https://auth.walnuts.dev"
+      redirectURL: "https://agr.walnuts.dev/oauth2/callback"
+      scopes:
+        - "openid"
+        - "urn:zitadel:iam:org:project:id:399549847444652339:aud"
+        - "email"
+        - "profile"
+        - "offline_access"
+        - "urn:zitadel:iam:org:projects:roles"
+    targetRefs:
+      - kind: "HTTPRoute"
+        name: ref(routeAgr).metadata.name
+        group: "gateway.networking.k8s.io"
+
+emit resource "gateway.envoyproxy.io/v1alpha1/SecurityPolicy":
+  metadata:
+    name: ref(routeAgrLearningAdmin).metadata.name
+    namespace: namespace
+  spec:
+    authorization:
+      defaultAction: "Deny"
+      rules:
+        - name: "agr-user"
+          action: "Allow"
+          principal:
+            jwt:
+              claims:
+                - name: "my:zitadel:grants"
+                  valueType: "StringArray"
+                  values:
+                    - "399549847444652339:agr-user"
+              provider: "zitadel"
+    jwt:
+      providers:
+        - name: "zitadel"
+          audiences:
+            - "399549847444652339"
+          claimToHeaders:
+            - claim: "sub"
+              header: "x-authenticated-controller-id"
+          extractFrom:
+            cookies:
+              - "agr-access-token"
+          issuer: "https://auth.walnuts.dev"
+          remoteJWKS:
+            uri: "https://auth.walnuts.dev/oauth/v2/keys"
+    oidc:
+      clientIDRef:
+        name: "agr-oidc"
+      clientSecret:
+        name: "agr-oidc"
+      cookieNames:
+        accessToken: "agr-access-token"
+        idToken: "agr-id-token"
+        suffix: "agr"
+      forwardAccessToken: false
+      logoutPath: "/logout"
+      provider:
+        issuer: "https://auth.walnuts.dev"
+      redirectURL: "https://agr.walnuts.dev/oauth2/callback"
+      scopes:
+        - "openid"
+        - "urn:zitadel:iam:org:project:id:399549847444652339:aud"
+        - "email"
+        - "profile"
+        - "offline_access"
+        - "urn:zitadel:iam:org:projects:roles"
+    targetRefs:
+      - kind: "HTTPRoute"
+        name: ref(routeAgrLearningAdmin).metadata.name
+        group: "gateway.networking.k8s.io"

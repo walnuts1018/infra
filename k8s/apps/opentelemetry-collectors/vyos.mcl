@@ -1,9 +1,30 @@
+import "../../components/biscuit.mcl" as biscuit
 import "./common.mcl" as common
 
-export fn collector(clusterName: String, namespace: String) -> Map<String, Any>:
-  node:
-    apiVersion: "opentelemetry.io/v1beta1"
-    kind: "OpenTelemetryCollector"
+param namespace: String
+param cluster: String
+
+let capacityCA = "biscuit-capacity-ca"
+
+fn biscuitCA(namespace: String) -> Map<String, Any>:
+  resource "external-secrets.io/v1/ExternalSecret":
+    metadata:
+      name: capacityCA
+      namespace: namespace
+    spec:
+      secretStoreRef:
+        name: "onepassword"
+        kind: "ClusterSecretStore"
+      target:
+        name: capacityCA
+      data:
+        - secretKey: "ca.crt"
+          remoteRef:
+            key: biscuit.secretName(biscuit.buckets.velero)
+            property: "ca_cert"
+
+fn collector(clusterName: String, namespace: String) -> Map<String, Any>:
+  resource "opentelemetry.io/v1beta1/OpenTelemetryCollector":
     metadata:
       name: "vyos"
       namespace: namespace
@@ -30,6 +51,19 @@ export fn collector(clusterName: String, namespace: String) -> Map<String, Any>:
                 key: "host.ip"
                 value: "192.168.0.1"
         receivers:
+          "prometheus/biscuit":
+            config:
+              scrape_configs:
+                - job_name: "biscuit-capacity"
+                  scrape_interval: "60s"
+                  scheme: "https"
+                  tls_config:
+                    ca_file: "/etc/biscuit/ca.crt"
+                  static_configs:
+                    - labels:
+                        storage_target: "biscuit"
+                      targets:
+                        - "192.168.16.10:9443"
           prometheus:
             config:
               scrape_configs:
@@ -55,6 +89,14 @@ export fn collector(clusterName: String, namespace: String) -> Map<String, Any>:
               one_log_per_packet: true
         service:
           pipelines:
+            "metrics/biscuit":
+              exporters:
+                - "prometheus_remote_write/victoriametrics"
+              processors:
+                - "memory_limiter"
+                - "resource/cluster_name"
+              receivers:
+                - "prometheus/biscuit"
             "logs/syslog":
               exporters:
                 - "otlp_http/loki"
@@ -89,16 +131,20 @@ export fn collector(clusterName: String, namespace: String) -> Map<String, Any>:
           memory: "128Mi"
       serviceAccount: "otel-vyos-collector"
       volumeMounts:
+        - mountPath: "/etc/biscuit"
+          name: capacityCA
+          readOnly: true
         - mountPath: "/tmp"
           name: "tmp"
       volumes:
+        - name: capacityCA
+          secret:
+            secretName: capacityCA
         - emptyDir: {}
           name: "tmp"
 
-export fn networkPolicyEgress(namespace: String) -> Map<String, Any>:
-  node:
-    apiVersion: "networking.k8s.io/v1"
-    kind: "NetworkPolicy"
+fn networkPolicyEgress(namespace: String) -> Map<String, Any>:
+  resource "networking.k8s.io/v1/NetworkPolicy":
     metadata:
       name: "vyos-collector-egress"
       namespace: namespace
@@ -116,6 +162,12 @@ export fn networkPolicyEgress(namespace: String) -> Map<String, Any>:
               podSelector:
                 matchLabels:
                   "k8s-app": "kube-dns"
+        - ports:
+            - port: 9443
+              protocol: "TCP"
+          to:
+            - ipBlock:
+                cidr: "192.168.16.10/32"
         - ports:
             - port: 9273
               protocol: "TCP"
@@ -152,10 +204,8 @@ export fn networkPolicyEgress(namespace: String) -> Map<String, Any>:
       policyTypes:
         - "Egress"
 
-export fn networkPolicyIngress(namespace: String) -> Map<String, Any>:
-  node:
-    apiVersion: "networking.k8s.io/v1"
-    kind: "NetworkPolicy"
+fn networkPolicyIngress(namespace: String) -> Map<String, Any>:
+  resource "networking.k8s.io/v1/NetworkPolicy":
     metadata:
       name: "vyos-collector-ingress"
       namespace: namespace
@@ -174,19 +224,15 @@ export fn networkPolicyIngress(namespace: String) -> Map<String, Any>:
       policyTypes:
         - "Ingress"
 
-export fn sa(namespace: String) -> Map<String, Any>:
-  node:
-    apiVersion: "v1"
+fn sa(namespace: String) -> Map<String, Any>:
+  resource "v1/ServiceAccount":
     automountServiceAccountToken: false
-    kind: "ServiceAccount"
     metadata:
       name: "otel-vyos-collector"
       namespace: namespace
 
-export fn service(namespace: String) -> Map<String, Any>:
-  node:
-    apiVersion: "v1"
-    kind: "Service"
+fn service(namespace: String) -> Map<String, Any>:
+  resource "v1/Service":
     metadata:
       annotations:
         "lbipam.cilium.io/ips": "192.168.12.136"
@@ -205,3 +251,15 @@ export fn service(namespace: String) -> Map<String, Any>:
         "app.kubernetes.io/instance": namespace + ".vyos"
         "app.kubernetes.io/part-of": "opentelemetry"
       type: "LoadBalancer"
+
+emit biscuitCA(namespace)
+
+emit collector(cluster, namespace)
+
+emit networkPolicyEgress(namespace)
+
+emit networkPolicyIngress(namespace)
+
+emit sa(namespace)
+
+emit service(namespace)

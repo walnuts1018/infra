@@ -1,370 +1,373 @@
-export fn resources(namespace: String, config: Map<String, Any>) -> List<Map<String, Any>>:
-  - apiVersion: "apps/v1"
-    kind: "Deployment"
-    metadata:
-      name: "picca-dense-service"
-      namespace: namespace
-      labels:
+param namespace: String
+param config: Map<String, Any>
+
+emit resource "apps/v1/Deployment":
+  metadata:
+    name: "picca-dense-service"
+    namespace: namespace
+    labels:
+      app: "picca-dense-service"
+      "app.kubernetes.io/name": "picca-dense-service"
+  spec:
+    replicas: 1
+    selector:
+      matchLabels:
         app: "picca-dense-service"
         "app.kubernetes.io/name": "picca-dense-service"
-    spec:
-      replicas: 1
-      selector:
-        matchLabels:
+    strategy:
+      type: "Recreate"
+    template:
+      metadata:
+        labels:
           app: "picca-dense-service"
           "app.kubernetes.io/name": "picca-dense-service"
-      strategy:
-        type: "Recreate"
-      template:
-        metadata:
-          labels:
-            app: "picca-dense-service"
-            "app.kubernetes.io/name": "picca-dense-service"
-        spec:
-          containers:
-            - name: "dense-service"
-              command:
-                - "python"
-                - "scripts/run_dense_service.py"
-              env:
-                - name: "AWS_WEB_IDENTITY_TOKEN_FILE"
-                  value: "/var/run/secrets/sts.seaweedfs.com/serviceaccount/token"
-                - name: "AWS_ENDPOINT_URL_STS"
-                  value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
-                - name: "AWS_ROLE_ARN"
-                  value: "arn:aws:iam::role/picca"
-                - name: "AWS_ENDPOINT_URL_S3"
-                  value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
-                - name: "AWS_REGION"
-                  value: "us-east-1"
-                - name: "S3_REGION"
-                  value: "us-east-1"
-                - name: "S3_BUCKET"
-                  value: "picca"
-                - name: "S3_USE_PATH_STYLE"
-                  value: "true"
-                - name: "S3_EXTERNAL_ENDPOINT"
-                  value: "https://picca.seaweedfs.walnuts.dev"
-                - name: "IMGPROXY_BUCKET"
-                  value: "picca"
-                - name: "IMGPROXY_TTL"
-                  value: "900"
-                - name: "HOME"
-                  value: "/tmp"
-                - name: "HF_HOME"
-                  value: "/tmp/huggingface"
-                - name: "HF_MODULES_CACHE"
-                  value: "/tmp/huggingface/modules"
-                - name: "TRANSFORMERS_CACHE"
-                  value: "/tmp/huggingface/transformers"
-                - name: "PORT"
-                  value: "8001"
-                - name: "MODEL_DEVICE"
-                  value: "cpu"
-                - name: "DENSE_ROLE"
-                  value: "query"
-                - name: "DENSE_INFERENCE_BACKEND"
-                  value: "openvino"
-                - name: "AI_INFERENCE_THREADS"
-                  value: "2"
-                - name: "OMP_NUM_THREADS"
-                  value: "2"
-                - name: "MKL_NUM_THREADS"
-                  value: "2"
-                - name: "OPENBLAS_NUM_THREADS"
-                  value: "2"
-                - name: "NUMEXPR_NUM_THREADS"
-                  value: "2"
-                - name: "TOKENIZERS_PARALLELISM"
-                  value: "false"
-                - name: "OPENVINO_TENSOR_CACHE_PATH"
-                  value: "/tmp/runtime-cache/openvino"
-                - name: "OPENVINO_CACHE_DIR"
-                  value: "/tmp/runtime-cache/openvino"
-                - name: "OV_CACHE_DIR"
-                  value: "/tmp/runtime-cache/openvino"
-                - name: "AI_OPENVINO_CACHE_DIR"
-                  value: "/tmp/runtime-cache/openvino"
-                - name: "DENSE_MODEL_NAME"
-                  value: "/models/waon-siglip2-base-patch16-256"
-                - name: "DENSE_OPENVINO_TEXT_MODEL"
-                  value: "/models/waon-siglip2-base-patch16-256/openvino/text_model.xml"
-                - name: "CAT_TRANSLATE_MODEL_NAME"
-                  value: "/models/CAT-Translate-0.8b"
-                - name: "CAT_SOURCE_LANGUAGE"
-                  value: "Japanese"
-                - name: "CAT_TARGET_LANGUAGE"
-                  value: "English"
-                - name: "CAT_TRANSLATE_IDLE_SECONDS"
-                  value: "300"
-              envFrom:
-                - secretRef:
-                    name: config.rabbitmq.metadata.name
-              image: "ghcr.io/walnuts1018/picca/ai-openvino:v0.0.96@sha256:d7e8e31dedd61aa30b50f00e8364b60b086a360531290df615f30a84ea9f1462"
-              imagePullPolicy: "IfNotPresent"
-              livenessProbe:
-                failureThreshold: 3
-                httpGet:
-                  path: "/healthz"
-                  port: "http"
-                periodSeconds: 10
-              ports:
-                - name: "http"
-                  containerPort: 8001
-              readinessProbe:
-                failureThreshold: 3
-                httpGet:
-                  path: "/healthz"
-                  port: "http"
-                periodSeconds: 10
-              resources:
-                limits:
-                  cpu: "2"
-                  memory: "8Gi"
-                requests:
-                  cpu: "1"
-                  memory: "4Gi"
-              securityContext:
-                allowPrivilegeEscalation: false
-                capabilities:
-                  add:
-                    - "NET_BIND_SERVICE"
-                  drop:
-                    - "all"
-                readOnlyRootFilesystem: false
-                seccompProfile:
-                  type: "RuntimeDefault"
-              startupProbe:
-                failureThreshold: 180
-                httpGet:
-                  path: "/healthz"
-                  port: "http"
-                periodSeconds: 10
-              volumeMounts:
-                - name: "tmp"
-                  mountPath: "/tmp"
-                - name: "runtime-cache"
-                  mountPath: "/tmp/runtime-cache"
-                - name: "models"
-                  mountPath: "/models"
-                  readOnly: true
-                - name: "seaweedfs-sts-token"
-                  mountPath: "/var/run/secrets/sts.seaweedfs.com/serviceaccount"
-                  readOnly: true
-          imagePullSecrets:
-            - name: "ghcr-login-secret"
-          securityContext:
-            runAsGroup: 65532
-            runAsNonRoot: true
-            runAsUser: 65532
-          serviceAccountName: "picca"
-          volumes:
-            - name: "tmp"
-              emptyDir: {}
-            - name: "runtime-cache"
-              emptyDir:
-                sizeLimit: "2Gi"
-            - name: "models"
-              image:
-                pullPolicy: "IfNotPresent"
-                reference: "ghcr.io/walnuts1018/picca/ai-models-dense-text:v0.0.69"
-            - name: "seaweedfs-sts-token"
-              projected:
-                sources:
-                  - serviceAccountToken:
-                      audience: "sts.seaweedfs.com"
-                      expirationSeconds: 86400
-                      path: "token"
-  - apiVersion: "apps/v1"
-    kind: "Deployment"
-    metadata:
-      name: "picca-dense-worker"
-      namespace: namespace
-      labels:
+      spec:
+        automountServiceAccountToken: false
+        containers:
+          - name: "dense-service"
+            command:
+              - "python"
+              - "scripts/run_dense_service.py"
+            env:
+              - name: "AWS_WEB_IDENTITY_TOKEN_FILE"
+                value: "/var/run/secrets/sts.seaweedfs.com/serviceaccount/token"
+              - name: "AWS_ENDPOINT_URL_STS"
+                value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
+              - name: "AWS_ROLE_ARN"
+                value: "arn:aws:iam::role/picca"
+              - name: "AWS_ENDPOINT_URL_S3"
+                value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
+              - name: "AWS_REGION"
+                value: "us-east-1"
+              - name: "S3_REGION"
+                value: "us-east-1"
+              - name: "S3_BUCKET"
+                value: "picca"
+              - name: "S3_USE_PATH_STYLE"
+                value: "true"
+              - name: "S3_EXTERNAL_ENDPOINT"
+                value: "https://picca.seaweedfs.walnuts.dev"
+              - name: "IMGPROXY_BUCKET"
+                value: "picca"
+              - name: "IMGPROXY_TTL"
+                value: "900"
+              - name: "HOME"
+                value: "/tmp"
+              - name: "HF_HOME"
+                value: "/tmp/huggingface"
+              - name: "HF_MODULES_CACHE"
+                value: "/tmp/huggingface/modules"
+              - name: "TRANSFORMERS_CACHE"
+                value: "/tmp/huggingface/transformers"
+              - name: "PORT"
+                value: "8001"
+              - name: "MODEL_DEVICE"
+                value: "cpu"
+              - name: "DENSE_ROLE"
+                value: "query"
+              - name: "DENSE_INFERENCE_BACKEND"
+                value: "openvino"
+              - name: "AI_INFERENCE_THREADS"
+                value: "2"
+              - name: "OMP_NUM_THREADS"
+                value: "2"
+              - name: "MKL_NUM_THREADS"
+                value: "2"
+              - name: "OPENBLAS_NUM_THREADS"
+                value: "2"
+              - name: "NUMEXPR_NUM_THREADS"
+                value: "2"
+              - name: "TOKENIZERS_PARALLELISM"
+                value: "false"
+              - name: "OPENVINO_TENSOR_CACHE_PATH"
+                value: "/tmp/runtime-cache/openvino"
+              - name: "OPENVINO_CACHE_DIR"
+                value: "/tmp/runtime-cache/openvino"
+              - name: "OV_CACHE_DIR"
+                value: "/tmp/runtime-cache/openvino"
+              - name: "AI_OPENVINO_CACHE_DIR"
+                value: "/tmp/runtime-cache/openvino"
+              - name: "DENSE_MODEL_NAME"
+                value: "/models/waon-siglip2-base-patch16-256"
+              - name: "DENSE_OPENVINO_TEXT_MODEL"
+                value: "/models/waon-siglip2-base-patch16-256/openvino/text_model.xml"
+              - name: "CAT_TRANSLATE_MODEL_NAME"
+                value: "/models/CAT-Translate-0.8b"
+              - name: "CAT_SOURCE_LANGUAGE"
+                value: "Japanese"
+              - name: "CAT_TARGET_LANGUAGE"
+                value: "English"
+              - name: "CAT_TRANSLATE_IDLE_SECONDS"
+                value: "300"
+            envFrom:
+              - secretRef:
+                  name: config.rabbitmq.metadata.name
+            image: "ghcr.io/walnuts1018/picca/ai-openvino:v0.0.96@sha256:d7e8e31dedd61aa30b50f00e8364b60b086a360531290df615f30a84ea9f1462"
+            imagePullPolicy: "IfNotPresent"
+            livenessProbe:
+              failureThreshold: 3
+              httpGet:
+                path: "/healthz"
+                port: "http"
+              periodSeconds: 10
+            ports:
+              - name: "http"
+                containerPort: 8001
+            readinessProbe:
+              failureThreshold: 3
+              httpGet:
+                path: "/healthz"
+                port: "http"
+              periodSeconds: 10
+            resources:
+              limits:
+                cpu: "2"
+                memory: "8Gi"
+              requests:
+                cpu: "1"
+                memory: "4Gi"
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities:
+                add:
+                  - "NET_BIND_SERVICE"
+                drop:
+                  - "ALL"
+              readOnlyRootFilesystem: false
+              seccompProfile:
+                type: "RuntimeDefault"
+            startupProbe:
+              failureThreshold: 180
+              httpGet:
+                path: "/healthz"
+                port: "http"
+              periodSeconds: 10
+            volumeMounts:
+              - name: "tmp"
+                mountPath: "/tmp"
+              - name: "runtime-cache"
+                mountPath: "/tmp/runtime-cache"
+              - name: "models"
+                mountPath: "/models"
+                readOnly: true
+              - name: "seaweedfs-sts-token"
+                mountPath: "/var/run/secrets/sts.seaweedfs.com/serviceaccount"
+                readOnly: true
+        imagePullSecrets:
+          - name: "ghcr-login-secret"
+        securityContext:
+          runAsGroup: 65532
+          runAsNonRoot: true
+          runAsUser: 65532
+        serviceAccountName: "picca"
+        volumes:
+          - name: "tmp"
+            emptyDir: {}
+          - name: "runtime-cache"
+            emptyDir:
+              sizeLimit: "2Gi"
+          - name: "models"
+            image:
+              pullPolicy: "IfNotPresent"
+              reference: "ghcr.io/walnuts1018/picca/ai-models-dense-text:v0.0.69"
+          - name: "seaweedfs-sts-token"
+            projected:
+              sources:
+                - serviceAccountToken:
+                    audience: "sts.seaweedfs.com"
+                    expirationSeconds: 86400
+                    path: "token"
+
+emit resource "apps/v1/Deployment":
+  metadata:
+    name: "picca-dense-worker"
+    namespace: namespace
+    labels:
+      app: "picca-dense-worker"
+      "app.kubernetes.io/name": "picca-dense-worker"
+  spec:
+    replicas: 0
+    selector:
+      matchLabels:
         app: "picca-dense-worker"
         "app.kubernetes.io/name": "picca-dense-worker"
-    spec:
-      replicas: 0
-      selector:
-        matchLabels:
+    strategy:
+      type: "Recreate"
+    template:
+      metadata:
+        labels:
           app: "picca-dense-worker"
           "app.kubernetes.io/name": "picca-dense-worker"
-      strategy:
-        type: "Recreate"
-      template:
-        metadata:
-          labels:
-            app: "picca-dense-worker"
-            "app.kubernetes.io/name": "picca-dense-worker"
-        spec:
-          containers:
-            - name: "dense-worker"
-              command:
-                - "python"
-                - "scripts/run_dense_service.py"
-              env:
-                - name: "AWS_WEB_IDENTITY_TOKEN_FILE"
-                  value: "/var/run/secrets/sts.seaweedfs.com/serviceaccount/token"
-                - name: "AWS_ENDPOINT_URL_STS"
-                  value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
-                - name: "AWS_ROLE_ARN"
-                  value: "arn:aws:iam::role/picca"
-                - name: "AWS_ENDPOINT_URL_S3"
-                  value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
-                - name: "AWS_REGION"
-                  value: "us-east-1"
-                - name: "S3_REGION"
-                  value: "us-east-1"
-                - name: "S3_BUCKET"
-                  value: "picca"
-                - name: "S3_USE_PATH_STYLE"
-                  value: "true"
-                - name: "S3_EXTERNAL_ENDPOINT"
-                  value: "https://picca.seaweedfs.walnuts.dev"
-                - name: "IMGPROXY_BUCKET"
-                  value: "picca"
-                - name: "IMGPROXY_TTL"
-                  value: "900"
-                - name: "HOME"
-                  value: "/tmp"
-                - name: "HF_HOME"
-                  value: "/tmp/huggingface"
-                - name: "HF_MODULES_CACHE"
-                  value: "/tmp/huggingface/modules"
-                - name: "TRANSFORMERS_CACHE"
-                  value: "/tmp/huggingface/transformers"
-                - name: "PORT"
-                  value: "8001"
-                - name: "MODEL_DEVICE"
-                  value: "cpu"
-                - name: "DENSE_ROLE"
-                  value: "image"
-                - name: "DENSE_INFERENCE_BACKEND"
-                  value: "openvino"
-                - name: "AI_INFERENCE_THREADS"
-                  value: "2"
-                - name: "OMP_NUM_THREADS"
-                  value: "2"
-                - name: "MKL_NUM_THREADS"
-                  value: "2"
-                - name: "OPENBLAS_NUM_THREADS"
-                  value: "2"
-                - name: "NUMEXPR_NUM_THREADS"
-                  value: "2"
-                - name: "TOKENIZERS_PARALLELISM"
-                  value: "false"
-                - name: "OPENVINO_TENSOR_CACHE_PATH"
-                  value: "/tmp/runtime-cache/openvino"
-                - name: "OPENVINO_CACHE_DIR"
-                  value: "/tmp/runtime-cache/openvino"
-                - name: "OV_CACHE_DIR"
-                  value: "/tmp/runtime-cache/openvino"
-                - name: "AI_OPENVINO_CACHE_DIR"
-                  value: "/tmp/runtime-cache/openvino"
-                - name: "DENSE_MODEL_NAME"
-                  value: "/models/waon-siglip2-base-patch16-256"
-                - name: "DENSE_OPENVINO_IMAGE_MODEL"
-                  value: "/models/waon-siglip2-base-patch16-256/openvino/image_model.xml"
-                - name: "AI_DENSE_TASK_QUEUE"
-                  value: "picca.ai-dense"
-                - name: "AI_DENSE_TASK_ROUTING_KEY"
-                  value: "media.processing.ai.dense.requested.v1"
-                - name: "AI_DENSE_RESULT_ROUTING_KEY"
-                  value: "media.processing.ai.result.v1"
-                - name: "AI_RABBITMQ_EXCHANGE"
-                  value: "picca.events"
-              envFrom:
-                - secretRef:
-                    name: config.rabbitmq.metadata.name
-              image: "ghcr.io/walnuts1018/picca/ai-openvino:v0.0.96@sha256:d7e8e31dedd61aa30b50f00e8364b60b086a360531290df615f30a84ea9f1462"
-              imagePullPolicy: "IfNotPresent"
-              livenessProbe:
-                failureThreshold: 3
-                httpGet:
-                  path: "/healthz"
-                  port: "http"
-                periodSeconds: 10
-              ports:
-                - name: "http"
-                  containerPort: 8001
-              readinessProbe:
-                failureThreshold: 3
-                httpGet:
-                  path: "/healthz"
-                  port: "http"
-                periodSeconds: 10
-              resources:
-                limits:
-                  cpu: "4"
-                  memory: "16Gi"
-                requests:
-                  cpu: "2"
-                  memory: "8Gi"
-              securityContext:
-                allowPrivilegeEscalation: false
-                capabilities:
-                  add:
-                    - "NET_BIND_SERVICE"
-                  drop:
-                    - "all"
-                readOnlyRootFilesystem: false
-                seccompProfile:
-                  type: "RuntimeDefault"
-              startupProbe:
-                failureThreshold: 180
-                httpGet:
-                  path: "/healthz"
-                  port: "http"
-                periodSeconds: 10
-              volumeMounts:
-                - name: "tmp"
-                  mountPath: "/tmp"
-                - name: "runtime-cache"
-                  mountPath: "/tmp/runtime-cache"
-                - name: "models"
-                  mountPath: "/models"
-                  readOnly: true
-                - name: "seaweedfs-sts-token"
-                  mountPath: "/var/run/secrets/sts.seaweedfs.com/serviceaccount"
-                  readOnly: true
-          imagePullSecrets:
-            - name: "ghcr-login-secret"
-          securityContext:
-            runAsGroup: 65532
-            runAsNonRoot: true
-            runAsUser: 65532
-          serviceAccountName: "picca"
-          volumes:
-            - name: "tmp"
-              emptyDir: {}
-            - name: "runtime-cache"
-              emptyDir:
-                sizeLimit: "2Gi"
-            - name: "models"
-              image:
-                pullPolicy: "IfNotPresent"
-                reference: "ghcr.io/walnuts1018/picca/ai-models-dense-vision:v0.0.69"
-            - name: "seaweedfs-sts-token"
-              projected:
-                sources:
-                  - serviceAccountToken:
-                      audience: "sts.seaweedfs.com"
-                      expirationSeconds: 86400
-                      path: "token"
-  - apiVersion: "v1"
-    kind: "Service"
-    metadata:
-      name: "picca-dense-service"
-      namespace: namespace
-      labels:
-        app: "picca-dense-service"
-        "app.kubernetes.io/name": "picca-dense-service"
-    spec:
-      ports:
-        - name: "http"
-          port: 8001
-          targetPort: "http"
-      selector:
-        app: "picca-dense-service"
-        "app.kubernetes.io/name": "picca-dense-service"
-      type: "ClusterIP"
+      spec:
+        automountServiceAccountToken: false
+        containers:
+          - name: "dense-worker"
+            command:
+              - "python"
+              - "scripts/run_dense_service.py"
+            env:
+              - name: "AWS_WEB_IDENTITY_TOKEN_FILE"
+                value: "/var/run/secrets/sts.seaweedfs.com/serviceaccount/token"
+              - name: "AWS_ENDPOINT_URL_STS"
+                value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
+              - name: "AWS_ROLE_ARN"
+                value: "arn:aws:iam::role/picca"
+              - name: "AWS_ENDPOINT_URL_S3"
+                value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
+              - name: "AWS_REGION"
+                value: "us-east-1"
+              - name: "S3_REGION"
+                value: "us-east-1"
+              - name: "S3_BUCKET"
+                value: "picca"
+              - name: "S3_USE_PATH_STYLE"
+                value: "true"
+              - name: "S3_EXTERNAL_ENDPOINT"
+                value: "https://picca.seaweedfs.walnuts.dev"
+              - name: "IMGPROXY_BUCKET"
+                value: "picca"
+              - name: "IMGPROXY_TTL"
+                value: "900"
+              - name: "HOME"
+                value: "/tmp"
+              - name: "HF_HOME"
+                value: "/tmp/huggingface"
+              - name: "HF_MODULES_CACHE"
+                value: "/tmp/huggingface/modules"
+              - name: "TRANSFORMERS_CACHE"
+                value: "/tmp/huggingface/transformers"
+              - name: "PORT"
+                value: "8001"
+              - name: "MODEL_DEVICE"
+                value: "cpu"
+              - name: "DENSE_ROLE"
+                value: "image"
+              - name: "DENSE_INFERENCE_BACKEND"
+                value: "openvino"
+              - name: "AI_INFERENCE_THREADS"
+                value: "2"
+              - name: "OMP_NUM_THREADS"
+                value: "2"
+              - name: "MKL_NUM_THREADS"
+                value: "2"
+              - name: "OPENBLAS_NUM_THREADS"
+                value: "2"
+              - name: "NUMEXPR_NUM_THREADS"
+                value: "2"
+              - name: "TOKENIZERS_PARALLELISM"
+                value: "false"
+              - name: "OPENVINO_TENSOR_CACHE_PATH"
+                value: "/tmp/runtime-cache/openvino"
+              - name: "OPENVINO_CACHE_DIR"
+                value: "/tmp/runtime-cache/openvino"
+              - name: "OV_CACHE_DIR"
+                value: "/tmp/runtime-cache/openvino"
+              - name: "AI_OPENVINO_CACHE_DIR"
+                value: "/tmp/runtime-cache/openvino"
+              - name: "DENSE_MODEL_NAME"
+                value: "/models/waon-siglip2-base-patch16-256"
+              - name: "DENSE_OPENVINO_IMAGE_MODEL"
+                value: "/models/waon-siglip2-base-patch16-256/openvino/image_model.xml"
+              - name: "AI_DENSE_TASK_QUEUE"
+                value: "picca.ai-dense"
+              - name: "AI_DENSE_TASK_ROUTING_KEY"
+                value: "media.processing.ai.dense.requested.v1"
+              - name: "AI_DENSE_RESULT_ROUTING_KEY"
+                value: "media.processing.ai.result.v1"
+              - name: "AI_RABBITMQ_EXCHANGE"
+                value: "picca.events"
+            envFrom:
+              - secretRef:
+                  name: config.rabbitmq.metadata.name
+            image: "ghcr.io/walnuts1018/picca/ai-openvino:v0.0.96@sha256:d7e8e31dedd61aa30b50f00e8364b60b086a360531290df615f30a84ea9f1462"
+            imagePullPolicy: "IfNotPresent"
+            livenessProbe:
+              failureThreshold: 3
+              httpGet:
+                path: "/healthz"
+                port: "http"
+              periodSeconds: 10
+            ports:
+              - name: "http"
+                containerPort: 8001
+            readinessProbe:
+              failureThreshold: 3
+              httpGet:
+                path: "/healthz"
+                port: "http"
+              periodSeconds: 10
+            resources:
+              limits:
+                cpu: "4"
+                memory: "16Gi"
+              requests:
+                cpu: "2"
+                memory: "8Gi"
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities:
+                add:
+                  - "NET_BIND_SERVICE"
+                drop:
+                  - "ALL"
+              readOnlyRootFilesystem: false
+              seccompProfile:
+                type: "RuntimeDefault"
+            startupProbe:
+              failureThreshold: 180
+              httpGet:
+                path: "/healthz"
+                port: "http"
+              periodSeconds: 10
+            volumeMounts:
+              - name: "tmp"
+                mountPath: "/tmp"
+              - name: "runtime-cache"
+                mountPath: "/tmp/runtime-cache"
+              - name: "models"
+                mountPath: "/models"
+                readOnly: true
+              - name: "seaweedfs-sts-token"
+                mountPath: "/var/run/secrets/sts.seaweedfs.com/serviceaccount"
+                readOnly: true
+        imagePullSecrets:
+          - name: "ghcr-login-secret"
+        securityContext:
+          runAsGroup: 65532
+          runAsNonRoot: true
+          runAsUser: 65532
+        serviceAccountName: "picca"
+        volumes:
+          - name: "tmp"
+            emptyDir: {}
+          - name: "runtime-cache"
+            emptyDir:
+              sizeLimit: "2Gi"
+          - name: "models"
+            image:
+              pullPolicy: "IfNotPresent"
+              reference: "ghcr.io/walnuts1018/picca/ai-models-dense-vision:v0.0.69"
+          - name: "seaweedfs-sts-token"
+            projected:
+              sources:
+                - serviceAccountToken:
+                    audience: "sts.seaweedfs.com"
+                    expirationSeconds: 86400
+                    path: "token"
+
+emit resource "v1/Service":
+  metadata:
+    name: "picca-dense-service"
+    namespace: namespace
+    labels:
+      app: "picca-dense-service"
+      "app.kubernetes.io/name": "picca-dense-service"
+  spec:
+    ports:
+      - name: "http"
+        port: 8001
+        targetPort: "http"
+    selector:
+      app: "picca-dense-service"
+      "app.kubernetes.io/name": "picca-dense-service"
+    type: "ClusterIP"

@@ -1,0 +1,32 @@
+param namespace: String
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    namespace: namespace
+    name: "ipu-6e9593"
+    annotations:
+      "argocd.argoproj.io/sync-wave": "-2"
+  spec:
+    refreshInterval: "1m"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword"
+    target:
+      name: "ipu-6e9593"
+      template:
+        engineVersion: "v2"
+        type: "Opaque"
+    data:
+      - remoteRef:
+          key: "terraform-oidc-ipu"
+          property: "ipu-client-id"
+        secretKey: "client-id"
+      - remoteRef:
+          key: "terraform-oidc-ipu"
+          property: "ipu-client-secret"
+        secretKey: "client-secret"
+
+emit resource "v1/Secret":
+  metadata:
+    name: "ipu-s3-credentials"
+    namespace: namespace

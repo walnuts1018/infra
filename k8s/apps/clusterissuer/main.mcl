@@ -1,20 +1,103 @@
+import "../../cluster.mcl" as fleet
 import "std:manifest" as manifest
-import "../../cluster.mcl" as clusterConfig
-import "./external-secret.mcl" as appExternalSecret
-import "./letsencrypt-prod.mcl" as appLetsencryptProd
-import "./letsencrypt-stg.mcl" as appLetsencryptStg
-import "./local-bundle.mcl" as appLocalBundle
-import "./local-cert.mcl" as appLocalCert
-import "./local-issuer.mcl" as appLocalIssuer
-import "./selfsigned.mcl" as appSelfsigned
 
-param cluster: clusterConfig.Cluster = clusterConfig.kurumi
-param namespace: String = manifest.loadOne("./app.json").namespace
+param cluster: String
 
-emit each appExternalSecret.resources(namespace)
-emit each appLetsencryptProd.resources(namespace)
-emit each appLetsencryptStg.resources(namespace)
-emit each appLocalBundle.resources(namespace)
-emit each appLocalCert.resources(namespace)
-emit each appLocalIssuer.resources(namespace)
-emit each appSelfsigned.resources(namespace)
+let namespace = manifest.loadOne("./app.json").namespace
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    namespace: namespace
+    name: "cloudflare-api-token-fb60a7"
+  spec:
+    refreshInterval: "1m"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword"
+    target:
+      name: "cloudflare-api-token-fb60a7"
+      template:
+        engineVersion: "v2"
+        type: "Opaque"
+    data:
+      - remoteRef:
+          key: "cert-manager"
+          property: "cloudflare_api_token"
+        secretKey: "api-token"
+
+emit resource "cert-manager.io/v1/ClusterIssuer":
+  metadata:
+    name: "local"
+  spec:
+    ca:
+      secretName: "local-ca-secret"
+
+emit resource "cert-manager.io/v1/ClusterIssuer":
+  metadata:
+    name: "letsencrypt-prod"
+  spec:
+    acme:
+      email: "r.juglans.1018@gmail.com"
+      privateKeySecretRef:
+        name: "letsencrypt-prod"
+      server: "https://acme-v02.api.letsencrypt.org/directory"
+      solvers:
+        - dns01:
+            cloudflare:
+              apiTokenSecretRef:
+                name: "cloudflare-api-token-fb60a7"
+                key: "api-token"
+
+emit resource "cert-manager.io/v1/ClusterIssuer":
+  metadata:
+    name: "letsencrypt-stg"
+  spec:
+    acme:
+      email: "r.juglans.1018@gmail.com"
+      privateKeySecretRef:
+        name: "letsencrypt-stg"
+      server: "https://acme-staging-v02.api.letsencrypt.org/directory"
+      solvers:
+        - dns01:
+            cloudflare:
+              apiTokenSecretRef:
+                name: "cloudflare-api-token-fb60a7"
+                key: "api-token"
+
+emit resource "trust.cert-manager.io/v1alpha1/Bundle":
+  metadata:
+    name: "local-ca-bundle"
+  spec:
+    sources:
+      - useDefaultCAs: true
+      - secret:
+          name: "local-ca-secret"
+          key: "tls.crt"
+    target:
+      configMap:
+        key: "trust-bundle.pem"
+
+emit resource "cert-manager.io/v1/Certificate":
+  metadata:
+    name: "local-ca-cert"
+    namespace: namespace
+  spec:
+    commonName: "operator"
+    duration: "70128h"
+    isCA: true
+    issuerRef:
+      kind: "ClusterIssuer"
+      name: "selfsigned"
+      group: "cert-manager.io"
+    privateKey:
+      algorithm: "ECDSA"
+      size: 256
+    secretName: "local-ca-secret"
+
+emit resource "cert-manager.io/v1/ClusterIssuer":
+  metadata:
+    name: "selfsigned"
+  spec:
+    selfSigned: {}
+
+validate value cluster using fleet.target

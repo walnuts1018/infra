@@ -1,22 +1,247 @@
+import "std:helm" as helm
 import "std:manifest" as manifest
-import "../../cluster.mcl" as clusterConfig
-import "./ciliumnetworkpolicy-apiserver-egress.mcl" as appCiliumnetworkpolicyApiserverEgress
-import "./ciliumnetworkpolicy-crdinstaller-apiserver-egress.mcl" as appCiliumnetworkpolicyCrdinstallerApiserverEgress
-import "./ciliumnetworkpolicy-server-egress.mcl" as appCiliumnetworkpolicyServerEgress
-import "./external-secret-oidc.mcl" as appExternalSecretOidc
-import "./external-secret-postgres.mcl" as appExternalSecretPostgres
-import "./helm.mcl" as appHelm
-import "./network-policy.mcl" as appNetworkPolicy
-import "./sso-rbac.mcl" as appSsoRbac
+import "../../cluster.mcl" as fleet
+import "../../components/storage.mcl" as retention
 
-param cluster: clusterConfig.Cluster = clusterConfig.kurumi
-param namespace: String = manifest.loadOne("./app.json").namespace
+param cluster: String
 
-emit each appCiliumnetworkpolicyApiserverEgress.resources(namespace)
-emit each appCiliumnetworkpolicyCrdinstallerApiserverEgress.resources(namespace)
-emit each appCiliumnetworkpolicyServerEgress.resources(namespace)
-emit each appExternalSecretOidc.resources(namespace)
-emit each appExternalSecretPostgres.resources(namespace)
-emit each appHelm.resources(cluster, namespace)
-emit each appNetworkPolicy.resources(namespace)
-emit each appSsoRbac.resources(namespace)
+let namespace = manifest.loadOne("./app.json").namespace
+
+let chart =
+  repository: "https://argoproj.github.io/argo-helm"
+  chart: "argo-workflows"
+  version: "2.0.18"
+
+let options = fleet.helmOptions(fleet.clusters[cluster]) with:
+  releaseName: "argo-workflows"
+  namespace: namespace
+  values: manifest.loadOne("./values.yaml")
+
+emit each retention.protect(helm.render(chart, options))
+
+emit resource "cilium.io/v2/CiliumNetworkPolicy":
+  metadata:
+    name: "argo-workflows-apiserver-egress"
+    namespace: namespace
+  spec:
+    egress:
+      - toEntities:
+          - "kube-apiserver"
+        toPorts:
+          - ports:
+              - port: "443"
+                protocol: "TCP"
+              - port: "6443"
+                protocol: "TCP"
+    endpointSelector:
+      matchLabels:
+        "k8s:app.kubernetes.io/component": "workflow-controller"
+
+emit resource "cilium.io/v2/CiliumNetworkPolicy":
+  metadata:
+    name: "argo-workflows-crdinstaller-apiserver-egress"
+    namespace: namespace
+  spec:
+    egress:
+      - toEntities:
+          - "kube-apiserver"
+        toPorts:
+          - ports:
+              - port: "443"
+                protocol: "TCP"
+              - port: "6443"
+                protocol: "TCP"
+    endpointSelector:
+      matchLabels:
+        "k8s:app.kubernetes.io/component": "crds"
+
+emit resource "cilium.io/v2/CiliumNetworkPolicy":
+  metadata:
+    name: "argo-workflows-server-egress"
+    namespace: namespace
+  spec:
+    egress:
+      - toEndpoints:
+          - matchLabels:
+              "k8s:io.kubernetes.pod.namespace": "kube-system"
+              "k8s:k8s-app": "kube-dns"
+        toPorts:
+          - ports:
+              - port: "53"
+                protocol: "ANY"
+            rules:
+              dns:
+                - matchPattern: "*"
+      - toEntities:
+          - "kube-apiserver"
+        toPorts:
+          - ports:
+              - port: "443"
+                protocol: "TCP"
+              - port: "6443"
+                protocol: "TCP"
+      - toFQDNs:
+          - matchName: "auth.walnuts.dev"
+        toPorts:
+          - ports:
+              - port: "443"
+                protocol: "TCP"
+    endpointSelector:
+      matchLabels:
+        "k8s:app.kubernetes.io/component": "server"
+        "k8s:io.kubernetes.pod.namespace": "argo-workflows"
+
+emit resource "networking.k8s.io/v1/NetworkPolicy":
+  metadata:
+    name: "argo-workflows"
+    namespace: namespace
+  spec:
+    egress:
+      - ports:
+          - port: 53
+            protocol: "UDP"
+          - port: 53
+            protocol: "TCP"
+        to:
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "kube-system"
+            podSelector:
+              matchLabels:
+                "k8s-app": "kube-dns"
+      - ports:
+          - port: 5432
+            protocol: "TCP"
+        to:
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "databases"
+            podSelector:
+              matchLabels:
+                "cnpg.io/cluster": "postgresql-default"
+    podSelector: {}
+    policyTypes:
+      - "Egress"
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "argo-workflows-sso"
+    namespace: namespace
+  spec:
+    refreshInterval: "1m"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword"
+    target:
+      name: "argo-workflows-sso"
+      template:
+        engineVersion: "v2"
+        type: "Opaque"
+    data:
+      - remoteRef:
+          key: "terraform-oidc-argo-workflows"
+          property: "argo-workflows-client-id"
+        secretKey: "client-id"
+      - remoteRef:
+          key: "terraform-oidc-argo-workflows"
+          property: "argo-workflows-client-secret"
+        secretKey: "client-secret"
+
+emit resource "v1/ServiceAccount":
+  metadata:
+    name: "argo-workflows-sso-admin"
+    namespace: namespace
+    annotations:
+      "workflows.argoproj.io/rbac-rule": "sub == '237477703714865517'"
+      "workflows.argoproj.io/rbac-rule-precedence": "1"
+  automountServiceAccountToken: false
+
+emit resource "v1/Secret":
+  metadata:
+    name: "argo-workflows-sso-admin.service-account-token"
+    namespace: namespace
+    annotations:
+      "kubernetes.io/service-account.name": "argo-workflows-sso-admin"
+  type: "kubernetes.io/service-account-token"
+
+emit resource "rbac.authorization.k8s.io/v1/ClusterRole":
+  metadata:
+    name: "argo-workflows-sso-admin"
+  rules:
+    - apiGroups:
+        - "argoproj.io"
+      resources:
+        - "workflows"
+        - "workflows/finalizers"
+        - "workfloweventbindings"
+        - "workflowtemplates"
+        - "workflowtemplates/finalizers"
+        - "cronworkflows"
+        - "cronworkflows/finalizers"
+        - "clusterworkflowtemplates"
+        - "clusterworkflowtemplates/finalizers"
+        - "workflowtasksets"
+        - "workflowtaskresults"
+        - "workflowartifactgctasks"
+      verbs:
+        - "get"
+        - "list"
+        - "watch"
+        - "create"
+        - "update"
+        - "patch"
+        - "delete"
+    - apiGroups:
+        - ""
+      resources:
+        - "events"
+        - "pods"
+        - "pods/log"
+      verbs:
+        - "get"
+        - "list"
+        - "watch"
+    - apiGroups:
+        - ""
+      resources:
+        - "configmaps"
+        - "namespaces"
+      verbs:
+        - "get"
+        - "list"
+        - "watch"
+
+emit resource "rbac.authorization.k8s.io/v1/ClusterRoleBinding":
+  metadata:
+    name: "argo-workflows-sso-admin"
+  roleRef:
+    kind: "ClusterRole"
+    name: "argo-workflows-sso-admin"
+    apiGroup: "rbac.authorization.k8s.io"
+  subjects:
+    - kind: "ServiceAccount"
+      name: "argo-workflows-sso-admin"
+      namespace: namespace
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "argo-workflows-postgres-config"
+    namespace: namespace
+  spec:
+    refreshInterval: "1m"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword"
+    target:
+      name: "argo-workflows-postgres-config"
+      template:
+        engineVersion: "v2"
+        type: "Opaque"
+        data:
+          password: "{{ .password }}"
+          username: "argo_workflows"
+    data:
+      - remoteRef:
+          key: "terraform-runtime-argo-workflows-database-password"
+          property: "password"
+        secretKey: "password"

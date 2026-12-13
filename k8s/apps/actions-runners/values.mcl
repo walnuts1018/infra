@@ -3,12 +3,22 @@ import text "./_scripts/job-started.sh" as jobStartedScript
 import text "./_scripts/job-completed.sh" as jobCompletedScript
 
 # renovate: datasource=docker depName=ghcr.io/walnuts1018/infra/actions-runner
+
+export type Runner =
+  name: String
+  cpu: String
+  memory: String
+  architecture: String
+  maxRunners: Int
+
 export let runnerImage = "ghcr.io/walnuts1018/infra/actions-runner:v1.0.13@sha256:3d3e23eca72905ec44f353ce847653a13272f26d13865a87ae13ce941cd85e3a"
 
 export let runnerHooksData =
   "job-started.sh": jobStartedScript
   "job-completed.sh": jobCompletedScript
+
 export let runnerHooksConfigMapName = "runner-hooks-" + crypto.sha256(runnerHooksData, 6)
+
 let metricLabels =
   - "name"
   - "namespace"
@@ -235,13 +245,6 @@ let baseValues =
             defaultMode: 493
             name: runnerHooksConfigMapName
           name: "runner-hooks"
-
-export type Runner =
-  name: String
-  cpu: String
-  memory: String
-  architecture: String
-  maxRunners: Int
 
 export let runners =
   nano:

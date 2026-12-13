@@ -2,6 +2,7 @@
   $schema: 'https://docs.renovatebot.com/renovate-schema.json',
   extends: [
     'github>walnuts1018/renovate-config',
+    'github>manifest-configuration-language/renovate-config:mcl',
   ],
   kubernetes: {
     managerFilePatterns: [
@@ -9,81 +10,7 @@
       '/k8s/.+\\.yml$/',
     ],
   },
-  argocd: {
-    managerFilePatterns: [
-      '/k8s/_argocd/.+\\.yaml$/',
-    ],
-  },
   customManagers: [
-    {
-      customType: 'regex',
-      managerFilePatterns: ['/^k8s/apps/renovate/_configs/config\\.js$/'],
-      matchStrings: [
-        '(?:^|\\n)const mclVersion = "(?<currentValue>[0-9]+\\.[0-9]+\\.[0-9]+)";',
-      ],
-      datasourceTemplate: 'github-releases',
-      depNameTemplate: 'manifest-configuration-language/mcl',
-      extractVersionTemplate: '^v(?<version>.+)$',
-      versioningTemplate: 'semver',
-    },
-    {
-      customType: 'regex',
-      managerFilePatterns: ['/^k8s/.+\\.mcl$/'],
-      matchStrings: [
-        '#\\s*renovate: datasource=(?<datasource>helm|docker|github-releases|github-tags) depName=(?<depName>[^\\s]+)(?: packageName=(?<packageName>[^\\s]+))?(?: registryUrl=(?<registryUrl>[^\\s]+))?(?: extractVersion=(?<extractVersion>[^\\s]+))?\\s+(?:export )?let (?:version|[a-zA-Z0-9_]+Version) = "(?<currentValue>[^"\\s]+)"',
-      ],
-      depTypeTemplate: 'mcl-chart',
-    },
-    {
-      customType: 'regex',
-      managerFilePatterns: ['/^k8s/.+\\.mcl$/'],
-      matchStrings: [
-        '(?:\\b(?:image|modelImage|reference):|\\blet [a-zA-Z0-9_]*[Ii]mage =)\\s*"(?<depName>[a-z0-9._/-]+):(?<currentValue>[^@"\\s]+)(?:@(?<currentDigest>sha256:[a-f0-9]{64}))?"',
-      ],
-      datasourceTemplate: 'docker',
-    },
-    {
-      customType: 'regex',
-      managerFilePatterns: ['/^k8s/(?:managed/biscuit/network/|bootstrap/)?mcl\\.toml$/'],
-      matchStrings: [
-        'source = "https://raw\\.githubusercontent\\.com/(?<depName>[^/]+/[^/]+)/(?<currentValue>v[0-9]+\\.[0-9]+\\.[0-9]+)/',
-        'source = "https://github\\.com/(?<depName>cert-manager/cert-manager|cloudnative-pg/plugin-barman-cloud)/releases/download/(?<currentValue>v[0-9]+\\.[0-9]+\\.[0-9]+)/',
-      ],
-      datasourceTemplate: 'github-tags',
-      depTypeTemplate: 'mcl-schema',
-      versioningTemplate: 'semver',
-    },
-    {
-      customType: 'regex',
-      managerFilePatterns: ['/^k8s/mcl\\.toml$/'],
-      matchStrings: [
-        'source = "https://raw\\.githubusercontent\\.com/(?<packageName>[^/]+/[^/]+)/(?<depName>[a-z0-9-]+)-(?<currentValue>[0-9]+\\.[0-9]+\\.[0-9]+)/',
-      ],
-      datasourceTemplate: 'github-tags',
-      extractVersionTemplate: '^{{{depName}}}-(?<version>.+)$',
-      depTypeTemplate: 'mcl-schema',
-    },
-    {
-      customType: 'regex',
-      managerFilePatterns: ['/^k8s/mcl\\.toml$/'],
-      matchStrings: [
-        'source = "https://github\\.com/(?<depName>kedacore/keda)/releases/download/v(?<currentValue>[0-9]+\\.[0-9]+\\.[0-9]+)/keda-[0-9.]+-crds\\.yaml"',
-      ],
-      datasourceTemplate: 'github-releases',
-      extractVersionTemplate: '^v(?<version>.+)$',
-      depTypeTemplate: 'mcl-schema',
-    },
-    {
-      customType: 'regex',
-      managerFilePatterns: ['/^k8s/mcl\\.toml$/'],
-      matchStrings: [
-        'source = "https://download\\.elastic\\.co/downloads/eck/(?<currentValue>[0-9]+\\.[0-9]+\\.[0-9]+)/crds\\.yaml"',
-      ],
-      datasourceTemplate: 'github-releases',
-      depNameTemplate: 'elastic/cloud-on-k8s',
-      extractVersionTemplate: '^v(?<version>.+)$',
-      depTypeTemplate: 'mcl-schema',
-    },
     {
       customType: 'regex',
       managerFilePatterns: [
@@ -97,7 +24,6 @@
     {
       customType: 'regex',
       managerFilePatterns: [
-        '/^k8s\\/apps\\/agr\\/.+\\.mcl$/',
         '/^k8s\\/apps\\/agr\\/.+\\.yaml$/',
       ],
       matchStrings: [
@@ -148,9 +74,8 @@
   nix: { enabled: true },
   packageRules: [
     {
-      groupName: 'MCL CLI',
-      matchManagers: ['mise', 'custom.regex'],
-      matchPackageNames: ['manifest-configuration-language/mcl'],
+      groupName: 'MCL toolchain',
+      matchPackageNames: ['manifest-configuration-language/mcl', 'ghcr.io/manifest-configuration-language/argocd-plugin'],
     },
     {
       groupName: 'argocd-agent',
