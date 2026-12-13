@@ -1,0 +1,67 @@
+apiVersion: v1alpha1
+kind: KubeFlannelCNIConfig
+$patch: delete
+---
+apiVersion: v1alpha1
+kind: KubeProxyConfig
+enabled: false
+---
+apiVersion: v1alpha1
+kind: KubePrismConfig
+port: 7445
+---
+apiVersion: v1alpha1
+kind: KubeNodeConfig
+taints:
+  $patch: delete
+nodeIP:
+  validSubnets:
+    - 192.168.0.0/24
+---
+apiVersion: v1alpha1
+kind: VolumeConfig
+name: ETCD
+provisioning:
+  diskSelector:
+    match: system_disk
+  minSize: 8GiB
+  maxSize: 8GiB
+---
+apiVersion: v1alpha1
+kind: VolumeConfig
+name: CRI
+provisioning:
+  diskSelector:
+    match: system_disk
+  minSize: 48GiB
+  maxSize: 48GiB
+---
+apiVersion: v1alpha1
+kind: VolumeConfig
+name: EPHEMERAL
+provisioning:
+  diskSelector:
+    match: system_disk
+  maxSize: 32GiB
+---
+apiVersion: v1alpha1
+kind: UserVolumeConfig
+name: seaweedfs-meta
+volumeType: partition
+provisioning:
+  diskSelector:
+    match: system_disk
+  minSize: 80GiB
+  grow: true
+filesystem:
+  type: xfs
+---
+apiVersion: v1alpha1
+kind: UserVolumeConfig
+name: seaweedfs-data
+volumeType: disk
+provisioning:
+  diskSelector:
+    match: '!disk.readonly && disk.wwid == "naa.50014ee2118ad24b"'
+filesystem:
+  type: xfs
