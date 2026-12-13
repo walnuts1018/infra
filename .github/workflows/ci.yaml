@@ -30,7 +30,7 @@ jobs:
 
       - uses: jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c # v5.2.6
         with:
-          install_args: go go-jsonnet kubeconform trivy jactionlint opentofu
+          install_args: go go-jsonnet kubeconform trivy jactionlint opentofu helm helmfile kubectl
 
       - parallel:
           - name: Check Jsonnet format
@@ -47,6 +47,12 @@ jobs:
             tofu -chdir="$1" init -backend=false -input=false -lockfile=readonly
             tofu -chdir="$1" validate
           ' _
+
+      - name: Validate Argo CD bootstrap manifests
+        run: |
+          helmfile -f k8s/bootstrap/berry/helmfile.yaml template | kubeconform -ignore-missing-schemas -strict -summary
+          helmfile -f k8s/bootstrap/spoke/helmfile.yaml template | kubeconform -ignore-missing-schemas -strict -summary
+          kubectl kustomize k8s/bootstrap/berry/resources | kubeconform -ignore-missing-schemas -strict -summary
 
       - name: Generate snapshots
         run: mise run snapshot

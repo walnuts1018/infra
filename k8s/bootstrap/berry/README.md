@@ -4,9 +4,17 @@ cheese上のK3sを管理専用クラスターとして使用する。Argo CD App
 
 ## K3s
 
-`k3s/berry/config.yaml`は新規構築時の構成。既存のK3s(v1.35.4+k3s1)に適用する場合は先にサービスの起動引数、既存config.yaml、データストア、Traefik/ServiceLB/metrics-serverの依存関係を確認する。既存設定を上書きする前にK3sデータストアとserver tokenを暗号化してクラスター外へ退避する。Secrets Encryptionを有効にする際は既存Secretの再暗号化状況を確認する。
+berryは既存データを引き継がずに再構築する。cheeseを64-bit Raspberry Pi OSで起動し、既存のDHCP予約で192.168.0.14が割り当てられることを確認する。OSのSSH鍵、管理ユーザー、ネットワーク設定を復旧し、Macから以下を実行する。
 
-新規構築時はK3sの公式インストーラーでバージョンを指定し、config.yamlを`/etc/rancher/k3s/config.yaml`に配置する。kubeconfigのcontext名はberryとする。
+```sh
+ssh cheese 'sudo install -d -m 0755 /etc/rancher/k3s'
+ssh cheese 'sudo tee /etc/rancher/k3s/config.yaml >/dev/null' < k3s/berry/config.yaml
+ssh cheese 'curl -fsSL https://get.k3s.io -o /tmp/k3s-install.sh'
+ssh cheese "sudo env $(cat k3s/berry/install.env) sh /tmp/k3s-install.sh"
+ssh cheese 'rm -f /tmp/k3s-install.sh'
+```
+
+K3sのインストールバージョンは`k3s/berry/install.env`で管理する。K3sの管理用kubeconfigはSSH経由で安全に取得し、serverを`https://192.168.0.14:6443`、context名をberryに設定する。K3sのserver tokenとデータストアは復旧用に暗号化してクラスター外に保存する。
 
 ## Argo CD
 
@@ -22,7 +30,7 @@ mise exec -- helmfile -f k8s/bootstrap/berry/helmfile.yaml sync
 kubectl --context berry apply --server-side -k k8s/bootstrap/berry/resources
 ```
 
-PKI初期化は初回のみ実施し、既存のCAとJWT署名鍵を再生成しない。CA秘密鍵・JWT署名鍵・K3s server token・復旧用kubeconfigはGitに保存せず、クラスター外の1Passwordにも保存する。kurumiのサービスを復旧に必要としない構成にする。
+PKI初期化は初回のみ実施する。再構築時に既存Agentとの信頼関係を維持する場合はCAとJWT署名鍵を1Passwordから復元し、初期化を繰り返さない。上流ではargocd-agentctl内蔵PKIは開発・テスト用途とされるため、本番運用前に独立したCA発行および証明書更新方式を検証する。CA秘密鍵・JWT署名鍵・K3s server token・復旧用kubeconfigはGitに保存せず、クラスター外の1Passwordにも保存する。kurumiのサービスを復旧に必要としない構成にする。
 
 Principalの接続先は192.168.0.14:30443。ルーターでWANからのアクセスを許可しない。Argo CD UIはClusterIPとし、管理端末から次のコマンドでアクセスする。
 
