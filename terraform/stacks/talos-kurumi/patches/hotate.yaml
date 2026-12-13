@@ -1,0 +1,48 @@
+apiVersion: v1alpha1
+kind: VolumeConfig
+name: CRI
+provisioning:
+  diskSelector:
+    match: 'system_disk'
+  minSize: 128GiB
+  maxSize: 128GiB
+---
+apiVersion: v1alpha1
+kind: VolumeConfig
+name: EPHEMERAL
+provisioning:
+  diskSelector:
+    match: 'system_disk'
+  minSize: 48GiB
+  maxSize: 48GiB
+---
+apiVersion: v1alpha1
+kind: UserVolumeConfig
+name: longhorn
+volumeType: partition
+provisioning:
+  diskSelector:
+    match: 'system_disk'
+  minSize: 550GiB
+  maxSize: 550GiB
+filesystem:
+  type: xfs
+---
+apiVersion: v1alpha1
+kind: RawVolumeConfig
+name: piraeus-ssd
+provisioning:
+  diskSelector:
+    match: 'system_disk'
+  grow: true
+---
+apiVersion: v1alpha1
+kind: KubeletConfig
+extraMounts:
+  - destination: /var/mnt/longhorn
+    source: /var/mnt/longhorn
+    type: bind
+    options:
+      - bind
+      - rshared
+      - rw

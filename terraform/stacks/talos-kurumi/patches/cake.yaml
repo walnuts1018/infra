@@ -1,0 +1,55 @@
+apiVersion: v1alpha1
+kind: VolumeConfig
+name: CRI
+provisioning:
+  diskSelector:
+    match: 'system_disk'
+  minSize: 128GiB
+  maxSize: 128GiB
+---
+apiVersion: v1alpha1
+kind: VolumeConfig
+name: EPHEMERAL
+provisioning:
+  diskSelector:
+    match: 'system_disk'
+  minSize: 48GiB
+  maxSize: 48GiB
+---
+apiVersion: v1alpha1
+kind: UserVolumeConfig
+name: longhorn
+volumeType: disk
+provisioning:
+  diskSelector:
+    match: '!disk.readonly && disk.wwid == "naa.500a0751e625c7e6"'
+  grow: true
+filesystem:
+  type: xfs
+---
+apiVersion: v1alpha1
+kind: RawVolumeConfig
+name: piraeus-system
+provisioning:
+  diskSelector:
+    match: 'system_disk'
+  grow: true
+---
+apiVersion: v1alpha1
+kind: RawVolumeConfig
+name: piraeus-ssd
+provisioning:
+  diskSelector:
+    match: '!disk.readonly && disk.wwid == "eui.00000000000000008ce38e03008e89df"'
+  grow: true
+---
+apiVersion: v1alpha1
+kind: KubeletConfig
+extraMounts:
+  - destination: /var/mnt/longhorn
+    source: /var/mnt/longhorn
+    type: bind
+    options:
+      - bind
+      - rshared
+      - rw
