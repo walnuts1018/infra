@@ -2,6 +2,8 @@ locals {
   inventory = nonsensitive({
     for name, node in var.nodes : name => {
       address         = node.address
+      link            = node.link
+      ula             = "fd7e:bc2d:5f4a:100::${split(".", node.address)[3]}"
       role            = node.role
       disk_wwid       = node.disk_wwid
       disk_size_bytes = node.disk_size_bytes
@@ -9,6 +11,12 @@ locals {
       secure_boot     = node.secure_boot
     }
   })
+  reservations = {
+    for name, node in local.inventory : name => (
+      node.role == "controlplane" && length(local.control_planes) > 1 ?
+      { cpu = "300m", memory = "512Mi" } : { cpu = "200m", memory = "256Mi" }
+    )
+  }
   control_planes = { for name, node in local.inventory : name => node.address if node.role == "controlplane" }
   primary        = one([for name, address in local.control_planes : name if address == var.bootstrap_node])
   peers          = sort(tolist(setsubtract(keys(local.control_planes), [local.primary])))
@@ -89,14 +97,38 @@ data "talos_machine_configuration" "node" {
       hostname   = each.key
     }),
     yamlencode({
+      apiVersion           = "v1alpha1"
+      kind                 = "KubeNetworkConfig"
+      podSubnets           = var.pod_subnets
+      serviceSubnets       = var.service_subnets
+      nodeCIDRMaskSizeIPv6 = 64
+    }),
+    yamlencode({
+      apiVersion = "v1alpha1"
+      kind       = "LinkConfig"
+      name       = each.value.link
+      up         = true
+      addresses  = [{ address = "${each.value.ula}/64" }]
+    }),
+    yamlencode({
+      apiVersion     = "v1alpha1"
+      kind           = "DHCPv4Config"
+      name           = each.value.link
+      ignoreHostname = true
+    }),
+    yamlencode({
       apiVersion = "v1alpha1"
       kind       = "KubeNodeConfig"
-      nodeIP     = { validSubnets = ["${each.value.address}/32"] }
+      nodeIP     = { validSubnets = ["${each.value.address}/32", "${each.value.ula}/128"] }
     }),
     yamlencode({
       apiVersion = "v1alpha1"
       kind       = "KubeletConfig"
-      config     = { serverTLSBootstrap = true }
+      config = {
+        serverTLSBootstrap = true
+        systemReserved     = local.reservations[each.key]
+        kubeReserved       = local.reservations[each.key]
+      }
     }),
     ], each.value.role == "controlplane" ? [
     yamlencode({

@@ -1,0 +1,27 @@
+import "./configmap-config.mcl" as shared
+import text "./_configs/config.js" as configConfigsConfigJs
+import text "./_scripts/disk-cleaner.sh" as configScriptsDiskCleanerSh
+
+param namespace: String
+
+emit resource "v1/ConfigMap":
+  metadata:
+    name: shared.name
+    namespace: namespace
+    labels:
+      app: "renovate"
+      "app.kubernetes.io/name": "renovate"
+  immutable: true
+  data:
+    "config.js": configConfigsConfigJs
+
+emit resource "v1/ConfigMap":
+  metadata:
+    name: "renovate-scripts-b52e1d"
+    namespace: namespace
+    labels:
+      app: "renovate"
+      "app.kubernetes.io/name": "renovate"
+  immutable: true
+  data:
+    "disk-cleaner.sh": configScriptsDiskCleanerSh

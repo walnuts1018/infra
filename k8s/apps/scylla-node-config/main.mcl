@@ -1,8 +1,16 @@
-import "std:manifest" as manifest
-import "../../cluster.mcl" as clusterConfig
-import "./node-config.mcl" as appNodeConfig
+import "../../cluster.mcl" as fleet
 
-param cluster: clusterConfig.Cluster = clusterConfig.kurumi
-param namespace: String = manifest.loadOne("./app.json").namespace
+param cluster: String
 
-emit each appNodeConfig.resources(namespace)
+emit resource "scylla.scylladb.com/v1alpha1/NodeConfig":
+  metadata:
+    name: "default"
+  spec:
+    placement:
+      nodeSelector: {}
+      tolerations: []
+    sysctls:
+      - name: "fs.aio-max-nr"
+        value: "30000000"
+
+validate value cluster using fleet.target

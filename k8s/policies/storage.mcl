@@ -1,0 +1,10 @@
+import "std:list" as lists
+import "../components/storage.mcl" as retention
+
+fn unguarded(item: Map<String, Any>) -> Bool:
+  retention.persistent(item) and retention.guarded(item) == false
+
+export rule storage(bundle: List<Any>):
+  require len(
+    lists.filter(bundle, unguarded),
+  ) == 0 message "Durable resources require Prune=confirm and Delete=confirm"

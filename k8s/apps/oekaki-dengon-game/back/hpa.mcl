@@ -1,21 +1,21 @@
-export fn resources(namespace: String) -> List<Map<String, Any>>:
-  - apiVersion: "keda.sh/v1alpha1"
-    kind: "ScaledObject"
-    metadata:
+param namespace: String
+
+emit resource "keda.sh/v1alpha1/ScaledObject":
+  metadata:
+    name: "oekaki-dengon-game-back"
+    namespace: namespace
+    labels:
+      app: "oekaki-dengon-game-back"
+      "app.kubernetes.io/name": "oekaki-dengon-game-back"
+  spec:
+    maxReplicaCount: 2
+    minReplicaCount: 1
+    scaleTargetRef:
+      apiVersion: "apps/v1"
+      kind: "Deployment"
       name: "oekaki-dengon-game-back"
-      namespace: namespace
-      labels:
-        app: "oekaki-dengon-game-back"
-        "app.kubernetes.io/name": "oekaki-dengon-game-back"
-    spec:
-      maxReplicaCount: 2
-      minReplicaCount: 1
-      scaleTargetRef:
-        apiVersion: "apps/v1"
-        kind: "Deployment"
-        name: "oekaki-dengon-game-back"
-      triggers:
-        - metadata:
-            value: "95"
-          metricType: "Utilization"
-          type: "cpu"
+    triggers:
+      - metadata:
+          value: "95"
+        metricType: "Utilization"
+        type: "cpu"

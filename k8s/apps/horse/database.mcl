@@ -1,0 +1,66 @@
+param namespace: String
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "horse-rabbitmq-user-credentials"
+    namespace: namespace
+  spec:
+    refreshInterval: "1m"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword"
+    target:
+      name: "horse-rabbitmq-user-credentials"
+      template:
+        metadata:
+          labels:
+            "rabbitmq.com/topology-operator": "true"
+        engineVersion: "v2"
+        type: "Opaque"
+        data:
+          password: "{{ .password }}"
+          username: "horse"
+    data:
+      - remoteRef:
+          key: "terraform-external-secrets"
+          property: "horse-rabbitmq-password"
+        secretKey: "password"
+
+emit resource "rabbitmq.com/v1beta1/Permission":
+  metadata:
+    name: "horse"
+    namespace: namespace
+  spec:
+    permissions:
+      configure: ".*"
+      read: ".*"
+      write: ".*"
+    rabbitmqClusterReference:
+      name: "default"
+      namespace: "rabbitmq"
+    userReference:
+      name: "horse"
+    vhost: "horse"
+
+emit resource "rabbitmq.com/v1beta1/User":
+  metadata:
+    name: "horse"
+    namespace: namespace
+  spec:
+    importCredentialsSecret:
+      name: "horse-rabbitmq-user-credentials"
+    rabbitmqClusterReference:
+      name: "default"
+      namespace: "rabbitmq"
+    tags:
+      - "monitoring"
+
+emit resource "rabbitmq.com/v1beta1/Vhost":
+  metadata:
+    name: "horse"
+    namespace: namespace
+  spec:
+    name: "horse"
+    rabbitmqClusterReference:
+      name: "default"
+      namespace: "rabbitmq"

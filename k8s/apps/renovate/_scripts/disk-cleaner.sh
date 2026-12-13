@@ -7,5 +7,5 @@ echo "Disk usage: $USE, Inode usage: $IUSE"
 
 if [ "${USE%?}" -gt 75 ] || [ "${IUSE%?}" -gt 75 ]; then
   echo "Cleaning cache..."
-  rm -rf /tmp/renovate/cache
+  find /tmp/renovate/cache -mindepth 1 -maxdepth 1 -exec rm -rf -- {} +
 fi

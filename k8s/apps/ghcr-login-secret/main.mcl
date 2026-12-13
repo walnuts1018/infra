@@ -1,8 +1,28 @@
-import "std:manifest" as manifest
-import "../../cluster.mcl" as clusterConfig
-import "./external-secret.mcl" as appExternalSecret
+import "../../cluster.mcl" as fleet
 
-param cluster: clusterConfig.Cluster = clusterConfig.kurumi
-param namespace: String = manifest.loadOne("./app.json").namespace
+param cluster: String
 
-emit each appExternalSecret.resources(namespace)
+emit resource "external-secrets.io/v1/ClusterExternalSecret":
+  metadata:
+    name: "ghcr-login-secret"
+  spec:
+    externalSecretName: "ghcr-login-secret"
+    externalSecretSpec:
+      refreshInterval: "1m"
+      secretStoreRef:
+        kind: "ClusterSecretStore"
+        name: "onepassword"
+      target:
+        name: "ghcr-login-secret"
+        template:
+          type: "kubernetes.io/dockerconfigjson"
+      data:
+        - remoteRef:
+            key: "github"
+            property: ".dockerconfigjson"
+          secretKey: ".dockerconfigjson"
+    namespaceSelector:
+      matchLabels:
+        "walnuts.dev/ghcr-login-secret": "true"
+
+validate value cluster using fleet.target

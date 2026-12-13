@@ -1,0 +1,33 @@
+import text "./_config/config.yaml" as configConfigConfigYaml
+
+param namespace: String
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "netbird-config-1c3823"
+    namespace: namespace
+  spec:
+    refreshInterval: "1m"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword"
+    target:
+      name: "netbird-config-1c3823"
+      template:
+        engineVersion: "v2"
+        type: "Opaque"
+        data:
+          "config.yaml": configConfigConfigYaml
+    data:
+      - remoteRef:
+          key: "netbird"
+          property: "auth-secret"
+        secretKey: "auth_secret"
+      - remoteRef:
+          key: "netbird"
+          property: "store-encryption-key"
+        secretKey: "store_encryption_key"
+      - remoteRef:
+          key: "postgres_passwords"
+          property: "netbird"
+        secretKey: "postgres_password"

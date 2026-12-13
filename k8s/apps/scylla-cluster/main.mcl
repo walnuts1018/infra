@@ -1,18 +1,250 @@
+import "std:helm" as helm
+import "std:json" as json
 import "std:manifest" as manifest
-import "../../cluster.mcl" as clusterConfig
+import "../../cluster.mcl" as fleet
+import "../../components/biscuit.mcl" as biscuit
+import "../../components/storage.mcl" as retention
 import "./backup-credentials.mcl" as appBackupCredentials
-import "./configmap-scylla-config.mcl" as appConfigmapScyllaConfig
-import "./configmap-setup.mcl" as appConfigmapSetup
-import "./external-secret-migrations.mcl" as appExternalSecretMigrations
-import "./helm.mcl" as appHelm
-import "./network-policy-ingress.mcl" as appNetworkPolicyIngress
+import text "./_configs/migrations.cql" as configConfigsMigrationsCql
+import text "./_configs/scylla.yaml" as configConfigsScyllaYaml
+import text "./_scripts/setup.sh" as configScriptsSetupSh
 
-param cluster: clusterConfig.Cluster = clusterConfig.kurumi
-param namespace: String = manifest.loadOne("./app.json").namespace
+param cluster: String
 
-emit each appBackupCredentials.resources(namespace)
-emit each appConfigmapScyllaConfig.resources(namespace)
-emit each appConfigmapSetup.resources(namespace)
-emit each appExternalSecretMigrations.resources(namespace)
-emit each appHelm.resources(cluster, namespace)
-emit each appNetworkPolicyIngress.resources(namespace)
+let namespace = manifest.loadOne("./app.json").namespace
+
+let chart =
+  repository: "https://scylla-operator-charts.storage.googleapis.com/stable"
+  chart: "scylla"
+  version: "v1.22.0"
+
+let values =
+  developerMode: true
+  scyllaImage:
+    repository: "scylladb/scylla"
+    tag: "2026.3.2"
+  agentImage:
+    repository: "scylladb/scylla-manager-agent"
+    tag: "3.12.1@sha256:b04eedb439652d1c949dead49de4837cf3f2a3656c8ecc5f574c340556da7673"
+  datacenter: "iwakura"
+  racks:
+    - name: "iwakura-a"
+      scyllaConfig: "scylla-config-f2b364"
+      scyllaAgentConfig: appBackupCredentials.secretName
+      volumes:
+        - name: "biscuit-ca"
+          secret:
+            secretName: appBackupCredentials.secretName
+            items:
+              - key: "biscuit-ca.crt"
+                path: "biscuit-ca.crt"
+      agentVolumeMounts:
+        - name: "biscuit-ca"
+          mountPath: "/etc/ssl/certs/biscuit-ca.crt"
+          subPath: "biscuit-ca.crt"
+          readOnly: true
+      members: 3
+      storage:
+        storageClassName: "piraeus-local-ssd"
+        capacity: "8Gi"
+      resources:
+        requests:
+          cpu: "20m"
+          memory: "300Mi"
+        limits:
+          cpu: "1"
+          memory: "2Gi"
+      placement:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: "storage.walnuts.dev/slow"
+                    operator: "DoesNotExist"
+        podAffinity: {}
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchExpressions:
+                    - key: "scylla/cluster"
+                      operator: "In"
+                      values:
+                        - "scylla-cluster"
+                topologyKey: "kubernetes.io/hostname"
+        tolerations: []
+  serviceMonitor:
+    create: true
+
+let options = fleet.helmOptions(fleet.clusters[cluster]) with:
+  releaseName: "scylla-cluster"
+  namespace: namespace
+  values: values
+
+let config =
+  s3:
+    provider: "Other"
+    endpoint: biscuit.endpoint
+    region: biscuit.region
+    force_path_style: "true"
+    env_auth: "false"
+    access_key_id: "{{ .access_key }}"
+    secret_access_key: "{{ .secret_key }}"
+
+fn agentSecret(namespace: String) -> Map<String, Any>:
+  biscuit.credentials(biscuit.buckets.scylla, namespace) with:
+    spec:
+      target:
+        template:
+          data:
+            "biscuit-ca.crt": "{{ .ca_cert }}"
+            "scylla-manager-agent.yaml": json.encode(config)
+
+emit each retention.protect(helm.render(chart, options))
+
+emit agentSecret(namespace)
+
+emit resource "v1/ConfigMap":
+  metadata:
+    name: "scylla-config-f2b364"
+    namespace: namespace
+    labels: {}
+  immutable: true
+  data:
+    "scylla.yaml": configConfigsScyllaYaml
+
+emit resource "v1/ConfigMap":
+  metadata:
+    name: "scylla-setup-09ebf4"
+    namespace: namespace
+    labels: {}
+  immutable: true
+  data:
+    "setup.sh": configScriptsSetupSh
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "scylla-cluster-migrations-23ebe1"
+    namespace: namespace
+  spec:
+    refreshInterval: "1m"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword"
+    target:
+      name: "scylla-cluster-migrations-23ebe1"
+      template:
+        engineVersion: "v2"
+        type: "Opaque"
+        data:
+          admin_password: "{{ .admin_password }}"
+          admin_username: "cassandra"
+          "migrations.cql": configConfigsMigrationsCql
+    data:
+      - remoteRef:
+          key: "scylladb"
+          property: "admin"
+        secretKey: "admin_password"
+      - remoteRef:
+          key: "scylladb"
+          property: "walnuk"
+        secretKey: "walnuk_password"
+      - remoteRef:
+          key: "scylladb"
+          property: "prfexample"
+        secretKey: "prfexample_password"
+      - remoteRef:
+          key: "scylladb"
+          property: "picca"
+        secretKey: "picca_password"
+      - remoteRef:
+          key: "scylladb"
+          property: "picca_dev"
+        secretKey: "picca_dev_password"
+
+emit resource "cilium.io/v2/CiliumNetworkPolicy":
+  metadata:
+    name: "scylla-cluster-ingress"
+    namespace: namespace
+  spec:
+    endpointSelector:
+      matchLabels:
+        "k8s:io.kubernetes.pod.namespace": "databases"
+        "k8s:scylla/cluster": "scylla-cluster"
+    ingress:
+      - fromEndpoints:
+          - matchLabels:
+              "k8s:io.kubernetes.pod.namespace": "databases"
+              "k8s:scylla/cluster": "scylla-cluster"
+        toPorts:
+          - ports:
+              - endPort: 65535
+                port: "1"
+                protocol: "TCP"
+      - fromEndpoints:
+          - matchLabels:
+              "k8s:app.kubernetes.io/name": "picca-apiserver"
+              "k8s:io.kubernetes.pod.namespace": "picca"
+          - matchLabels:
+              "k8s:app.kubernetes.io/name": "picca-stack-timeline-worker"
+              "k8s:io.kubernetes.pod.namespace": "picca"
+          - matchLabels:
+              "k8s:app.kubernetes.io/name": "picca-download-worker"
+              "k8s:io.kubernetes.pod.namespace": "picca"
+          - matchLabels:
+              "k8s:app.kubernetes.io/name": "picca-empty-trash-worker"
+              "k8s:io.kubernetes.pod.namespace": "picca"
+          - matchLabels:
+              "k8s:app.kubernetes.io/name": "picca-image-processing-worker"
+              "k8s:io.kubernetes.pod.namespace": "picca"
+          - matchLabels:
+              "k8s:app.kubernetes.io/name": "picca-video-processing-worker"
+              "k8s:io.kubernetes.pod.namespace": "picca"
+          - matchLabels:
+              "k8s:app.kubernetes.io/name": "prfexample"
+              "k8s:io.kubernetes.pod.namespace": "prfexample"
+          - matchLabels:
+              "k8s:app.kubernetes.io/name": "walnuk-backend"
+              "k8s:io.kubernetes.pod.namespace": "walnuk"
+          - matchLabels:
+              "k8s:app": "scylla-cluster-setup"
+              "k8s:io.kubernetes.pod.namespace": "databases"
+        toPorts:
+          - ports:
+              - port: "9142"
+                protocol: "TCP"
+      - fromEndpoints:
+          - matchLabels:
+              "k8s:app.kubernetes.io/instance": "scylla-manager"
+              "k8s:app.kubernetes.io/name": "scylla-manager"
+              "k8s:io.kubernetes.pod.namespace": "scylla-manager"
+        toPorts:
+          - ports:
+              - port: "9042"
+                protocol: "TCP"
+              - port: "10001"
+                protocol: "TCP"
+      - fromEndpoints:
+          - matchLabels:
+              "k8s:app.kubernetes.io/component": "opentelemetry-collector"
+              "k8s:app.kubernetes.io/instance": "opentelemetry-collector.prometheus"
+              "k8s:io.kubernetes.pod.namespace": "opentelemetry-collector"
+        toPorts:
+          - ports:
+              - port: "5090"
+                protocol: "TCP"
+              - port: "9180"
+                protocol: "TCP"
+      - fromEntities:
+          - "host"
+        toPorts:
+          - ports:
+              - port: "8080"
+                protocol: "TCP"
+              - port: "9100"
+                protocol: "TCP"
+              - port: "10001"
+                protocol: "TCP"
+              - port: "42081"
+                protocol: "TCP"

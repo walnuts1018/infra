@@ -1,0 +1,89 @@
+import "std:list" as lists
+import "./access.mcl" as iam
+import text "./_configs/filer.toml" as configConfigsFilerToml
+
+param namespace: String
+
+emit each lists.concat(
+  lists.map(iam.desired.buckets, fn(config) => iam.bucket(namespace, config)),
+  lists.flatMap(iam.desired.accessKeyIdentities, fn(account) => iam.access(namespace, account)),
+)
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "seaweedfs-default-filer-config-4b8211"
+    namespace: namespace
+  spec:
+    refreshInterval: "1m"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword"
+    target:
+      name: "seaweedfs-default-filer-config-4b8211"
+      template:
+        engineVersion: "v2"
+        type: "Opaque"
+        data:
+          "filer.toml": configConfigsFilerToml
+          "iam.json": iam.iamJSON
+    data:
+      - remoteRef:
+          key: "seaweedfs"
+          property: iam.signingKey
+        secretKey: iam.signingKey
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "seaweedfs-default-mac-hatena-credentials"
+    namespace: namespace
+  spec:
+    refreshInterval: "1m"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword"
+    target:
+      name: "seaweedfs-default-mac-hatena-credentials"
+      creationPolicy: "Orphan"
+      template:
+        engineVersion: "v2"
+        type: "Opaque"
+        data:
+          accesskey: "{{ .accesskey }}"
+          secretkey: "{{ .secretkey }}"
+    data:
+      - remoteRef:
+          key: "seaweedfs"
+          property: "mac_hatena_accesskey"
+        secretKey: "accesskey"
+      - remoteRef:
+          key: "seaweedfs"
+          property: "mac_hatena_secretkey"
+        secretKey: "secretkey"
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "seaweedfs-default-misskey-credentials"
+    namespace: namespace
+  spec:
+    refreshInterval: "1m"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword"
+    target:
+      name: "seaweedfs-default-misskey-credentials"
+      creationPolicy: "Orphan"
+      template:
+        engineVersion: "v2"
+        type: "Opaque"
+        data:
+          accesskey: "{{ .accesskey }}"
+          secretkey: "{{ .secretkey }}"
+    data:
+      - remoteRef:
+          key: "seaweedfs"
+          property: "misskey_accesskey"
+        secretKey: "accesskey"
+      - remoteRef:
+          key: "seaweedfs"
+          property: "misskey_secretkey"
+        secretKey: "secretkey"

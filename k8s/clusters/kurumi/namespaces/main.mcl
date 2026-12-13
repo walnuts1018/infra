@@ -1,0 +1,22 @@
+import "std:map" as maps
+import "../../../cluster.mcl" as fleet
+import "../../../components/security.mcl" as security
+import "./namespaces.mcl" as inventory
+import "../../../apps/burrito/stacks.mcl" as stacks
+
+param cluster: String
+
+let version = fleet.minor(fleet.clusters[cluster])
+let namespaces =
+  for name in maps.keys(inventory.namespaces):
+    security.namespace(name, inventory.namespaces[name], version)
+
+let runnerPolicy: security.NamespacePolicy =
+  podSecurity: "baseline"
+
+let runners =
+  for stack in stacks.names:
+    security.namespace(stacks.namespace(stack), runnerPolicy, version)
+
+emit each namespaces
+emit each runners

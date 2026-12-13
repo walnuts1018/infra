@@ -74,24 +74,23 @@ export let exporters =
     timeout: "30s"
 
 export fn processors(clusterName: String) -> Map<String, Any>:
-  node:
-    "probabilistic_sampler/mackerel":
-      attribute_source: "record"
-      fail_closed: true
-      from_attribute: "_sample_key"
-      hash_seed: 1018
-      mode: "hash_seed"
-      sampling_percentage: 1
-    "resource/cluster_name":
-      attributes:
-        - action: "upsert"
-          key: "k8s.cluster.name"
-          value: clusterName
-    "transform/add_sample_key":
-      error_mode: "ignore"
-      log_statements:
-        - "set(log.attributes[\"_sample_key\"], UUID())"
-    "transform/remove_sample_key":
-      error_mode: "ignore"
-      log_statements:
-        - "delete_key(log.attributes, \"_sample_key\")"
+  "probabilistic_sampler/mackerel":
+    attribute_source: "record"
+    fail_closed: true
+    from_attribute: "_sample_key"
+    hash_seed: 1018
+    mode: "hash_seed"
+    sampling_percentage: 1
+  "resource/cluster_name":
+    attributes:
+      - action: "upsert"
+        key: "k8s.cluster.name"
+        value: clusterName
+  "transform/add_sample_key":
+    error_mode: "ignore"
+    log_statements:
+      - "set(log.attributes[\"_sample_key\"], UUID())"
+  "transform/remove_sample_key":
+    error_mode: "ignore"
+    log_statements:
+      - "delete_key(log.attributes, \"_sample_key\")"

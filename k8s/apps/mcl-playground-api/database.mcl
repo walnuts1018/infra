@@ -1,0 +1,21 @@
+param namespace: String
+
+emit resource "valkey.io/v1alpha1/ValkeyCluster":
+  metadata:
+    name: "mcl-playground-api-valkey"
+    namespace: namespace
+    annotations:
+      "argocd.argoproj.io/sync-options": "SkipDryRunOnMissingResource=true"
+    labels:
+      app: "mcl-playground-api-valkey"
+      "app.kubernetes.io/name": "mcl-playground-api-valkey"
+  spec:
+    replicas: 2
+    resources:
+      limits:
+        cpu: "500m"
+        memory: "256Mi"
+      requests:
+        cpu: "5m"
+        memory: "32Mi"
+    shards: 1

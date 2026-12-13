@@ -1,0 +1,18 @@
+param namespace: String
+
+emit resource "v1/PersistentVolumeClaim":
+  metadata:
+    name: "webtop-root-cake"
+    namespace: namespace
+    annotations:
+      "argocd.argoproj.io/sync-options": "Prune=confirm,Delete=confirm"
+    labels:
+      app: "webtop"
+      "app.kubernetes.io/name": "webtop"
+  spec:
+    accessModes:
+      - "ReadWriteOnce"
+    resources:
+      requests:
+        storage: "128Gi"
+    storageClassName: "piraeus-local-ssd"

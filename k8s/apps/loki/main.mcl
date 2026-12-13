@@ -1,10 +1,90 @@
+import "std:helm" as helm
 import "std:manifest" as manifest
-import "../../cluster.mcl" as clusterConfig
-import "./helm.mcl" as appHelm
-import "./network-policy-gateway-ingress.mcl" as appNetworkPolicyGatewayIngress
+import "../../cluster.mcl" as fleet
+import "../../components/storage.mcl" as retention
 
-param cluster: clusterConfig.Cluster = clusterConfig.kurumi
-param namespace: String = manifest.loadOne("./app.json").namespace
+param cluster: String
 
-emit each appHelm.resources(cluster, namespace)
-emit each appNetworkPolicyGatewayIngress.resources(namespace)
+let namespace = manifest.loadOne("./app.json").namespace
+
+let chart = "oci://ghcr.io/grafana-community/helm-charts/loki"
+
+let chartVersion = "18.16.2"
+
+let options = fleet.helmOptions(fleet.clusters[cluster]) with:
+  version: chartVersion
+  releaseName: "loki"
+  namespace: namespace
+  values: manifest.loadOne("./values.yaml")
+
+emit each retention.protect(helm.render(chart, options))
+
+emit resource "networking.k8s.io/v1/NetworkPolicy":
+  metadata:
+    name: "loki-gateway-ingress"
+    namespace: namespace
+  spec:
+    ingress:
+      - from:
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "opentelemetry-collector"
+            podSelector:
+              matchLabels:
+                "app.kubernetes.io/component": "opentelemetry-collector"
+                "app.kubernetes.io/instance": "opentelemetry-collector.default"
+                "app.kubernetes.io/name": "default-collector"
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "opentelemetry-collector"
+            podSelector:
+              matchLabels:
+                "app.kubernetes.io/component": "opentelemetry-collector"
+                "app.kubernetes.io/instance": "opentelemetry-collector.atomic"
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "opentelemetry-collector"
+            podSelector:
+              matchLabels:
+                "app.kubernetes.io/component": "opentelemetry-collector"
+                "app.kubernetes.io/instance": "opentelemetry-collector.daemonset"
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "opentelemetry-collector"
+            podSelector:
+              matchLabels:
+                "app.kubernetes.io/component": "opentelemetry-collector"
+                "app.kubernetes.io/instance": "opentelemetry-collector.vyos"
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "monitoring"
+            podSelector:
+              matchLabels:
+                "app.kubernetes.io/instance": "grafana"
+                "app.kubernetes.io/name": "grafana"
+          - podSelector:
+              matchLabels:
+                "app.kubernetes.io/component": "canary"
+                "app.kubernetes.io/instance": "loki"
+                "app.kubernetes.io/name": "loki"
+        ports:
+          - port: 8080
+            protocol: "TCP"
+      - from:
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "opentelemetry-collector"
+            podSelector:
+              matchLabels:
+                "app.kubernetes.io/component": "opentelemetry-collector"
+                "app.kubernetes.io/instance": "opentelemetry-collector.prometheus"
+        ports:
+          - port: 4040
+            protocol: "TCP"
+    podSelector:
+      matchLabels:
+        "app.kubernetes.io/component": "gateway"
+        "app.kubernetes.io/instance": "loki"
+        "app.kubernetes.io/name": "loki"
+    policyTypes:
+      - "Ingress"

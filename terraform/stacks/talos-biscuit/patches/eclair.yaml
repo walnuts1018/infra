@@ -81,6 +81,7 @@ ingress:
   - subnet: 192.168.100.7/32
   - subnet: 192.168.20.2/32
   - subnet: 192.168.0.15/32
+  - subnet: fd7e:bc2d:5f4a:100::15/128
 ---
 apiVersion: v1alpha1
 kind: NetworkRuleConfig
@@ -95,7 +96,9 @@ ingress:
   - subnet: 192.168.100.7/32
   - subnet: 192.168.20.2/32
   - subnet: 192.168.0.15/32
-  - subnet: 10.244.0.0/16
+  - subnet: fd7e:bc2d:5f4a:100::15/128
+  - subnet: 10.245.0.0/16
+  - subnet: fd7e:bc2d:5f4a:2100::/56
 ---
 apiVersion: v1alpha1
 kind: NetworkRuleConfig
@@ -106,11 +109,7 @@ portSelector:
   protocol: tcp
 ingress:
   - subnet: 192.168.0.1/32
----
-apiVersion: v1alpha1
-kind: DHCPv4Config
-name: eno1
-ignoreHostname: true
+  - subnet: fd7e:bc2d:5f4a:100::1/128
 ---
 apiVersion: v1alpha1
 kind: ResolverConfig
@@ -118,6 +117,7 @@ hostDNS:
   forwardKubeDNSToHost: false
 nameservers:
   - address: 192.168.0.1
+  - address: fd7e:bc2d:5f4a:100::1
 ---
 apiVersion: v1alpha1
 kind: NetworkRuleConfig
@@ -128,3 +128,18 @@ portSelector:
   protocol: udp
 ingress:
   - subnet: 192.168.0.1/32
+---
+apiVersion: v1alpha1
+kind: KubeExternalManifestConfig
+name: gitops-bootstrap
+url: https://raw.githubusercontent.com/walnuts1018/infra/snapshot/k8s/bootstrap-manifests/biscuit.yaml
+---
+apiVersion: v1alpha1
+kind: NetworkRuleConfig
+name: node-control
+portSelector:
+  protocol: tcp
+  ports: [2379-2380, 50001, 10250]
+ingress:
+  - subnet: 192.168.0.15/32
+  - subnet: fd7e:bc2d:5f4a:100::15/128

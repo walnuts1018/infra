@@ -1,7 +1,7 @@
-export fn servicemonitorApiserver(namespace: String) -> Map<String, Any>:
-  node:
-    apiVersion: "monitoring.coreos.com/v1"
-    kind: "ServiceMonitor"
+param namespace: String
+
+fn servicemonitorApiserver(namespace: String) -> Map<String, Any>:
+  resource "monitoring.coreos.com/v1/ServiceMonitor":
     metadata:
       labels:
         app: "kubernetes-control-plane-metrics"
@@ -40,10 +40,8 @@ export fn servicemonitorApiserver(namespace: String) -> Map<String, Any>:
           provider: "kubernetes"
       serviceDiscoveryRole: "EndpointSlice"
 
-export fn servicemonitorControllerManager(namespace: String) -> Map<String, Any>:
-  node:
-    apiVersion: "monitoring.coreos.com/v1"
-    kind: "ServiceMonitor"
+fn servicemonitorControllerManager(namespace: String) -> Map<String, Any>:
+  resource "monitoring.coreos.com/v1/ServiceMonitor":
     metadata:
       labels:
         app: "kubernetes-control-plane-metrics"
@@ -74,10 +72,8 @@ export fn servicemonitorControllerManager(namespace: String) -> Map<String, Any>
           app: "kube-controller-manager-metrics-proxy"
       serviceDiscoveryRole: "EndpointSlice"
 
-export fn servicemonitorCoredns(namespace: String) -> Map<String, Any>:
-  node:
-    apiVersion: "monitoring.coreos.com/v1"
-    kind: "ServiceMonitor"
+fn servicemonitorCoredns(namespace: String) -> Map<String, Any>:
+  resource "monitoring.coreos.com/v1/ServiceMonitor":
     metadata:
       labels:
         app: "kubernetes-control-plane-metrics"
@@ -101,10 +97,8 @@ export fn servicemonitorCoredns(namespace: String) -> Map<String, Any>:
           app: "coredns-metrics"
       serviceDiscoveryRole: "EndpointSlice"
 
-export fn servicemonitorEtcd(namespace: String) -> Map<String, Any>:
-  node:
-    apiVersion: "monitoring.coreos.com/v1"
-    kind: "ServiceMonitor"
+fn servicemonitorEtcd(namespace: String) -> Map<String, Any>:
+  resource "monitoring.coreos.com/v1/ServiceMonitor":
     metadata:
       labels:
         app: "kubernetes-control-plane-metrics"
@@ -128,10 +122,8 @@ export fn servicemonitorEtcd(namespace: String) -> Map<String, Any>:
           app: "kube-etcd-metrics-proxy"
       serviceDiscoveryRole: "EndpointSlice"
 
-export fn servicemonitorKubelet(namespace: String) -> Map<String, Any>:
-  node:
-    apiVersion: "monitoring.coreos.com/v1"
-    kind: "ServiceMonitor"
+fn servicemonitorKubelet(namespace: String) -> Map<String, Any>:
+  resource "monitoring.coreos.com/v1/ServiceMonitor":
     metadata:
       labels:
         app: "kubernetes-control-plane-metrics"
@@ -265,10 +257,8 @@ export fn servicemonitorKubelet(namespace: String) -> Map<String, Any>:
           "k8s-app": "kubelet"
       serviceDiscoveryRole: "EndpointSlice"
 
-export fn servicemonitorScheduler(namespace: String) -> Map<String, Any>:
-  node:
-    apiVersion: "monitoring.coreos.com/v1"
-    kind: "ServiceMonitor"
+fn servicemonitorScheduler(namespace: String) -> Map<String, Any>:
+  resource "monitoring.coreos.com/v1/ServiceMonitor":
     metadata:
       labels:
         app: "kubernetes-control-plane-metrics"
@@ -298,3 +288,15 @@ export fn servicemonitorScheduler(namespace: String) -> Map<String, Any>:
         matchLabels:
           app: "kube-scheduler-metrics-proxy"
       serviceDiscoveryRole: "EndpointSlice"
+
+emit servicemonitorApiserver(namespace)
+
+emit servicemonitorControllerManager(namespace)
+
+emit servicemonitorCoredns(namespace)
+
+emit servicemonitorEtcd(namespace)
+
+emit servicemonitorKubelet(namespace)
+
+emit servicemonitorScheduler(namespace)

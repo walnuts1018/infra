@@ -13,32 +13,30 @@ fn externalSecret(namespace: String, base: String, data: List<Map<String, Any>>,
     data: data
     template: template
   let name = resourceName(namespace + "-" + base, content, versioned)
-  apiVersion: "external-secrets.io/v1"
-  kind: "ExternalSecret"
-  metadata:
-    name: name
-    namespace: namespace
-  spec:
-    data: data
-    refreshInterval: "1m"
-    secretStoreRef:
-      kind: "ClusterSecretStore"
-      name: "onepassword"
-    target:
+  resource "external-secrets.io/v1/ExternalSecret":
+    metadata:
       name: name
-      template: template
+      namespace: namespace
+    spec:
+      data: data
+      refreshInterval: "1m"
+      secretStoreRef:
+        kind: "ClusterSecretStore"
+        name: "onepassword"
+      target:
+        name: name
+        template: template
 
 fn configMap(namespace: String, base: String, data: Map<String, String>, versioned: Bool) -> Map<String, Any>:
-  apiVersion: "v1"
-  kind: "ConfigMap"
-  metadata:
-    name: resourceName(namespace + "-" + base, data, versioned)
-    namespace: namespace
-    labels:
-      app: namespace
-      "app.kubernetes.io/name": namespace
-  immutable: versioned
-  data: data
+  resource "v1/ConfigMap":
+    metadata:
+      name: resourceName(namespace + "-" + base, data, versioned)
+      namespace: namespace
+      labels:
+        app: namespace
+        "app.kubernetes.io/name": namespace
+    immutable: versioned
+    data: data
 
 export fn configuration(namespace: String, versioned: Bool) -> Map<String, Any>:
   let database =

@@ -1,0 +1,148 @@
+param namespace: String
+
+let service = resource "v1/Service":
+  metadata:
+    name: "ipu"
+    namespace: namespace
+    labels:
+      app: "ipu"
+      "app.kubernetes.io/name": "ipu"
+  spec:
+    ports:
+      - name: "http"
+        port: 8080
+        protocol: "TCP"
+        targetPort: "http"
+    selector:
+      app: "ipu"
+      "app.kubernetes.io/name": "ipu"
+    type: "ClusterIP"
+
+let route = resource "gateway.networking.k8s.io/v1/HTTPRoute":
+  metadata:
+    name: "ipu"
+    namespace: namespace
+    annotations:
+      "argocd.argoproj.io/sync-wave": "0"
+  spec:
+    hostnames:
+      - "ipu.walnuts.dev"
+    parentRefs:
+      - name: "envoy-gateway"
+        namespace: "envoy-gateway-system"
+    rules:
+      - backendRefs:
+          - name: ref(service).metadata.name
+            port: 8080
+
+emit route
+
+emit resource "networking.k8s.io/v1/NetworkPolicy":
+  metadata:
+    name: "ipu"
+    namespace: namespace
+  spec:
+    egress:
+      - ports:
+          - port: 8333
+            protocol: "TCP"
+        to:
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "seaweedfs"
+            podSelector:
+              matchLabels:
+                "app.kubernetes.io/component": "s3"
+                "app.kubernetes.io/instance": "seaweedfs-default"
+                "app.kubernetes.io/managed-by": "seaweedfs-operator"
+                "app.kubernetes.io/name": "seaweedfs"
+      - ports:
+          - port: 53
+            protocol: "UDP"
+          - port: 53
+            protocol: "TCP"
+        to:
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "kube-system"
+            podSelector:
+              matchLabels:
+                "k8s-app": "kube-dns"
+    ingress:
+      - from:
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "envoy-gateway-system"
+            podSelector:
+              matchLabels:
+                "app.kubernetes.io/component": "proxy"
+                "app.kubernetes.io/managed-by": "envoy-gateway"
+                "app.kubernetes.io/name": "envoy"
+        ports:
+          - port: 8080
+            protocol: "TCP"
+    podSelector:
+      matchLabels:
+        app: "ipu"
+        "app.kubernetes.io/name": "ipu"
+    policyTypes:
+      - "Ingress"
+      - "Egress"
+
+emit resource "gateway.envoyproxy.io/v1alpha1/SecurityPolicy":
+  metadata:
+    name: ref(route).metadata.name
+    namespace: namespace
+    annotations:
+      "argocd.argoproj.io/sync-wave": "-1"
+  spec:
+    authorization:
+      defaultAction: "Deny"
+      rules:
+        - name: "viewer"
+          action: "Allow"
+          principal:
+            jwt:
+              claims:
+                - name: "my:zitadel:grants"
+                  valueType: "StringArray"
+                  values:
+                    - "385244306220253385:viewer"
+              provider: "zitadel"
+    jwt:
+      providers:
+        - name: "zitadel"
+          audiences:
+            - "385244306622906793"
+          extractFrom:
+            cookies:
+              - "ipu-access-token"
+          issuer: "https://auth.walnuts.dev"
+          remoteJWKS:
+            uri: "https://auth.walnuts.dev/oauth/v2/keys"
+    oidc:
+      clientIDRef:
+        name: "ipu-6e9593"
+      clientSecret:
+        name: "ipu-6e9593"
+      cookieNames:
+        accessToken: "ipu-access-token"
+        idToken: "ipu-id-token"
+      disableTokenEncryption: false
+      forwardAccessToken: false
+      logoutPath: "/logout"
+      provider:
+        issuer: "https://auth.walnuts.dev"
+      redirectURL: "https://ipu.walnuts.dev/auth/callback"
+      scopes:
+        - "openid"
+        - "email"
+        - "profile"
+        - "offline_access"
+        - "urn:zitadel:iam:org:projects:roles"
+    targetRefs:
+      - kind: "HTTPRoute"
+        name: ref(route).metadata.name
+        group: "gateway.networking.k8s.io"
+
+emit service

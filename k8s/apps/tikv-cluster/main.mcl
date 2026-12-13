@@ -1,28 +1,26 @@
+import "../../cluster.mcl" as fleet
 import "std:manifest" as manifest
-import "../../cluster.mcl" as clusterConfig
-import "./certificates.mcl" as appCertificates
-import "./pd-leader-configmap.mcl" as appPdLeaderConfigmap
-import "./pd-leader-deployment.mcl" as appPdLeaderDeployment
-import "./pd-leader-network-policy.mcl" as appPdLeaderNetworkPolicy
-import "./pd-leader-service.mcl" as appPdLeaderService
-import "./pd-leader-servicemonitor.mcl" as appPdLeaderServicemonitor
-import "./podmonitor-pd.mcl" as appPodmonitorPd
-import "./podmonitor-tikv.mcl" as appPodmonitorTikv
-import "./targetallocator-secret-role.mcl" as appTargetallocatorSecretRole
-import "./targetallocator-secret-role-binding.mcl" as appTargetallocatorSecretRoleBinding
-import "./tidb-cluster.mcl" as appTidbCluster
 
-param cluster: clusterConfig.Cluster = clusterConfig.kurumi
-param namespace: String = manifest.loadOne("./app.json").namespace
+param cluster: String
 
-emit each appCertificates.resources(namespace)
-emit each appPdLeaderConfigmap.resources(namespace)
-emit each appPdLeaderDeployment.resources(namespace)
-emit each appPdLeaderNetworkPolicy.resources(namespace)
-emit each appPdLeaderService.resources(namespace)
-emit each appPdLeaderServicemonitor.resources(namespace)
-emit each appPodmonitorPd.resources(namespace)
-emit each appPodmonitorTikv.resources(namespace)
-emit each appTargetallocatorSecretRole.resources(namespace)
-emit each appTargetallocatorSecretRoleBinding.resources(namespace)
-emit each appTidbCluster.resources(namespace)
+let namespace = manifest.loadOne("./app.json").namespace
+
+include "./certificates.mcl" with:
+  namespace: namespace
+
+include "./configuration.mcl" with:
+  namespace: namespace
+
+include "./workloads.mcl" with:
+  namespace: namespace
+
+include "./network.mcl" with:
+  namespace: namespace
+
+include "./monitoring.mcl" with:
+  namespace: namespace
+
+include "./identity.mcl" with:
+  namespace: namespace
+
+validate value cluster using fleet.target

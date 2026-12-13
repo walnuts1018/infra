@@ -1,0 +1,22 @@
+import text "./_scripts/bootstrap.sh" as configScriptsBootstrapSh
+import text "./_scripts/runtime-launcher.sh" as configScriptsRuntimeLauncherSh
+
+param namespace: String
+
+emit resource "v1/ConfigMap":
+  metadata:
+    name: "webtop-bootstrap-6f35ba"
+    namespace: namespace
+    labels: {}
+  immutable: true
+  data:
+    "bootstrap.sh": configScriptsBootstrapSh
+
+emit resource "v1/ConfigMap":
+  metadata:
+    name: "webtop-launcher-e96fd2"
+    namespace: namespace
+    labels: {}
+  immutable: true
+  data:
+    "runtime-launcher.sh": configScriptsRuntimeLauncherSh

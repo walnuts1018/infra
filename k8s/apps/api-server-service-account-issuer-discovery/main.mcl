@@ -1,9 +1,10 @@
-import "std:manifest" as manifest
-import "../../cluster.mcl" as clusterConfig
+import "../../cluster.mcl" as fleet
 import "./cluster-role-binding.mcl" as appClusterRoleBinding
 
-param cluster: clusterConfig.Cluster = clusterConfig.kurumi
-param namespace: String = manifest.loadOne("./app.json").namespace
+param cluster: String
 
 emit appClusterRoleBinding.role
+
 emit appClusterRoleBinding.binding
+
+validate value cluster using fleet.target

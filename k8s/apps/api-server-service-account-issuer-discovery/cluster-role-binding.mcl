@@ -1,8 +1,6 @@
 let name = "api-server-service-account-issuer-discovery"
 
-export let role = node:
-  apiVersion: "rbac.authorization.k8s.io/v1"
-  kind: "ClusterRole"
+export let role = resource "rbac.authorization.k8s.io/v1/ClusterRole":
   metadata:
     name: name
   rules:
@@ -11,9 +9,7 @@ export let role = node:
       verbs:
         - "get"
 
-export let binding = node:
-  apiVersion: "rbac.authorization.k8s.io/v1"
-  kind: "ClusterRoleBinding"
+export let binding = resource "rbac.authorization.k8s.io/v1/ClusterRoleBinding":
   metadata:
     name: name
   roleRef:
