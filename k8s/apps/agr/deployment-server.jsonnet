@@ -53,6 +53,7 @@ local sa = import 'service-account-app.jsonnet';
               { name: 'AGR_AGENT_ENDPOINT', value: 'http://' + app.name + '-agent.' + app.namespace + '.svc.cluster.local:8080' },
               { name: 'AGR_AGENT_GATEWAY_TOKEN', valueFrom: { secretKeyRef: { name: database.spec.target.name, key: 'SERVICE_GATEWAY_TOKEN' } } },
               { name: 'AGR_POLICY_MODEL_S3_URI', value: 's3://agr-ai/worker-runs/models/active.json' },
+              { name: 'AGR_ANALYSIS_REQUESTS_PER_MINUTE', value: '6000' },
               { name: 'WORKER_S3_BUCKET', value: 'agr-ai' },
               { name: 'AWS_ENDPOINT_URL_S3', value: 'http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333' },
               { name: 'AWS_ENDPOINT_URL_STS', value: 'https://seaweedfs.local.walnuts.dev' },
