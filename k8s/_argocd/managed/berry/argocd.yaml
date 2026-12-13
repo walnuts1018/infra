@@ -1,0 +1,28 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: berry-argocd
+  namespace: argocd
+spec:
+  project: default
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  sources:
+    - repoURL: https://argoproj.github.io/argo-helm
+      chart: argo-cd
+      targetRevision: 10.19.1
+      helm:
+        releaseName: argocd
+        valueFiles:
+          - $infra/k8s/bootstrap/berry/argocd/values.yaml
+    - repoURL: https://github.com/walnuts1018/infra
+      targetRevision: main
+      ref: infra
+  syncPolicy:
+    automated:
+      selfHeal: true
+      prune: true
+    syncOptions:
+      - ServerSideApply=true
+      - PruneLast=true

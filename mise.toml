@@ -102,3 +102,71 @@ rm -rf -- network/.generated
 mv -- "$stage" network/.generated
 stage=""
 '''
+
+[tasks."berry:bootstrap"]
+description = "Bootstrap the berry Argo CD management plane"
+run = '''
+set -eu
+kubectl --context berry get --raw=/readyz
+kubectl --context berry create namespace argocd --dry-run=client -o yaml | kubectl --context berry apply -f -
+if [ -z "$(kubectl --context berry -n argocd get secret argocd-agent-ca --ignore-not-found -o name)" ]; then
+  argocd-agentctl pki init --principal-context berry --principal-namespace argocd
+fi
+if [ -z "$(kubectl --context berry -n argocd get secret argocd-agent-principal-tls --ignore-not-found -o name)" ]; then
+  argocd-agentctl pki issue principal --principal-context berry --principal-namespace argocd --ip 192.168.0.14
+fi
+if [ -z "$(kubectl --context berry -n argocd get secret argocd-agent-resource-proxy-tls --ignore-not-found -o name)" ]; then
+  argocd-agentctl pki issue resource-proxy --principal-context berry --principal-namespace argocd --dns argocd-agent-resource-proxy,argocd-agent-resource-proxy.argocd.svc.cluster.local
+fi
+if [ -z "$(kubectl --context berry -n argocd get secret argocd-agent-jwt --ignore-not-found -o name)" ]; then
+  argocd-agentctl jwt create-key --principal-context berry --principal-namespace argocd
+fi
+helmfile -f k8s/bootstrap/berry/helmfile.yaml.gotmpl --kube-context berry sync
+kubectl --context berry wait --for=condition=Established crd/applications.argoproj.io --timeout=120s
+kubectl --context berry apply --server-side -f k8s/bootstrap/berry/root.yaml
+'''
+
+[tasks."talos:images"]
+description = "Create Image Factory schematics before booting Talos"
+run = '''
+set -eu
+case "${1:-}" in biscuit|kurumi) cluster="$1";; *) echo "Usage: mise run talos:images <biscuit|kurumi>" >&2; exit 2;; esac
+export AWS_PROFILE=walnuts1018
+export TF_VAR_state_passphrase="$(op --account my item get "terraform-talos-$cluster" --vault 'Terraform Runner' --fields state_passphrase --reveal)"
+cd "terraform/stacks/talos-$cluster"
+tofu init
+tofu apply -target=module.talos.talos_image_factory_schematic.node -parallelism=1
+tofu output -json boot_iso_urls
+'''
+
+[tasks."talos:apply"]
+description = "Apply Talos configuration and bootstrap or upgrade Kubernetes"
+run = '''
+set -eu
+case "${1:-}" in biscuit|kurumi) cluster="$1";; *) echo "Usage: mise run talos:apply <biscuit|kurumi>" >&2; exit 2;; esac
+export AWS_PROFILE=walnuts1018
+export TF_VAR_state_passphrase="$(op --account my item get "terraform-talos-$cluster" --vault 'Terraform Runner' --fields state_passphrase --reveal)"
+cd "terraform/stacks/talos-$cluster"
+tofu init
+tofu apply -parallelism=1
+'''
+
+[tasks."talos:bootstrap"]
+description = "Install Cilium and register a new Talos cluster with berry"
+run = '''
+set -eu
+case "${1:-}" in biscuit|kurumi) cluster="$1";; *) echo "Usage: mise run talos:bootstrap <biscuit|kurumi>" >&2; exit 2;; esac
+kubectl --context berry get --raw=/readyz
+kubectl --context "$cluster" get --raw=/readyz
+helmfile -f k8s/bootstrap/talos/helmfile.yaml.gotmpl -e "$cluster" --kube-context "$cluster" sync
+kubectl --context "$cluster" wait --for=condition=Ready nodes --all --timeout=600s
+kubectl --context "$cluster" create namespace argocd --dry-run=client -o yaml | kubectl --context "$cluster" apply -f -
+if [ -z "$(kubectl --context berry -n argocd get secret "cluster-$cluster" --ignore-not-found -o name)" ]; then
+  argocd-agentctl agent create "$cluster" --principal-context berry --principal-namespace argocd --resource-proxy-server argocd-agent-resource-proxy:9090
+fi
+if [ -z "$(kubectl --context "$cluster" -n argocd get secret argocd-agent-client-tls --ignore-not-found -o name)" ]; then
+  argocd-agentctl pki issue agent "$cluster" --principal-context berry --agent-context "$cluster" --agent-namespace argocd
+fi
+helmfile -f k8s/bootstrap/spoke/helmfile.yaml --kube-context "$cluster" sync
+kubectl --context "$cluster" -n argocd rollout status deployment/argocd-agent-agent --timeout=600s
+'''

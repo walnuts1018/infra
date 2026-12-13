@@ -49,8 +49,10 @@ jobs:
       - name: Validate Argo CD bootstrap manifests
         run: |
           set -euo pipefail
-          helmfile -f k8s/bootstrap/berry/helmfile.yaml template | kubeconform -ignore-missing-schemas -strict -summary
+          helmfile -f k8s/bootstrap/berry/helmfile.yaml.gotmpl template | kubeconform -ignore-missing-schemas -strict -summary
           helmfile -f k8s/bootstrap/spoke/helmfile.yaml template | kubeconform -ignore-missing-schemas -strict -summary
+          helmfile -f k8s/bootstrap/talos/helmfile.yaml.gotmpl -e biscuit template | kubeconform -ignore-missing-schemas -strict -summary
+          kubectl kustomize k8s/_argocd/managed | kubeconform -ignore-missing-schemas -strict -summary
           kubectl kustomize k8s/bootstrap/berry/resources | kubeconform -ignore-missing-schemas -strict -summary
 
       - name: Generate snapshots
