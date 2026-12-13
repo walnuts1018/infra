@@ -162,10 +162,10 @@ stage=""
 [tasks."agent:certificates"]
 description = "Synchronize agent credentials and register the cluster on first use"
 shell = "bash -c"
+usage = 'arg "<site>" { choices "biscuit" "kurumi"; }'
 run = '''
 set -euo pipefail
-site=${1:?Specify biscuit or kurumi}
-case "$site" in biscuit|kurumi) ;; *) exit 2;; esac
+site=${usage_site:?}
 hub() { kubectl --context berry -n argocd "$@"; }
 k() { kubectl --context "$site" -n argocd "$@"; }
 hub get nodes -o json | jq -e '(.items|length)==1 and .items[0].metadata.name=="cheese" and (.items[0].status.nodeInfo.osImage|startswith("NixOS"))' >/dev/null
@@ -180,18 +180,18 @@ ca=$(hub get secret argocd-agent-ca -o jsonpath='{.data.ca\.crt}')
 test -n "$ca"
 existing=$(k get secret argocd-agent-ca --ignore-not-found -o jsonpath='{.data.ca\.crt}')
 test -z "$existing" || test "$existing" = "$ca"
-previous=$(k get secret argocd-redis-tls --ignore-not-found -o jsonpath='{.data.tls\.crt}')
-previous_client=$(k get secret argocd-agent-client-tls --ignore-not-found -o jsonpath='{.data.tls\.crt}')
 hub get secret argocd-agent-ca -o json | jq -e '{apiVersion,kind,type,data:{"ca.crt":.data["ca.crt"]},metadata:{name:"argocd-agent-ca",namespace:"argocd"}}' | apply
 copy "$site-client-tls" argocd-agent-client-tls
 copy "$site-redis-tls" argocd-redis-tls
-if [ -z "$(k get secret argocd-redis --ignore-not-found -o name)" ]; then
+redis=$(k get secret argocd-redis --ignore-not-found -o name)
+if [ -z "$redis" ]; then
   openssl rand -hex 32 | tr -d '\n' | k create secret generic argocd-redis --from-file=auth=/dev/stdin
 fi
 if [ "$site" = kurumi ]; then
   hub get secret berry-ui-issuer -o json | jq -e '{apiVersion:"v1",kind:"ConfigMap",metadata:{name:"berry-argocd-ca",namespace:"argocd"},data:{"ca.crt":(.data["tls.crt"]|@base64d)}}' | apply
 fi
-if [ -n "$(hub get secret "cluster-$site" --ignore-not-found -o name)" ]; then
+registration=$(hub get secret "cluster-$site" --ignore-not-found -o name)
+if [ -n "$registration" ]; then
   hub get secret "cluster-$site" "$site-resource-tls" -o json |
     jq -e --arg site "$site" --arg ca "$ca" '
       (.items[] | select(.metadata.name == ("cluster-"+$site))) as $cluster |
@@ -204,14 +204,14 @@ if [ -n "$(hub get secret "cluster-$site" --ignore-not-found -o name)" ]; then
 else
   argocd-agentctl agent create "$site" --principal-context berry --principal-namespace argocd --tls-from-secret "$site-resource-tls" --ca-from-secret argocd-agent-ca
 fi
-if [ -n "$previous" ] && [ "$previous" != "$(k get secret argocd-redis-tls -o jsonpath='{.data.tls\.crt}')" ]; then
-  k rollout restart deploy/argocd-redis
-  k rollout status deploy/argocd-redis --timeout=300s
-fi
-if [ -n "$previous_client" ] && [ "$previous_client" != "$(k get secret argocd-agent-client-tls -o jsonpath='{.data.tls\.crt}')" ]; then
-  k rollout restart deploy/argocd-agent-agent
-  k rollout status deploy/argocd-agent-agent --timeout=300s
-fi
+# A retry may see fresh Secrets but old processes. Neither Deployment exists at bootstrap.
+for name in argocd-redis argocd-agent-agent; do
+  deployment=$(k get deployment "$name" --ignore-not-found -o name)
+  if [ -n "$deployment" ]; then
+    k rollout restart "$deployment"
+    k rollout status "$deployment" --timeout=300s
+  fi
+done
 
 if kubectl --context kurumi get nodes -o json 2>/dev/null |
   jq -e '(.items | length) == 4 and all(.items[]; .status.nodeInfo.osImage | startswith("Talos"))' >/dev/null; then
