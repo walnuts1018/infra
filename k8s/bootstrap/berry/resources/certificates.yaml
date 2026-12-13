@@ -1,0 +1,323 @@
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: berry-agent
+  namespace: argocd
+spec:
+  ca:
+    secretName: berry-agent-issuer
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: berry-ui
+  namespace: argocd
+spec:
+  ca:
+    secretName: berry-ui-issuer
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: argocd-agent-principal-tls
+  namespace: argocd
+spec:
+  secretName: argocd-agent-principal-tls
+  duration: 8760h
+  renewBefore: 2880h
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  commonName: argocd-agent-principal
+  usages:
+    - digital signature
+    - server auth
+  dnsNames:
+    - argocd-agent-principal
+  ipAddresses:
+    - 192.168.0.14
+  issuerRef:
+    name: berry-agent
+    kind: Issuer
+    group: cert-manager.io
+  secretTemplate:
+    labels:
+      walnuts.dev/argocd-tls: "true"
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: argocd-agent-resource-proxy-tls
+  namespace: argocd
+spec:
+  secretName: argocd-agent-resource-proxy-tls
+  duration: 8760h
+  renewBefore: 2880h
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  commonName: argocd-agent-resource-proxy
+  usages:
+    - digital signature
+    - server auth
+  dnsNames:
+    - argocd-agent-resource-proxy
+    - argocd-agent-resource-proxy.argocd.svc
+    - argocd-agent-resource-proxy.argocd.svc.cluster.local
+  issuerRef:
+    name: berry-agent
+    kind: Issuer
+    group: cert-manager.io
+  secretTemplate:
+    labels:
+      walnuts.dev/argocd-tls: "true"
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: argocd-redis-proxy-tls
+  namespace: argocd
+spec:
+  secretName: argocd-redis-proxy-tls
+  duration: 8760h
+  renewBefore: 2880h
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  commonName: argocd-agent-redis-proxy
+  usages:
+    - digital signature
+    - server auth
+  dnsNames:
+    - argocd-agent-redis-proxy
+    - argocd-agent-redis-proxy.argocd.svc
+    - argocd-agent-redis-proxy.argocd.svc.cluster.local
+  issuerRef:
+    name: berry-agent
+    kind: Issuer
+    group: cert-manager.io
+  secretTemplate:
+    labels:
+      walnuts.dev/argocd-tls: "true"
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: argocd-server-tls
+  namespace: argocd
+spec:
+  secretName: argocd-server-tls
+  duration: 8760h
+  renewBefore: 2880h
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  commonName: argocd.local.walnuts.dev
+  usages:
+    - digital signature
+    - server auth
+  dnsNames:
+    - argocd.local.walnuts.dev
+    - argocd.walnuts.dev
+    - argocd-server
+    - argocd-server.argocd.svc
+  ipAddresses:
+    - 192.168.0.14
+  issuerRef:
+    name: berry-ui
+    kind: Issuer
+    group: cert-manager.io
+  secretTemplate:
+    labels:
+      walnuts.dev/argocd-tls: "true"
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: argocd-redis-tls
+  namespace: argocd
+spec:
+  secretName: argocd-redis-tls
+  duration: 8760h
+  renewBefore: 2880h
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  commonName: argocd-redis
+  usages:
+    - digital signature
+    - server auth
+  dnsNames:
+    - argocd-redis
+    - argocd-redis.argocd.svc
+    - argocd-redis.argocd.svc.cluster.local
+  issuerRef:
+    name: berry-agent
+    kind: Issuer
+    group: cert-manager.io
+  secretTemplate:
+    labels:
+      walnuts.dev/argocd-tls: "true"
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: biscuit-redis-tls
+  namespace: argocd
+spec:
+  secretName: biscuit-redis-tls
+  duration: 8760h
+  renewBefore: 2880h
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  commonName: argocd-redis
+  usages:
+    - digital signature
+    - server auth
+  dnsNames:
+    - argocd-redis
+    - argocd-redis.argocd.svc
+    - argocd-redis.argocd.svc.cluster.local
+  issuerRef:
+    name: berry-agent
+    kind: Issuer
+    group: cert-manager.io
+  secretTemplate:
+    labels:
+      walnuts.dev/argocd-tls: "true"
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: biscuit-client-tls
+  namespace: argocd
+spec:
+  secretName: biscuit-client-tls
+  duration: 8760h
+  renewBefore: 2880h
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  commonName: biscuit
+  usages:
+    - digital signature
+    - client auth
+  issuerRef:
+    name: berry-agent
+    kind: Issuer
+    group: cert-manager.io
+  secretTemplate:
+    labels:
+      walnuts.dev/argocd-tls: "true"
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: biscuit-resource-tls
+  namespace: argocd
+spec:
+  secretName: biscuit-resource-tls
+  duration: 8760h
+  renewBefore: 2880h
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  commonName: biscuit
+  usages:
+    - digital signature
+    - client auth
+  issuerRef:
+    name: berry-agent
+    kind: Issuer
+    group: cert-manager.io
+  secretTemplate:
+    labels:
+      walnuts.dev/argocd-tls: "true"
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: kurumi-redis-tls
+  namespace: argocd
+spec:
+  secretName: kurumi-redis-tls
+  duration: 8760h
+  renewBefore: 2880h
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  commonName: argocd-redis
+  usages:
+    - digital signature
+    - server auth
+  dnsNames:
+    - argocd-redis
+    - argocd-redis.argocd.svc
+    - argocd-redis.argocd.svc.cluster.local
+  issuerRef:
+    name: berry-agent
+    kind: Issuer
+    group: cert-manager.io
+  secretTemplate:
+    labels:
+      walnuts.dev/argocd-tls: "true"
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: kurumi-client-tls
+  namespace: argocd
+spec:
+  secretName: kurumi-client-tls
+  duration: 8760h
+  renewBefore: 2880h
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  commonName: kurumi
+  usages:
+    - digital signature
+    - client auth
+  issuerRef:
+    name: berry-agent
+    kind: Issuer
+    group: cert-manager.io
+  secretTemplate:
+    labels:
+      walnuts.dev/argocd-tls: "true"
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: kurumi-resource-tls
+  namespace: argocd
+spec:
+  secretName: kurumi-resource-tls
+  duration: 8760h
+  renewBefore: 2880h
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  commonName: kurumi
+  usages:
+    - digital signature
+    - client auth
+  issuerRef:
+    name: berry-agent
+    kind: Issuer
+    group: cert-manager.io
+  secretTemplate:
+    labels:
+      walnuts.dev/argocd-tls: "true"

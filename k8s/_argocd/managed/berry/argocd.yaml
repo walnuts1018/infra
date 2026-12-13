@@ -39,23 +39,39 @@ spec:
       destination:
         name: '{{.values.destination}}'
         namespace: argocd
-      sources:
-        - repoURL: https://argoproj.github.io/argo-helm
-          chart: argo-cd
-          targetRevision: 10.19.1
-          helm:
-            releaseName: argocd
-            valueFiles:
-              - '$infra/k8s/bootstrap/{{.values.role}}/argocd/values.yaml'
-              - '$infra/k8s/bootstrap/{{.values.role}}/argocd/sso.yaml'
-            ignoreMissingValueFiles: true
-        - repoURL: https://github.com/walnuts1018/infra
-          targetRevision: main
-          ref: infra
+      source:
+        repoURL: https://github.com/walnuts1018/infra
+        targetRevision: main
+        path: k8s/bootstrap/charts/argocd
+        helm:
+          releaseName: argocd
+          valueFiles:
+            - '{{.values.role}}.yaml'
+      ignoreDifferences:
+        - group: apps
+          kind: Deployment
+          jsonPointers:
+            - /spec/template/metadata/annotations/reloader.stakater.com~1last-reloaded-from
+        - group: apps
+          kind: StatefulSet
+          jsonPointers:
+            - /spec/template/metadata/annotations/reloader.stakater.com~1last-reloaded-from
       syncPolicy:
         automated:
           selfHeal: true
           prune: true
         syncOptions:
           - ServerSideApply=true
+          - RespectIgnoreDifferences=true
           - PruneLast=true
+  templatePatch: |
+    {{- if eq .values.role "berry" }}
+    spec:
+      source:
+        helm:
+          valueFiles:
+            - berry.yaml
+            - sso.yaml
+    {{- else }}
+    {}
+    {{- end }}
