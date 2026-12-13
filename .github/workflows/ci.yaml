@@ -59,17 +59,21 @@ jobs:
         run: |
           set -euo pipefail
           for role in berry spoke; do
-            helm template argocd k8s/bootstrap/charts/argocd --namespace argocd --dependency-update --include-crds -f "k8s/bootstrap/charts/argocd/$role.yaml" |
+            helm dependency build k8s/bootstrap/charts/argocd
+            helm template argocd k8s/bootstrap/charts/argocd --namespace argocd --include-crds -f "k8s/bootstrap/charts/argocd/$role.yaml" |
               kubeconform -skip CustomResourceDefinition -strict -summary
           done
           for chart in principal agent cert-manager; do
             case "$chart" in principal|agent) release="argocd-agent-$chart"; ns=argocd;; cert-manager) release=cert-manager; ns=cert-manager;; esac
-            helm template "$release" "k8s/bootstrap/charts/$chart" --namespace "$ns" --dependency-update --include-crds |
+            helm dependency build "k8s/bootstrap/charts/$chart"
+            helm template "$release" "k8s/bootstrap/charts/$chart" --namespace "$ns" --include-crds |
               kubeconform -ignore-missing-schemas -strict -summary
           done
-          helm template cilium k8s/bootstrap/charts/cilium --namespace cilium-system --dependency-update --include-crds -f k8s/bootstrap/charts/cilium/biscuit.yaml |
+          helm dependency build k8s/bootstrap/charts/cilium
+          helm template cilium k8s/bootstrap/charts/cilium --namespace cilium-system --include-crds -f k8s/bootstrap/charts/cilium/biscuit.yaml |
             kubeconform -ignore-missing-schemas -strict -summary
-          helm template kubelet-csr-approver k8s/bootstrap/charts/csr-approver --namespace kube-system --dependency-update --include-crds -f k8s/bootstrap/charts/csr-approver/biscuit.yaml |
+          helm dependency build k8s/bootstrap/charts/csr-approver
+          helm template kubelet-csr-approver k8s/bootstrap/charts/csr-approver --namespace kube-system --include-crds -f k8s/bootstrap/charts/csr-approver/biscuit.yaml |
             kubeconform -ignore-missing-schemas -strict -summary
           for path in k8s/_argocd/managed k8s/bootstrap/berry/resources; do
             kubectl kustomize "$path" |
