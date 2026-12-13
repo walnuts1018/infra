@@ -5,7 +5,7 @@ on:
       - "images/ipv6-pd-sync/**"
       - ".github/workflows/ipv6-pd-sync.yaml"
   push:
-    branches: [main, talos/biscuit]
+    branches: [main]
     paths:
       - "images/ipv6-pd-sync/**"
       - ".github/workflows/ipv6-pd-sync.yaml"
@@ -13,6 +13,10 @@ on:
 
 permissions:
   contents: read
+
+concurrency:
+  group: ipv6-pd-sync-${{ github.ref }}
+  cancel-in-progress: false
 
 env:
   image: ghcr.io/walnuts1018/infra/ipv6-pd-sync
@@ -44,7 +48,7 @@ jobs:
 
   publish:
     needs: test
-    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/talos/biscuit')
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:

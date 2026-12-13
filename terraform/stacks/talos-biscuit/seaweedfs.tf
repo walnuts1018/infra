@@ -12,19 +12,121 @@ locals {
     "longhorn-backup",
     "misskey-backup",
     "postgres-default-backup",
+    "qdrant-backup",
     "scylla-backup",
+    "seaweedfs-backup",
     "velero-backup",
   ])
 
   s3_config = {
-    identities = [for name in local.backup_buckets : {
+    identities = concat([for name in local.backup_buckets : {
       name = name
       credentials = [{
         accessKey = random_id.access_key[name].hex
         secretKey = random_password.secret_key[name].result
       }]
-      actions = [for action in ["List", "Read", "Write", "Tagging"] : "${action}:${name}"]
-    }]
+      policyNames = [name]
+      }], [{
+      name = "biscuit-recovery"
+      credentials = [{
+        accessKey = random_id.recovery_access_key.hex
+        secretKey = random_password.recovery_secret_key.result
+      }]
+      policyNames = ["biscuit-recovery"]
+    }])
+    policies = concat([for name in local.backup_buckets : {
+      name = name
+      content = jsonencode({
+        Version = "2012-10-17"
+        Statement = [
+          {
+            Effect   = "Allow"
+            Action   = ["s3:GetBucketLocation", "s3:ListBucket", "s3:ListBucketMultipartUploads", "s3:GetBucketVersioning"]
+            Resource = ["arn:aws:s3:::${name}"]
+          },
+          {
+            Effect = "Allow"
+            Action = [
+              "s3:GetObject", "s3:GetObjectAttributes", "s3:PutObject", "s3:DeleteObject",
+              "s3:GetObjectTagging", "s3:PutObjectTagging", "s3:DeleteObjectTagging",
+              "s3:CreateMultipartUpload", "s3:UploadPart", "s3:UploadPartCopy",
+              "s3:CompleteMultipartUpload", "s3:AbortMultipartUpload", "s3:ListMultipartUploadParts",
+            ]
+            Resource = ["arn:aws:s3:::${name}/*"]
+          }
+        ]
+      })
+      }], [{
+      name = "biscuit-recovery"
+      content = jsonencode({
+        Version = "2012-10-17"
+        Statement = [
+          {
+            Effect = "Allow"
+            Action = [
+              "s3:GetBucketLocation", "s3:ListBucket", "s3:ListBucketVersions", "s3:ListBucketMultipartUploads",
+              "s3:GetBucketVersioning", "s3:PutBucketVersioning",
+              "s3:GetLifecycleConfiguration", "s3:PutLifecycleConfiguration",
+              "s3:GetEncryptionConfiguration", "s3:PutEncryptionConfiguration",
+            ]
+            Resource = [for name in local.backup_buckets : "arn:aws:s3:::${name}"]
+          },
+          {
+            Effect = "Allow"
+            Action = [
+              "s3:GetObject", "s3:GetObjectVersion", "s3:PutObject", "s3:DeleteObjectVersion",
+              "s3:GetObjectTagging", "s3:PutObjectTagging",
+              "s3:CreateMultipartUpload", "s3:UploadPart", "s3:UploadPartCopy",
+              "s3:CompleteMultipartUpload", "s3:AbortMultipartUpload", "s3:ListMultipartUploadParts",
+            ]
+            Resource = [for name in local.backup_buckets : "arn:aws:s3:::${name}/*"]
+          }
+        ]
+      })
+    }])
+  }
+}
+
+resource "random_id" "recovery_access_key" {
+  byte_length = 10
+}
+
+resource "random_password" "recovery_secret_key" {
+  length  = 40
+  special = false
+}
+
+resource "onepassword_item" "recovery" {
+  vault    = data.onepassword_vault.management.uuid
+  title    = "biscuit-s3-recovery"
+  category = "secure_note"
+
+  section_map = {
+    terraform = {
+      field_map = {
+        access_key = { type = "STRING", value = random_id.recovery_access_key.hex }
+        secret_key = { type = "CONCEALED", value = random_password.recovery_secret_key.result }
+        ca_cert    = { type = "STRING", value = tls_self_signed_cert.ca.cert_pem }
+        buckets    = { type = "STRING", value = join(",", sort(tolist(local.backup_buckets))) }
+        lifecycle = { type = "STRING", value = jsonencode({
+          Rules = [
+            {
+              ID                             = "retain-previous-versions"
+              Filter                         = { Prefix = "" }
+              Status                         = "Enabled"
+              NoncurrentVersionExpiration    = { NoncurrentDays = 7 }
+              AbortIncompleteMultipartUpload = { DaysAfterInitiation = 7 }
+            },
+            {
+              ID         = "clean-orphan-markers"
+              Filter     = { Prefix = "" }
+              Status     = "Enabled"
+              Expiration = { ExpiredObjectDeleteMarker = true }
+            }
+          ]
+        }) }
+      }
+    }
   }
 }
 
@@ -98,7 +200,8 @@ resource "tls_private_key" "server" {
 
 resource "tls_cert_request" "server" {
   private_key_pem = tls_private_key.server.private_key_pem
-  ip_addresses    = ["192.168.16.10"]
+  ip_addresses    = ["192.168.16.10", "fd7e:bc2d:5f4a:2300::10"]
+  dns_names       = ["biscuit-s3.local.walnuts.dev"]
 
   subject {
     common_name = "biscuit S3"

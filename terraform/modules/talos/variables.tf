@@ -22,9 +22,18 @@ variable "kubernetes_version" {
   type = string
 }
 
+variable "pod_subnets" {
+  type = tuple([string, string])
+}
+
+variable "service_subnets" {
+  type = tuple([string, string])
+}
+
 variable "nodes" {
   type = map(object({
     address         = string
+    link            = string
     role            = string
     disk_wwid       = string
     disk_size_bytes = optional(number)

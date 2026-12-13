@@ -1,0 +1,47 @@
+import "std:string" as text
+import "std:list" as lists
+
+fn missingAudiences(provider: Map<String, Any>) -> Bool:
+  len(provider?.audiences ?? []) == 0
+
+fn unaudienced(item: Map<String, Any>) -> Bool:
+  let providers: List<Map<String, Any>> = item?.spec?.jwt?.providers ?? []
+  item.kind == "SecurityPolicy" and len(lists.filter(providers, missingAudiences)) > 0
+
+fn floating(image: String) -> Bool:
+  let path = text.split(image, "/")
+  let leaf = text.split(path[len(path) - 1], "@")
+  let parts = text.split(leaf[0], ":")
+  if len(parts) == 1:
+    len(leaf) == 1
+  else:
+    parts[len(parts) - 1] == "latest"
+
+fn unpinned(container: Map<String, Any>) -> Bool:
+  floating(container.image)
+
+fn podImages(spec: Map<String, Any>) -> Bool:
+  let regular: List<Map<String, Any>> = spec?.containers ?? []
+  let initial: List<Map<String, Any>> = spec?.initContainers ?? []
+  let containers = lists.concat(regular, initial)
+  len(lists.filter(containers, unpinned)) > 0
+
+fn implicitLatest(item: Map<String, Any>) -> Bool:
+  if item.kind in ["Deployment", "DaemonSet", "StatefulSet", "Job", "ReplicaSet"]:
+    podImages(item.spec.template.spec)
+  else:
+    if item.kind == "CronJob":
+      podImages(item.spec.jobTemplate.spec.template.spec)
+    else:
+      if item.kind == "Pod":
+        podImages(item.spec)
+      else:
+        false
+
+export rule security(bundle: List<Any>):
+  require len(
+    lists.filter(bundle, unaudienced),
+  ) == 0 message "All JWT providers need explicit audiences"
+  require len(
+    lists.filter(bundle, implicitLatest),
+  ) == 0 message "Use a versioned image or a pinned digest instead of latest"
