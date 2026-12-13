@@ -1,0 +1,74 @@
+fullnameOverride: argocd
+global:
+  logging:
+    format: json
+configs:
+  cm:
+    admin.enabled: true
+    users.anonymous.enabled: false
+    application.resourceTrackingMethod: annotation
+    kustomize.buildOptions: --enable-helm
+  params:
+    redis.server: argocd-agent-redis-proxy:6379
+    applicationsetcontroller.enable.new.git.file.globbing: "true"
+  rbac:
+    policy.default: ""
+controller:
+  replicas: 0
+dex:
+  enabled: false
+redis-ha:
+  enabled: false
+redis:
+  resources:
+    requests:
+      cpu: 10m
+      memory: 32Mi
+    limits:
+      memory: 256Mi
+server:
+  service:
+    type: ClusterIP
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 384Mi
+repoServer:
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 512Mi
+applicationSet:
+  enabled: true
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 384Mi
+notifications:
+  enabled: false
+extraObjects:
+  - apiVersion: networking.k8s.io/v1
+    kind: NetworkPolicy
+    metadata:
+      name: argocd-redis-from-agent
+      namespace: argocd
+    spec:
+      podSelector:
+        matchLabels:
+          app.kubernetes.io/name: argocd-redis
+      policyTypes:
+        - Ingress
+      ingress:
+        - from:
+            - podSelector:
+                matchLabels:
+                  app.kubernetes.io/name: argocd-agent-principal
+          ports:
+            - port: 6379
+              protocol: TCP

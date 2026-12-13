@@ -65,3 +65,21 @@ provisioning:
     match: '!disk.readonly && disk.wwid == "naa.50014ee2118ad24b"'
 filesystem:
   type: xfs
+---
+apiVersion: v1alpha1
+kind: KubeletConfig
+extraMounts:
+  - destination: /var/mnt/seaweedfs-meta
+    source: /var/mnt/seaweedfs-meta
+    type: bind
+    options:
+      - bind
+      - rshared
+      - rw
+  - destination: /var/mnt/seaweedfs-data
+    source: /var/mnt/seaweedfs-data
+    type: bind
+    options:
+      - bind
+      - rshared
+      - rw

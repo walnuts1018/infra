@@ -1,0 +1,24 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: biscuit-network
+  namespace: argocd
+  labels:
+    argocd-agent: "true"
+spec:
+  project: biscuit
+  destination:
+    name: biscuit
+    namespace: cilium-system
+  source:
+    repoURL: https://github.com/walnuts1018/infra
+    targetRevision: main
+    path: k8s/managed/biscuit/network
+  syncPolicy:
+    automated:
+      selfHeal: true
+      prune: true
+    syncOptions:
+      - ServerSideApply=true
+      - CreateNamespace=true
+      - FailOnSharedResource=true

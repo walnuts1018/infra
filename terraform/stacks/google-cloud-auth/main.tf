@@ -25,8 +25,9 @@ variable "billing_account_id" {
 }
 
 locals {
-  free_project_id = "walnuts-horse-gemini-free"
-  paid_project_id = "walnuts-horse-gemini-paid"
+  free_project_id     = "walnuts-horse-gemini-free"
+  free_project_number = "471988777845"
+  paid_project_id     = "walnuts-horse-gemini-paid"
   subjects = {
     google-cloud = "system:serviceaccount:terraform-runner-google-cloud:terraform-google-cloud"
     horse        = "system:serviceaccount:terraform-runner-horse:terraform-horse"
@@ -38,13 +39,13 @@ data "google_project" "free" {
 }
 
 resource "google_iam_workload_identity_pool" "runner" {
-  project                   = local.free_project_id
+  project                   = local.free_project_number
   workload_identity_pool_id = "opentofu"
   display_name              = "OpenTofu"
 }
 
 resource "google_iam_workload_identity_pool_provider" "runner" {
-  project                            = local.free_project_id
+  project                            = local.free_project_number
   workload_identity_pool_id          = google_iam_workload_identity_pool.runner.workload_identity_pool_id
   workload_identity_pool_provider_id = "kurumi"
   attribute_mapping                  = { "google.subject" = "assertion.sub" }
