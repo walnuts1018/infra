@@ -45,6 +45,12 @@ container {
 }
 firewall {
     group {
+        ipv6-address-group KURUMI-NODES-V6 {
+            address "fd7e:bc2d:5f4a:100::19"
+            address "fd7e:bc2d:5f4a:100::25"
+            address "fd7e:bc2d:5f4a:100::26"
+            address "fd7e:bc2d:5f4a:100::101"
+        }
         address-group KURUMI-NODES {
             address "192.168.0.19"
             address "192.168.0.25"
@@ -312,7 +318,7 @@ firewall {
                     description "biscuit backup S3"
                     destination {
                         address "192.168.16.10"
-                        port "443"
+                        port "443,9443"
                     }
                     inbound-interface {
                         name "eth0.100"
@@ -575,6 +581,22 @@ firewall {
                         address "192.168.0.0/24"
                     }
                 }
+                rule 147 {
+                    action "accept"
+                    destination {
+                        address "192.168.0.1"
+                        port "161"
+                    }
+                    inbound-interface {
+                        name "eth0.100"
+                    }
+                    protocol "udp"
+                    source {
+                        group {
+                            address-group "KURUMI-NODES"
+                        }
+                    }
+                }
                 rule 150 {
                     action "accept"
                     destination {
@@ -624,6 +646,169 @@ firewall {
                 rule 30 {
                     action "accept"
                     protocol "icmpv6"
+                }
+                rule 40 {
+                    action "drop"
+                    inbound-interface {
+                        name "eth0.20"
+                    }
+                    source {
+                        address "!2000::/3"
+                    }
+                }
+                rule 45 {
+                    action "drop"
+                    outbound-interface {
+                        name "eth0.20"
+                    }
+                    source {
+                        address "fc00::/7"
+                    }
+                }
+                rule 50 {
+                    action "accept"
+                    destination {
+                        address "fd7e:bc2d:5f4a:2300::10"
+                        port "443,9443"
+                    }
+                    inbound-interface {
+                        name "eth0.100"
+                    }
+                    outbound-interface {
+                        name "eth0.100"
+                    }
+                    protocol "tcp"
+                    source {
+                        group {
+                            address-group "KURUMI-NODES-V6"
+                        }
+                    }
+                }
+                rule 55 {
+                    action "drop"
+                    destination {
+                        address "fd7e:bc2d:5f4a:2300::/64"
+                    }
+                }
+                rule 60 {
+                    action "accept"
+                    destination {
+                        address "fd7e:bc2d:5f4a:1300::/112"
+                    }
+                    inbound-interface {
+                        name "eth0.200"
+                    }
+                    outbound-interface {
+                        name "eth0.100"
+                    }
+                    source {
+                        address "fd7e:bc2d:5f4a:200::/64"
+                    }
+                }
+                rule 61 {
+                    action "accept"
+                    destination {
+                        address "fd7e:bc2d:5f4a:1300::/112"
+                    }
+                    inbound-interface {
+                        name "eth0.100"
+                    }
+                    outbound-interface {
+                        name "eth0.100"
+                    }
+                    source {
+                        address "fd7e:bc2d:5f4a:100::/64"
+                    }
+                }
+                rule 70 {
+                    action "accept"
+                    destination {
+                        address "2000:0:0:f0::443"
+                        address-mask "e000:0:0:ff:ffff:ffff:ffff:ffff"
+                        port "80,443"
+                    }
+                    inbound-interface {
+                        name "eth0.20"
+                    }
+                    outbound-interface {
+                        name "eth0.100"
+                    }
+                    protocol "tcp"
+                }
+                rule 71 {
+                    action "accept"
+                    destination {
+                        address "2000:0:0:f0::443"
+                        address-mask "e000:0:0:ff:ffff:ffff:ffff:ffff"
+                        port "443"
+                    }
+                    inbound-interface {
+                        name "eth0.20"
+                    }
+                    outbound-interface {
+                        name "eth0.100"
+                    }
+                    protocol "udp"
+                }
+                rule 72 {
+                    action "accept"
+                    destination {
+                        address "2000:0:0:f0::443"
+                        address-mask "e000:0:0:ff:ffff:ffff:ffff:ffff"
+                        port "80,443"
+                    }
+                    inbound-interface {
+                        name "eth0.100"
+                    }
+                    outbound-interface {
+                        name "eth0.100"
+                    }
+                    protocol "tcp"
+                }
+                rule 73 {
+                    action "accept"
+                    destination {
+                        address "2000:0:0:f0::443"
+                        address-mask "e000:0:0:ff:ffff:ffff:ffff:ffff"
+                        port "443"
+                    }
+                    inbound-interface {
+                        name "eth0.100"
+                    }
+                    outbound-interface {
+                        name "eth0.100"
+                    }
+                    protocol "udp"
+                }
+                rule 74 {
+                    action "accept"
+                    destination {
+                        address "2000:0:0:f0::443"
+                        address-mask "e000:0:0:ff:ffff:ffff:ffff:ffff"
+                        port "80,443"
+                    }
+                    inbound-interface {
+                        name "eth0.200"
+                    }
+                    outbound-interface {
+                        name "eth0.100"
+                    }
+                    protocol "tcp"
+                }
+                rule 75 {
+                    action "accept"
+                    destination {
+                        address "2000:0:0:f0::443"
+                        address-mask "e000:0:0:ff:ffff:ffff:ffff:ffff"
+                        port "443"
+                    }
+                    inbound-interface {
+                        name "eth0.200"
+                    }
+                    outbound-interface {
+                        name "eth0.100"
+                    }
+                    protocol "udp"
                 }
                 rule 100 {
                     action "accept"
@@ -700,6 +885,45 @@ firewall {
                         port "547"
                     }
                 }
+                rule 55 {
+                    action "drop"
+                    inbound-interface {
+                        name "eth0.20"
+                    }
+                    source {
+                        address "!2000::/3"
+                    }
+                }
+                rule 60 {
+                    action "accept"
+                    destination {
+                        address "fd7e:bc2d:5f4a:100::1"
+                        port "179"
+                    }
+                    inbound-interface {
+                        name "eth0.100"
+                    }
+                    protocol "tcp"
+                    source {
+                        group {
+                            address-group "KURUMI-NODES-V6"
+                        }
+                    }
+                }
+                rule 61 {
+                    action "accept"
+                    destination {
+                        address "fd7e:bc2d:5f4a:100::1"
+                        port "179"
+                    }
+                    inbound-interface {
+                        name "eth0.100"
+                    }
+                    protocol "tcp"
+                    source {
+                        address "fd7e:bc2d:5f4a:100::15"
+                    }
+                }
                 rule 100 {
                     action "accept"
                     destination {
@@ -725,6 +949,9 @@ firewall {
     }
 }
 interfaces {
+    dummy dum90 {
+        description "delegated kurumi public IPv6 service prefix"
+    }
     ethernet eth0 {
         description "wan-and-lan"
         disable-flow-control
@@ -739,6 +966,10 @@ interfaces {
             dhcpv6-options {
                 duid "{{ op://Network/vanilla/dhcpv6_duid }}"
                 pd 0 {
+                    interface dum90 {
+                        address "1"
+                        sla-id "240"
+                    }
                     interface eth0.100 {
                         address "1"
                         sla-id "1"
@@ -1263,6 +1494,31 @@ nat {
     }
 }
 policy {
+    prefix-list6 BISCUIT-V6 {
+        rule 10 {
+            action "permit"
+            prefix "fd7e:bc2d:5f4a:2300::10/128"
+        }
+    }
+    prefix-list6 KURUMI-V6 {
+        rule 5 {
+            action "deny"
+            ge "128"
+            prefix "fd7e:bc2d:5f4a:1300::/120"
+        }
+        rule 10 {
+            action "permit"
+            ge "128"
+            prefix "fd7e:bc2d:5f4a:1300::/112"
+        }
+    }
+    prefix-list6 PUBLIC-IPV6 {
+        rule 100 {
+            action "deny"
+            le "128"
+            prefix "::/0"
+        }
+    }
     prefix-list CILIUM-LOADBALANCER {
         rule 10 {
             action "permit"
@@ -1359,6 +1615,46 @@ policy {
             }
         }
     }
+    route-map BISCUIT-V6-IN {
+        rule 10 {
+            action "permit"
+            match {
+                ipv6 {
+                    address {
+                        prefix-list "BISCUIT-V6"
+                    }
+                }
+            }
+        }
+        rule 100 {
+            action "deny"
+        }
+    }
+    route-map KURUMI-V6-IN {
+        rule 10 {
+            action "permit"
+            match {
+                ipv6 {
+                    address {
+                        prefix-list "KURUMI-V6"
+                    }
+                }
+            }
+        }
+        rule 20 {
+            action "permit"
+            match {
+                ipv6 {
+                    address {
+                        prefix-list "PUBLIC-IPV6"
+                    }
+                }
+            }
+        }
+        rule 100 {
+            action "deny"
+        }
+    }
     route-map BISCUIT-IN {
         rule 10 {
             action "permit"
@@ -1432,6 +1728,11 @@ policy {
 protocols {
     bgp {
         address-family {
+            ipv6-unicast {
+                maximum-paths {
+                    ebgp "4"
+                }
+            }
             ipv4-unicast {
                 network 192.168.100.0/24 {
                 }
@@ -1442,6 +1743,47 @@ protocols {
             range 192.168.0.0/24 {
                 peer-group "CILIUM"
             }
+        }
+        neighbor fd7e:bc2d:5f4a:100::15 {
+            peer-group "BISCUIT-V6"
+        }
+        neighbor fd7e:bc2d:5f4a:100::19 {
+            peer-group "KURUMI-V6"
+        }
+        neighbor fd7e:bc2d:5f4a:100::25 {
+            peer-group "KURUMI-V6"
+        }
+        neighbor fd7e:bc2d:5f4a:100::26 {
+            peer-group "KURUMI-V6"
+        }
+        neighbor fd7e:bc2d:5f4a:100::101 {
+            peer-group "KURUMI-V6"
+        }
+        peer-group BISCUIT-V6 {
+            address-family {
+                ipv6-unicast {
+                    route-map {
+                        export "CILIUM-OUT"
+                        import "BISCUIT-V6-IN"
+                    }
+                }
+            }
+            passive
+            remote-as "65010"
+            update-source "fd7e:bc2d:5f4a:100::1"
+        }
+        peer-group KURUMI-V6 {
+            address-family {
+                ipv6-unicast {
+                    route-map {
+                        export "CILIUM-OUT"
+                        import "KURUMI-V6-IN"
+                    }
+                }
+            }
+            passive
+            remote-as "65010"
+            update-source "fd7e:bc2d:5f4a:100::1"
         }
         neighbor 192.168.0.15 {
             address-family {
@@ -1491,6 +1833,16 @@ protocols {
         }
     }
     static {
+        route6 fd7e:bc2d:5f4a:1300::/64 {
+            blackhole {
+                distance "254"
+            }
+        }
+        route6 fd7e:bc2d:5f4a:2300::/64 {
+            blackhole {
+                distance "254"
+            }
+        }
         route 0.0.0.0/0 {
             interface tun0 {
             }
@@ -1516,6 +1868,41 @@ protocols {
     }
 }
 service {
+    snmp {
+        listen-address 192.168.0.1 {
+            port "161"
+        }
+        v3 {
+            engineid "80001f880476616e696c6c61"
+            group PD-READ {
+                mode "ro"
+                seclevel "priv"
+                view "PD"
+            }
+            user pd-sync {
+                auth {
+                    plaintext-password "{{ op://kurumi/ipv6-pd-sync/auth }}"
+                    type "sha"
+                }
+                group "PD-READ"
+                mode "ro"
+                privacy {
+                    plaintext-password "{{ op://kurumi/ipv6-pd-sync/privacy }}"
+                    type "aes"
+                }
+            }
+            view PD {
+                oid 1.3.6.1.2.1.31.1.1.1.1 {
+                }
+                oid 1.3.6.1.2.1.4.34.1.3 {
+                }
+                oid 1.3.6.1.2.1.4.34.1.5 {
+                }
+                oid 1.3.6.1.2.1.4.34.1.7 {
+                }
+            }
+        }
+    }
     dhcp-server {
         shared-network-name management {
             authoritative
@@ -1714,8 +2101,13 @@ system {
     name-server "192.168.12.135"
     name-server "{{ op://Network/vanilla/dns_public_ipv4_secondary }}"
     static-host-mapping {
+        host-name cheese {
+            inet "192.168.0.14"
+            inet "fd7e:bc2d:5f4a:100::14"
+        }
         host-name eclair {
             inet "192.168.0.15"
+            inet "fd7e:bc2d:5f4a:100::15"
         }
     }
     option {
@@ -1754,6 +2146,13 @@ system {
         }
     }
     task-scheduler {
+        task ipv6-pd-sync {
+            executable {
+                path "/config/scripts/ipv6-pd-sync"
+                arguments "router"
+            }
+            interval "1m"
+        }
         task v6plus-prefix-watch {
             executable {
                 path "/config/scripts/v6plus-prefix-watch.sh"

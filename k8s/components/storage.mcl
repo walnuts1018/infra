@@ -1,0 +1,87 @@
+import "std:map" as maps
+import "std:list" as lists
+import "std:string" as text
+
+let persistentKinds =
+  - "Namespace"
+  - "PersistentVolume"
+  - "StorageClass"
+  - "CustomResourceDefinition"
+  - "Cluster"
+  - "ScyllaCluster"
+  - "ScyllaDBCluster"
+  - "Seaweed"
+  - "TidbCluster"
+  - "RabbitmqCluster"
+  - "ClickHouseCluster"
+  - "KeeperCluster"
+  - "Elasticsearch"
+  - "LinstorCluster"
+
+export fn persistent(item: Map<String, Any>) -> Bool:
+  if item.kind == "PersistentVolumeClaim":
+    item.spec?.storageClassName != "longhorn-coder-workspace" and item.spec?.storageClassName != "longhorn-local-temporary" and item.metadata.name != "renovate"
+  else:
+    if item.kind == "StatefulSet":
+      len(
+        item.spec?.volumeClaimTemplates ?? [],
+      ) > 0 or item.metadata.name in ["samba", "seaweedfs", "qdrant"]
+    else:
+      if item.kind == "ValkeyCluster":
+        item.spec?.storage != null or item.spec?.persistence != null
+      else:
+        item.kind in persistentKinds
+
+fn syncOptions(item: Map<String, Any>) -> String:
+  let options: String = item.metadata?.annotations?["argocd.argoproj.io/sync-options"] ?? ""
+  options
+
+export fn guarded(item: Map<String, Any>) -> Bool:
+  let options = text.split(syncOptions(item), ",")
+  "Prune=confirm" in options and "Delete=confirm" in options
+
+fn confirmation(item: Map<String, Any>) -> String:
+  let keep = lists.filter(
+    text.split(syncOptions(item), ","),
+    fn(option) => option != "" and text.contains(
+      option,
+      "Prune=",
+    ) == false and text.contains(
+      option,
+      "Delete=",
+    ) == false,
+  )
+  text.join(lists.concat(keep, ["Prune=confirm", "Delete=confirm"]), ",")
+
+fn cleanServerFields(item: Map<String, Any>) -> Map<String, Any>:
+  if item.kind == "CustomResourceDefinition" and "creationTimestamp" in maps.keys(
+    item.metadata,
+  ) and item.metadata?.creationTimestamp == null:
+    if "status" in maps.keys(item):
+      item without:
+        - .metadata.creationTimestamp
+        - .status
+    else:
+      item without:
+        - .metadata.creationTimestamp
+  else:
+    item
+
+fn protectOne(source: Map<String, Any>) -> Map<String, Any>:
+  let item = cleanServerFields(source)
+  let guard =
+    "argocd.argoproj.io/sync-options": confirmation(item)
+  if persistent(item) and guarded(item) == false:
+    if "annotations" in maps.keys(item.metadata) and item.metadata?.annotations == null:
+      item with:
+        metadata:
+          annotations: replace(guard)
+    else:
+      item with:
+        metadata:
+          annotations: guard
+  else:
+    item
+
+export fn protect(items: List<Map<String, Any>>) -> List<Map<String, Any>>:
+  lists.map(items, protectOne)

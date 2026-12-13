@@ -55,19 +55,7 @@ kubectl --context berry get --raw=/readyz
 cd ../../..
 ```
 
-Cilium と CSR Approver を初回だけ手動適用する。Talos の Kubernetes API が応答してから実施する。Argo CD も同じ MCL 定義を同期する。
-
-```bash
-set -euo pipefail
-mise run fetch:bootstrap
-kubectl --context biscuit apply --server-side -f k8s/bootstrap/talos/namespaces.yaml
-mcl render k8s/bootstrap/cilium/biscuit/main.mcl | kubectl --context biscuit -n cilium-system apply --server-side --field-manager=argocd-controller -f -
-mcl render k8s/bootstrap/csr-approver/biscuit/main.mcl | kubectl --context biscuit -n kube-system apply --server-side --field-manager=argocd-controller -f -
-kubectl --context biscuit -n cilium-system rollout status daemonset/cilium --timeout=600s
-kubectl --context biscuit wait --for=condition=Ready nodes --all --timeout=600s
-```
-
-[Agent の初回構築手順](../spoke/README.md) を biscuit context で実行する。
+[初回構築手順](../spoke/README.md) を biscuit context で実行する。
 
 ```sh
 kubectl --context biscuit get nodes -o wide
