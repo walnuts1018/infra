@@ -1,0 +1,30 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: kurumi-argocd-agent-agent
+  namespace: argocd
+  labels:
+    argocd-agent: "true"
+spec:
+  project: kurumi
+  destination:
+    name: kurumi
+    namespace: argocd
+  sources:
+    - repoURL: ghcr.io/argoproj-labs/argocd-agent
+      chart: argocd-agent-agent
+      targetRevision: 0.2.8
+      helm:
+        releaseName: argocd-agent-agent
+        valueFiles:
+          - $infra/k8s/bootstrap/spoke/agent/values.yaml
+    - repoURL: https://github.com/walnuts1018/infra
+      targetRevision: main
+      ref: infra
+  syncPolicy:
+    automated:
+      selfHeal: true
+      prune: true
+    syncOptions:
+      - ServerSideApply=true
+      - PruneLast=true

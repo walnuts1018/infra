@@ -3,8 +3,8 @@ local app = import 'app.json5';
 function(
   clusterID=1,
   clusterName='kurumi',
-  k8sServiceHost='192.168.0.17',
-  k8sServicePort=16443,
+  k8sServiceHost='localhost',
+  k8sServicePort=7445,
   ingressLoadBalancerIP='192.168.12.129',
   enableServiceMonitor=true,
   operatorReplicas=2,
