@@ -7,11 +7,6 @@ resource "zitadel_organization_domain" "walnuts_dev" {
   domain          = "walnuts.dev"
 }
 
-resource "zitadel_organization_domain" "kmc_gr_jp" {
-  organization_id = zitadel_org.ZITADEL.id
-  domain          = "kmc.gr.jp"
-}
-
 resource "zitadel_login_policy" "default" {
   org_id                        = zitadel_org.ZITADEL.id
   user_login                    = true

@@ -29,11 +29,6 @@ import {
 }
 
 import {
-  to = zitadel_organization_domain.kmc_gr_jp
-  id = "237477062321897835:kmc.gr.jp"
-}
-
-import {
   to = zitadel_login_policy.default
   id = "237477062321897835"
 }
