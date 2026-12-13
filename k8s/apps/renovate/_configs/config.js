@@ -66,6 +66,7 @@ async function createInstallationToken() {
 const mclVersion = "0.6.2";
 const mcl = `mise --no-config exec github:manifest-configuration-language/mcl[asset_pattern=mcl_${mclVersion}_linux_amd64.tar.gz,rename_exe=mcl]@${mclVersion} -- mcl update`;
 const updateApps = `${mcl} --operation create k8s/apps`;
+const updateBootstrap = `${mcl} --operation create k8s/bootstrap`;
 const updateNetwork = `${mcl} k8s/managed/biscuit/network/main.mcl`;
 
 module.exports = async () => {
@@ -81,7 +82,7 @@ module.exports = async () => {
     token,
 
     allowShellExecutorForPostUpgradeCommands: false,
-    allowedCommands: [updateApps, updateNetwork].map((command) => `^${RegExp.escape(command)}$`),
+    allowedCommands: [updateApps, updateBootstrap, updateNetwork].map((command) => `^${RegExp.escape(command)}$`),
     customEnvVariables: {
       MISE_DATA_DIR: "/cache/mise/data",
       MISE_CACHE_DIR: "/cache/mise/cache",
@@ -97,6 +98,16 @@ module.exports = async () => {
           installTools: { mise: {} },
           commands: [updateApps],
           fileFilters: ["k8s/mcl.lock"],
+        },
+      },
+      {
+        matchDepTypes: ["mcl-chart", "mcl-schema"],
+        matchFileNames: ["k8s/bootstrap/**/*.mcl", "k8s/bootstrap/mcl.toml"],
+        postUpgradeTasks: {
+          executionMode: "branch",
+          installTools: { mise: {} },
+          commands: [updateBootstrap],
+          fileFilters: ["k8s/bootstrap/mcl.lock"],
         },
       },
       {
