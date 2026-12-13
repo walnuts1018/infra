@@ -19,6 +19,23 @@
   customManagers: [
     {
       customType: 'regex',
+      managerFilePatterns: ['/^k8s/.+\\.mcl$/'],
+      matchStrings: [
+        '#\\s*renovate: datasource=(?<datasource>helm|docker|github-releases|github-tags) depName=(?<depName>[^\\s]+)(?: packageName=(?<packageName>[^\\s]+))?(?: registryUrl=(?<registryUrl>[^\\s]+))?(?: extractVersion=(?<extractVersion>[^\\s]+))?\\s+(?:export )?let (?:version|[a-zA-Z0-9_]+Version) = "(?<currentValue>[^"\\s]+)"',
+      ],
+      depTypeTemplate: 'mcl-chart',
+    },
+    {
+      customType: 'regex',
+      managerFilePatterns: ['/^k8s/.+\\.mcl$/'],
+      matchStrings: [
+        '(?:\\b(?:image|modelImage|reference):|\\blet [a-zA-Z0-9_]*[Ii]mage =)\\s*"(?<depName>[a-z0-9._/-]+):(?<currentValue>[^@"\\s]+)(?:@(?<currentDigest>sha256:[a-f0-9]{64}))?"',
+      ],
+      datasourceTemplate: 'docker',
+    },
+
+    {
+      customType: 'regex',
       managerFilePatterns: [
         '/^network/vanilla/config\\.boot\\.tpl$/',
       ],
