@@ -4,19 +4,25 @@
 
 ```bash
 set -euo pipefail
-cluster=biscuit
+cluster=biscuit # kurumi の場合は kurumi
 k() { kubectl --context "$cluster" "$@"; }
 k get nodes -o json | jq -e --arg site "$cluster" 'all(.items[]; .status.nodeInfo.osImage|startswith("Talos")) and ([.items[].metadata.name]|sort == (if $site=="biscuit" then ["eclair"] else ["cake","hotate","lemon","rusk"] end))' >/dev/null
 for ns in cilium-system cilium-secrets; do
   k create namespace "$ns" --dry-run=client -o yaml | k apply --server-side -f -
 done
 k label namespace cilium-system pod-security.kubernetes.io/enforce=privileged --overwrite
-helm template cilium k8s/bootstrap/charts/cilium --namespace cilium-system --dependency-update --include-crds -f "k8s/bootstrap/charts/cilium/$cluster.yaml" | k apply --server-side --field-manager=argocd-controller -f -
+values=(-f "k8s/bootstrap/charts/cilium/$cluster.yaml")
+if [ "$cluster" = kurumi ]; then
+  values+=(-f k8s/bootstrap/charts/cilium/kurumi-bootstrap.yaml)
+fi
+helm template cilium k8s/bootstrap/charts/cilium --namespace cilium-system --dependency-update --include-crds "${values[@]}" | k apply --server-side --field-manager=argocd-controller -f -
 k -n cilium-system rollout status daemonset/cilium --timeout=600s
 k wait --for=condition=Ready nodes --all --timeout=600s
 helm template kubelet-csr-approver k8s/bootstrap/charts/csr-approver --namespace kube-system --dependency-update --include-crds -f "k8s/bootstrap/charts/csr-approver/$cluster.yaml" | k apply --server-side --field-manager=argocd-controller -f -
 k -n kube-system rollout status deployment/kubelet-csr-approver --timeout=300s
 ```
+
+kurumi の初回だけ、ServiceMonitor CRD がまだ存在しないため監視機能の Values を一時的に変更する。通常の同期では同じ Chart.yaml と通常の Values を使用する。
 
 続けて以下を実行する。
 

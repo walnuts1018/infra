@@ -88,6 +88,10 @@ jobs:
             kubeconform -ignore-missing-schemas -strict -summary
           helm template kubelet-csr-approver k8s/bootstrap/charts/csr-approver --namespace kube-system --dependency-update --include-crds -f k8s/bootstrap/charts/csr-approver/biscuit.yaml |
             kubeconform -ignore-missing-schemas -strict -summary
+          helm template cilium k8s/bootstrap/charts/cilium --namespace cilium-system --dependency-update --include-crds -f k8s/bootstrap/charts/cilium/kurumi.yaml -f k8s/bootstrap/charts/cilium/kurumi-bootstrap.yaml |
+            kubeconform -ignore-missing-schemas -strict -summary
+          helm template kubelet-csr-approver k8s/bootstrap/charts/csr-approver --namespace kube-system --dependency-update --include-crds -f k8s/bootstrap/charts/csr-approver/kurumi.yaml |
+            kubeconform -ignore-missing-schemas -strict -summary
           for path in k8s/_argocd/managed k8s/bootstrap/berry/resources; do
             kubectl kustomize "$path" |
               kubeconform -strict -summary -schema-location default \

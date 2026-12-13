@@ -10,18 +10,14 @@ spec:
   destination:
     name: kurumi
     namespace: cilium-system
-  sources:
-    - repoURL: https://helm.cilium.io/
-      chart: cilium
-      targetRevision: 1.20.5
-      helm:
-        releaseName: cilium
-        valueFiles:
-          - $infra/k8s/bootstrap/talos/cilium-values.yaml
-          - $infra/k8s/apps/cilium/values.yaml
-    - repoURL: https://github.com/walnuts1018/infra
-      targetRevision: main
-      ref: infra
+  source:
+    repoURL: https://github.com/walnuts1018/infra
+    targetRevision: main
+    path: k8s/bootstrap/charts/cilium
+    helm:
+      releaseName: cilium
+      valueFiles:
+        - kurumi.yaml
   syncPolicy:
     automated:
       selfHeal: true
