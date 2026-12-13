@@ -38,7 +38,7 @@ jobs:
 
       - uses: jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c
         with:
-          install_args: --locked github:manifest-configuration-language/mcl trivy yq jq helm kubectl
+          install_args: --locked github:manifest-configuration-language/mcl trivy yq jq
 
       - name: Verify CLI and Argo CD plugin compatibility
         run: |
@@ -118,54 +118,3 @@ jobs:
           diff -U0 "$RUNNER_TEMP/legacy" "$RUNNER_TEMP/kurumi" > "$RUNNER_TEMP/legacy-diff" || test "$?" = 1
           printf '### Jsonnet → MCL: kurumi identities and persistent storage\n\n' >> "$GITHUB_STEP_SUMMARY"
           sed 's/^/    /' "$RUNNER_TEMP/legacy-diff" >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Render initial public Talos manifests
-        run: mise run snapshot:bootstrap
-
-      - name: Stage validated bootstrap manifests
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: talos-bootstrap
-          retention-days: 1
-          if-no-files-found: error
-          path: |
-            k8s/bootstrap-manifests/biscuit.yaml
-            k8s/bootstrap-manifests/kurumi.yaml
-
-  publish-bootstrap:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [project]
-    runs-on: ubuntu-26.04
-    timeout-minutes: 10
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          ref: snapshot
-          persist-credentials: false
-
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
-        with:
-          name: talos-bootstrap
-          path: k8s/bootstrap-manifests
-
-      - uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510
-        id: publish
-        with:
-          client-id: ${{ secrets.APP_ID }}
-          private-key: ${{ secrets.PRIVATE_KEY }}
-          permission-contents: write
-
-      - name: Publish public bootstrap for Talos
-        env:
-          GH_TOKEN: ${{ steps.publish.outputs.token }}
-        run: |
-          set -euo pipefail
-          git add -f k8s/bootstrap-manifests/biscuit.yaml k8s/bootstrap-manifests/kurumi.yaml
-          if ! git diff --cached --quiet; then
-            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Update Talos bootstrap manifests'
-            gh auth setup-git
-            git push origin HEAD:snapshot
-          fi

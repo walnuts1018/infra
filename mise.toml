@@ -1,6 +1,5 @@
 [tools]
 go = "1.27.4"
-helm = "4.3.3"
 opentofu = "1.13.1"
 talosctl = "1.14.8"
 coder = "2.40.0"
@@ -198,65 +197,4 @@ if kubectl --context kurumi get nodes -o json 2>/dev/null |
   done
 fi
 
-'''
-
-[tasks."snapshot:bootstrap"]
-depends = ["fetch:k8s"]
-description = "Render public Talos bootstrap manifests from the GitOps charts"
-shell = "bash -c"
-run = '''
-set -euo pipefail
-work=$(mktemp -d)
-trap 'rm -rf -- "$work"' EXIT
-charts="$work/charts"
-mkdir -p k8s/bootstrap-manifests
-cat > "$work/kustomization.yaml" <<'YAML'
-apiVersion: kustomize.config.k8s.io/v1beta1
-kind: Kustomization
-resources:
-  - rendered.yaml
-transformers:
-  - namespace.yaml
-YAML
-render() {
-  local release=$1 chart=$2 ns=$3
-  shift 3
-  helm template "$release" "$charts/$chart" --namespace "$ns" --include-crds --skip-tests "$@" > "$work/rendered.yaml"
-  cat > "$work/namespace.yaml" <<YAML
-apiVersion: builtin
-kind: NamespaceTransformer
-metadata:
-  name: default-namespace
-  namespace: $ns
-unsetOnly: true
-fieldSpecs:
-  - path: metadata/namespace
-    create: true
-YAML
-  printf '%s\n' '---'
-  kubectl kustomize "$work"
-}
-for chart in argocd agent cilium csr-approver; do
-  mcl export chart "k8s/bootstrap/charts/$chart" --output-dir "$charts/$chart"
-done
-for site in biscuit kurumi; do
-  [[ -f "$charts/cilium/$site.yaml" ]] || continue
-  target="k8s/bootstrap-manifests/$site.yaml"
-  values=(-f "$charts/cilium/$site.yaml")
-  if [[ -f "$charts/cilium/$site-bootstrap.yaml" ]]; then
-    values+=(-f "$charts/cilium/$site-bootstrap.yaml")
-  fi
-  {
-    mcl render "k8s/clusters/$site/namespaces/main.mcl" --parameter "cluster=\"$site\"" |
-      yq 'select(.metadata.name == "argocd" or .metadata.name == "cilium-system" or .metadata.name == "cilium-secrets")'
-    render cilium cilium cilium-system "${values[@]}"
-    render kubelet-csr-approver csr-approver kube-system -f "$charts/csr-approver/$site.yaml"
-    render argocd argocd argocd -f "$charts/argocd/spoke.yaml"
-    render argocd-agent-agent agent argocd
-  } > "$target"
-  yq -o=json -I=0 'select(.kind == "Secret")' "$target" |
-    jq -s -e 'all(.[]; (((.data // {}) + (.stringData // {})) | length == 0) or
-      (.metadata.labels["argocd.argoproj.io/secret-type"] == "repository" and
-       (((.data // {}) + (.stringData // {})) | keys | all(. == "name" or . == "url" or . == "type" or . == "enableOCI"))))' >/dev/null
-done
 '''
