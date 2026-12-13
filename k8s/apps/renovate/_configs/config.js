@@ -63,11 +63,8 @@ async function createInstallationToken() {
   return data.token;
 }
 
-const mclVersion = "0.6.2";
-const mcl = `mise --no-config exec github:manifest-configuration-language/mcl[asset_pattern=mcl_${mclVersion}_linux_amd64.tar.gz,rename_exe=mcl]@${mclVersion} -- mcl update`;
-const updateApps = `${mcl} --operation create k8s/apps`;
-const updateBootstrap = `${mcl} --operation create k8s/bootstrap`;
-const updateNetwork = `${mcl} k8s/managed/biscuit/network/main.mcl`;
+const mclVersion = "0.7.0";
+const updateProject = `mise --no-config exec github:manifest-configuration-language/mcl[asset_pattern=mcl_${mclVersion}_linux_amd64.tar.gz,rename_exe=mcl]@${mclVersion} -- mcl update --all --project-dir k8s`;
 
 module.exports = async () => {
   const token = await createInstallationToken();
@@ -82,7 +79,7 @@ module.exports = async () => {
     token,
 
     allowShellExecutorForPostUpgradeCommands: false,
-    allowedCommands: [updateApps, updateBootstrap, updateNetwork].map((command) => `^${RegExp.escape(command)}$`),
+    allowedCommands: [updateProject].map((command) => `^${RegExp.escape(command)}$`),
     customEnvVariables: {
       MISE_DATA_DIR: "/cache/mise/data",
       MISE_CACHE_DIR: "/cache/mise/cache",
@@ -91,33 +88,12 @@ module.exports = async () => {
     },
     packageRules: [
       {
-        matchDepTypes: ["mcl-chart", "mcl-schema"],
-        matchFileNames: ["k8s/apps/**/*.mcl", "k8s/mcl.toml"],
+        matchFileNames: ["k8s/**/*.mcl", "k8s/mcl.toml", "k8s/bootstrap/charts/**/Chart.yaml"],
         postUpgradeTasks: {
           executionMode: "branch",
           installTools: { mise: {} },
-          commands: [updateApps],
+          commands: [updateProject],
           fileFilters: ["k8s/mcl.lock"],
-        },
-      },
-      {
-        matchDepTypes: ["mcl-chart", "mcl-schema"],
-        matchFileNames: ["k8s/bootstrap/**/*.mcl", "k8s/bootstrap/mcl.toml"],
-        postUpgradeTasks: {
-          executionMode: "branch",
-          installTools: { mise: {} },
-          commands: [updateBootstrap],
-          fileFilters: ["k8s/bootstrap/mcl.lock"],
-        },
-      },
-      {
-        matchDepTypes: ["mcl-schema"],
-        matchFileNames: ["k8s/managed/biscuit/network/mcl.toml"],
-        postUpgradeTasks: {
-          executionMode: "branch",
-          installTools: { mise: {} },
-          commands: [updateNetwork],
-          fileFilters: ["k8s/managed/biscuit/network/mcl.lock"],
         },
       },
     ],

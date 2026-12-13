@@ -1,0 +1,61 @@
+param namespace: String
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "agr-valkey-credential"
+    namespace: namespace
+  spec:
+    refreshInterval: "1m"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword"
+    target:
+      name: "agr-valkey-credential"
+      template:
+        engineVersion: "v2"
+        type: "Opaque"
+        data:
+          AGR_VALKEY_URL: "redis://:{{ .valkey_password }}@valkey-agr-valkey.agr.svc.cluster.local:6379/0"
+          valkey_password: "{{ .valkey_password }}"
+    data:
+      - remoteRef:
+          key: "terraform-runtime-agr-redis-password"
+          property: "password"
+        secretKey: "valkey_password"
+
+emit resource "valkey.io/v1alpha1/ValkeyCluster":
+  metadata:
+    name: "agr-valkey"
+    namespace: namespace
+    annotations:
+      "argocd.argoproj.io/sync-options": "SkipDryRunOnMissingResource=true"
+    labels:
+      app: "agr-valkey"
+      "app.kubernetes.io/name": "agr-valkey"
+  spec:
+    exporter:
+      enabled: true
+      resources:
+        limits:
+          cpu: "100m"
+          memory: "64Mi"
+        requests:
+          cpu: "5m"
+          memory: "32Mi"
+    replicas: 2
+    resources:
+      limits:
+        cpu: "1"
+        memory: "1Gi"
+      requests:
+        cpu: "5m"
+        memory: "32Mi"
+    shards: 1
+    users:
+      - name: "default"
+        enabled: true
+        passwordSecret:
+          name: "agr-valkey-credential"
+          keys:
+            - "valkey_password"
+        permissions: "+@all ~* &*"

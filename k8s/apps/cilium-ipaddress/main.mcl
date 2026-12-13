@@ -1,14 +1,15 @@
+import "../../cluster.mcl" as fleet
 import "std:manifest" as manifest
-import "../../cluster.mcl" as clusterConfig
-param cluster: clusterConfig.Cluster = clusterConfig.kurumi
-param namespace: String = manifest.loadOne("./app.json").namespace
+
+param cluster: String
+
+let namespace = manifest.loadOne("./app.json").namespace
 
 let peerName = "vanilla"
+
 let advertisementName = "load-balancer-ips"
 
-let bgpAdvertisement = node:
-  apiVersion: "cilium.io/v2"
-  kind: "CiliumBGPAdvertisement"
+let bgpAdvertisement = resource "cilium.io/v2/CiliumBGPAdvertisement":
   metadata:
     labels:
       "bgp.cilium.io/advertise": advertisementName
@@ -26,9 +27,7 @@ let bgpAdvertisement = node:
           addresses:
             - "LoadBalancerIP"
 
-let bgpClusterConfig = node:
-  apiVersion: "cilium.io/v2"
-  kind: "CiliumBGPClusterConfig"
+let bgpClusterConfig = resource "cilium.io/v2/CiliumBGPClusterConfig":
   metadata:
     name: "server-vlan"
   spec:
@@ -41,13 +40,16 @@ let bgpClusterConfig = node:
             peerAddress: "192.168.0.1"
             peerConfigRef:
               name: peerName
+          - name: "vanilla-v6"
+            peerASN: 65001
+            peerAddress: "fd7e:bc2d:5f4a:100::1"
+            peerConfigRef:
+              name: "vanilla-v6"
     nodeSelector:
       matchLabels:
         "kubernetes.io/os": "linux"
 
-let bgpPeerConfig = node:
-  apiVersion: "cilium.io/v2"
-  kind: "CiliumBGPPeerConfig"
+let bgpPeerConfig = resource "cilium.io/v2/CiliumBGPPeerConfig":
   metadata:
     name: peerName
   spec:
@@ -61,19 +63,37 @@ let bgpPeerConfig = node:
       holdTimeSeconds: 9
       keepAliveTimeSeconds: 3
 
-let loadbalancerippool = node:
-  apiVersion: "cilium.io/v2"
-  kind: "CiliumLoadBalancerIPPool"
+let bgpPeerConfigV6 = resource "cilium.io/v2/CiliumBGPPeerConfig":
+  metadata:
+    name: "vanilla-v6"
+  spec:
+    families:
+      - advertisements:
+          matchLabels:
+            "bgp.cilium.io/advertise": advertisementName
+        afi: "ipv6"
+        safi: "unicast"
+    timers:
+      holdTimeSeconds: 9
+      keepAliveTimeSeconds: 3
+
+let loadbalancerippool = resource "cilium.io/v2/CiliumLoadBalancerIPPool":
   metadata:
     name: "default"
   spec:
     blocks:
       - start: "192.168.12.0"
         stop: "192.168.12.255"
+      - start: "fd7e:bc2d:5f4a:1300::100"
+        stop: "fd7e:bc2d:5f4a:1300::ffff"
+    serviceSelector:
+      matchExpressions:
+        - key: "walnuts.dev/public-ipv6"
+          operator: "NotIn"
+          values:
+            - "true"
 
-let hostFirewall = node:
-  apiVersion: "cilium.io/v2"
-  kind: "CiliumClusterwideNetworkPolicy"
+let hostFirewall = resource "cilium.io/v2/CiliumClusterwideNetworkPolicy":
   metadata:
     name: "talos-host-ingress"
   spec:
@@ -86,6 +106,31 @@ let hostFirewall = node:
           - "remote-node"
           - "kube-apiserver"
           - "health"
+      - fromCIDR:
+          - "::/0"
+        icmps:
+          - fields:
+              - family: "IPv6"
+                type: 1
+              - family: "IPv6"
+                type: 2
+              - family: "IPv6"
+                type: 3
+              - family: "IPv6"
+                type: 4
+              - family: "IPv6"
+                type: 134
+              - family: "IPv6"
+                type: 135
+              - family: "IPv6"
+                type: 136
+      - fromCIDR:
+          - "192.168.0.1/32"
+          - "fd7e:bc2d:5f4a:100::1/128"
+        toPorts:
+          - ports:
+              - port: "179"
+                protocol: "TCP"
       - fromCIDR:
           - "192.168.100.4/32"
           - "192.168.100.6/32"
@@ -156,9 +201,7 @@ let hostFirewall = node:
                   - "longhorn-system"
                   - "nvidia-gpu-operator"
 
-let ingress = node:
-  apiVersion: "cilium.io/v2"
-  kind: "CiliumClusterwideNetworkPolicy"
+let ingress = resource "cilium.io/v2/CiliumClusterwideNetworkPolicy":
   metadata:
     name: "workload-ingress"
   spec:
@@ -190,9 +233,7 @@ let ingress = node:
               - port: "7979"
                 protocol: "TCP"
 
-let workloadBoundaries = node:
-  apiVersion: "cilium.io/v2"
-  kind: "CiliumClusterwideNetworkPolicy"
+let workloadBoundaries = resource "cilium.io/v2/CiliumClusterwideNetworkPolicy":
   metadata:
     name: "workload-boundaries"
   specs:
@@ -222,6 +263,13 @@ let workloadBoundaries = node:
             - cidr: "169.254.0.0/16"
             - cidr: "100.64.0.0/10"
             - cidr: "fc00::/7"
+              except:
+                - "fd7e:bc2d:5f4a:100::1/128"
+                - "fd7e:bc2d:5f4a:100::14/128"
+                - "fd7e:bc2d:5f4a:1100::/56"
+                - "fd7e:bc2d:5f4a:1200::/112"
+                - "fd7e:bc2d:5f4a:1300::/112"
+                - "fd7e:bc2d:5f4a:2300::10/128"
             - cidr: "fe80::/10"
         - toEntities:
             - "host"
@@ -245,6 +293,7 @@ let workloadBoundaries = node:
             operator: "NotIn"
             values:
               - "kube-system"
+              - "ipv6-pd-sync"
               - "monitoring"
               - "opentelemetry-collector"
       enableDefaultDeny:
@@ -252,6 +301,7 @@ let workloadBoundaries = node:
       egressDeny:
         - toCIDR:
             - "192.168.0.1/32"
+            - "fd7e:bc2d:5f4a:100::1/128"
     - endpointSelector:
         matchExpressions:
           - key: "k8s:io.kubernetes.pod.namespace"
@@ -259,6 +309,7 @@ let workloadBoundaries = node:
             values:
               - "argocd"
               - "envoy-gateway-system"
+              - "opentelemetry-collector"
       enableDefaultDeny:
         egress: false
       egressDeny:
@@ -269,15 +320,99 @@ let workloadBoundaries = node:
           - key: "k8s:io.kubernetes.pod.namespace"
             operator: "NotIn"
             values:
+              - "opentelemetry-collector"
+      enableDefaultDeny:
+        egress: false
+      egressDeny:
+        - toCIDR:
+            - "fd7e:bc2d:5f4a:100::14/128"
+        - toCIDR:
+            - "192.168.0.14/32"
+          toPorts:
+            - ports:
+                - port: "30445"
+                  protocol: "TCP"
+    - endpointSelector:
+        matchLabels:
+          "k8s:io.kubernetes.pod.namespace": "opentelemetry-collector"
+        matchExpressions:
+          - key: "k8s:io.cilium.k8s.policy.serviceaccount"
+            operator: "NotIn"
+            values:
+              - "otel-prometheus-collector"
+      enableDefaultDeny:
+        egress: false
+      egressDeny:
+        - toCIDR:
+            - "192.168.0.14/32"
+            - "fd7e:bc2d:5f4a:100::14/128"
+    - endpointSelector:
+        matchLabels:
+          "k8s:io.kubernetes.pod.namespace": "opentelemetry-collector"
+          "k8s:io.cilium.k8s.policy.serviceaccount": "otel-prometheus-collector"
+      enableDefaultDeny:
+        egress: false
+      egress:
+        - toCIDR:
+            - "192.168.0.14/32"
+            - "fd7e:bc2d:5f4a:100::14/128"
+          toPorts:
+            - ports:
+                - port: "30445"
+                  protocol: "TCP"
+      egressDeny:
+        - toCIDR:
+            - "192.168.0.14/32"
+            - "fd7e:bc2d:5f4a:100::14/128"
+          toPorts:
+            - ports:
+                - port: "1"
+                  endPort: 30444
+                  protocol: "ANY"
+                - port: "30446"
+                  endPort: 65535
+                  protocol: "ANY"
+                - port: "30445"
+                  protocol: "UDP"
+                - port: "30445"
+                  protocol: "SCTP"
+    - endpointSelector:
+        matchExpressions:
+          - key: "k8s:io.kubernetes.pod.namespace"
+            operator: "NotIn"
+            values:
               - "databases"
               - "longhorn-system"
               - "misskey"
+              - "opentelemetry-collector"
+              - "qdrant"
+              - "scylla-manager"
+              - "scylla-operator"
+              - "seaweedfs"
+              - "seaweedfs-operator"
               - "velero"
       enableDefaultDeny:
         egress: false
       egressDeny:
         - toCIDR:
             - "192.168.16.10/32"
+            - "fd7e:bc2d:5f4a:2300::10/128"
+    - endpointSelector:
+        matchExpressions:
+          - key: "k8s:io.kubernetes.pod.namespace"
+            operator: "NotIn"
+            values:
+              - "opentelemetry-collector"
+      enableDefaultDeny:
+        egress: false
+      egressDeny:
+        - toCIDR:
+            - "192.168.16.10/32"
+            - "fd7e:bc2d:5f4a:2300::10/128"
+          toPorts:
+            - ports:
+                - port: "9443"
+                  protocol: "TCP"
     - endpointSelector:
         matchExpressions:
           - key: "k8s:io.kubernetes.pod.namespace"
@@ -353,9 +488,19 @@ let workloadBoundaries = node:
                   protocol: "TCP"
 
 emit bgpAdvertisement
+
 emit bgpClusterConfig
+
 emit bgpPeerConfig
+
+emit bgpPeerConfigV6
+
 emit loadbalancerippool
+
 emit hostFirewall
+
 emit ingress
+
 emit workloadBoundaries
+
+validate value cluster using fleet.target

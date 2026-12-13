@@ -1,14 +1,125 @@
+import "std:helm" as helm
 import "std:manifest" as manifest
-import "../../cluster.mcl" as clusterConfig
-import "./external-secret.mcl" as appExternalSecret
-import "./helm.mcl" as appHelm
-import "./network-policy-ingress.mcl" as appNetworkPolicyIngress
-import "./securitypolicy.mcl" as appSecuritypolicy
+import "../../cluster.mcl" as fleet
+import "../../components/storage.mcl" as retention
 
-param cluster: clusterConfig.Cluster = clusterConfig.kurumi
-param namespace: String = manifest.loadOne("./app.json").namespace
+param cluster: String
 
-emit each appExternalSecret.resources(namespace)
-emit each appHelm.resources(cluster, namespace)
-emit each appNetworkPolicyIngress.resources(namespace)
-emit each appSecuritypolicy.resources(namespace)
+let namespace = manifest.loadOne("./app.json").namespace
+
+let chart =
+  repository: "https://opencost.github.io/opencost-helm-chart"
+  chart: "opencost"
+  version: "2.5.33"
+
+let options = fleet.helmOptions(fleet.clusters[cluster]) with:
+  releaseName: "opencost"
+  namespace: namespace
+  values: manifest.loadOne("./values.yaml")
+
+emit each retention.protect(helm.render(chart, options))
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    namespace: namespace
+    name: "opencost-secret-6db6f8"
+  spec:
+    refreshInterval: "1m"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword"
+    target:
+      name: "opencost-secret-6db6f8"
+      template:
+        engineVersion: "v2"
+        type: "Opaque"
+    data:
+      - remoteRef:
+          key: "terraform-oidc-opencost"
+          property: "opencost-client-id"
+        secretKey: "client-id"
+      - remoteRef:
+          key: "terraform-oidc-opencost"
+          property: "opencost-client-secret"
+        secretKey: "client-secret"
+
+emit resource "networking.k8s.io/v1/NetworkPolicy":
+  metadata:
+    name: "opencost-ingress"
+    namespace: namespace
+  spec:
+    ingress:
+      - from:
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "envoy-gateway-system"
+            podSelector:
+              matchLabels:
+                "app.kubernetes.io/component": "proxy"
+                "app.kubernetes.io/managed-by": "envoy-gateway"
+                "app.kubernetes.io/name": "envoy"
+        ports:
+          - port: 9090
+            protocol: "TCP"
+      - from:
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "opentelemetry-collector"
+            podSelector:
+              matchLabels:
+                "app.kubernetes.io/component": "opentelemetry-collector"
+                "app.kubernetes.io/instance": "opentelemetry-collector.prometheus"
+        ports:
+          - port: 9003
+            protocol: "TCP"
+    podSelector:
+      matchLabels:
+        "app.kubernetes.io/instance": "opencost"
+        "app.kubernetes.io/name": "opencost"
+    policyTypes:
+      - "Ingress"
+
+emit resource "gateway.envoyproxy.io/v1alpha1/SecurityPolicy":
+  metadata:
+    name: "opencost"
+    namespace: namespace
+  spec:
+    authorization:
+      defaultAction: "Deny"
+      rules:
+        - name: "allow-walnuts"
+          action: "Allow"
+          principal:
+            jwt:
+              claims:
+                - name: "sub"
+                  values:
+                    - "237477703714865517"
+              provider: "zitadel"
+    jwt:
+      providers:
+        - name: "zitadel"
+          audiences:
+            - "385352712100774265"
+          issuer: "https://auth.walnuts.dev"
+          remoteJWKS:
+            uri: "https://auth.walnuts.dev/oauth/v2/keys"
+    oidc:
+      clientIDRef:
+        name: "opencost-secret-6db6f8"
+      clientSecret:
+        name: "opencost-secret-6db6f8"
+      forwardAccessToken: true
+      logoutPath: "/oauth2/logout"
+      provider:
+        issuer: "https://auth.walnuts.dev"
+      redirectURL: "https://opencost.walnuts.dev/oauth2/callback"
+      scopes:
+        - "openid"
+        - "urn:zitadel:iam:org:project:id:385352712100774265:aud"
+        - "email"
+        - "profile"
+    targetRefs:
+      - kind: "HTTPRoute"
+        name: "opencost-ui"
+        group: "gateway.networking.k8s.io"

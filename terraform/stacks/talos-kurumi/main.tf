@@ -10,6 +10,8 @@ module "talos" {
   source = "../../modules/talos"
 
   cluster_name       = "kurumi"
+  pod_subnets        = ["10.244.0.0/16", "fd7e:bc2d:5f4a:1100::/56"]
+  service_subnets    = ["10.96.0.0/12", "fd7e:bc2d:5f4a:1200::/112"]
   cluster_endpoint   = "https://192.168.13.1:6443"
   bootstrap_node     = "192.168.0.25"
   talos_version      = "v1.14.8"
@@ -19,6 +21,7 @@ module "talos" {
   nodes = {
     cake = {
       address         = "192.168.0.25"
+      link            = "server"
       role            = "controlplane"
       disk_wwid       = "nvme.126f-4e4a4d333538523031353432385037304758-353132474220535344-00000001"
       disk_size_bytes = 512110190592
@@ -28,6 +31,7 @@ module "talos" {
         "siderolabs/nvidia-container-toolkit-lts",
       ])
       config_patches = [
+        local.server_links["cake"],
         file("${path.module}/patches/common.yaml"),
         file("${path.module}/patches/firewall.yaml"),
         file("${path.module}/patches/control-plane.yaml"),
@@ -38,12 +42,14 @@ module "talos" {
     }
     hotate = {
       address         = "192.168.0.26"
+      link            = "server"
       role            = "controlplane"
       disk_wwid       = "eui.00000000000000008ce38e0300b2ecea"
       disk_size_bytes = 1000204886016
       secure_boot     = true
       extensions      = local.storage_extensions
       config_patches = [
+        local.server_links["hotate"],
         file("${path.module}/patches/common.yaml"),
         file("${path.module}/patches/firewall.yaml"),
         file("${path.module}/patches/control-plane.yaml"),
@@ -54,12 +60,14 @@ module "talos" {
     }
     lemon = {
       address         = "192.168.0.19"
+      link            = "server"
       role            = "controlplane"
       disk_wwid       = "eui.002538a611b7054b"
       disk_size_bytes = 512110190592
       secure_boot     = true
       extensions      = local.storage_extensions
       config_patches = [
+        local.server_links["lemon"],
         file("${path.module}/patches/common.yaml"),
         file("${path.module}/patches/firewall.yaml"),
         file("${path.module}/patches/control-plane.yaml"),
@@ -70,11 +78,13 @@ module "talos" {
     }
     rusk = {
       address         = "192.168.0.101"
+      link            = "server"
       role            = "worker"
       disk_wwid       = "naa.600508b1001c135158ec5ba7ececcb97"
       disk_size_bytes = 107372544000
       extensions      = local.storage_extensions
       config_patches = [
+        local.server_links["rusk"],
         file("${path.module}/patches/common.yaml"),
         file("${path.module}/patches/firewall.yaml"),
         file("${path.module}/patches/rusk.yaml"),

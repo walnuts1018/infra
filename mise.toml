@@ -1,7 +1,5 @@
 [tools]
 go = "1.27.4"
-dyff = "1.12.0"
-kubeconform = "0.8.0"
 helm = "4.3.3"
 opentofu = "1.13.1"
 talosctl = "1.14.8"
@@ -10,13 +8,12 @@ kubectl = "1.37.2"
 trivy = "0.76.0"
 "go:github.com/grafana/mcp-grafana/v2/cmd/mcp-grafana" = "v2.0.2"
 uv = "0.13.9"
-"pipx:sarif-tools" = "3.0.5"
 jactionlint = "2.4.0"
 jq = "1.8.2"
 yq = "4.55.1"
 
 [tools."github:manifest-configuration-language/mcl"]
-version = "0.6.2"
+version = "0.7.0"
 rename_exe = "mcl"
 
 [tools."github:manifest-configuration-language/mcl".platforms]
@@ -42,49 +39,36 @@ macos-arm64 = { asset_pattern = "argocd-agentctl-darwin-arm64" }
 _.file = { path = ".env", redact = true }
 
 [tasks."update:k8s"]
-description = "Update MCL chart and schema locks"
-run = """
-mcl update --operation create k8s/apps
-mcl update --operation create k8s/bootstrap
-mcl update k8s/managed/biscuit/network/main.mcl
-"""
+description = "Update MCL project dependencies"
+dir = "k8s"
+run = "mcl update --all"
 
 [tasks."fetch:k8s"]
-description = "Fetch locked MCL charts and schemas"
-run = """
-mcl fetch --locked k8s/apps
-mcl fetch --locked k8s/bootstrap
-mcl fetch --locked k8s/managed/biscuit/network/main.mcl
-"""
+description = "Fetch locked MCL dependencies"
+dir = "k8s"
+run = "mcl fetch --all --locked --jobs 2"
 
 [tasks."snapshot"]
-description = "Render Kubernetes manifests from MCL"
+description = "Render all Kubernetes manifests"
+dir = "k8s"
 depends = ["fetch:k8s"]
-env.GOMAXPROCS = "2"
-run = '''
-set -eu
-rm -rf k8s/snapshots
-printf '%s\0' k8s/apps/*/main.mcl k8s/namespaces/kurumi/main.mcl k8s/managed/biscuit/*/main.mcl |
-  xargs -0 -n 1 -P 2 sh -eu -c '
-    entry=${1#k8s/}
-    output="k8s/snapshots/${entry%.mcl}.yaml"
-    mkdir -p "$(dirname "$output")"
-    mcl render "$1" > "$output"
-  ' _
-'''
+run = "mcl render --all --output-dir snapshots/ --jobs 2"
+
+[tasks."lint:k8s"]
+description = "Check Kubernetes manifests"
+dir = "k8s"
+depends = ["fetch:k8s"]
+run = ["mcl check --all --jobs 2", "mcl lint --all --jobs 2"]
 
 [tasks."fmt:mcl"]
 description = "Format MCL sources"
-run = "git ls-files -z -- 'k8s/*.mcl' | xargs -0 -n 1 -P 4 mcl fmt --write"
+dir = "k8s"
+run = "mcl fmt --write ."
 
 [tasks."fmt:mcl:check"]
 description = "Check MCL formatting"
-run = "git ls-files -z -- 'k8s/*.mcl' | xargs -0 -n 1 -P 4 mcl fmt --check"
-
-[tasks."lint:k8s"]
-description = "Check MCL applications and Kubernetes manifests"
-depends = ["snapshot", "fmt:mcl:check"]
-run = "kubeconform -ignore-missing-schemas -strict -summary k8s/snapshots"
+dir = "k8s"
+run = "mcl fmt --check ."
 
 [tasks."lint:gha"]
 description = "Lint GitHub Actions workflows"
@@ -179,4 +163,100 @@ if [ -n "$previous_client" ] && [ "$previous_client" != "$(k get secret argocd-a
   k rollout restart deploy/argocd-agent-agent
   k rollout status deploy/argocd-agent-agent --timeout=300s
 fi
+
+if kubectl --context kurumi get nodes -o json 2>/dev/null |
+  jq -e '(.items | length) == 4 and all(.items[]; .status.nodeInfo.osImage | startswith("Talos"))' >/dev/null; then
+  monitor_expiry() {
+    local name=$1 expiry timestamp
+    expiry=$(openssl x509 -noout -enddate) || return 1
+    expiry=${expiry#notAfter=}
+    export LC_ALL=C
+    if [[ $(uname -s) == Darwin ]]; then
+      timestamp=$(date -j -u -f '%b %e %T %Y %Z' "$expiry" +%s) || return 1
+    else
+      timestamp=$(date -u -d "$expiry" +%s) || return 1
+    fi
+    kubectl --context kurumi -n argocd create configmap "argocd-pki-$name" --dry-run=client -o json |
+      jq --arg timestamp "$timestamp" '.metadata.annotations["walnuts.dev/certificate-not-after"]=$timestamp' |
+      kubectl --context kurumi -n argocd apply --server-side --field-manager=berry-certificates -f -
+  }
+  record_expiry() {
+    local name=$1 context=$2 secret=$3 key=$4
+    kubectl --context "$context" -n argocd get secret "$secret" -o json |
+      jq -er --arg key "$key" '.data[$key]' | openssl base64 -A -d |
+      monitor_expiry "$name" || echo "Could not refresh certificate expiry: $name" >&2
+  }
+  record_expiry agent-ca berry argocd-agent-ca ca.crt
+  record_expiry ui-ca berry berry-ui-issuer tls.crt
+  for cluster in biscuit kurumi; do
+    record_expiry "$cluster-client" "$cluster" argocd-agent-client-tls tls.crt
+    record_expiry "$cluster-redis" "$cluster" argocd-redis-tls tls.crt
+    hub get secret "cluster-$cluster" -o jsonpath='{.data.config}' |
+      openssl base64 -A -d | jq -er '.tlsClientConfig.certData' |
+      openssl base64 -A -d | monitor_expiry "$cluster-resource-client" ||
+      echo "Could not refresh certificate expiry: $cluster-resource-client" >&2
+  done
+fi
+
+'''
+
+[tasks."snapshot:bootstrap"]
+depends = ["fetch:k8s"]
+description = "Render public Talos bootstrap manifests from the GitOps charts"
+shell = "bash -c"
+run = '''
+set -euo pipefail
+work=$(mktemp -d)
+trap 'rm -rf -- "$work"' EXIT
+charts="$work/charts"
+mkdir -p k8s/snapshots/bootstrap
+cat > "$work/kustomization.yaml" <<'YAML'
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - rendered.yaml
+transformers:
+  - namespace.yaml
+YAML
+render() {
+  local release=$1 chart=$2 ns=$3
+  shift 3
+  helm template "$release" "$charts/$chart" --namespace "$ns" --include-crds --skip-tests "$@" > "$work/rendered.yaml"
+  cat > "$work/namespace.yaml" <<YAML
+apiVersion: builtin
+kind: NamespaceTransformer
+metadata:
+  name: default-namespace
+  namespace: $ns
+unsetOnly: true
+fieldSpecs:
+  - path: metadata/namespace
+    create: true
+YAML
+  printf '%s\n' '---'
+  kubectl kustomize "$work"
+}
+for chart in argocd agent cilium csr-approver; do
+  mcl export chart "k8s/bootstrap/charts/$chart" --output-dir "$charts/$chart"
+done
+for site in biscuit kurumi; do
+  [[ -f "$charts/cilium/$site.yaml" ]] || continue
+  target="k8s/snapshots/bootstrap/$site.yaml"
+  values=(-f "$charts/cilium/$site.yaml")
+  if [[ -f "$charts/cilium/$site-bootstrap.yaml" ]]; then
+    values+=(-f "$charts/cilium/$site-bootstrap.yaml")
+  fi
+  {
+    mcl render "k8s/clusters/$site/namespaces/main.mcl" --parameter "cluster=\"$site\"" |
+      yq 'select(.metadata.name == "argocd" or .metadata.name == "cilium-system" or .metadata.name == "cilium-secrets")'
+    render cilium cilium cilium-system "${values[@]}"
+    render kubelet-csr-approver csr-approver kube-system -f "$charts/csr-approver/$site.yaml"
+    render argocd argocd argocd -f "$charts/argocd/spoke.yaml"
+    render argocd-agent-agent agent argocd
+  } > "$target"
+  yq -o=json -I=0 'select(.kind == "Secret")' "$target" |
+    jq -s -e 'all(.[]; (((.data // {}) + (.stringData // {})) | length == 0) or
+      (.metadata.labels["argocd.argoproj.io/secret-type"] == "repository" and
+       (((.data // {}) + (.stringData // {})) | keys | all(. == "name" or . == "url" or . == "type" or . == "enableOCI"))))' >/dev/null
+done
 '''

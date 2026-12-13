@@ -1,0 +1,113 @@
+param namespace: String
+
+emit resource "gateway.envoyproxy.io/v1alpha1/EnvoyProxy":
+  metadata:
+    name: "custom-config"
+    namespace: namespace
+  spec:
+    ipFamily: "PreferDualStack"
+    provider:
+      kubernetes:
+        envoyDeployment:
+          container:
+            resources:
+              limits:
+                memory: "1Gi"
+              requests:
+                cpu: "8m"
+                memory: "96Mi"
+          replicas: 2
+        envoyHpa:
+          maxReplicas: 5
+          metrics:
+            - resource:
+                name: "memory"
+                target:
+                  averageUtilization: 100
+                  type: "Utilization"
+              type: "Resource"
+          minReplicas: 2
+        envoyService:
+          externalTrafficPolicy: "Local"
+          type: "LoadBalancer"
+      type: "Kubernetes"
+    telemetry:
+      tracing:
+        provider:
+          backendRefs:
+            - name: "default-collector"
+              namespace: "opentelemetry-collector"
+              port: 4317
+          type: "OpenTelemetry"
+        samplingRate: 100
+
+emit resource "gateway.envoyproxy.io/v1alpha1/EnvoyProxy":
+  metadata:
+    name: "direct-ipv6"
+    namespace: namespace
+  spec:
+    ipFamily: "IPv6"
+    provider:
+      type: "Kubernetes"
+      kubernetes:
+        envoyDeployment:
+          replicas: 2
+          container:
+            resources:
+              requests:
+                cpu: "8m"
+                memory: "96Mi"
+              limits:
+                memory: "1Gi"
+        envoyService:
+          type: "LoadBalancer"
+          labels:
+            "walnuts.dev/public-ipv6": "true"
+          externalTrafficPolicy: "Local"
+          allocateLoadBalancerNodePorts: false
+
+emit resource "gateway.networking.k8s.io/v1/HTTPRoute":
+  metadata:
+    name: "envoy-gateway-http-redirect"
+    namespace: namespace
+    annotations:
+      "external-dns-cloudflare.alpha.kubernetes.io/controller": "ignore"
+      "external-dns-local.alpha.kubernetes.io/controller": "ignore"
+  spec:
+    parentRefs:
+      - name: "envoy-gateway"
+        sectionName: "http"
+      - name: "envoy-gateway"
+        sectionName: "http-apex"
+      - name: "envoy-gateway"
+        sectionName: "http-seaweedfs"
+      - name: "envoy-gateway"
+        sectionName: "http-waln-uk"
+      - name: "envoy-gateway"
+        sectionName: "http-waln-uk-wildcard"
+    rules:
+      - filters:
+          - requestRedirect:
+              scheme: "https"
+              statusCode: 301
+            type: "RequestRedirect"
+
+emit resource "gateway.networking.k8s.io/v1/HTTPRoute":
+  metadata:
+    name: "envoy-gateway-internal-http-redirect"
+    namespace: namespace
+    annotations:
+      "external-dns-cloudflare.alpha.kubernetes.io/controller": "ignore"
+      "external-dns-local.alpha.kubernetes.io/controller": "ignore"
+  spec:
+    parentRefs:
+      - name: "envoy-gateway-internal"
+        sectionName: "http"
+      - name: "envoy-gateway-internal"
+        sectionName: "http-seaweedfs"
+    rules:
+      - filters:
+          - requestRedirect:
+              scheme: "https"
+              statusCode: 301
+            type: "RequestRedirect"

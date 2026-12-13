@@ -1,0 +1,43 @@
+param namespace: String
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    namespace: namespace
+    name: "visual-regression-tracker-f1bb43"
+  spec:
+    refreshInterval: "1m"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword"
+    target:
+      name: "visual-regression-tracker-f1bb43"
+      template:
+        engineVersion: "v2"
+        type: "Opaque"
+        data:
+          DATABASE_URL: "postgresql://visual_regression_tracker:{{ .postgres_password }}@postgresql-default-rw.databases.svc.cluster.local:5432/visual_regression_tracker?connection_limit=10"
+          DEFAULT_USER_API_KEY: "{{ .admin_api_key }}"
+          DEFAULT_USER_PASSWORD: "{{ .admin_password }}"
+          jwt_secret: "{{ .jwt_secret }}"
+    data:
+      - remoteRef:
+          key: "terraform-runtime-visual-regression-tracker-jwt-secret"
+          property: "password"
+        secretKey: "jwt_secret"
+      - remoteRef:
+          key: "postgres_passwords"
+          property: "visual_regression_tracker"
+        secretKey: "postgres_password"
+      - remoteRef:
+          key: "terraform-runtime-visual-regression-tracker-admin-password"
+          property: "password"
+        secretKey: "admin_password"
+      - remoteRef:
+          key: "terraform-external-secrets"
+          property: "visual-regression-tracker-admin-api-key"
+        secretKey: "admin_api_key"
+
+emit resource "v1/Secret":
+  metadata:
+    name: "visual-regression-tracker-s3-credentials"
+    namespace: namespace

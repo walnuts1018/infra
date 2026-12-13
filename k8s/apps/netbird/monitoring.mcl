@@ -1,0 +1,40 @@
+param namespace: String
+
+emit resource "monitoring.coreos.com/v1/PodMonitor":
+  metadata:
+    name: "netbird-server-metrics"
+    namespace: namespace
+    labels:
+      app: "netbird-server"
+      "app.kubernetes.io/name": "netbird-server"
+  spec:
+    namespaceSelector:
+      matchNames:
+        - "netbird"
+    podMetricsEndpoints:
+      - interval: "30s"
+        path: "/metrics"
+        port: "metrics"
+    selector:
+      matchLabels:
+        app: "netbird-server"
+        "app.kubernetes.io/name": "netbird-server"
+
+emit resource "monitoring.coreos.com/v1/ServiceMonitor":
+  metadata:
+    name: "netbird-server"
+    namespace: namespace
+    labels:
+      app: "netbird-server"
+      "app.kubernetes.io/name": "netbird-server"
+  spec:
+    endpoints:
+      - path: "/metrics"
+        port: "metrics"
+    namespaceSelector:
+      matchNames:
+        - "netbird"
+    selector:
+      matchLabels:
+        app: "netbird-server"
+        "app.kubernetes.io/name": "netbird-server"

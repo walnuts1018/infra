@@ -1,20 +1,20 @@
+import "../../cluster.mcl" as fleet
 import "std:manifest" as manifest
-import "../../cluster.mcl" as clusterConfig
-import "./cronjob.mcl" as appCronjob
-import "./deployment.mcl" as appDeployment
-import "./external-secret.mcl" as appExternalSecret
-import "./httproute.mcl" as appHttproute
-import "./network-policy-egress.mcl" as appNetworkPolicyEgress
-import "./network-policy-ingress.mcl" as appNetworkPolicyIngress
-import "./service.mcl" as appService
 
-param cluster: clusterConfig.Cluster = clusterConfig.kurumi
-param namespace: String = manifest.loadOne("./app.json").namespace
+param cluster: String
 
-emit each appCronjob.resources(namespace)
-emit each appDeployment.resources(namespace)
-emit each appExternalSecret.resources(namespace)
-emit each appHttproute.resources(namespace)
-emit each appNetworkPolicyEgress.resources(namespace)
-emit each appNetworkPolicyIngress.resources(namespace)
-emit each appService.resources(namespace)
+let namespace = manifest.loadOne("./app.json").namespace
+
+include "./workloads.mcl" with:
+  namespace: namespace
+
+include "./deployment.mcl" with:
+  namespace: namespace
+
+include "./identity.mcl" with:
+  namespace: namespace
+
+include "./network.mcl" with:
+  namespace: namespace
+
+validate value cluster using fleet.target

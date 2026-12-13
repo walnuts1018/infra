@@ -1,0 +1,464 @@
+import "../../components/security.mcl" as security
+
+param namespace: String
+
+emit resource "apps/v1/Deployment":
+  metadata:
+    name: "horse-api"
+    namespace: namespace
+    annotations:
+      "argocd.argoproj.io/sync-wave": "0"
+      "reloader.stakater.com/auto": "true"
+    labels:
+      app: "horse-api"
+      "app.kubernetes.io/name": "horse-api"
+  spec:
+    replicas: 1
+    selector:
+      matchLabels:
+        app: "horse-api"
+        "app.kubernetes.io/name": "horse-api"
+    template:
+      metadata:
+        labels:
+          app: "horse-api"
+          "app.kubernetes.io/name": "horse-api"
+      spec:
+        automountServiceAccountToken: false
+        containers:
+          - name: "api"
+            command:
+              - "/app/api"
+            env:
+              - name: "PORT"
+                value: "8080"
+              - name: "AUTO_MIGRATE"
+                value: "false"
+              - name: "PUBLIC_ORIGIN"
+                value: "https://horse.walnuts.dev"
+              - name: "OIDC_ISSUER_URL"
+                value: "https://auth.walnuts.dev"
+              - name: "OIDC_REDIRECT_URL"
+                value: "https://horse.walnuts.dev/auth/callback"
+              - name: "OCR_URL"
+                value: "http://horse-ocr.horse.svc.cluster.local:8000"
+              - name: "OTEL_EXPORTER_OTLP_ENDPOINT"
+                value: "http://default-collector.opentelemetry-collector.svc.cluster.local:4318"
+              - name: "OTEL_EXPORTER_OTLP_INSECURE"
+                value: "true"
+              - name: "SSL_CERT_FILE"
+                value: "/etc/ssl/certs/trust-bundle.pem"
+              - name: "S3_ENDPOINT"
+                value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
+              - name: "S3_BUCKET"
+                value: "horse"
+              - name: "DATABASE_URL"
+                valueFrom:
+                  secretKeyRef:
+                    name: "horse-c21df8"
+                    key: "DATABASE_URL"
+              - name: "OIDC_CLIENT_ID"
+                valueFrom:
+                  secretKeyRef:
+                    name: "horse-c21df8"
+                    key: "OIDC_CLIENT_ID"
+              - name: "OIDC_CLIENT_SECRET"
+                valueFrom:
+                  secretKeyRef:
+                    name: "horse-c21df8"
+                    key: "OIDC_CLIENT_SECRET"
+              - name: "S3_ACCESS_KEY_ID"
+                valueFrom:
+                  secretKeyRef:
+                    name: "horse-s3-credentials"
+                    key: "AWS_ACCESS_KEY_ID"
+              - name: "S3_SECRET_ACCESS_KEY"
+                valueFrom:
+                  secretKeyRef:
+                    name: "horse-s3-credentials"
+                    key: "AWS_SECRET_ACCESS_KEY"
+              - name: "RABBITMQ_URL"
+                valueFrom:
+                  secretKeyRef:
+                    name: "horse-c21df8"
+                    key: "RABBITMQ_URL"
+              - name: "EMAIL_BODY_ENCRYPTION_KEYS"
+                valueFrom:
+                  secretKeyRef:
+                    name: "horse-c21df8"
+                    key: "EMAIL_BODY_ENCRYPTION_KEYS"
+            image: "ghcr.io/walnuts1018/horse:v0.0.1120@sha256:11590aecb566cc51142d5e3fe05e579218d6e279acffa4a7e97080e10ce3706a"
+            imagePullPolicy: "IfNotPresent"
+            livenessProbe:
+              httpGet:
+                path: "/healthz"
+                port: "http"
+              periodSeconds: 10
+            ports:
+              - name: "http"
+                containerPort: 8080
+            readinessProbe:
+              httpGet:
+                path: "/readyz"
+                port: "http"
+              periodSeconds: 5
+            resources:
+              limits:
+                cpu: "1000m"
+                memory: "1Gi"
+              requests:
+                cpu: "25m"
+                memory: "128Mi"
+            securityContext: security.restrictedContainer
+            volumeMounts:
+              - name: "tmp"
+                mountPath: "/tmp"
+              - name: "local-ca-bundle"
+                mountPath: "/etc/ssl/certs/trust-bundle.pem"
+                readOnly: true
+                subPath: "trust-bundle.pem"
+        imagePullSecrets:
+          - name: "ghcr-login-secret"
+        initContainers:
+          - name: "migrate"
+            command:
+              - "/usr/local/bin/atlas"
+              - "migrate"
+              - "apply"
+              - "--config"
+              - "file:///app/atlas-rust.hcl"
+              - "--env"
+              - "rust"
+            env:
+              - name: "RUST_DATABASE_URL"
+                valueFrom:
+                  secretKeyRef:
+                    name: "horse-c21df8"
+                    key: "DATABASE_URL"
+            image: "ghcr.io/walnuts1018/horse:v0.0.1120@sha256:11590aecb566cc51142d5e3fe05e579218d6e279acffa4a7e97080e10ce3706a"
+            imagePullPolicy: "IfNotPresent"
+            resources:
+              limits:
+                cpu: "500m"
+                memory: "256Mi"
+              requests:
+                cpu: "10m"
+                memory: "64Mi"
+            securityContext: security.restrictedContainer
+        securityContext:
+          runAsGroup: 10001
+          runAsNonRoot: true
+          runAsUser: 10001
+          seccompProfile:
+            type: "RuntimeDefault"
+        volumes:
+          - name: "tmp"
+            emptyDir:
+              sizeLimit: "1Gi"
+          - name: "local-ca-bundle"
+            configMap:
+              name: "local-ca-bundle"
+              items:
+                - key: "trust-bundle.pem"
+                  path: "trust-bundle.pem"
+
+emit resource "apps/v1/Deployment":
+  metadata:
+    name: "horse-ocr"
+    namespace: namespace
+    annotations:
+      "argocd.argoproj.io/sync-wave": "1"
+    labels:
+      app: "horse-ocr"
+      "app.kubernetes.io/name": "horse-ocr"
+  spec:
+    replicas: 1
+    selector:
+      matchLabels:
+        app: "horse-ocr"
+        "app.kubernetes.io/name": "horse-ocr"
+    template:
+      metadata:
+        labels:
+          app: "horse-ocr"
+          "app.kubernetes.io/name": "horse-ocr"
+      spec:
+        automountServiceAccountToken: false
+        containers:
+          - name: "ocr"
+            env:
+              - name: "HOME"
+                value: "/home/horse"
+              - name: "PADDLE_PDX_CACHE_HOME"
+                value: "/home/horse/.paddlex"
+              - name: "XDG_CACHE_HOME"
+                value: "/home/horse/.cache"
+              - name: "OCR_CPU_THREADS"
+                value: "2"
+            image: "ghcr.io/walnuts1018/horse-ocr:v0.0.1120@sha256:df6440e126d8d88179edbbf2c329d8464d2e5e551940a2e7c5599e46291cd44e"
+            imagePullPolicy: "IfNotPresent"
+            livenessProbe:
+              httpGet:
+                path: "/healthz"
+                port: "http"
+              periodSeconds: 30
+            ports:
+              - name: "http"
+                containerPort: 8000
+            readinessProbe:
+              httpGet:
+                path: "/readyz"
+                port: "http"
+              periodSeconds: 10
+            resources:
+              limits:
+                cpu: "2"
+                memory: "4Gi"
+              requests:
+                cpu: "500m"
+                memory: "1Gi"
+            securityContext: security.restrictedContainer
+            startupProbe:
+              failureThreshold: 120
+              httpGet:
+                path: "/healthz"
+                port: "http"
+              periodSeconds: 10
+            volumeMounts:
+              - name: "home"
+                mountPath: "/home/horse"
+              - name: "tmp"
+                mountPath: "/tmp"
+        imagePullSecrets:
+          - name: "ghcr-login-secret"
+        nodeSelector:
+          "kubernetes.io/arch": "amd64"
+        securityContext:
+          fsGroup: 10001
+          runAsGroup: 10001
+          runAsNonRoot: true
+          runAsUser: 10001
+          seccompProfile:
+            type: "RuntimeDefault"
+        volumes:
+          - name: "home"
+            emptyDir:
+              sizeLimit: "4Gi"
+          - name: "tmp"
+            emptyDir:
+              sizeLimit: "1Gi"
+
+emit resource "apps/v1/Deployment":
+  metadata:
+    name: "horse-web"
+    namespace: namespace
+    annotations:
+      "argocd.argoproj.io/sync-wave": "1"
+    labels:
+      app: "horse-web"
+      "app.kubernetes.io/name": "horse-web"
+  spec:
+    replicas: 1
+    selector:
+      matchLabels:
+        app: "horse-web"
+        "app.kubernetes.io/name": "horse-web"
+    template:
+      metadata:
+        labels:
+          app: "horse-web"
+          "app.kubernetes.io/name": "horse-web"
+      spec:
+        automountServiceAccountToken: false
+        containers:
+          - name: "web"
+            env:
+              - name: "NODE_ENV"
+                value: "production"
+              - name: "HOST"
+                value: "0.0.0.0"
+              - name: "PORT"
+                value: "3000"
+              - name: "PUBLIC_ORIGIN"
+                value: "https://horse.walnuts.dev"
+            image: "ghcr.io/walnuts1018/horse-web:v0.0.1120@sha256:f1cc786565e5004d5b86bd8892b668d35da3ac7a1dfca8546ab93a74ab577a96"
+            imagePullPolicy: "IfNotPresent"
+            livenessProbe:
+              periodSeconds: 10
+              tcpSocket:
+                port: "http"
+            ports:
+              - name: "http"
+                containerPort: 3000
+            readinessProbe:
+              periodSeconds: 5
+              tcpSocket:
+                port: "http"
+            resources:
+              limits:
+                cpu: "500m"
+                memory: "512Mi"
+              requests:
+                cpu: "10m"
+                memory: "96Mi"
+            securityContext: security.restrictedContainer with:
+              runAsNonRoot: true
+              runAsUser: 10001
+              runAsGroup: 10001
+              capabilities:
+                add:
+                  - "NET_BIND_SERVICE"
+              seccompProfile:
+                type: "RuntimeDefault"
+        imagePullSecrets:
+          - name: "ghcr-login-secret"
+
+emit resource "apps/v1/Deployment":
+  metadata:
+    name: "horse-worker"
+    namespace: namespace
+    annotations:
+      "argocd.argoproj.io/sync-wave": "2"
+      "reloader.stakater.com/auto": "true"
+    labels:
+      app: "horse-worker"
+      "app.kubernetes.io/name": "horse-worker"
+  spec:
+    replicas: 1
+    selector:
+      matchLabels:
+        app: "horse-worker"
+        "app.kubernetes.io/name": "horse-worker"
+    template:
+      metadata:
+        labels:
+          app: "horse-worker"
+          "app.kubernetes.io/name": "horse-worker"
+      spec:
+        automountServiceAccountToken: false
+        containers:
+          - name: "worker"
+            command:
+              - "/app/worker"
+            env:
+              - name: "OTEL_EXPORTER_OTLP_ENDPOINT"
+                value: "http://default-collector.opentelemetry-collector.svc.cluster.local:4318"
+              - name: "OTEL_EXPORTER_OTLP_INSECURE"
+                value: "true"
+              - name: "S3_ENDPOINT"
+                value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
+              - name: "S3_BUCKET"
+                value: "horse"
+              - name: "OCR_URL"
+                value: "http://horse-ocr.horse.svc.cluster.local:8000"
+              - name: "GEMINI_ENABLED"
+                value: "true"
+              - name: "GEMINI_MODEL_PRICES"
+                valueFrom:
+                  configMapKeyRef:
+                    name: "horse-gemini-model-prices"
+                    key: "GEMINI_MODEL_PRICES"
+              - name: "DATABASE_URL"
+                valueFrom:
+                  secretKeyRef:
+                    name: "horse-c21df8"
+                    key: "DATABASE_URL"
+              - name: "RABBITMQ_URL"
+                valueFrom:
+                  secretKeyRef:
+                    name: "horse-c21df8"
+                    key: "RABBITMQ_URL"
+              - name: "GEMINI_FREE_API_KEY"
+                valueFrom:
+                  secretKeyRef:
+                    name: "horse-ai"
+                    key: "GEMINI_FREE_API_KEY"
+                    optional: true
+              - name: "GEMINI_PAID_API_KEY"
+                valueFrom:
+                  secretKeyRef:
+                    name: "horse-ai"
+                    key: "GEMINI_PAID_API_KEY"
+                    optional: true
+              - name: "GEMINI_FREE_PROJECT_ID"
+                valueFrom:
+                  secretKeyRef:
+                    name: "horse-ai"
+                    key: "GEMINI_FREE_PROJECT_ID"
+                    optional: true
+              - name: "GEMINI_PAID_PROJECT_ID"
+                valueFrom:
+                  secretKeyRef:
+                    name: "horse-ai"
+                    key: "GEMINI_PAID_PROJECT_ID"
+                    optional: true
+              - name: "S3_ACCESS_KEY_ID"
+                valueFrom:
+                  secretKeyRef:
+                    name: "horse-s3-credentials"
+                    key: "AWS_ACCESS_KEY_ID"
+              - name: "S3_SECRET_ACCESS_KEY"
+                valueFrom:
+                  secretKeyRef:
+                    name: "horse-s3-credentials"
+                    key: "AWS_SECRET_ACCESS_KEY"
+              - name: "EMAIL_BODY_ENCRYPTION_KEYS"
+                valueFrom:
+                  secretKeyRef:
+                    name: "horse-c21df8"
+                    key: "EMAIL_BODY_ENCRYPTION_KEYS"
+            image: "ghcr.io/walnuts1018/horse:v0.0.1120@sha256:11590aecb566cc51142d5e3fe05e579218d6e279acffa4a7e97080e10ce3706a"
+            imagePullPolicy: "IfNotPresent"
+            livenessProbe:
+              httpGet:
+                path: "/healthz"
+                port: "health"
+              periodSeconds: 10
+            ports:
+              - name: "health"
+                containerPort: 8081
+            readinessProbe:
+              httpGet:
+                path: "/readyz"
+                port: "health"
+              periodSeconds: 5
+            resources:
+              limits:
+                cpu: "2"
+                memory: "2Gi"
+              requests:
+                cpu: "100m"
+                memory: "512Mi"
+            securityContext: security.restrictedContainer
+            volumeMounts:
+              - name: "tmp"
+                mountPath: "/tmp"
+        dnsConfig:
+          options:
+            - name: "ndots"
+              value: "1"
+        imagePullSecrets:
+          - name: "ghcr-login-secret"
+        securityContext:
+          runAsGroup: 10001
+          runAsNonRoot: true
+          runAsUser: 10001
+          seccompProfile:
+            type: "RuntimeDefault"
+        volumes:
+          - name: "tmp"
+            emptyDir:
+              sizeLimit: "2Gi"
+
+emit resource "seaweed.seaweedfs.com/v1/ResourceReferenceGrant":
+  metadata:
+    name: "seaweedfs-s3-credentials"
+    namespace: namespace
+  spec:
+    from:
+      - kind: "S3Credentials"
+        namespace: "seaweedfs"
+        group: "seaweed.seaweedfs.com"
+    to:
+      - kind: "Secret"
+        group: ""

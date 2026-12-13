@@ -1,0 +1,154 @@
+param namespace: String
+
+emit resource "gateway.networking.k8s.io/v1/HTTPRoute":
+  metadata:
+    name: "prfexample"
+    namespace: namespace
+  spec:
+    hostnames:
+      - "prfexample.walnuts.dev"
+    parentRefs:
+      - name: "envoy-gateway"
+        namespace: "envoy-gateway-system"
+    rules:
+      - backendRefs:
+          - name: "keda-add-ons-http-interceptor-proxy"
+            namespace: "keda"
+            port: 8080
+
+emit resource "http.keda.sh/v1beta1/InterceptorRoute":
+  metadata:
+    name: "prfexample"
+    namespace: namespace
+  spec:
+    rules:
+      - hosts:
+          - "prfexample.walnuts.dev"
+    scalingMetric:
+      concurrency:
+        targetValue: 10
+    target:
+      port: 8080
+      service: "prfexample"
+
+emit resource "networking.k8s.io/v1/NetworkPolicy":
+  metadata:
+    name: "prfexample"
+    namespace: namespace
+  spec:
+    egress:
+      - ports:
+          - port: 4317
+            protocol: "TCP"
+        to:
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "opentelemetry-collector"
+            podSelector:
+              matchLabels:
+                "app.kubernetes.io/component": "opentelemetry-collector"
+                "app.kubernetes.io/instance": "opentelemetry-collector.default"
+                "app.kubernetes.io/name": "default-collector"
+      - ports:
+          - port: 9142
+            protocol: "TCP"
+        to:
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "databases"
+            podSelector:
+              matchLabels:
+                "scylla/cluster": "scylla-cluster"
+      - ports:
+          - port: 443
+            protocol: "TCP"
+        to:
+          - ipBlock:
+              cidr: "0.0.0.0/0"
+              except:
+                - "0.0.0.0/8"
+                - "10.0.0.0/8"
+                - "100.64.0.0/10"
+                - "127.0.0.0/8"
+                - "169.254.0.0/16"
+                - "172.16.0.0/12"
+                - "192.0.0.0/24"
+                - "192.0.2.0/24"
+                - "192.168.0.0/16"
+                - "198.18.0.0/15"
+                - "198.51.100.0/24"
+                - "203.0.113.0/24"
+                - "224.0.0.0/4"
+                - "240.0.0.0/4"
+          - ipBlock:
+              cidr: "::/0"
+              except:
+                - "::/128"
+                - "::1/128"
+                - "64:ff9b::/96"
+                - "100::/64"
+                - "2001:db8::/32"
+                - "fc00::/7"
+                - "fe80::/10"
+                - "ff00::/8"
+      - ports:
+          - port: 53
+            protocol: "UDP"
+          - port: 53
+            protocol: "TCP"
+        to:
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "kube-system"
+            podSelector:
+              matchLabels:
+                "k8s-app": "kube-dns"
+    podSelector:
+      matchLabels:
+        app: "prfexample"
+        "app.kubernetes.io/name": "prfexample"
+    policyTypes:
+      - "Egress"
+
+emit resource "networking.k8s.io/v1/NetworkPolicy":
+  metadata:
+    name: "prfexample-ingress"
+    namespace: namespace
+  spec:
+    ingress:
+      - from:
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "keda"
+            podSelector:
+              matchLabels:
+                "app.kubernetes.io/component": "interceptor"
+                "app.kubernetes.io/instance": "keda-http-addon"
+                "app.kubernetes.io/name": "http-add-on"
+                "app.kubernetes.io/part-of": "keda-add-ons-http"
+        ports:
+          - port: 8080
+            protocol: "TCP"
+    podSelector:
+      matchLabels:
+        app: "prfexample"
+        "app.kubernetes.io/name": "prfexample"
+    policyTypes:
+      - "Ingress"
+
+emit resource "v1/Service":
+  metadata:
+    name: "prfexample"
+    namespace: namespace
+    labels:
+      app: "prfexample"
+      "app.kubernetes.io/name": "prfexample"
+  spec:
+    ports:
+      - name: "http"
+        port: 8080
+        targetPort: 8080
+    selector:
+      app: "prfexample"
+      "app.kubernetes.io/name": "prfexample"
+    type: "ClusterIP"

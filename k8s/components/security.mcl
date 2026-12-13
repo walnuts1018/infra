@@ -1,0 +1,25 @@
+export type NamespacePolicy =
+  podSecurity: String
+  labels?: Map<String, String>
+
+export fn namespace(name: String, policy: NamespacePolicy, version: String) -> Map<String, Any>:
+  let labels: Map<String, String> = policy?.labels ?? {}
+  resource "v1/Namespace":
+    metadata:
+      name: name
+      annotations:
+        "argocd.argoproj.io/sync-options": "Prune=confirm,Delete=confirm"
+      labels: labels with:
+        "pod-security.kubernetes.io/enforce": policy.podSecurity
+        "pod-security.kubernetes.io/enforce-version": version
+        "pod-security.kubernetes.io/audit": "restricted"
+        "pod-security.kubernetes.io/audit-version": version
+        "pod-security.kubernetes.io/warn": "restricted"
+        "pod-security.kubernetes.io/warn-version": version
+
+export let restrictedContainer =
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop:
+      - "ALL"

@@ -1,14 +1,33 @@
-import "std:manifest" as manifest
-import "../../cluster.mcl" as clusterConfig
-import "./agr-learning.mcl" as appAgrLearning
-import "./default.mcl" as appDefault
-import "./high.mcl" as appHigh
-import "./low.mcl" as appLow
+import "../../cluster.mcl" as fleet
 
-param cluster: clusterConfig.Cluster = clusterConfig.kurumi
-param namespace: String = manifest.loadOne("./app.json").namespace
+param cluster: String
 
-emit each appAgrLearning.resources(namespace)
-emit each appDefault.resources(namespace)
-emit each appHigh.resources(namespace)
-emit each appLow.resources(namespace)
+emit resource "scheduling.k8s.io/v1/PriorityClass":
+  metadata:
+    name: "agr-learning"
+  description: "agrの通常サービスよりも学習ワークロードの優先度を低く設定する"
+  globalDefault: false
+  value: -100
+
+emit resource "scheduling.k8s.io/v1/PriorityClass":
+  metadata:
+    name: "default"
+  description: "This priority class should be used for all pods that don't have a priority class."
+  globalDefault: true
+  value: 100
+
+emit resource "scheduling.k8s.io/v1/PriorityClass":
+  metadata:
+    name: "high"
+  description: "This priority class should be used for all high priority pods."
+  globalDefault: false
+  value: 1000
+
+emit resource "scheduling.k8s.io/v1/PriorityClass":
+  metadata:
+    name: "low"
+  description: "This priority class should be used for all low priority pods."
+  globalDefault: false
+  value: 10
+
+validate value cluster using fleet.target

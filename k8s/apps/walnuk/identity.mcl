@@ -1,0 +1,24 @@
+param namespace: String
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "walnuk-51af8a"
+    namespace: namespace
+  spec:
+    refreshInterval: "1m"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword"
+    target:
+      name: "walnuk-51af8a"
+      template:
+        engineVersion: "v2"
+        type: "Opaque"
+        data:
+          scylladb_password: "{{ .scylladb_password }}"
+          scylladb_username: "walnuk"
+    data:
+      - remoteRef:
+          key: "scylladb"
+          property: "walnuk"
+        secretKey: "scylladb_password"

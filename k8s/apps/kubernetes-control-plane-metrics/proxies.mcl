@@ -1,6 +1,4 @@
-export let daemonsetKubeletProxy = node:
-  apiVersion: "apps/v1"
-  kind: "DaemonSet"
+let daemonsetKubeletProxy = resource "apps/v1/DaemonSet":
   metadata:
     labels:
       app: "kubelet-metrics-proxy"
@@ -41,9 +39,7 @@ export let daemonsetKubeletProxy = node:
         tolerations:
           - operator: "Exists"
 
-export let daemonsetProxy = node:
-  apiVersion: "apps/v1"
-  kind: "DaemonSet"
+let daemonsetProxy = resource "apps/v1/DaemonSet":
   metadata:
     labels:
       app: "kubernetes-control-plane-metrics-proxy"
@@ -123,3 +119,7 @@ export let daemonsetProxy = node:
           - effect: "NoSchedule"
             key: "node-role.kubernetes.io/control-plane"
             operator: "Exists"
+
+emit daemonsetKubeletProxy
+
+emit daemonsetProxy

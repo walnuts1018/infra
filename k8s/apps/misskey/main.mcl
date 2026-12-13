@@ -1,14 +1,71 @@
+import "../../cluster.mcl" as fleet
 import "std:manifest" as manifest
-import "../../cluster.mcl" as clusterConfig
+import "../../components/biscuit.mcl" as biscuit
+import "../../components/postgres-backup-objectstore.mcl" as backup
 import "./postgres.mcl" as appPostgres
-import "./postgres-backup-credentials.mcl" as appPostgresBackupCredentials
-import "./postgres-backup-objectstore.mcl" as appPostgresBackupObjectstore
-import "./postgres-password.mcl" as appPostgresPassword
 
-param cluster: clusterConfig.Cluster = clusterConfig.kurumi
-param namespace: String = manifest.loadOne("./app.json").namespace
+param cluster: String
 
-emit each appPostgres.resources(namespace)
-emit each appPostgresBackupCredentials.resources(namespace)
-emit each appPostgresBackupObjectstore.resources(namespace)
-emit each appPostgresPassword.resources(namespace)
+let namespace = manifest.loadOne("./app.json").namespace
+
+emit resource "postgresql.cnpg.io/v1/Cluster":
+  metadata:
+    annotations:
+      "argocd.argoproj.io/sync-options": "Prune=confirm,Delete=confirm"
+    name: appPostgres.clusterName
+    namespace: namespace
+  spec:
+    affinity: backup.affinity
+    instances: 1
+    imageCatalogRef: backup.imageCatalog
+    storage:
+      size: "10Gi"
+      storageClass: "piraeus-local-ssd"
+    enableSuperuserAccess: false
+    bootstrap:
+      recovery:
+        source: backup.source
+        database: "misskey"
+        owner: "misskey"
+        secret:
+          name: "misskey-db-password-0bfec8"
+    resources:
+      requests:
+        cpu: "12m"
+        memory: "600Mi"
+      limits:
+        cpu: "2"
+        memory: "4Gi"
+    externalClusters:
+      - backup.recovery(appPostgres.clusterName)
+    plugins:
+      - backup.archiver(appPostgres.clusterName)
+
+emit biscuit.credentials(biscuit.buckets.misskey, namespace)
+
+emit backup.objectStore(biscuit.buckets.misskey, namespace)
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    namespace: namespace
+    name: "misskey-db-password-0bfec8"
+  spec:
+    refreshInterval: "1m"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword"
+    target:
+      name: "misskey-db-password-0bfec8"
+      template:
+        engineVersion: "v2"
+        type: "kubernetes.io/basic-auth"
+        data:
+          password: "{{ .password }}"
+          username: "misskey"
+    data:
+      - remoteRef:
+          key: "misskey"
+          property: "dbpassword"
+        secretKey: "password"
+
+validate value cluster using fleet.target

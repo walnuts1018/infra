@@ -1,0 +1,63 @@
+param namespace: String
+
+emit resource "keda.sh/v1alpha1/ScaledObject":
+  metadata:
+    name: "coredns"
+    namespace: namespace
+    labels:
+      app: "coredns"
+      "app.kubernetes.io/name": "coredns"
+  spec:
+    maxReplicaCount: 4
+    minReplicaCount: 2
+    scaleTargetRef:
+      apiVersion: "apps/v1"
+      kind: "Deployment"
+      name: "coredns"
+    triggers:
+      - metadata:
+          metricName: "coredns_dns_requests_total"
+          query: "sum(rate(coredns_dns_requests_total[2m]))"
+          serverAddress: "http://vm-query-victoria-metrics-cluster-vmselect.victoria-metrics.svc.cluster.local:8481/select/0/prometheus"
+          threshold: "100"
+        type: "prometheus"
+
+emit resource "policy/v1/PodDisruptionBudget":
+  metadata:
+    name: "coredns"
+    namespace: namespace
+    labels:
+      app: "coredns"
+      "app.kubernetes.io/name": "coredns"
+  spec:
+    minAvailable: 1
+    selector:
+      matchLabels:
+        app: "coredns"
+        "app.kubernetes.io/name": "coredns"
+
+emit resource "autoscaling.k8s.io/v1/VerticalPodAutoscaler":
+  metadata:
+    name: "coredns"
+    namespace: namespace
+    labels:
+      app: "coredns"
+      "app.kubernetes.io/name": "coredns"
+  spec:
+    resourcePolicy:
+      containerPolicies:
+        - containerName: "coredns"
+          controlledResources:
+            - "memory"
+          maxAllowed:
+            cpu: "100m"
+            memory: "256Mi"
+          minAllowed:
+            cpu: "1m"
+            memory: "64Mi"
+    targetRef:
+      apiVersion: "apps/v1"
+      kind: "Deployment"
+      name: "coredns"
+    updatePolicy:
+      updateMode: "Auto"

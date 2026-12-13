@@ -1,19 +1,110 @@
+import "../../cluster.mcl" as fleet
+import "std:crypto" as crypto
 import "std:manifest" as manifest
-import "../../cluster.mcl" as clusterConfig
 import "../../components/picca/configuration.mcl" as configuration
-import "../../components/picca/network.mcl" as network
 import "../../components/picca/datastores.mcl" as datastores
 import "../../components/picca/identity.mcl" as identity
+import "../../components/picca/network.mcl" as network
 import "../../components/picca/routes.mcl" as routes
-import "./oidc.mcl" as oidc
 
-param cluster: clusterConfig.Cluster = clusterConfig.kurumi
-param namespace: String = manifest.loadOne("./app.json").namespace
+param cluster: String
+
+let namespace = manifest.loadOne("./app.json").namespace
 
 let config = configuration.configuration(namespace, false)
+
+let data =
+  - remoteRef:
+      key: "terraform-oidc-picca"
+      property: namespace + "-client-id"
+    secretKey: "client-id"
+  - remoteRef:
+      key: "terraform-oidc-picca"
+      property: namespace + "-client-secret"
+    secretKey: "client-secret"
+
+let filterName = namespace + "-oidc-filter-" + crypto.sha256(data, 6)
+
+let issuer = "https://auth.walnuts.dev"
+
+let cookie = namespace + "-access-token"
+
 emit each configuration.resources(config)
+
 emit each network.resources(namespace)
+
 emit each datastores.resources(namespace, config)
+
 emit each identity.resources(namespace)
+
 emit each routes.resources(namespace)
-emit each oidc.resources(namespace)
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    namespace: namespace
+    name: filterName
+  spec:
+    data: data
+    refreshInterval: "1m"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword"
+    target:
+      name: filterName
+      template:
+        engineVersion: "v2"
+        type: "Opaque"
+
+emit resource "gateway.envoyproxy.io/v1alpha1/SecurityPolicy":
+  metadata:
+    name: namespace
+    namespace: namespace
+  spec:
+    authorization:
+      defaultAction: "Deny"
+      rules:
+        - action: "Allow"
+          name: "allow-walnuts"
+          principal:
+            jwt:
+              provider: "zitadel"
+              claims:
+                - name: "sub"
+                  values:
+                    - "237477703714865517"
+    jwt:
+      providers:
+        - name: "zitadel"
+          audiences:
+            - "386427299093807522"
+          issuer: issuer
+          extractFrom:
+            cookies:
+              - cookie
+          remoteJWKS:
+            uri: issuer + "/oauth/v2/keys"
+    oidc:
+      clientIDRef:
+        name: filterName
+      clientSecret:
+        name: filterName
+      cookieNames:
+        accessToken: cookie
+        idToken: namespace + "-id-token"
+        suffix: namespace
+      forwardAccessToken: false
+      logoutPath: "/oauth2/logout"
+      provider:
+        issuer: issuer
+      redirectURL: "https://" + namespace + ".walnuts.dev/oauth2/callback"
+      scopes:
+        - "openid"
+        - "urn:zitadel:iam:org:project:id:386427299093807522:aud"
+        - "email"
+        - "profile"
+    targetRefs:
+      - group: "gateway.networking.k8s.io"
+        kind: "HTTPRoute"
+        name: namespace
+
+validate value cluster using fleet.target

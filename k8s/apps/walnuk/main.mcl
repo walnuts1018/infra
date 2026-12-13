@@ -1,48 +1,23 @@
+import "../../cluster.mcl" as fleet
 import "std:manifest" as manifest
-import "../../cluster.mcl" as clusterConfig
-import "./configmap-scylladb-ca.mcl" as appConfigmapScylladbCa
-import "./deployment-backend.mcl" as appDeploymentBackend
-import "./deployment-frontend.mcl" as appDeploymentFrontend
-import "./external-secret.mcl" as appExternalSecret
-import "./hpa-backend.mcl" as appHpaBackend
-import "./hpa-frontend.mcl" as appHpaFrontend
-import "./http-route-filter.mcl" as appHttpRouteFilter
-import "./httproute.mcl" as appHttproute
-import "./network-policy-backend.mcl" as appNetworkPolicyBackend
-import "./network-policy-backend-ingress.mcl" as appNetworkPolicyBackendIngress
-import "./network-policy-frontend-ingress.mcl" as appNetworkPolicyFrontendIngress
-import "./pdb-backend.mcl" as appPdbBackend
-import "./pdb-frontend.mcl" as appPdbFrontend
-import "./scylla-client-cert-external-secret.mcl" as appScyllaClientCertExternalSecret
-import "./scylla-client-cert-rbac.mcl" as appScyllaClientCertRbac
-import "./scylla-client-cert-sa.mcl" as appScyllaClientCertSa
-import "./scylla-client-cert-store.mcl" as appScyllaClientCertStore
-import "./service-backend.mcl" as appServiceBackend
-import "./service-frontend.mcl" as appServiceFrontend
-import "./vpa-backend.mcl" as appVpaBackend
-import "./vpa-frontend.mcl" as appVpaFrontend
 
-param cluster: clusterConfig.Cluster = clusterConfig.kurumi
-param namespace: String = manifest.loadOne("./app.json").namespace
+param cluster: String
 
-emit each appConfigmapScylladbCa.resources(namespace)
-emit each appDeploymentBackend.resources(namespace)
-emit each appDeploymentFrontend.resources(namespace)
-emit each appExternalSecret.resources(namespace)
-emit each appHpaBackend.resources(namespace)
-emit each appHpaFrontend.resources(namespace)
-emit each appHttpRouteFilter.resources(namespace)
-emit each appHttproute.resources(namespace)
-emit each appNetworkPolicyBackend.resources(namespace)
-emit each appNetworkPolicyBackendIngress.resources(namespace)
-emit each appNetworkPolicyFrontendIngress.resources(namespace)
-emit each appPdbBackend.resources(namespace)
-emit each appPdbFrontend.resources(namespace)
-emit each appScyllaClientCertExternalSecret.resources(namespace)
-emit each appScyllaClientCertRbac.resources(namespace)
-emit each appScyllaClientCertSa.resources(namespace)
-emit each appScyllaClientCertStore.resources(namespace)
-emit each appServiceBackend.resources(namespace)
-emit each appServiceFrontend.resources(namespace)
-emit each appVpaBackend.resources(namespace)
-emit each appVpaFrontend.resources(namespace)
+let namespace = manifest.loadOne("./app.json").namespace
+
+include "./database.mcl" with:
+  namespace: namespace
+
+include "./workloads.mcl" with:
+  namespace: namespace
+
+include "./identity.mcl" with:
+  namespace: namespace
+
+include "./monitoring.mcl" with:
+  namespace: namespace
+
+include "./network.mcl" with:
+  namespace: namespace
+
+validate value cluster using fleet.target

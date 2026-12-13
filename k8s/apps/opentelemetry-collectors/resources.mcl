@@ -1,7 +1,7 @@
-export fn externalSecret(namespace: String) -> Map<String, Any>:
-  node:
-    apiVersion: "external-secrets.io/v1"
-    kind: "ExternalSecret"
+param namespace: String
+
+fn externalSecret(namespace: String) -> Map<String, Any>:
+  resource "external-secrets.io/v1/ExternalSecret":
     metadata:
       name: "opentelemetry-collectors-acaba9"
       namespace: namespace
@@ -21,10 +21,8 @@ export fn externalSecret(namespace: String) -> Map<String, Any>:
           engineVersion: "v2"
           type: "Opaque"
 
-export fn servicemonitorSelf(namespace: String) -> Map<String, Any>:
-  node:
-    apiVersion: "monitoring.coreos.com/v1"
-    kind: "ServiceMonitor"
+fn servicemonitorSelf(namespace: String) -> Map<String, Any>:
+  resource "monitoring.coreos.com/v1/ServiceMonitor":
     metadata:
       name: "otel-collector-self"
       namespace: namespace
@@ -38,10 +36,8 @@ export fn servicemonitorSelf(namespace: String) -> Map<String, Any>:
         matchLabels:
           "operator.opentelemetry.io/collector-service-type": "monitoring"
 
-export fn servicemonitorTargetallocator(namespace: String) -> Map<String, Any>:
-  node:
-    apiVersion: "monitoring.coreos.com/v1"
-    kind: "ServiceMonitor"
+fn servicemonitorTargetallocator(namespace: String) -> Map<String, Any>:
+  resource "monitoring.coreos.com/v1/ServiceMonitor":
     metadata:
       name: "otel-targetallocator-self"
       namespace: namespace
@@ -53,3 +49,9 @@ export fn servicemonitorTargetallocator(namespace: String) -> Map<String, Any>:
       selector:
         matchLabels:
           "app.kubernetes.io/name": "prometheus-targetallocator"
+
+emit externalSecret(namespace)
+
+emit servicemonitorSelf(namespace)
+
+emit servicemonitorTargetallocator(namespace)

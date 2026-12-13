@@ -1,9 +1,10 @@
 import "./common.mcl" as common
 
-export fn collector(clusterName: String, namespace: String) -> Map<String, Any>:
-  node:
-    apiVersion: "opentelemetry.io/v1beta1"
-    kind: "OpenTelemetryCollector"
+param namespace: String
+param cluster: String
+
+fn collector(clusterName: String, namespace: String) -> Map<String, Any>:
+  resource "opentelemetry.io/v1beta1/OpenTelemetryCollector":
     metadata:
       name: "vyos"
       namespace: namespace
@@ -95,10 +96,8 @@ export fn collector(clusterName: String, namespace: String) -> Map<String, Any>:
         - emptyDir: {}
           name: "tmp"
 
-export fn networkPolicyEgress(namespace: String) -> Map<String, Any>:
-  node:
-    apiVersion: "networking.k8s.io/v1"
-    kind: "NetworkPolicy"
+fn networkPolicyEgress(namespace: String) -> Map<String, Any>:
+  resource "networking.k8s.io/v1/NetworkPolicy":
     metadata:
       name: "vyos-collector-egress"
       namespace: namespace
@@ -152,10 +151,8 @@ export fn networkPolicyEgress(namespace: String) -> Map<String, Any>:
       policyTypes:
         - "Egress"
 
-export fn networkPolicyIngress(namespace: String) -> Map<String, Any>:
-  node:
-    apiVersion: "networking.k8s.io/v1"
-    kind: "NetworkPolicy"
+fn networkPolicyIngress(namespace: String) -> Map<String, Any>:
+  resource "networking.k8s.io/v1/NetworkPolicy":
     metadata:
       name: "vyos-collector-ingress"
       namespace: namespace
@@ -174,19 +171,15 @@ export fn networkPolicyIngress(namespace: String) -> Map<String, Any>:
       policyTypes:
         - "Ingress"
 
-export fn sa(namespace: String) -> Map<String, Any>:
-  node:
-    apiVersion: "v1"
+fn sa(namespace: String) -> Map<String, Any>:
+  resource "v1/ServiceAccount":
     automountServiceAccountToken: false
-    kind: "ServiceAccount"
     metadata:
       name: "otel-vyos-collector"
       namespace: namespace
 
-export fn service(namespace: String) -> Map<String, Any>:
-  node:
-    apiVersion: "v1"
-    kind: "Service"
+fn service(namespace: String) -> Map<String, Any>:
+  resource "v1/Service":
     metadata:
       annotations:
         "lbipam.cilium.io/ips": "192.168.12.136"
@@ -205,3 +198,13 @@ export fn service(namespace: String) -> Map<String, Any>:
         "app.kubernetes.io/instance": namespace + ".vyos"
         "app.kubernetes.io/part-of": "opentelemetry"
       type: "LoadBalancer"
+
+emit collector(cluster, namespace)
+
+emit networkPolicyEgress(namespace)
+
+emit networkPolicyIngress(namespace)
+
+emit sa(namespace)
+
+emit service(namespace)

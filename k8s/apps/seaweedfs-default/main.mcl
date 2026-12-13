@@ -1,22 +1,20 @@
-import "./access.mcl" as access
+import "../../cluster.mcl" as fleet
 import "std:manifest" as manifest
-import "../../cluster.mcl" as clusterConfig
-import "./external-secrets.mcl" as appExternalSecrets
-import "./network-policy-s3-ingress.mcl" as appNetworkPolicyS3Ingress
-import "./resource-reference-grants.mcl" as appResourceReferenceGrants
-import "./seaweed.mcl" as appSeaweed
-import "./system-storage-policy.mcl" as appSystemStoragePolicy
-import "./tikv-client-certificate.mcl" as appTikvClientCertificate
-import "./volume-hdd.mcl" as appVolumeHdd
 
-param cluster: clusterConfig.Cluster = clusterConfig.kurumi
-param namespace: String = manifest.loadOne("./app.json").namespace
+param cluster: String
 
-emit each appExternalSecrets.resources(namespace)
-emit each appNetworkPolicyS3Ingress.resources(namespace)
-emit each appResourceReferenceGrants.resources(namespace)
-emit each appSeaweed.resources(namespace)
-emit each appSystemStoragePolicy.resources(namespace)
-emit each appTikvClientCertificate.resources(namespace)
-emit each appVolumeHdd.resources(namespace)
-emit each access.resources(namespace)
+let namespace = manifest.loadOne("./app.json").namespace
+
+include "./identity.mcl" with:
+  namespace: namespace
+
+include "./network.mcl" with:
+  namespace: namespace
+
+include "./workloads.mcl" with:
+  namespace: namespace
+
+include "./database.mcl" with:
+  namespace: namespace
+
+validate value cluster using fleet.target

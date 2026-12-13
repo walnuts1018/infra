@@ -1,8 +1,37 @@
+import "../../cluster.mcl" as fleet
+import "std:list" as lists
 import "std:manifest" as manifest
-import "../../cluster.mcl" as clusterConfig
-import "./application.mcl" as appApplication
+import "../../components/storage.mcl" as retention
 
-param cluster: clusterConfig.Cluster = clusterConfig.kurumi
-param namespace: String = manifest.loadOne("./app.json").namespace
+param cluster: String
 
-emit each appApplication.resources(cluster, namespace)
+let namespace = manifest.loadOne("./app.json").namespace
+
+let resourcesURL = "https://github.com/cloudnative-pg/plugin-barman-cloud/releases/download/v0.15.1/manifest.yaml"
+
+fn scoped(resource: Map<String, Any>, namespace: String) -> Map<String, Any>:
+  if resource.kind == "ClusterRole" or resource.kind == "ClusterRoleBinding" or resource.kind == "CustomResourceDefinition":
+    resource
+  else:
+    resource with:
+      metadata:
+        namespace: namespace
+
+fn bind(resource: Map<String, Any>, namespace: String) -> Map<String, Any>:
+  if resource.kind == "RoleBinding" or resource.kind == "ClusterRoleBinding":
+    resource with:
+      subjects:
+        - kind: "ServiceAccount"
+          name: "plugin-barman-cloud"
+          namespace: namespace
+  else:
+    resource
+
+let objects = lists.map(
+  manifest.load(resourcesURL),
+  fn(resource) => bind(scoped(resource, namespace), namespace),
+)
+
+emit each retention.protect(objects)
+
+validate value cluster using fleet.target

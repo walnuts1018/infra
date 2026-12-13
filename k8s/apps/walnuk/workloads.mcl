@@ -1,0 +1,226 @@
+import "../../components/security.mcl" as security
+
+param namespace: String
+
+emit resource "apps/v1/Deployment":
+  metadata:
+    name: "walnuk-backend"
+    namespace: namespace
+    labels:
+      app: "walnuk-backend"
+      "app.kubernetes.io/name": "walnuk-backend"
+  spec:
+    selector:
+      matchLabels:
+        app: "walnuk-backend"
+        "app.kubernetes.io/name": "walnuk-backend"
+    template:
+      metadata:
+        labels:
+          app: "walnuk-backend"
+          "app.kubernetes.io/name": "walnuk-backend"
+      spec:
+        automountServiceAccountToken: false
+        containers:
+          - name: "apiserver"
+            env:
+              - name: "OTEL_EXPORTER_OTLP_ENDPOINT"
+                value: "http://default-collector.opentelemetry-collector.svc.cluster.local:4317"
+              - name: "SCYLLA_CA_CERT_PATH"
+                value: "/etc/certs/scylla-db/ca.crt"
+              - name: "SCYLLA_CLIENT_CERT_PATH"
+                value: "/etc/certs/scylla-db-client/tls.crt"
+              - name: "SCYLLA_CLIENT_KEY_PATH"
+                value: "/etc/certs/scylla-db-client/tls.key"
+              - name: "SCYLLA_URL"
+                value: "scylla-cluster-client.databases.svc.cluster.local:9142"
+              - name: "SCYLLA_USER"
+                valueFrom:
+                  secretKeyRef:
+                    name: "walnuk-51af8a"
+                    key: "scylladb_username"
+              - name: "SCYLLA_PASSWORD"
+                valueFrom:
+                  secretKeyRef:
+                    name: "walnuk-51af8a"
+                    key: "scylladb_password"
+              - name: "RUST_BACKTRACE"
+                value: "1"
+            image: "ghcr.io/walnuts1018/walnuk-backend:v0.0.179@sha256:27de62b0ac70e2dd71eaede12d9fa919479c9d80bd67dca03ee7f3b50b9ea8f8"
+            imagePullPolicy: "IfNotPresent"
+            livenessProbe:
+              httpGet:
+                path: "/health/livez"
+                port: 8080
+            ports:
+              - containerPort: 8080
+            readinessProbe:
+              httpGet:
+                path: "/health/readyz"
+                port: 8080
+            resizePolicy:
+              - resourceName: "cpu"
+                restartPolicy: "NotRequired"
+              - resourceName: "memory"
+                restartPolicy: "RestartContainer"
+            resources:
+              limits:
+                cpu: "200m"
+                memory: "256Mi"
+              requests:
+                cpu: "10m"
+                memory: "32Mi"
+            securityContext: security.restrictedContainer with:
+              capabilities:
+                add:
+                  - "NET_BIND_SERVICE"
+              runAsNonRoot: true
+              seccompProfile:
+                type: "RuntimeDefault"
+            volumeMounts:
+              - name: "tmp"
+                mountPath: "/tmp"
+              - name: "scylla-db-ca-cert"
+                mountPath: "/etc/certs/scylla-db"
+                readOnly: true
+              - name: "scylla-db-client-cert"
+                mountPath: "/etc/certs/scylla-db-client"
+                readOnly: true
+        priorityClassName: "high"
+        securityContext:
+          runAsNonRoot: true
+          runAsGroup: 65532
+          runAsUser: 65532
+        topologySpreadConstraints:
+          - labelSelector:
+              matchLabels:
+                app: "walnuk-backend"
+                "app.kubernetes.io/name": "walnuk-backend"
+            maxSkew: 1
+            topologyKey: "kubernetes.io/hostname"
+            whenUnsatisfiable: "ScheduleAnyway"
+        volumes:
+          - name: "tmp"
+            emptyDir: {}
+          - name: "scylla-db-ca-cert"
+            configMap:
+              name: "walnuk-scylladb-ca-cert-c0f830"
+              items:
+                - key: "ca.crt"
+                  path: "ca.crt"
+          - name: "scylla-db-client-cert"
+            secret:
+              items:
+                - key: "tls.crt"
+                  path: "tls.crt"
+                - key: "tls.key"
+                  path: "tls.key"
+              secretName: "scylla-cluster-local-client-ca"
+
+emit resource "apps/v1/Deployment":
+  metadata:
+    name: "walnuk-frontend"
+    namespace: namespace
+    labels:
+      app: "walnuk-frontend"
+      "app.kubernetes.io/name": "walnuk-frontend"
+  spec:
+    replicas: 2
+    selector:
+      matchLabels:
+        app: "walnuk-frontend"
+        "app.kubernetes.io/name": "walnuk-frontend"
+    template:
+      metadata:
+        labels:
+          app: "walnuk-frontend"
+          "app.kubernetes.io/name": "walnuk-frontend"
+      spec:
+        automountServiceAccountToken: false
+        containers:
+          - name: "next"
+            env:
+              - name: "OTEL_EXPORTER_OTLP_ENDPOINT"
+                value: "http://default-collector.opentelemetry-collector.svc.cluster.local:4317"
+              - name: "API_ENDPOINT"
+                value: "http://walnuk-backend.walnuk.svc.cluster.local:8080"
+            image: "ghcr.io/walnuts1018/walnuk-frontend:v0.0.178@sha256:73c277dee5f87a2f643d78010c67064f7c449077334713b7e24bcf3d7211aa91"
+            imagePullPolicy: "IfNotPresent"
+            livenessProbe:
+              httpGet:
+                path: "/"
+                port: 3000
+            ports:
+              - containerPort: 3000
+            resizePolicy:
+              - resourceName: "cpu"
+                restartPolicy: "NotRequired"
+              - resourceName: "memory"
+                restartPolicy: "RestartContainer"
+            resources:
+              limits:
+                cpu: "500m"
+                memory: "512Mi"
+              requests:
+                cpu: "25m"
+                memory: "150Mi"
+            securityContext: security.restrictedContainer with:
+              capabilities:
+                add:
+                  - "NET_BIND_SERVICE"
+              runAsNonRoot: true
+              seccompProfile:
+                type: "RuntimeDefault"
+            volumeMounts:
+              - name: "next-cache"
+                mountPath: "/app/.next/cache"
+        priorityClassName: "high"
+        securityContext:
+          runAsNonRoot: true
+          runAsGroup: 65534
+          runAsUser: 10001
+        topologySpreadConstraints:
+          - labelSelector:
+              matchLabels:
+                app: "walnuk-frontend"
+                "app.kubernetes.io/name": "walnuk-frontend"
+            maxSkew: 1
+            topologyKey: "kubernetes.io/hostname"
+            whenUnsatisfiable: "ScheduleAnyway"
+        volumes:
+          - name: "next-cache"
+            emptyDir: {}
+
+emit resource "v1/Service":
+  metadata:
+    name: "walnuk-backend"
+    namespace: namespace
+    labels:
+      app: "walnuk-backend"
+      "app.kubernetes.io/name": "walnuk-backend"
+  spec:
+    ports:
+      - name: "http"
+        port: 8080
+        targetPort: 8080
+    selector:
+      app: "walnuk-backend"
+      "app.kubernetes.io/name": "walnuk-backend"
+    type: "ClusterIP"
+
+emit resource "v1/Service":
+  metadata:
+    name: "walnuk-frontend"
+    namespace: namespace
+    labels:
+      app: "walnuk-frontend"
+      "app.kubernetes.io/name": "walnuk-frontend"
+  spec:
+    ports:
+      - name: "http"
+        port: 3000
+        targetPort: 3000
+    selector:
+      app: "walnuk-frontend"
+      "app.kubernetes.io/name": "walnuk-frontend"
+    type: "ClusterIP"

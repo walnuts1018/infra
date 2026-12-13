@@ -1,18 +1,18 @@
-export fn resources(namespace: String) -> List<Map<String, Any>>:
-  - apiVersion: "v1"
-    kind: "Service"
-    metadata:
-      name: "visual-regression-tracker-api"
-      namespace: namespace
-      labels:
-        app: "visual-regression-tracker-api"
-        "app.kubernetes.io/name": "visual-regression-tracker-api"
-    spec:
-      ports:
-        - name: "http"
-          port: 3000
-          targetPort: 3000
-      selector:
-        app: "visual-regression-tracker-api"
-        "app.kubernetes.io/name": "visual-regression-tracker-api"
-      type: "ClusterIP"
+param namespace: String
+
+emit resource "v1/Service":
+  metadata:
+    name: "visual-regression-tracker-api"
+    namespace: namespace
+    labels:
+      app: "visual-regression-tracker-api"
+      "app.kubernetes.io/name": "visual-regression-tracker-api"
+  spec:
+    ports:
+      - name: "http"
+        port: 3000
+        targetPort: 3000
+    selector:
+      app: "visual-regression-tracker-api"
+      "app.kubernetes.io/name": "visual-regression-tracker-api"
+    type: "ClusterIP"

@@ -1,0 +1,62 @@
+param namespace: String
+
+emit resource "elasticsearch.k8s.elastic.co/v1/Elasticsearch":
+  metadata:
+    name: "stalwart"
+    namespace: namespace
+    annotations:
+      "argocd.argoproj.io/sync-options": "SkipDryRunOnMissingResource=true,Prune=confirm,Delete=confirm"
+  spec:
+    nodeSets:
+      - name: "default"
+        config:
+          "node.store.allow_mmap": false
+        count: 1
+        podTemplate:
+          spec:
+            affinity:
+              nodeAffinity:
+                requiredDuringSchedulingIgnoredDuringExecution:
+                  nodeSelectorTerms:
+                    - matchExpressions:
+                        - key: "storage.walnuts.dev/slow"
+                          operator: "DoesNotExist"
+            containers:
+              - name: "elasticsearch"
+                resources:
+                  limits:
+                    cpu: "1"
+                    memory: "2Gi"
+                  requests:
+                    cpu: "250m"
+                    memory: "1Gi"
+        volumeClaimTemplates:
+          - metadata:
+              name: "elasticsearch-data"
+            spec:
+              accessModes:
+                - "ReadWriteOnce"
+              resources:
+                requests:
+                  storage: "4Gi"
+              storageClassName: "longhorn"
+    version: "9.4.2"
+    volumeClaimDeletePolicy: "DeleteOnScaledownOnly"
+
+emit resource "seaweed.seaweedfs.com/v1/ResourceReferenceGrant":
+  metadata:
+    name: "seaweedfs-s3-credentials"
+    namespace: namespace
+  spec:
+    from:
+      - kind: "S3Credentials"
+        namespace: "seaweedfs"
+        group: "seaweed.seaweedfs.com"
+    to:
+      - kind: "Secret"
+        group: ""
+
+emit resource "v1/ServiceAccount":
+  metadata:
+    name: "stalwart"
+    namespace: namespace

@@ -1,26 +1,26 @@
+import "std:helm" as helm
 import "std:manifest" as manifest
-import "../../cluster.mcl" as clusterConfig
-import "./helm.mcl" as appHelm
-import "./network-policy.mcl" as appNetworkPolicy
-import "./prometheusrule-horse.mcl" as appPrometheusruleHorse
-import "./servicemonitor-coder.mcl" as appServicemonitorCoder
-import "./servicemonitor-horse.mcl" as appServicemonitorHorse
-import "./servicemonitor-mcl-playground.mcl" as appServicemonitorMclPlayground
-import "./servicemonitor-picca.mcl" as appServicemonitorPicca
-import "./servicemonitor-stalwart.mcl" as appServicemonitorStalwart
-import "./servicemonitor-stalwart-imaps.mcl" as appServicemonitorStalwartImaps
-import "./servicemonitor-stalwart-smtp.mcl" as appServicemonitorStalwartSmtp
+import "../../cluster.mcl" as fleet
+import "../../components/storage.mcl" as retention
 
-param cluster: clusterConfig.Cluster = clusterConfig.kurumi
-param namespace: String = manifest.loadOne("./app.json").namespace
+param cluster: String
 
-emit each appHelm.resources(cluster, namespace)
-emit each appNetworkPolicy.resources(namespace)
-emit each appPrometheusruleHorse.resources(namespace)
-emit each appServicemonitorCoder.resources(namespace)
-emit each appServicemonitorHorse.resources(namespace)
-emit each appServicemonitorMclPlayground.resources(namespace)
-emit each appServicemonitorPicca.resources(namespace)
-emit each appServicemonitorStalwart.resources(namespace)
-emit each appServicemonitorStalwartImaps.resources(namespace)
-emit each appServicemonitorStalwartSmtp.resources(namespace)
+let namespace = manifest.loadOne("./app.json").namespace
+
+let chart =
+  repository: "https://prometheus-community.github.io/helm-charts"
+  chart: "prometheus-blackbox-exporter"
+  version: "11.20.2"
+
+let options = fleet.helmOptions(fleet.clusters[cluster]) with:
+  releaseName: "blackbox-exporter"
+  namespace: namespace
+  values: manifest.loadOne("./values.yaml")
+
+emit each retention.protect(helm.render(chart, options))
+
+include "./network.mcl" with:
+  namespace: namespace
+
+include "./monitoring.mcl" with:
+  namespace: namespace
