@@ -3,7 +3,7 @@ terraform {
 
   backend "s3" {
     bucket       = "walnuts-dev-infra-state-v2"
-    key          = "bootstrap/terraform.tfstate"
+    key          = "bootstrap-rebuilt-v2/terraform.tfstate"
     region       = "ap-northeast-1"
     encrypt      = true
     use_lockfile = true
@@ -11,7 +11,7 @@ terraform {
 
   encryption {
     key_provider "pbkdf2" "bootstrap" {
-      passphrase = var.bootstrap_state_passphrase
+      passphrase = var.state_passphrase
     }
     method "aes_gcm" "bootstrap" {
       keys = key_provider.pbkdf2.bootstrap
@@ -90,7 +90,7 @@ resource "aws_s3_bucket_policy" "state" {
   })
 }
 
-variable "bootstrap_state_passphrase" {
+variable "state_passphrase" {
   type      = string
   sensitive = true
 }
@@ -108,7 +108,7 @@ resource "aws_rolesanywhere_trust_anchor" "runner" {
     source_type = "CERTIFICATE_BUNDLE"
 
     source_data {
-      x509_certificate_data = var.runner_ca_certificate
+      x509_certificate_data = format("%s\n", trimspace(var.runner_ca_certificate))
     }
   }
 }
@@ -135,9 +135,9 @@ resource "aws_iam_role" "state" {
 }
 
 resource "aws_iam_role_policy" "state" {
-  for_each = aws_iam_role.state
+  for_each = local.stacks
   name     = "state"
-  role     = each.value.name
+  role     = aws_iam_role.state[each.key].name
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
@@ -166,11 +166,11 @@ output "state_role_arns" {
 }
 
 resource "aws_rolesanywhere_profile" "state" {
-  for_each         = aws_iam_role.state
+  for_each         = local.stacks
   name             = "infra-state-${each.key}"
   enabled          = true
   duration_seconds = 3600
-  role_arns        = [each.value.arn]
+  role_arns        = [aws_iam_role.state[each.key].arn]
 }
 
 output "trust_anchor_arn" {
@@ -225,7 +225,7 @@ resource "aws_iam_role_policy" "ses_management" {
 }
 
 resource "onepassword_item" "runner_identity" {
-  for_each = aws_iam_role.state
+  for_each = local.stacks
   vault    = "njb3qyszkfycix7uosokugaviu"
   title    = "terraform-${each.key}-aws-identity"
   category = "login"
@@ -235,7 +235,7 @@ resource "onepassword_item" "runner_identity" {
       field_map = {
         "trust-anchor-arn" = { type = "STRING", value = aws_rolesanywhere_trust_anchor.runner.arn }
         "profile-arn"      = { type = "STRING", value = aws_rolesanywhere_profile.state[each.key].arn }
-        "role-arn"         = { type = "STRING", value = each.value.arn }
+        "role-arn"         = { type = "STRING", value = aws_iam_role.state[each.key].arn }
       }
     }
   }

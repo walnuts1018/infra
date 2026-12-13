@@ -1,0 +1,32 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: biscuit-cilium
+  namespace: argocd
+  labels:
+    argocd-agent: "true"
+spec:
+  project: biscuit
+  destination:
+    name: biscuit
+    namespace: cilium-system
+  sources:
+    - repoURL: https://helm.cilium.io/
+      chart: cilium
+      targetRevision: 1.20.5
+      helm:
+        releaseName: cilium
+        valueFiles:
+          - $infra/k8s/bootstrap/talos/cilium-values.yaml
+          - $infra/k8s/bootstrap/talos/biscuit-cilium-values.yaml
+    - repoURL: https://github.com/walnuts1018/infra
+      targetRevision: main
+      ref: infra
+  syncPolicy:
+    automated:
+      selfHeal: true
+      prune: true
+    syncOptions:
+      - ServerSideApply=true
+      - CreateNamespace=true
+      - FailOnSharedResource=true
