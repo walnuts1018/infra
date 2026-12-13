@@ -1,0 +1,19 @@
+import "std:helm" as helm
+
+# renovate: datasource=helm depName=cilium registryUrl=https://helm.cilium.io/
+let chartVersion = "1.20.5"
+let chartArchive = "https://helm.cilium.io/cilium-" + chartVersion + ".tgz"
+
+export fn resources(values: Map<String, Any>, kubeVersion: String, apiVersions: List<String> = []) -> Any:
+  helm.render(
+    chartArchive,
+    {
+      releaseName: "cilium",
+      namespace: "cilium-system",
+      version: chartVersion,
+      kubeVersion: kubeVersion,
+      apiVersions: apiVersions,
+      lookupResources: [],
+      values: values,
+    },
+  )

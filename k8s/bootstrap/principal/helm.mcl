@@ -1,0 +1,19 @@
+import "std:helm" as helm
+
+# renovate: datasource=docker depName=ghcr.io/argoproj-labs/argocd-agent/argocd-agent-principal registryUrl=https://ghcr.io
+let chartVersion = "0.3.8"
+let chartArchive = "oci://ghcr.io/argoproj-labs/argocd-agent/argocd-agent-principal"
+
+export fn resources(values: Map<String, Any>, kubeVersion: String, apiVersions: List<String> = []) -> Any:
+  helm.render(
+    chartArchive,
+    {
+      releaseName: "argocd-agent-principal",
+      namespace: "argocd",
+      version: chartVersion,
+      kubeVersion: kubeVersion,
+      apiVersions: apiVersions,
+      lookupResources: [],
+      values: values,
+    },
+  )

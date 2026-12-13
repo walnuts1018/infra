@@ -1,0 +1,19 @@
+import "std:helm" as helm
+
+# renovate: datasource=helm depName=cert-manager registryUrl=https://charts.jetstack.io
+let chartVersion = "v1.21.3"
+let chartArchive = "https://charts.jetstack.io/charts/cert-manager-" + chartVersion + ".tgz"
+
+export fn resources(values: Map<String, Any>, kubeVersion: String, apiVersions: List<String> = []) -> Any:
+  helm.render(
+    chartArchive,
+    {
+      releaseName: "cert-manager",
+      namespace: "cert-manager",
+      version: chartVersion,
+      kubeVersion: kubeVersion,
+      apiVersions: apiVersions,
+      lookupResources: [],
+      values: values,
+    },
+  )
