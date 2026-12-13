@@ -14,10 +14,11 @@ emit resource "argoproj.io/v1alpha1/ApplicationSet":
                 revision: "main"
                 files:
                   - path: "k8s/apps/*/app.json"
-                  - path: "k8s/apps/burrito/app.json"
-                    exclude: true
             - list:
                 elementsYaml: "{{- $targets := list -}}{{- range $site, $_ := .clusters -}}{{- $targets = append $targets (dict \"cluster\" $site) -}}{{- end -}}{{ $targets | toJson }}"
+    ignoreApplicationDifferences:
+      - jsonPointers:
+          - "/spec/syncPolicy/automated/enabled"
     template:
       metadata:
         name: "{{ if and (ne .cluster \"kurumi\") (gt (len .clusters) 1) }}{{.cluster}}-{{end}}{{.name}}"
@@ -39,6 +40,7 @@ emit resource "argoproj.io/v1alpha1/ApplicationSet":
                 string: "{{.cluster}}"
         syncPolicy:
           automated:
+            enabled: true
             selfHeal: true
             prune: true
           syncOptions:
