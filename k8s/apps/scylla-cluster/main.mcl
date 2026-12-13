@@ -5,9 +5,7 @@ import "../../cluster.mcl" as fleet
 import "../../components/biscuit.mcl" as biscuit
 import "../../components/storage.mcl" as retention
 import "./backup-credentials.mcl" as appBackupCredentials
-import text "./_configs/migrations.cql" as configConfigsMigrationsCql
 import text "./_configs/scylla.yaml" as configConfigsScyllaYaml
-import text "./_scripts/setup.sh" as configScriptsSetupSh
 
 param cluster: String
 
@@ -113,55 +111,6 @@ emit resource "v1/ConfigMap":
   immutable: true
   data:
     "scylla.yaml": configConfigsScyllaYaml
-
-emit resource "v1/ConfigMap":
-  metadata:
-    name: "scylla-setup-09ebf4"
-    namespace: namespace
-    labels: {}
-  immutable: true
-  data:
-    "setup.sh": configScriptsSetupSh
-
-emit resource "external-secrets.io/v1/ExternalSecret":
-  metadata:
-    name: "scylla-cluster-migrations-23ebe1"
-    namespace: namespace
-  spec:
-    refreshInterval: "1m"
-    secretStoreRef:
-      kind: "ClusterSecretStore"
-      name: "onepassword"
-    target:
-      name: "scylla-cluster-migrations-23ebe1"
-      template:
-        engineVersion: "v2"
-        type: "Opaque"
-        data:
-          admin_password: "{{ .admin_password }}"
-          admin_username: "cassandra"
-          "migrations.cql": configConfigsMigrationsCql
-    data:
-      - remoteRef:
-          key: "scylladb"
-          property: "admin"
-        secretKey: "admin_password"
-      - remoteRef:
-          key: "scylladb"
-          property: "walnuk"
-        secretKey: "walnuk_password"
-      - remoteRef:
-          key: "scylladb"
-          property: "prfexample"
-        secretKey: "prfexample_password"
-      - remoteRef:
-          key: "scylladb"
-          property: "picca"
-        secretKey: "picca_password"
-      - remoteRef:
-          key: "scylladb"
-          property: "picca_dev"
-        secretKey: "picca_dev_password"
 
 emit resource "cilium.io/v2/CiliumNetworkPolicy":
   metadata:

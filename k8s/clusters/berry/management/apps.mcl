@@ -45,11 +45,16 @@ emit resource "argoproj.io/v1alpha1/ApplicationSet":
                   - path: "k8s/apps/envoy-gateway-class/app.json"
                   - path: "k8s/apps/ghcr-login-secret/app.json"
                   - path: "k8s/apps/velero/app.json"
+                  - path: "k8s/apps/tikv-cluster/app.json"
+                  - path: "k8s/apps/seaweedfs-default/app.json"
+                  - path: "k8s/apps/postgresql-default/app.json"
+                  - path: "k8s/apps/misskey/app.json"
+                  - path: "k8s/apps/scylla-manager/app.json"
+                  - path: "k8s/apps/scylla-cluster/app.json"
+                  - path: "k8s/apps/rabbitmq-default/app.json"
+                  - path: "k8s/apps/qdrant/app.json"
             - list:
                 elementsYaml: "{{- $targets := list -}}{{- range $site, $_ := .clusters -}}{{- $targets = append $targets (dict \"cluster\" $site) -}}{{- end -}}{{ $targets | toJson }}"
-    ignoreApplicationDifferences:
-      - jsonPointers:
-          - "/spec/syncPolicy"
     template:
       metadata:
         name: "{{ if and (ne .cluster \"kurumi\") (gt (len .clusters) 1) }}{{.cluster}}-{{end}}{{.name}}"
@@ -70,12 +75,12 @@ emit resource "argoproj.io/v1alpha1/ApplicationSet":
               - name: "cluster"
                 string: "{{.cluster}}"
         syncPolicy:
-          automated:
-            selfHeal: true
-            prune: true
           syncOptions:
             - "ServerSideApply=true"
             - "FailOnSharedResource=true"
-    templatePatch: "{{- with (dig \"annotations\" (dict) .) }}\nmetadata:\n  annotations: {{ . | toJson }}\n{{- end }}"
+          automated:
+            prune: true
+            selfHeal: true
+    templatePatch: "{{- with (dig \"annotations\" (dict) .) }}\nmetadata:\n  annotations: {{ . | toJson }}\n{{- end }}\n{{- if and (eq .cluster \"kurumi\") (has .path.basename (list \"tikv-cluster\" \"seaweedfs-default\" \"postgresql-default\" \"misskey\" \"scylla-manager\" \"scylla-cluster\" \"rabbitmq-default\" \"qdrant\")) }}\nspec:\n  syncPolicy:\n    automated: null\n{{- end }}"
     goTemplateOptions:
       - "missingkey=error"
