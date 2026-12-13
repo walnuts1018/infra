@@ -75,29 +75,8 @@ jobs:
       - name: Validate Argo CD bootstrap manifests
         run: |
           set -euo pipefail
-          for role in berry spoke; do
-            helm dependency build k8s/bootstrap/charts/argocd
-            helm template argocd k8s/bootstrap/charts/argocd --namespace argocd --include-crds -f "k8s/bootstrap/charts/argocd/$role.yaml" |
-              kubeconform -skip CustomResourceDefinition -strict -summary
-          done
-          for chart in principal agent cert-manager; do
-            case "$chart" in principal|agent) release="argocd-agent-$chart"; ns=argocd;; cert-manager) release=cert-manager; ns=cert-manager;; esac
-            helm dependency build "k8s/bootstrap/charts/$chart"
-            helm template "$release" "k8s/bootstrap/charts/$chart" --namespace "$ns" --include-crds |
-              kubeconform -ignore-missing-schemas -strict -summary
-          done
-          helm dependency build k8s/bootstrap/charts/cilium
-          helm template cilium k8s/bootstrap/charts/cilium --namespace cilium-system --include-crds -f k8s/bootstrap/charts/cilium/biscuit.yaml |
-            kubeconform -ignore-missing-schemas -strict -summary
-          helm dependency build k8s/bootstrap/charts/csr-approver
-          helm template kubelet-csr-approver k8s/bootstrap/charts/csr-approver --namespace kube-system --include-crds -f k8s/bootstrap/charts/csr-approver/biscuit.yaml |
-            kubeconform -ignore-missing-schemas -strict -summary
-          helm dependency build k8s/bootstrap/charts/cilium
-          helm template cilium k8s/bootstrap/charts/cilium --namespace cilium-system --include-crds -f k8s/bootstrap/charts/cilium/kurumi.yaml -f k8s/bootstrap/charts/cilium/kurumi-bootstrap.yaml |
-            kubeconform -ignore-missing-schemas -strict -summary
-          helm dependency build k8s/bootstrap/charts/csr-approver
-          helm template kubelet-csr-approver k8s/bootstrap/charts/csr-approver --namespace kube-system --include-crds -f k8s/bootstrap/charts/csr-approver/kurumi.yaml |
-            kubeconform -ignore-missing-schemas -strict -summary
+          mcl fetch --locked k8s/bootstrap
+          git ls-files -z -- 'k8s/bootstrap/**/main.mcl' | xargs -0 -n 1 mcl check
           for path in k8s/_argocd/managed k8s/bootstrap/berry/resources; do
             kubectl kustomize "$path" |
               kubeconform -strict -summary -schema-location default \
@@ -105,9 +84,7 @@ jobs:
           done
 
       - name: Generate snapshots
-        run: |
-          mise run snapshot
-          mise run snapshot:bootstrap
+        run: mise run snapshot
 
       - name: Validate application manifests
         run: kubeconform -ignore-missing-schemas -strict -summary k8s/snapshots
@@ -156,15 +133,14 @@ jobs:
       - name: Prepare snapshot branch content
         run: |
           git switch -C snapshot
-          rm -rf k8s/apps k8s/managed k8s/namespaces k8s/bootstrap-manifests
+          rm -rf k8s/apps k8s/managed k8s/namespaces
           mv k8s/snapshots/{apps,managed,namespaces} k8s/
-          mv k8s/snapshots/bootstrap k8s/bootstrap-manifests
 
       - uses: stefanzweifel/git-auto-commit-action@d0b01107b5db882071f96de5dd4b54961ea93f4c # v7.2.1
         with:
           branch: snapshot
           commit_message: snapshot
-          file_pattern: "k8s/apps k8s/managed k8s/namespaces k8s/bootstrap-manifests"
+          file_pattern: "k8s/apps k8s/managed k8s/namespaces"
           add_options: --all
           push_options: --force
           skip_fetch: true
@@ -207,9 +183,6 @@ jobs:
             cp -R snapshot-base/k8s/helm /tmp/manifests/
           else
             cp -R snapshot-base/k8s/{managed,namespaces} /tmp/manifests/
-          fi
-          if [ -d snapshot-base/k8s/bootstrap-manifests ]; then
-            cp -R snapshot-base/k8s/bootstrap-manifests /tmp/manifests/bootstrap
           fi
           git diff --no-index --no-color --no-renames /tmp/manifests k8s/snapshots > /tmp/snapshot.diff || test "$?" = 1
           {
@@ -283,9 +256,6 @@ jobs:
             cp -R snapshot-base/k8s/helm "$work/base/manifests/"
           else
             cp -R snapshot-base/k8s/{managed,namespaces} "$work/base/manifests/"
-          fi
-          if [ -d snapshot-base/k8s/bootstrap-manifests ]; then
-            cp -R snapshot-base/k8s/bootstrap-manifests "$work/base/manifests/bootstrap"
           fi
           cp -R k8s/snapshots/. "$work/head/manifests/"
           for f in snapshot-base/trivy.yaml snapshot-base/.trivyignore.yaml; do
