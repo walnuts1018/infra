@@ -51,6 +51,11 @@ firewall {
             address "192.168.0.26"
             address "192.168.0.101"
         }
+        address-group CLUSTER-MANAGERS {
+            address "192.168.100.4"
+            address "192.168.100.6"
+            address "192.168.100.7"
+        }
         address-group TRUSTED_USERS {
             address "192.168.100.4"
             address "192.168.100.6"
@@ -332,7 +337,7 @@ firewall {
                     protocol "tcp"
                     source {
                         group {
-                            address-group "TRUSTED_USERS"
+                            address-group "CLUSTER-MANAGERS"
                         }
                     }
                 }
@@ -1488,6 +1493,11 @@ protocols {
     static {
         route 0.0.0.0/0 {
             interface tun0 {
+            }
+        }
+        route 192.168.16.0/24 {
+            blackhole {
+                distance "254"
             }
         }
         table 100 {
