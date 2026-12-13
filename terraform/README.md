@@ -1,8 +1,8 @@
 # Terraform stacks
 
-Burrito and local OpenTofu use the same stack HCL, S3 state, encryption passphrase and state lock. No repository-specific wrapper or Kubernetes access is needed for local execution.
+Burrito and local OpenTofu use the same stack HCL, AWS S3 state, encryption passphrase and state lock. Local execution does not depend on kurumi being available.
 
-Configure your AWS profile for state access and the AWS provider, Google Application Default Credentials (for Google stacks), and the 1Password desktop integration (set `OP_ACCOUNT` to your account). Alternatively, the 1Password provider supports its native service account environment variable. The existing stack encryption passphrase belongs in an ignored `local.auto.tfvars` file (`state_passphrase`, or `bootstrap_state_passphrase` for bootstrap). Include any other stack-specific input variables there as needed.
+Configure your AWS profile for state access and the AWS provider, Google Application Default Credentials (for Google stacks), and 1Password CLI integration with the desktop app. For local runs, set `OP_ACCOUNT=https://my.1password.com` and unset `OP_CONNECT_HOST`, `OP_CONNECT_TOKEN` and `OP_SERVICE_ACCOUNT_TOKEN` so the provider uses the personal account through the desktop app. The existing stack encryption passphrase belongs in an ignored `local.auto.tfvars` file (`state_passphrase`, or `bootstrap_state_passphrase` for bootstrap). Include any other stack-specific input variables there as needed.
 
 ```sh
 cd terraform/stacks/cloudflare
@@ -18,7 +18,7 @@ The runner uses AWS Roles Anywhere and native provider credential chains. The bo
 Items in the `Terraform Runner` vault use names based on their contents:
 
 - `terraform-<stack>` is a Secure Note for that stack's `state_passphrase` and other stack-only inputs.
-- `terraform-runner` is a Secure Note for the shared `service_account_token` used by OpenTofu runners.
+- `terraform-runner-connect` is a Secure Note for the Connect token used by OpenTofu runners. The token is scoped to the `Terraform Runner` and `kurumi` vaults.
 - `terraform-<stack>-aws-identity` and `terraform-<stack>-wif` are generated AWS and Google Cloud runner credentials.
 - `terraform-provider-seaweedfs-s3` is a Login item for the SeaweedFS S3 provider's username and password.
 

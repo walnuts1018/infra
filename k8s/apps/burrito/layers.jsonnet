@@ -16,7 +16,8 @@ local runnerEnv(stack) = [
 ] + (if std.member(['google-cloud', 'horse'], stack) then [
        { name: 'GOOGLE_APPLICATION_CREDENTIALS', value: '/var/run/google-identity/credentials.json' },
      ] else []) + (if std.member(onepasswordProviderStacks, stack) then [
-                     { name: 'OP_SERVICE_ACCOUNT_TOKEN', valueFrom: { secretKeyRef: { name: 'terraform-' + stack + '-provider', key: 'token' } } },
+                     { name: 'OP_CONNECT_HOST', value: 'http://onepassword-connect.onepassword.svc.cluster.local:8080' },
+                     { name: 'OP_CONNECT_TOKEN', valueFrom: { secretKeyRef: { name: 'terraform-' + stack + '-provider', key: 'token' } } },
                    ] else []);
 local runnerVolumes(stack) = [
   { name: 'tofu-bin', emptyDir: {} },

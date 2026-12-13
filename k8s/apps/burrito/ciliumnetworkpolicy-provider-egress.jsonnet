@@ -16,6 +16,15 @@ local app = import 'app.json5';
       },
       egress: [
         {
+          toEndpoints: [{
+            matchLabels: {
+              'k8s:io.kubernetes.pod.namespace': 'onepassword',
+              'k8s:app': 'onepassword-connect',
+            },
+          }],
+          toPorts: [{ ports: [{ port: '8080', protocol: 'TCP' }] }],
+        },
+        {
           toFQDNs: [
             { matchName: 'api.cloudflare.com' },
             { matchName: 'auth.walnuts.dev' },
