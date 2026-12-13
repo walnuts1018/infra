@@ -12,6 +12,7 @@ locals {
     "longhorn-backup",
     "misskey-backup",
     "postgres-default-backup",
+    "scylla-backup",
     "velero-backup",
   ])
 
