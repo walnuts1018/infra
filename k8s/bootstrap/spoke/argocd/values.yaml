@@ -14,9 +14,10 @@ configs:
 dex:
   enabled: false
 server:
+  enabled: false
   replicas: 0
 applicationSet:
-  enabled: false
+  replicas: 0
 notifications:
   enabled: false
 redis-ha:
@@ -42,3 +43,23 @@ repoServer:
       memory: 128Mi
     limits:
       memory: 1Gi
+extraObjects:
+  - apiVersion: networking.k8s.io/v1
+    kind: NetworkPolicy
+    metadata:
+      name: argocd-redis-from-agent
+      namespace: argocd
+    spec:
+      podSelector:
+        matchLabels:
+          app.kubernetes.io/name: argocd-redis
+      policyTypes:
+        - Ingress
+      ingress:
+        - from:
+            - podSelector:
+                matchLabels:
+                  app.kubernetes.io/name: argocd-agent-agent
+          ports:
+            - port: 6379
+              protocol: TCP

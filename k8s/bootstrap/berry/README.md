@@ -26,7 +26,7 @@ argocd-agentctl pki init --principal-context berry --principal-namespace argocd
 argocd-agentctl pki issue principal --principal-context berry --principal-namespace argocd --ip 192.168.0.14
 argocd-agentctl pki issue resource-proxy --principal-context berry --principal-namespace argocd --dns argocd-agent-resource-proxy,argocd-agent-resource-proxy.argocd.svc.cluster.local
 argocd-agentctl jwt create-key --principal-context berry --principal-namespace argocd
-mise exec -- helmfile -f k8s/bootstrap/berry/helmfile.yaml sync
+mise exec -- helmfile -f k8s/bootstrap/berry/helmfile.yaml --kube-context berry sync
 kubectl --context berry apply --server-side -k k8s/bootstrap/berry/resources
 ```
 
@@ -40,4 +40,4 @@ kubectl --context berry -n argocd port-forward svc/argocd-server 8443:443
 
 初期パスワードはArgo CDの標準手順で変更する。リポジトリの認証情報は必要なクラスターにのみ登録する。既存のkurumiのArgo CDは移行完了まで変更しない。
 
-更新時は`helmfile sync`と`kubectl apply --server-side -k`を再実行する。helmfileとKustomize以外の独自デプロイコントローラーは導入しない。
+更新時は`helmfile --kube-context berry sync`と`kubectl apply --server-side -k`を再実行する。helmfileとKustomize以外の独自デプロイコントローラーは導入しない。
