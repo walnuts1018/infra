@@ -49,10 +49,17 @@ jobs:
       - name: Validate Argo CD bootstrap manifests
         run: |
           set -euo pipefail
-          helmfile -f k8s/bootstrap/berry/helmfile.yaml.gotmpl template | kubeconform -ignore-missing-schemas -strict -summary
-          helmfile -f k8s/bootstrap/spoke/helmfile.yaml template | kubeconform -ignore-missing-schemas -strict -summary
-          kubectl kustomize k8s/_argocd/managed | kubeconform -ignore-missing-schemas -strict -summary
-          kubectl kustomize k8s/bootstrap/berry/resources | kubeconform -ignore-missing-schemas -strict -summary
+          bash -n k8s/bootstrap/identity.sh
+          bash -n k8s/bootstrap/management.sh
+          for role in berry spoke; do
+            helmfile -f "k8s/bootstrap/$role/helmfile.yaml.gotmpl" template --include-crds |
+              kubeconform -skip CustomResourceDefinition -strict -summary
+          done
+          for path in k8s/_argocd/managed k8s/bootstrap/berry/resources; do
+            kubectl kustomize "$path" |
+              kubeconform -strict -summary -schema-location default \
+                -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json'
+          done
 
       - name: Generate snapshots
         run: mise run snapshot

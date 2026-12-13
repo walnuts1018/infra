@@ -1,37 +1,9 @@
 # berry
 
-cheese上のNixOSとK3sを宣言的に管理する。berryのApplication Controllerは自クラスターの管理基盤とfleet rootだけを同期し、Agent経由のアプリケーションは各クラスターのApplication Controllerが同期する。
+`nix/berry` の ARM64 イメージを cheese の USB SSD に書き込む。OS と K3s は Flake で更新する。更新前には SQLite の整合したバックアップと server token をセットでクラスター外に保管する。NixOS のロールバックは K3s のデータを戻さない。
 
-## NixOS / K3s
+初回だけ、管理者専用の 1Password Vault `k8s-management` で `mise run berry:identity` を実行する。Mac では OpenSSL 3 を使用する。CA 秘密鍵はクラスターに配布しない。復旧時に初期化を繰り返さず、必ず同じ `berry-identity` を使う。
 
-新規構築は公式のaarch64 NixOS SDイメージをUSB SSDに書き込み、Raspberry Pi 4Bのコンソールで初回起動する。管理端末のSSH公開鍵を`/var/lib/berry/authorized_keys/root`にroot所有・0600で配置する。既存DHCP予約の192.168.0.14を利用する。
+`berry` context を設定し、対象ブランチを main にマージした後に `mise run berry:bootstrap` を実行する。Helmfile は初回と復旧時のテンプレート生成専用。通常は `berry-root` が自身と管理コンポーネントを同期する。管理 UI は `kubectl --context berry -n argocd port-forward svc/argocd-server 8443:443` とローカル管理者で復旧できる。
 
-```sh
-git clone https://github.com/walnuts1018/infra /root/infra
-cd /root/infra/nix/berry
-nixos-rebuild switch --no-update-lock-file --flake .#cheese
-```
-
-NixOSの設定とK3sは`nix/berry`で管理する。K3sのパッチバージョンはnixpkgsのflake.lockで決まる。Renovateのlock file maintenanceで更新する。更新はGitの変更を取得して`nixos-rebuild switch --flake .#cheese`を実行する。単一ノードのため無人OS更新は行わない。Nixビルドの並列数を1、ビルドのCPUコア数を2に制限し、K3s稼働中のOS更新がメモリとCPUを使い切らないようにする。K3sではシステム用512MiB、Kubernetes用256MiBを予約し、未使用のlocal-storageも無効化する。K3sのSQLiteを使用し、追加ノードやetcdクラスターは構成しない。NixOSのロールバックはK3sのデータストアを巻き戻さないため、K3s更新前はデータストアとserver tokenをクラスター外に暗号化して保存する。
-
-管理用kubeconfigをSSH経由で取得し、serverを`https://192.168.0.14:6443`、context名をberryに設定する。
-
-## Argo CD
-
-Macから実行する。argocd-agentctlはAgentと同じリリースを公式GitHub Releasesから取得する。berryの初期化後はbootstrapを実行するだけで、既存のCA、証明書、JWT秘密鍵を上書きせずにArgo CDを初期構築できる。
-
-```sh
-mise run berry:bootstrap
-```
-
-PKI初期化は初回のみ実施する。再構築時に既存Agentとの信頼関係を維持する場合はCAとJWT署名鍵を1Passwordから復元し、初期化を繰り返さない。上流ではargocd-agentctl内蔵PKIは開発・テスト用途とされるため、本番運用前に独立したCA発行および証明書更新方式を検証する。CA秘密鍵・JWT署名鍵・K3s server token・復旧用kubeconfigはGitに保存せず、クラスター外の1Passwordにも保存する。kurumiのサービスを復旧に必要としない構成にする。
-
-Principalの接続先は192.168.0.14:30443。ルーターでWANからのアクセスを許可しない。Argo CD UIはClusterIPとし、管理端末から次のコマンドでアクセスする。
-
-```sh
-kubectl --context berry -n argocd port-forward svc/argocd-server 8443:443
-```
-
-初期パスワードはArgo CDの標準手順で変更する。復旧用のローカル管理者を維持し、通常利用するOIDCを構成しても無効化しない。リポジトリの認証情報は必要なクラスターにのみ登録する。既存のkurumiのArgo CDは移行完了まで変更しない。
-
-通常の更新はberry-rootと子ApplicationがGitから自動同期する。Helmfileは初回構築・障害復旧専用とし、通常運用で同じリソースを二重管理しない。GitOpsから復旧できない場合は同じGit revisionのHelmfileで復旧し、root Applicationの同期を再開する。Agentクラスターのcluster Secretのskip-reconcile注釈と、Application/AppProject/Repository Secretのargocd-agent=trueラベルを確認する。
+証明書の期限は発行から 365 日。期限前に `mise run berry:renew` で CA・JWT 鍵・Redis パスワードを維持してリーフを更新し、同じ Git revision で berry の bootstrap と各 Spoke の join を再実行する。

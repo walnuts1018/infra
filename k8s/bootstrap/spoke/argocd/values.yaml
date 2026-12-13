@@ -6,7 +6,14 @@ configs:
   cm:
     application.resourceTrackingMethod: annotation
     kustomize.buildOptions: --enable-helm
+  repositories:
+    argocd-agent:
+      url: ghcr.io/argoproj-labs/argocd-agent
+      type: helm
+      enableOCI: "true"
+      name: argocd-agent
   params:
+    controller.repo.server.timeout.seconds: "660"
     controller.status.processors: "3"
     controller.operation.processors: "2"
     controller.kubectl.parallelism.limit: "4"
@@ -22,7 +29,13 @@ notifications:
   enabled: false
 redis-ha:
   enabled: false
+redisSecretInit:
+  enabled: false
 redis:
+  existingSecret: argocd-redis
+  tls:
+    enabled: true
+    secretName: argocd-redis-tls
   resources:
     requests:
       cpu: 10m
@@ -37,6 +50,40 @@ controller:
     limits:
       memory: 3Gi
 repoServer:
+  volumes:
+    - name: mcl-tmp
+      emptyDir:
+        sizeLimit: 4Gi
+  extraContainers:
+    - name: mcl
+      image: ghcr.io/manifest-configuration-language/argocd-plugin:v0.3.0
+      imagePullPolicy: IfNotPresent
+      command: ["/var/run/argocd/argocd-cmp-server"]
+      resources:
+        requests: {cpu: 50m, memory: 128Mi}
+        limits: {memory: 1Gi}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        readOnlyRootFilesystem: true
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop: [ALL]
+        seccompProfile:
+          type: RuntimeDefault
+      volumeMounts:
+        - name: var-files
+          mountPath: /var/run/argocd
+        - name: plugins
+          mountPath: /home/argocd/cmp-server/plugins
+        - name: mcl-tmp
+          mountPath: /tmp
+      env:
+        - name: ARGOCD_EXEC_TIMEOUT
+          value: 10m
+        - name: MCL_CACHE_DIRECTORY
+          value: /tmp/mcl-cache
   resources:
     requests:
       cpu: 100m

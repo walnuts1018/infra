@@ -103,25 +103,18 @@ mv -- "$stage" network/.generated
 stage=""
 '''
 
+[tasks."berry:identity"]
+description = "Create the offline Argo CD identity in 1Password once"
+run = "bash k8s/bootstrap/identity.sh init"
+
+[tasks."berry:renew"]
+description = "Renew leaf certificates in 1Password without changing trust roots"
+run = "bash k8s/bootstrap/identity.sh renew"
+
 [tasks."berry:bootstrap"]
-description = "Bootstrap the berry Argo CD management plane"
-run = '''
-set -eu
-kubectl --context berry get --raw=/readyz
-kubectl --context berry create namespace argocd --dry-run=client -o yaml | kubectl --context berry apply -f -
-if [ -z "$(kubectl --context berry -n argocd get secret argocd-agent-ca --ignore-not-found -o name)" ]; then
-  argocd-agentctl pki init --principal-context berry --principal-namespace argocd
-fi
-if [ -z "$(kubectl --context berry -n argocd get secret argocd-agent-principal-tls --ignore-not-found -o name)" ]; then
-  argocd-agentctl pki issue principal --principal-context berry --principal-namespace argocd --ip 192.168.0.14
-fi
-if [ -z "$(kubectl --context berry -n argocd get secret argocd-agent-resource-proxy-tls --ignore-not-found -o name)" ]; then
-  argocd-agentctl pki issue resource-proxy --principal-context berry --principal-namespace argocd --dns argocd-agent-resource-proxy,argocd-agent-resource-proxy.argocd.svc.cluster.local
-fi
-if [ -z "$(kubectl --context berry -n argocd get secret argocd-agent-jwt --ignore-not-found -o name)" ]; then
-  argocd-agentctl jwt create-key --principal-context berry --principal-namespace argocd
-fi
-helmfile -f k8s/bootstrap/berry/helmfile.yaml.gotmpl --kube-context berry sync
-kubectl --context berry wait --for=condition=Established crd/applications.argoproj.io --timeout=120s
-kubectl --context berry apply --server-side -f k8s/bootstrap/berry/root.yaml
-'''
+description = "Install or recover berry from its escrowed identity"
+run = "bash k8s/bootstrap/management.sh berry"
+
+[tasks."agent:join"]
+description = "Install the managed Argo CD spoke and register it with berry"
+run = "bash k8s/bootstrap/management.sh"
