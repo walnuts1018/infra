@@ -1,6 +1,5 @@
 export fn resources(namespace: String, config: Map<String, Any>) -> List<Map<String, Any>>:
-  - apiVersion: "rabbitmq.com/v1beta1"
-    kind: "Permission"
+  - resource "rabbitmq.com/v1beta1/Permission":
     metadata:
       name: namespace
       namespace: namespace
@@ -15,8 +14,7 @@ export fn resources(namespace: String, config: Map<String, Any>) -> List<Map<Str
       userReference:
         name: namespace
       vhost: namespace
-  - apiVersion: "rabbitmq.com/v1beta1"
-    kind: "User"
+  - resource "rabbitmq.com/v1beta1/User":
     metadata:
       name: namespace
       namespace: namespace
@@ -28,8 +26,7 @@ export fn resources(namespace: String, config: Map<String, Any>) -> List<Map<Str
         namespace: "rabbitmq"
       tags:
         - "monitoring"
-  - apiVersion: "rabbitmq.com/v1beta1"
-    kind: "Vhost"
+  - resource "rabbitmq.com/v1beta1/Vhost":
     metadata:
       name: namespace
       namespace: namespace
@@ -38,8 +35,7 @@ export fn resources(namespace: String, config: Map<String, Any>) -> List<Map<Str
       rabbitmqClusterReference:
         name: "default"
         namespace: "rabbitmq"
-  - apiVersion: "valkey.io/v1alpha1"
-    kind: "ValkeyCluster"
+  - resource "valkey.io/v1alpha1/ValkeyCluster":
     metadata:
       annotations:
         "argocd.argoproj.io/sync-options": "SkipDryRunOnMissingResource=true"

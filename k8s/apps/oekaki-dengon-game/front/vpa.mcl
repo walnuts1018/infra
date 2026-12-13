@@ -1,27 +1,27 @@
-export fn resources(namespace: String) -> List<Map<String, Any>>:
-  - apiVersion: "autoscaling.k8s.io/v1"
-    kind: "VerticalPodAutoscaler"
-    metadata:
+param namespace: String
+
+emit resource "autoscaling.k8s.io/v1/VerticalPodAutoscaler":
+  metadata:
+    name: "oekaki-dengon-game-front"
+    namespace: namespace
+    labels:
+      app: "oekaki-dengon-game-front"
+      "app.kubernetes.io/name": "oekaki-dengon-game-front"
+  spec:
+    resourcePolicy:
+      containerPolicies:
+        - containerName: "oekaki-dengon-game-front"
+          controlledResources:
+            - "memory"
+          maxAllowed:
+            cpu: "500m"
+            memory: "256Mi"
+          minAllowed:
+            cpu: "1m"
+            memory: "64Mi"
+    targetRef:
+      apiVersion: "apps/v1"
+      kind: "Deployment"
       name: "oekaki-dengon-game-front"
-      namespace: namespace
-      labels:
-        app: "oekaki-dengon-game-front"
-        "app.kubernetes.io/name": "oekaki-dengon-game-front"
-    spec:
-      resourcePolicy:
-        containerPolicies:
-          - containerName: "oekaki-dengon-game-front"
-            controlledResources:
-              - "memory"
-            maxAllowed:
-              cpu: "500m"
-              memory: "256Mi"
-            minAllowed:
-              cpu: "1m"
-              memory: "64Mi"
-      targetRef:
-        apiVersion: "apps/v1"
-        kind: "Deployment"
-        name: "oekaki-dengon-game-front"
-      updatePolicy:
-        updateMode: "Auto"
+    updatePolicy:
+      updateMode: "Auto"

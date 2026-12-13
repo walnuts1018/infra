@@ -1,0 +1,119 @@
+import "../../components/security.mcl" as security
+
+param namespace: String
+
+emit resource "apps/v1/Deployment":
+  metadata:
+    name: "penpot-valkey"
+    namespace: namespace
+    labels:
+      app: "penpot-valkey"
+      "app.kubernetes.io/instance": "penpot"
+      "app.kubernetes.io/name": "penpot-valkey"
+  spec:
+    replicas: 1
+    selector:
+      matchLabels:
+        app: "penpot-valkey"
+        "app.kubernetes.io/instance": "penpot"
+        "app.kubernetes.io/name": "penpot-valkey"
+    strategy:
+      type: "Recreate"
+    template:
+      metadata:
+        labels:
+          app: "penpot-valkey"
+          "app.kubernetes.io/instance": "penpot"
+          "app.kubernetes.io/name": "penpot-valkey"
+      spec:
+        automountServiceAccountToken: false
+        containers:
+          - name: "valkey"
+            args:
+              - "--maxmemory"
+              - "256mb"
+              - "--maxmemory-policy"
+              - "volatile-lfu"
+              - "--appendonly"
+              - "no"
+              - "--save"
+              - ""
+              - "--requirepass"
+              - "$(REDIS_PASSWORD)"
+            command:
+              - "valkey-server"
+            env:
+              - name: "REDIS_PASSWORD"
+                valueFrom:
+                  secretKeyRef:
+                    name: "penpot-secrets"
+                    key: "redis-password"
+            image: "valkey/valkey:9.1.3@sha256:3add1a336a920ea54770a001ab6feb3da5fceea96a40373a3a2cd469b815f0b7"
+            imagePullPolicy: "IfNotPresent"
+            livenessProbe:
+              exec:
+                command:
+                  - "sh"
+                  - "-c"
+                  - "valkey-cli -a \"$REDIS_PASSWORD\" ping"
+              initialDelaySeconds: 15
+              periodSeconds: 10
+            ports:
+              - name: "valkey"
+                containerPort: 6379
+                protocol: "TCP"
+            readinessProbe:
+              exec:
+                command:
+                  - "sh"
+                  - "-c"
+                  - "valkey-cli -a \"$REDIS_PASSWORD\" ping"
+              initialDelaySeconds: 5
+              periodSeconds: 5
+            resources:
+              limits:
+                cpu: "100m"
+                memory: "256Mi"
+              requests:
+                cpu: "5m"
+                memory: "16Mi"
+            securityContext: security.restrictedContainer with:
+              runAsGroup: 10001
+              runAsNonRoot: true
+              runAsUser: 10001
+            volumeMounts:
+              - name: "data"
+                mountPath: "/data"
+        nodeSelector:
+          "kubernetes.io/hostname": "rusk"
+        securityContext:
+          fsGroup: 10001
+          runAsGroup: 10001
+          runAsNonRoot: true
+          runAsUser: 10001
+          seccompProfile:
+            type: "RuntimeDefault"
+        serviceAccountName: "penpot"
+        volumes:
+          - name: "data"
+            emptyDir: {}
+
+emit resource "v1/Service":
+  metadata:
+    name: "penpot-valkey"
+    namespace: namespace
+    labels:
+      app: "penpot-valkey"
+      "app.kubernetes.io/instance": "penpot"
+      "app.kubernetes.io/name": "penpot-valkey"
+  spec:
+    ports:
+      - name: "valkey"
+        port: 6379
+        protocol: "TCP"
+        targetPort: "valkey"
+    selector:
+      app: "penpot-valkey"
+      "app.kubernetes.io/instance": "penpot"
+      "app.kubernetes.io/name": "penpot-valkey"
+    type: "ClusterIP"

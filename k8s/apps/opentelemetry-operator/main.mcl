@@ -1,8 +1,20 @@
+import "std:helm" as helm
 import "std:manifest" as manifest
-import "../../cluster.mcl" as clusterConfig
-import "./helm.mcl" as appHelm
+import "../../cluster.mcl" as fleet
+import "../../components/storage.mcl" as retention
 
-param cluster: clusterConfig.Cluster = clusterConfig.kurumi
-param namespace: String = manifest.loadOne("./app.json").namespace
+param cluster: String
 
-emit each appHelm.resources(cluster, namespace)
+let namespace = manifest.loadOne("./app.json").namespace
+
+let chart =
+  repository: "https://open-telemetry.github.io/opentelemetry-helm-charts"
+  chart: "opentelemetry-operator"
+  version: "0.126.0"
+
+let options = fleet.helmOptions(fleet.clusters[cluster]) with:
+  releaseName: "opentelemetry-operator"
+  namespace: namespace
+  values: manifest.loadOne("./values.yaml")
+
+emit each retention.protect(helm.render(chart, options))

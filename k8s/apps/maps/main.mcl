@@ -1,40 +1,23 @@
+import "../../cluster.mcl" as fleet
 import "std:manifest" as manifest
-import "../../cluster.mcl" as clusterConfig
-import "./ciliumnetworkpolicy-update-apiserver-egress.mcl" as appCiliumnetworkpolicyUpdateApiserverEgress
-import "./configmap.mcl" as appConfigmap
-import "./configmap-envoy.mcl" as appConfigmapEnvoy
-import "./configmap-rclone.mcl" as appConfigmapRclone
-import "./cronjob.mcl" as appCronjob
-import "./deployment.mcl" as appDeployment
-import "./http-route.mcl" as appHttpRoute
-import "./network-policy-egress.mcl" as appNetworkPolicyEgress
-import "./network-policy-ingress.mcl" as appNetworkPolicyIngress
-import "./network-policy-update-egress.mcl" as appNetworkPolicyUpdateEgress
-import "./role.mcl" as appRole
-import "./role-binding.mcl" as appRoleBinding
-import "./s3-credentials-secret.mcl" as appS3CredentialsSecret
-import "./s3-reference-grant.mcl" as appS3ReferenceGrant
-import "./sa.mcl" as appSa
-import "./service.mcl" as appService
-import "./updater-sa.mcl" as appUpdaterSa
 
-param cluster: clusterConfig.Cluster = clusterConfig.kurumi
-param namespace: String = manifest.loadOne("./app.json").namespace
+param cluster: String
 
-emit each appCiliumnetworkpolicyUpdateApiserverEgress.resources(namespace)
-emit each appConfigmap.resources(namespace)
-emit each appConfigmapEnvoy.resources(namespace)
-emit each appConfigmapRclone.resources(namespace)
-emit each appCronjob.resources(namespace)
-emit each appDeployment.resources(namespace)
-emit each appHttpRoute.resources(namespace)
-emit each appNetworkPolicyEgress.resources(namespace)
-emit each appNetworkPolicyIngress.resources(namespace)
-emit each appNetworkPolicyUpdateEgress.resources(namespace)
-emit each appRole.resources(namespace)
-emit each appRoleBinding.resources(namespace)
-emit each appS3CredentialsSecret.resources(namespace)
-emit each appS3ReferenceGrant.resources(namespace)
-emit each appSa.resources(namespace)
-emit each appService.resources(namespace)
-emit each appUpdaterSa.resources(namespace)
+let namespace = manifest.loadOne("./app.json").namespace
+
+include "./network.mcl" with:
+  namespace: namespace
+
+include "./configuration.mcl" with:
+  namespace: namespace
+
+include "./workloads.mcl" with:
+  namespace: namespace
+
+include "./deployment.mcl" with:
+  namespace: namespace
+
+include "./identity.mcl" with:
+  namespace: namespace
+
+validate value cluster using fleet.target

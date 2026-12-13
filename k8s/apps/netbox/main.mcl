@@ -1,16 +1,231 @@
+import "std:helm" as helm
 import "std:manifest" as manifest
-import "../../cluster.mcl" as clusterConfig
-import "./ciliumnetworkpolicy-egress.mcl" as appCiliumnetworkpolicyEgress
-import "./external-secret.mcl" as appExternalSecret
-import "./helm.mcl" as appHelm
-import "./network-policy-ingress.mcl" as appNetworkPolicyIngress
-import "./sa.mcl" as appSa
+import "../../cluster.mcl" as fleet
+import "../../components/storage.mcl" as retention
+import text "./_config/oidc.py" as configConfigOidcPy
 
-param cluster: clusterConfig.Cluster = clusterConfig.kurumi
-param namespace: String = manifest.loadOne("./app.json").namespace
+param cluster: String
 
-emit each appCiliumnetworkpolicyEgress.resources(namespace)
-emit each appExternalSecret.resources(namespace)
-emit each appHelm.resources(cluster, namespace)
-emit each appNetworkPolicyIngress.resources(namespace)
-emit each appSa.resources(namespace)
+let namespace = manifest.loadOne("./app.json").namespace
+
+let chart = "oci://ghcr.io/netbox-community/netbox-chart/netbox"
+
+let chartVersion = "8.3.98"
+
+let options = fleet.helmOptions(fleet.clusters[cluster]) with:
+  version: chartVersion
+  releaseName: "netbox"
+  namespace: namespace
+  values: manifest.loadOne("./values.yaml")
+
+emit each retention.protect(helm.render(chart, options))
+
+emit resource "cilium.io/v2/CiliumNetworkPolicy":
+  metadata:
+    name: "netbox-egress"
+    namespace: namespace
+  spec:
+    egress:
+      - toEndpoints:
+          - matchLabels:
+              "k8s:io.kubernetes.pod.namespace": "kube-system"
+              "k8s:k8s-app": "kube-dns"
+        toPorts:
+          - ports:
+              - port: "53"
+                protocol: "UDP"
+              - port: "53"
+                protocol: "TCP"
+      - toEntities:
+          - "kube-apiserver"
+        toPorts:
+          - ports:
+              - port: "443"
+                protocol: "TCP"
+              - port: "6443"
+                protocol: "TCP"
+      - toEndpoints:
+          - matchLabels:
+              "k8s:cnpg.io/cluster": "postgresql-default"
+              "k8s:cnpg.io/instanceRole": "primary"
+              "k8s:io.kubernetes.pod.namespace": "databases"
+        toPorts:
+          - ports:
+              - port: "5432"
+                protocol: "TCP"
+      - toEndpoints:
+          - matchLabels:
+              "k8s:app.kubernetes.io/instance": "netbox"
+              "k8s:app.kubernetes.io/name": "valkey"
+              "k8s:io.kubernetes.pod.namespace": "netbox"
+        toPorts:
+          - ports:
+              - port: "6379"
+                protocol: "TCP"
+      - toCIDRSet:
+          - cidr: "0.0.0.0/0"
+            except:
+              - "0.0.0.0/8"
+              - "10.0.0.0/8"
+              - "100.64.0.0/10"
+              - "127.0.0.0/8"
+              - "169.254.0.0/16"
+              - "172.16.0.0/12"
+              - "192.0.0.0/24"
+              - "192.0.2.0/24"
+              - "192.168.0.0/16"
+              - "198.18.0.0/15"
+              - "198.51.100.0/24"
+              - "203.0.113.0/24"
+              - "224.0.0.0/4"
+              - "240.0.0.0/4"
+          - cidr: "::/0"
+            except:
+              - "::/128"
+              - "::1/128"
+              - "64:ff9b::/96"
+              - "100::/64"
+              - "2001:db8::/32"
+              - "fc00::/7"
+              - "fe80::/10"
+              - "ff00::/8"
+        toPorts:
+          - ports:
+              - port: "443"
+                protocol: "TCP"
+              - port: "587"
+                protocol: "TCP"
+      - toEndpoints:
+          - matchLabels:
+              "k8s:app.kubernetes.io/component": "proxy"
+              "k8s:app.kubernetes.io/managed-by": "envoy-gateway"
+              "k8s:app.kubernetes.io/name": "envoy"
+              "k8s:gateway.envoyproxy.io/owning-gateway-name": "envoy-gateway"
+              "k8s:gateway.envoyproxy.io/owning-gateway-namespace": "envoy-gateway-system"
+              "k8s:io.kubernetes.pod.namespace": "envoy-gateway-system"
+          - matchLabels:
+              "k8s:app.kubernetes.io/component": "proxy"
+              "k8s:app.kubernetes.io/managed-by": "envoy-gateway"
+              "k8s:app.kubernetes.io/name": "envoy"
+              "k8s:gateway.envoyproxy.io/owning-gateway-name": "envoy-gateway-internal"
+              "k8s:gateway.envoyproxy.io/owning-gateway-namespace": "envoy-gateway-system"
+              "k8s:io.kubernetes.pod.namespace": "envoy-gateway-system"
+        toPorts:
+          - ports:
+              - port: "10443"
+                protocol: "TCP"
+    endpointSelector:
+      matchLabels:
+        "k8s:app.kubernetes.io/instance": "netbox"
+        "k8s:app.kubernetes.io/name": "netbox"
+
+emit resource "networking.k8s.io/v1/NetworkPolicy":
+  metadata:
+    name: "netbox-ingress"
+    namespace: namespace
+  spec:
+    ingress:
+      - from:
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "envoy-gateway-system"
+            podSelector:
+              matchLabels:
+                "app.kubernetes.io/component": "proxy"
+                "app.kubernetes.io/managed-by": "envoy-gateway"
+                "app.kubernetes.io/name": "envoy"
+        ports:
+          - port: 8080
+            protocol: "TCP"
+    podSelector:
+      matchLabels:
+        "app.kubernetes.io/component": "netbox"
+        "app.kubernetes.io/instance": "netbox"
+        "app.kubernetes.io/name": "netbox"
+    policyTypes:
+      - "Ingress"
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    namespace: namespace
+    name: "netbox"
+  spec:
+    refreshInterval: "1m"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword"
+    target:
+      name: "netbox"
+      template:
+        engineVersion: "v2"
+        type: "Opaque"
+        data:
+          api_token: "{{ .superuser_api_token }}"
+          api_token_peppers: "{\"1\": \"{{ .api_token_peppers1 }}\"}"
+          "db-password": "{{ .db_password }}"
+          email: "netbox-admin@walnuts.dev"
+          password: "{{ .superuser_password }}"
+          secret_key: "{{ .secret_key }}"
+          "smtp-password": "{{ .smtp_password }}"
+          username: "netbox-admin"
+          valkey_password: "{{ .valkey_password }}"
+    data:
+      - remoteRef:
+          key: "netbox"
+          property: "superuser-password"
+        secretKey: "superuser_password"
+      - remoteRef:
+          key: "netbox"
+          property: "superuser-api-token"
+        secretKey: "superuser_api_token"
+      - remoteRef:
+          key: "netbox"
+          property: "secret_key"
+        secretKey: "secret_key"
+      - remoteRef:
+          key: "netbox"
+          property: "api_token_peppers"
+        secretKey: "api_token_peppers1"
+      - remoteRef:
+          key: "postgres_passwords"
+          property: "netbox"
+        secretKey: "db_password"
+      - remoteRef:
+          key: "resend"
+          property: "api-key"
+        secretKey: "smtp_password"
+      - remoteRef:
+          key: "netbox"
+          property: "valkey_password"
+        secretKey: "valkey_password"
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    namespace: namespace
+    name: "netbox-oidc-config"
+  spec:
+    refreshInterval: "1m"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword"
+    target:
+      name: "netbox-oidc-config"
+      template:
+        engineVersion: "v2"
+        type: "Opaque"
+        data:
+          "oidc.py": configConfigOidcPy
+    data:
+      - remoteRef:
+          key: "terraform-oidc-netbox"
+          property: "netbox-oidc-client-id"
+        secretKey: "client_id"
+      - remoteRef:
+          key: "terraform-oidc-netbox"
+          property: "netbox-oidc-client-secret"
+        secretKey: "client_secret"
+
+emit resource "v1/ServiceAccount":
+  metadata:
+    name: "netbox"
+    namespace: namespace

@@ -1,0 +1,189 @@
+param namespace: String
+
+let service = resource "v1/Service":
+  metadata:
+    name: "maps-versatiles-server"
+    namespace: namespace
+    labels:
+      app: "maps-versatiles-server"
+      "app.kubernetes.io/name": "maps-versatiles-server"
+  spec:
+    ports:
+      - name: "http"
+        port: 80
+        targetPort: 8080
+    selector:
+      app: "maps-versatiles-server"
+      "app.kubernetes.io/name": "maps-versatiles-server"
+    type: "ClusterIP"
+
+emit resource "cilium.io/v2/CiliumNetworkPolicy":
+  metadata:
+    name: "maps-update-apiserver-egress"
+    namespace: namespace
+  spec:
+    egress:
+      - toEntities:
+          - "kube-apiserver"
+        toPorts:
+          - ports:
+              - port: "443"
+                protocol: "TCP"
+              - port: "6443"
+                protocol: "TCP"
+    endpointSelector:
+      matchLabels:
+        "k8s:app.kubernetes.io/name": "maps-update"
+
+emit resource "gateway.networking.k8s.io/v1/HTTPRoute":
+  metadata:
+    name: "maps"
+    namespace: namespace
+    annotations:
+      "external-dns-cloudflare.alpha.kubernetes.io/cloudflare-proxied": "true"
+  spec:
+    hostnames:
+      - "maps.walnuts.dev"
+    parentRefs:
+      - name: "envoy-gateway"
+        namespace: "envoy-gateway-system"
+        sectionName: "https"
+    rules:
+      - backendRefs:
+          - kind: "Service"
+            name: ref(service).metadata.name
+            port: 80
+            weight: 1
+
+emit resource "networking.k8s.io/v1/NetworkPolicy":
+  metadata:
+    name: "maps-versatiles-server-egress"
+    namespace: namespace
+  spec:
+    egress:
+      - ports:
+          - port: 53
+            protocol: "UDP"
+          - port: 53
+            protocol: "TCP"
+        to:
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "kube-system"
+            podSelector:
+              matchLabels:
+                "k8s-app": "kube-dns"
+      - ports:
+          - port: 8333
+            protocol: "TCP"
+        to:
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "seaweedfs"
+            podSelector:
+              matchLabels:
+                "app.kubernetes.io/component": "s3"
+                "app.kubernetes.io/instance": "seaweedfs-default"
+                "app.kubernetes.io/name": "seaweedfs"
+    podSelector:
+      matchLabels:
+        app: "maps-versatiles-server"
+        "app.kubernetes.io/name": "maps-versatiles-server"
+    policyTypes:
+      - "Egress"
+
+emit resource "networking.k8s.io/v1/NetworkPolicy":
+  metadata:
+    name: "maps-versatiles-server-ingress"
+    namespace: namespace
+  spec:
+    ingress:
+      - from:
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "envoy-gateway-system"
+            podSelector:
+              matchLabels:
+                "app.kubernetes.io/component": "proxy"
+                "app.kubernetes.io/managed-by": "envoy-gateway"
+                "app.kubernetes.io/name": "envoy"
+        ports:
+          - port: 8080
+            protocol: "TCP"
+    podSelector:
+      matchLabels:
+        app: "maps-versatiles-server"
+        "app.kubernetes.io/name": "maps-versatiles-server"
+    policyTypes:
+      - "Ingress"
+
+emit resource "networking.k8s.io/v1/NetworkPolicy":
+  metadata:
+    name: "maps-update-egress"
+    namespace: namespace
+  spec:
+    egress:
+      - ports:
+          - port: 53
+            protocol: "UDP"
+          - port: 53
+            protocol: "TCP"
+        to:
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "kube-system"
+            podSelector:
+              matchLabels:
+                "k8s-app": "kube-dns"
+      - ports:
+          - port: 8333
+            protocol: "TCP"
+        to:
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "seaweedfs"
+            podSelector:
+              matchLabels:
+                "app.kubernetes.io/component": "s3"
+                "app.kubernetes.io/instance": "seaweedfs-default"
+                "app.kubernetes.io/name": "seaweedfs"
+      - ports:
+          - port: 443
+            protocol: "TCP"
+        to:
+          - ipBlock:
+              cidr: "0.0.0.0/0"
+              except:
+                - "0.0.0.0/8"
+                - "10.0.0.0/8"
+                - "100.64.0.0/10"
+                - "127.0.0.0/8"
+                - "169.254.0.0/16"
+                - "172.16.0.0/12"
+                - "192.0.0.0/24"
+                - "192.0.2.0/24"
+                - "192.168.0.0/16"
+                - "198.18.0.0/15"
+                - "198.51.100.0/24"
+                - "203.0.113.0/24"
+                - "224.0.0.0/4"
+                - "240.0.0.0/4"
+          - ipBlock:
+              cidr: "::/0"
+              except:
+                - "::/128"
+                - "::1/128"
+                - "64:ff9b::/96"
+                - "100::/64"
+                - "2001:db8::/32"
+                - "fc00::/7"
+                - "fe80::/10"
+                - "ff00::/8"
+    podSelector:
+      matchLabels:
+        app: "maps-update"
+        "app.kubernetes.io/name": "maps-update"
+    policyTypes:
+      - "Egress"
+
+emit service

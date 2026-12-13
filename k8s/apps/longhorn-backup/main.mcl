@@ -1,11 +1,8 @@
-import "std:manifest" as manifest
-import "../../cluster.mcl" as clusterConfig
-param cluster: clusterConfig.Cluster = clusterConfig.kurumi
-param namespace: String = manifest.loadOne("./app.json").namespace
+import "../../cluster.mcl" as fleet
 
-emit node:
-  apiVersion: "snapshot.storage.k8s.io/v1"
-  kind: "VolumeSnapshotClass"
+param cluster: String
+
+emit resource "snapshot.storage.k8s.io/v1/VolumeSnapshotClass":
   metadata:
     name: "longhorn"
     labels:
@@ -16,3 +13,5 @@ emit node:
   deletionPolicy: "Retain"
   parameters:
     type: "bak"
+
+validate value cluster using fleet.target

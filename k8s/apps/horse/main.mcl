@@ -1,54 +1,23 @@
+import "../../cluster.mcl" as fleet
 import "std:manifest" as manifest
-import "../../cluster.mcl" as clusterConfig
-import "./api-service.mcl" as appApiService
-import "./ciliumnetworkpolicy-worker-gemini.mcl" as appCiliumnetworkpolicyWorkerGemini
-import "./deployment-api.mcl" as appDeploymentApi
-import "./deployment-ocr.mcl" as appDeploymentOcr
-import "./deployment-web.mcl" as appDeploymentWeb
-import "./deployment-worker.mcl" as appDeploymentWorker
-import "./external-secret.mcl" as appExternalSecret
-import "./gemini-model-prices-configmap.mcl" as appGeminiModelPricesConfigmap
-import "./gemini-secret.mcl" as appGeminiSecret
-import "./ghcr-secret.mcl" as appGhcrSecret
-import "./httproute.mcl" as appHttproute
-import "./network-policy-api.mcl" as appNetworkPolicyApi
-import "./network-policy-ocr.mcl" as appNetworkPolicyOcr
-import "./network-policy-web.mcl" as appNetworkPolicyWeb
-import "./network-policy-worker.mcl" as appNetworkPolicyWorker
-import "./ocr-service.mcl" as appOcrService
-import "./rabbitmq-credentials.mcl" as appRabbitmqCredentials
-import "./rabbitmq-permission.mcl" as appRabbitmqPermission
-import "./rabbitmq-user.mcl" as appRabbitmqUser
-import "./rabbitmq-vhost.mcl" as appRabbitmqVhost
-import "./s3-external-secret.mcl" as appS3ExternalSecret
-import "./s3-reference-grant.mcl" as appS3ReferenceGrant
-import "./s3-secret.mcl" as appS3Secret
-import "./web-service.mcl" as appWebService
 
-param cluster: clusterConfig.Cluster = clusterConfig.kurumi
-param namespace: String = manifest.loadOne("./app.json").namespace
+param cluster: String
 
-emit each appApiService.resources(namespace)
-emit each appCiliumnetworkpolicyWorkerGemini.resources(namespace)
-emit each appDeploymentApi.resources(namespace)
-emit each appDeploymentOcr.resources(namespace)
-emit each appDeploymentWeb.resources(namespace)
-emit each appDeploymentWorker.resources(namespace)
-emit each appExternalSecret.resources(namespace)
-emit each appGeminiModelPricesConfigmap.resources(namespace)
-emit each appGeminiSecret.resources(namespace)
-emit each appGhcrSecret.resources(namespace)
-emit each appHttproute.resources(namespace)
-emit each appNetworkPolicyApi.resources(namespace)
-emit each appNetworkPolicyOcr.resources(namespace)
-emit each appNetworkPolicyWeb.resources(namespace)
-emit each appNetworkPolicyWorker.resources(namespace)
-emit each appOcrService.resources(namespace)
-emit each appRabbitmqCredentials.resources(namespace)
-emit each appRabbitmqPermission.resources(namespace)
-emit each appRabbitmqUser.resources(namespace)
-emit each appRabbitmqVhost.resources(namespace)
-emit each appS3ExternalSecret.resources(namespace)
-emit each appS3ReferenceGrant.resources(namespace)
-emit each appS3Secret.resources(namespace)
-emit each appWebService.resources(namespace)
+let namespace = manifest.loadOne("./app.json").namespace
+
+include "./network.mcl" with:
+  namespace: namespace
+
+include "./workloads.mcl" with:
+  namespace: namespace
+
+include "./identity.mcl" with:
+  namespace: namespace
+
+include "./configuration.mcl" with:
+  namespace: namespace
+
+include "./database.mcl" with:
+  namespace: namespace
+
+validate value cluster using fleet.target

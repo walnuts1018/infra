@@ -1,0 +1,27 @@
+import "std:helm" as helm
+import "std:manifest" as manifest
+import "../../../cluster.mcl" as fleet
+import "../../../components/storage.mcl" as storage
+
+param cluster: String
+param bootstrap: Bool = false
+
+let base: Map<String, Any> = manifest.loadOne("../../../bootstrap/charts/cilium/kurumi.yaml")
+let initial: Map<String, Any> = manifest.loadOne(
+  "../../../bootstrap/charts/cilium/kurumi-bootstrap.yaml",
+)
+let overrides = base with:
+  cilium: initial.cilium
+let values =
+  if bootstrap:
+    overrides
+  else:
+    base
+
+let options = fleet.helmOptions(fleet.clusters[cluster]) with:
+  releaseName: "cilium"
+  namespace: "cilium-system"
+  now: "2026-01-01T00:00:00Z"
+  values: values
+
+emit each storage.protect(helm.render("../../../bootstrap/charts/cilium", options))

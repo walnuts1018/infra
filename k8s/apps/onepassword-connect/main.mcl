@@ -1,8 +1,35 @@
-import "./chart.mcl" as chart
-import "../../cluster.mcl" as clusterConfig
+import "std:helm" as helm
 import "std:manifest" as manifest
+import "../../cluster.mcl" as fleet
+import "../../components/storage.mcl" as retention
 
-param cluster: clusterConfig.Cluster = clusterConfig.kurumi
-param namespace: String = manifest.loadOne("./app.json").namespace
+param cluster: String
 
-emit each chart.resources(cluster, namespace)
+let namespace = manifest.loadOne("./app.json").namespace
+
+let chart =
+  repository: "https://1password.github.io/connect-helm-charts"
+  chart: "connect"
+  version: "2.4.3"
+
+let options = fleet.helmOptions(fleet.clusters[cluster]) with:
+  releaseName: "onepassword-connect"
+  namespace: namespace
+  values:
+    acceptanceTests:
+      healthCheck:
+        image:
+          tag: "8.20.0@sha256:b3f1fb2a51d923260350d21b8654bbc607164a987e2f7c84a0ac199a67df812a"
+    connect:
+      api:
+        resources:
+          requests:
+            cpu: "200m"
+      credentialsName: "op-credentials"
+      credentialsKey: "1password-credentials.json"
+      serviceAccount:
+        create: true
+    operator:
+      create: false
+
+emit each retention.protect(helm.render(chart, options))

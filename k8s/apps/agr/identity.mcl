@@ -1,0 +1,261 @@
+param namespace: String
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "agr"
+    namespace: namespace
+  spec:
+    refreshInterval: "1m"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword"
+    target:
+      name: "agr"
+      template:
+        engineVersion: "v2"
+        type: "Opaque"
+        data:
+          DATABASE_URL: "postgresql://agr:{{ .database_password }}@postgresql-default-rw.databases.svc.cluster.local:5432/agr?sslmode=disable"
+          SERVICE_GATEWAY_TOKEN: "{{ .gateway_token }}"
+    data:
+      - remoteRef:
+          key: "terraform-runtime-agr-database-password"
+          property: "password"
+        secretKey: "database_password"
+      - remoteRef:
+          key: "terraform-runtime-agr-gateway-token"
+          property: "password"
+        secretKey: "gateway_token"
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "agr-learning-admin-credential"
+    namespace: namespace
+  spec:
+    refreshInterval: "1m"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword"
+    target:
+      name: "agr-learning-admin-credential"
+      template:
+        engineVersion: "v2"
+        type: "Opaque"
+        data:
+          AGR_LEARNING_ADMIN_GATEWAY_TOKEN: "{{ .AGR_LEARNING_ADMIN_GATEWAY_TOKEN }}"
+          AGR_LEARNING_ADMIN_IDENTITIES: "{{ .AGR_LEARNING_ADMIN_IDENTITIES }}"
+          credential: "{{ .AGR_LEARNING_ADMIN_GATEWAY_TOKEN }}"
+    data:
+      - remoteRef:
+          key: "terraform-oidc-agr"
+          property: "agr-learning-admin-identities"
+        secretKey: "AGR_LEARNING_ADMIN_IDENTITIES"
+      - remoteRef:
+          key: "terraform-runtime-agr-learning-admin-gateway-token"
+          property: "password"
+        secretKey: "AGR_LEARNING_ADMIN_GATEWAY_TOKEN"
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "agr-learning-token"
+    namespace: namespace
+  spec:
+    refreshInterval: "1m"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword"
+    target:
+      name: "agr-learning-token"
+      template:
+        engineVersion: "v2"
+        type: "Opaque"
+        data:
+          SERVICE_GATEWAY_TOKEN: "{{ .gateway_token }}"
+    data:
+      - remoteRef:
+          key: "terraform-runtime-agr-gateway-token"
+          property: "password"
+        secretKey: "gateway_token"
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "agr-oidc"
+    namespace: namespace
+  spec:
+    refreshInterval: "1m"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword"
+    target:
+      name: "agr-oidc"
+      template:
+        engineVersion: "v2"
+        type: "Opaque"
+    data:
+      - remoteRef:
+          key: "terraform-oidc-agr"
+          property: "agr-client-id"
+        secretKey: "client-id"
+      - remoteRef:
+          key: "terraform-oidc-agr"
+          property: "agr-client-secret"
+        secretKey: "client-secret"
+
+emit resource "rbac.authorization.k8s.io/v1/Role":
+  metadata:
+    name: "agr-workflow-dashboard"
+    namespace: namespace
+  rules:
+    - apiGroups:
+        - "metrics.k8s.io"
+      resources:
+        - "pods"
+      verbs:
+        - "list"
+
+emit resource "rbac.authorization.k8s.io/v1/Role":
+  metadata:
+    name: "agr-workflow-executor"
+    namespace: namespace
+  rules:
+    - apiGroups:
+        - "argoproj.io"
+      resources:
+        - "workflowtaskresults"
+      verbs:
+        - "create"
+        - "patch"
+
+emit resource "rbac.authorization.k8s.io/v1/Role":
+  metadata:
+    name: "agr-workflow-management"
+    namespace: namespace
+  rules:
+    - apiGroups:
+        - "argoproj.io"
+      resources:
+        - "workflows"
+      verbs:
+        - "get"
+        - "list"
+        - "create"
+        - "patch"
+
+emit resource "rbac.authorization.k8s.io/v1/RoleBinding":
+  metadata:
+    name: "agr-workflow-dashboard"
+    namespace: namespace
+  roleRef:
+    kind: "Role"
+    name: "agr-workflow-dashboard"
+    apiGroup: "rbac.authorization.k8s.io"
+  subjects:
+    - kind: "ServiceAccount"
+      name: "agr-app-service"
+      namespace: namespace
+
+emit resource "rbac.authorization.k8s.io/v1/RoleBinding":
+  metadata:
+    name: "agr-workflow-executor"
+    namespace: namespace
+  roleRef:
+    kind: "Role"
+    name: "agr-workflow-executor"
+    apiGroup: "rbac.authorization.k8s.io"
+  subjects:
+    - kind: "ServiceAccount"
+      name: "agr-workflow-executor"
+      namespace: namespace
+
+emit resource "rbac.authorization.k8s.io/v1/RoleBinding":
+  metadata:
+    name: "agr-workflow-management"
+    namespace: namespace
+  roleRef:
+    kind: "Role"
+    name: "agr-workflow-management"
+    apiGroup: "rbac.authorization.k8s.io"
+  subjects:
+    - kind: "ServiceAccount"
+      name: "agr-app-service"
+      namespace: namespace
+
+emit resource "v1/Secret":
+  metadata:
+    name: "agr-workflow-executor.service-account-token"
+    namespace: namespace
+    annotations:
+      "kubernetes.io/service-account.name": "agr-workflow-executor"
+  type: "kubernetes.io/service-account-token"
+
+emit resource "v1/ServiceAccount":
+  metadata:
+    name: "agr-app-service"
+    namespace: namespace
+  automountServiceAccountToken: false
+
+emit resource "v1/ServiceAccount":
+  metadata:
+    name: "agr-workflow"
+    namespace: namespace
+  automountServiceAccountToken: true
+
+emit resource "v1/ServiceAccount":
+  metadata:
+    name: "agr-workflow-executor"
+    namespace: namespace
+  automountServiceAccountToken: false
+
+emit resource "v1/ServiceAccount":
+  metadata:
+    name: "agr-planner"
+    namespace: namespace
+  automountServiceAccountToken: false
+
+emit resource "v1/ServiceAccount":
+  metadata:
+    name: "agr-actor"
+    namespace: namespace
+  automountServiceAccountToken: false
+
+emit resource "v1/ServiceAccount":
+  metadata:
+    name: "agr-dataset"
+    namespace: namespace
+  automountServiceAccountToken: false
+
+emit resource "v1/ServiceAccount":
+  metadata:
+    name: "agr-trainer"
+    namespace: namespace
+  automountServiceAccountToken: false
+
+emit resource "v1/ServiceAccount":
+  metadata:
+    name: "agr-validator"
+    namespace: namespace
+  automountServiceAccountToken: false
+
+emit resource "v1/ServiceAccount":
+  metadata:
+    name: "agr-evaluator"
+    namespace: namespace
+  automountServiceAccountToken: false
+
+emit resource "v1/ServiceAccount":
+  metadata:
+    name: "agr-promoter"
+    namespace: namespace
+  automountServiceAccountToken: false
+
+emit resource "v1/ServiceAccount":
+  metadata:
+    name: "agr-verify"
+    namespace: namespace
+  automountServiceAccountToken: false
+
+emit resource "v1/ServiceAccount":
+  metadata:
+    name: "agr-gc"
+    namespace: namespace
+  automountServiceAccountToken: false

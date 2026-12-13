@@ -1,28 +1,23 @@
+import "../../cluster.mcl" as fleet
 import "std:manifest" as manifest
-import "../../cluster.mcl" as clusterConfig
-import "./deployment.mcl" as appDeployment
-import "./external-secret.mcl" as appExternalSecret
-import "./network-policy-egress.mcl" as appNetworkPolicyEgress
-import "./network-policy-ingress.mcl" as appNetworkPolicyIngress
-import "./s3-credentials.mcl" as appS3Credentials
-import "./s3-identities.mcl" as appS3Identities
-import "./s3-policies.mcl" as appS3Policies
-import "./s3-policy-bindings.mcl" as appS3PolicyBindings
-import "./s3-reference-grant.mcl" as appS3ReferenceGrant
-import "./service.mcl" as appService
-import "./valkeycluster.mcl" as appValkeycluster
 
-param cluster: clusterConfig.Cluster = clusterConfig.kurumi
-param namespace: String = manifest.loadOne("./app.json").namespace
+param cluster: String
 
-emit each appDeployment.resources(namespace)
-emit each appExternalSecret.resources(namespace)
-emit each appNetworkPolicyEgress.resources(namespace)
-emit each appNetworkPolicyIngress.resources(namespace)
-emit each appS3Credentials.resources(namespace)
-emit each appS3Identities.resources(namespace)
-emit each appS3Policies.resources(namespace)
-emit each appS3PolicyBindings.resources(namespace)
-emit each appS3ReferenceGrant.resources(namespace)
-emit each appService.resources(namespace)
-emit each appValkeycluster.resources(namespace)
+let namespace = manifest.loadOne("./app.json").namespace
+
+include "./deployment.mcl" with:
+  namespace: namespace
+
+include "./identity.mcl" with:
+  namespace: namespace
+
+include "./network.mcl" with:
+  namespace: namespace
+
+include "./workloads.mcl" with:
+  namespace: namespace
+
+include "./database.mcl" with:
+  namespace: namespace
+
+validate value cluster using fleet.target

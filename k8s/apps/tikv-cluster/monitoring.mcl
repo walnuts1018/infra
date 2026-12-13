@@ -1,0 +1,102 @@
+param namespace: String
+
+emit resource "monitoring.coreos.com/v1/ServiceMonitor":
+  metadata:
+    name: "tikv-cluster-pd-leader-prober"
+    namespace: namespace
+    labels:
+      "walnuts.dev/scraped-by": "pd-leader-prober"
+  spec:
+    endpoints:
+      - interval: "30s"
+        metricRelabelings:
+          - action: "replace"
+            replacement: "https://tikv-cluster-pd-peer.databases.svc.cluster.local:2379/pd/api/v1/leader"
+            targetLabel: "instance"
+          - action: "replace"
+            replacement: "pd-leader"
+            targetLabel: "target"
+        params:
+          module:
+            - "http_pd_leader"
+          target:
+            - "https://tikv-cluster-pd-peer.databases.svc.cluster.local:2379/pd/api/v1/leader"
+        path: "/probe"
+        port: "http"
+        scheme: "http"
+        scrapeTimeout: "10s"
+    namespaceSelector:
+      matchNames:
+        - "databases"
+    selector:
+      matchLabels:
+        "app.kubernetes.io/instance": "tikv-cluster"
+        "app.kubernetes.io/name": "pd-leader-prober"
+
+emit resource "monitoring.coreos.com/v1/PodMonitor":
+  metadata:
+    name: "tikv-cluster-pd"
+    namespace: namespace
+    labels:
+      app: "tikv-cluster"
+      "app.kubernetes.io/name": "tikv-cluster"
+  spec:
+    podMetricsEndpoints:
+      - interval: "30s"
+        path: "/metrics"
+        portNumber: 2379
+        scheme: "https"
+        tlsConfig:
+          ca:
+            secret:
+              name: "tikv-cluster-pd-cluster-secret"
+              key: "ca.crt"
+          cert:
+            secret:
+              name: "tikv-cluster-pd-cluster-secret"
+              key: "tls.crt"
+          keySecret:
+            name: "tikv-cluster-pd-cluster-secret"
+            key: "tls.key"
+          serverName: "tikv-cluster-pd-peer.databases.svc.cluster.local"
+    selector:
+      matchLabels:
+        "app.kubernetes.io/component": "pd"
+        "app.kubernetes.io/instance": "tikv-cluster"
+
+emit resource "monitoring.coreos.com/v1/PodMonitor":
+  metadata:
+    name: "tikv-cluster-tikv"
+    namespace: namespace
+    labels:
+      app: "tikv-cluster"
+      "app.kubernetes.io/name": "tikv-cluster"
+  spec:
+    podMetricsEndpoints:
+      - interval: "30s"
+        path: "/metrics"
+        port: "server"
+        relabelings:
+          - regex: "(.+):20160"
+            replacement: "$1:20180"
+            sourceLabels:
+              - "__address__"
+            targetLabel: "__address__"
+        scheme: "https"
+        tlsConfig:
+          ca:
+            secret:
+              name: "tikv-cluster-tikv-cluster-secret"
+              key: "ca.crt"
+          cert:
+            secret:
+              name: "tikv-cluster-tikv-cluster-secret"
+              key: "tls.crt"
+          keySecret:
+            name: "tikv-cluster-tikv-cluster-secret"
+            key: "tls.key"
+          serverName: "tikv-cluster-tikv-peer.databases.svc.cluster.local"
+    selector:
+      matchLabels:
+        "app.kubernetes.io/component": "tikv"
+        "app.kubernetes.io/instance": "tikv-cluster"

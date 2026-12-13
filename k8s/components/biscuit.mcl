@@ -1,51 +1,130 @@
 export let endpoint = "https://192.168.16.10:443"
+
 export let region = "us-east-1"
+
 export let buckets =
   longhorn: "longhorn-backup"
   velero: "velero-backup"
   postgres: "postgres-default-backup"
   misskey: "misskey-backup"
   scylla: "scylla-backup"
+  qdrant: "qdrant-backup"
+  seaweedfs: "seaweedfs-backup"
 
 export fn secretName(bucket: String) -> String:
   "biscuit-" + bucket
 
 export fn credentials(bucket: String, namespace: String) -> Map<String, Any>:
-  apiVersion: "external-secrets.io/v1"
-  kind: "ExternalSecret"
-  metadata:
-    name: secretName(bucket)
-    namespace: namespace
-  spec:
-    secretStoreRef:
-      name: "onepassword"
-      kind: "ClusterSecretStore"
-    refreshInterval: "1m"
-    target:
+  resource "external-secrets.io/v1/ExternalSecret":
+    metadata:
       name: secretName(bucket)
-      template:
-        engineVersion: "v2"
-        type: "Opaque"
-    data:
-      for field in ["access_key", "secret_key", "ca_cert"]:
-        secretKey: field
-        remoteRef:
-          key: secretName(bucket)
-          property: field
+      namespace: namespace
+    spec:
+      secretStoreRef:
+        name: "onepassword"
+        kind: "ClusterSecretStore"
+      refreshInterval: "1m"
+      target:
+        name: secretName(bucket)
+        template:
+          engineVersion: "v2"
+          type: "Opaque"
+      data:
+        for field in ["access_key", "secret_key", "ca_cert"]:
+          secretKey: field
+          remoteRef:
+            key: secretName(bucket)
+            property: field
 
 export fn volume(name: String, namespace: String, storageClass: String, capacity: String) -> Map<String, Any>:
-  apiVersion: "v1"
-  kind: "PersistentVolumeClaim"
-  metadata:
-    name: name
-    namespace: namespace
-    labels:
-      "recurring-job.longhorn.io/source": "enabled"
-      "recurring-job-group.longhorn.io/biscuit": "enabled"
-  spec:
-    storageClassName: storageClass
-    accessModes:
-      - "ReadWriteOnce"
-    resources:
-      requests:
-        storage: capacity
+  resource "v1/PersistentVolumeClaim":
+    metadata:
+      annotations:
+        "argocd.argoproj.io/sync-options": "Prune=confirm,Delete=confirm"
+      name: name
+      namespace: namespace
+      labels:
+        "recurring-job.longhorn.io/source": "enabled"
+        "recurring-job-group.longhorn.io/biscuit": "enabled"
+    spec:
+      storageClassName: storageClass
+      accessModes:
+        - "ReadWriteOnce"
+      resources:
+        requests:
+          storage: capacity
+
+export let rcloneImage = "ghcr.io/rclone/rclone:1.75.2@sha256:2687085f718d3c628f7fdfb77c52a1d344332aed543110bb88088f2c70d43eb5"
+
+export fn rcloneSecret(bucket: String, namespace: String) -> Map<String, Any>:
+  credentials(bucket, namespace) with:
+    spec:
+      target:
+        template:
+          data:
+            access_key: "{{ .access_key }}"
+            secret_key: "{{ .secret_key }}"
+            "ca.crt": "{{ .ca_cert }}"
+
+export fn s3Remote(remote: String, url: String, credential: String, accessKey: String, secretKey: String) -> List<Map<String, Any>>:
+  let prefix = "RCLONE_CONFIG_" + remote + "_"
+  - name: prefix + "TYPE"
+    value: "s3"
+  - name: prefix + "PROVIDER"
+    value: "Other"
+  - name: prefix + "REGION"
+    value: region
+  - name: prefix + "ENDPOINT"
+    value: url
+  - name: prefix + "NO_CHECK_BUCKET"
+    value: "true"
+  - name: prefix + "FORCE_PATH_STYLE"
+    value: "true"
+  - name: prefix + "ACCESS_KEY_ID"
+    valueFrom:
+      secretKeyRef:
+        name: credential
+        key: accessKey
+  - name: prefix + "SECRET_ACCESS_KEY"
+    valueFrom:
+      secretKeyRef:
+        name: credential
+        key: secretKey
+
+export fn destination(bucket: String) -> List<Map<String, Any>>:
+  s3Remote("BISCUIT", endpoint, secretName(bucket), "access_key", "secret_key")
+
+export fn caVolume(bucket: String) -> Map<String, Any>:
+  name: "biscuit-ca"
+  secret:
+    secretName: secretName(bucket)
+    items:
+      - key: "ca.crt"
+        path: "ca.crt"
+
+export let caMount =
+  name: "biscuit-ca"
+  mountPath: "/etc/biscuit"
+  readOnly: true
+
+export let transferSecurity =
+  runAsNonRoot: true
+  runAsUser: 65532
+  runAsGroup: 65532
+  fsGroup: 65532
+  seccompProfile:
+    type: "RuntimeDefault"
+
+export let restricted =
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop:
+      - "ALL"
+
+export let transferResources =
+  requests:
+    cpu: "50m"
+    memory: "128Mi"
+  limits:
+    memory: "512Mi"

@@ -1,16 +1,213 @@
+import "std:helm" as helm
+import "std:json" as json
 import "std:manifest" as manifest
-import "../../cluster.mcl" as clusterConfig
+import "../../cluster.mcl" as fleet
+import "../../components/biscuit.mcl" as biscuit
+import "../../components/storage.mcl" as retention
 import "./external-secret.mcl" as appExternalSecret
-import "./helm.mcl" as appHelm
-import "./repository-password.mcl" as appRepositoryPassword
-import "./restore-storage-classes.mcl" as appRestoreStorageClasses
 import "./volume-policy.mcl" as appVolumePolicy
+import text "./_config/credentials.toml.tmpl" as credentials
 
-param cluster: clusterConfig.Cluster = clusterConfig.kurumi
-param namespace: String = manifest.loadOne("./app.json").namespace
+param cluster: String
 
-emit each appExternalSecret.resources(namespace)
-emit each appHelm.resources(cluster, namespace)
-emit each appRepositoryPassword.resources(namespace)
-emit each appRestoreStorageClasses.resources(namespace)
-emit each appVolumePolicy.resources(namespace)
+let namespace = manifest.loadOne("./app.json").namespace
+
+let chart =
+  repository: "https://vmware-tanzu.github.io/helm-charts"
+  chart: "velero"
+  version: "12.2.2"
+
+let location = "biscuit"
+
+let values =
+  resources:
+    requests:
+      cpu: "10m"
+      memory: "128Mi"
+    limits:
+      cpu: "2"
+      memory: "2Gi"
+  initContainers:
+    - name: "velero-plugin-for-aws"
+      image: "velero/velero-plugin-for-aws:v1.14.4"
+      volumeMounts:
+        - mountPath: "/target"
+          name: "plugins"
+  metrics:
+    enabled: true
+    serviceMonitor:
+      autodetect: false
+      enabled: true
+    nodeAgentPodMonitor:
+      autodetect: false
+      enabled: true
+    prometheusRule:
+      autodetect: false
+      enabled: false
+  credentials:
+    useSecret: false
+  deployNodeAgent: true
+  nodeAgent:
+    tolerations:
+      - operator: "Exists"
+  configuration:
+    features: "EnableCSI"
+    fsBackupTimeout: "12h"
+    backupStorageLocation:
+      - name: location
+        default: true
+        provider: "aws"
+        bucket: biscuit.buckets.velero
+        caCertRef:
+          name: appExternalSecret.name
+          key: "ca.crt"
+        config:
+          s3Url: biscuit.endpoint
+          region: biscuit.region
+          s3ForcePathStyle: "true"
+        credential:
+          name: appExternalSecret.name
+          key: "credentials"
+    volumeSnapshotLocation: []
+  schedules:
+    [location]:
+      schedule: "10 17 * * *"
+      template:
+        ttl: "336h"
+        storageLocation: location
+        excludedNamespaceScopedResources:
+          - "secrets"
+        labelSelector:
+          matchLabels:
+            "recurring-job-group.longhorn.io/biscuit": "enabled"
+        snapshotVolumes: false
+        resourcePolicy:
+          kind: "ConfigMap"
+          name: appVolumePolicy.name
+        csiSnapshotTimeout: "6h"
+        itemOperationTimeout: "12h"
+
+    "biscuit-netbox":
+      schedule: "20 17 * * *"
+      template:
+        storageLocation: location
+        ttl: "336h"
+        includedNamespaces:
+          - "netbox"
+        includedNamespaceScopedResources:
+          - "persistentvolumeclaims"
+        labelSelector:
+          matchExpressions:
+            - key: "app.kubernetes.io/component"
+              operator: "NotIn"
+              values:
+                - "replica"
+                - "replicas"
+                - "cache"
+        snapshotVolumes: false
+        resourcePolicy:
+          kind: "ConfigMap"
+          name: appVolumePolicy.name
+        csiSnapshotTimeout: "6h"
+        itemOperationTimeout: "12h"
+    "biscuit-files":
+      schedule: "30 17 * * *"
+      template:
+        storageLocation: location
+        ttl: "336h"
+        includedNamespaces:
+          - "webtop"
+          - "dependency-track"
+        includedNamespaceScopedResources:
+          - "pods"
+          - "persistentvolumeclaims"
+        snapshotVolumes: false
+        defaultVolumesToFsBackup: false
+        resourcePolicy:
+          kind: "ConfigMap"
+          name: appVolumePolicy.files
+        itemOperationTimeout: "12h"
+
+let options = fleet.helmOptions(fleet.clusters[cluster]) with:
+  releaseName: "velero"
+  namespace: namespace
+  values: values
+
+fn secret(namespace: String) -> Map<String, Any>:
+  biscuit.credentials(biscuit.buckets.velero, namespace) with:
+    spec:
+      target:
+        template:
+          data:
+            credentials: credentials
+            "ca.crt": "{{ .ca_cert }}"
+
+let filePolicy =
+  version: "v1"
+  volumePolicies:
+    - conditions:
+        storageClass:
+          - "piraeus-local-ssd"
+          - "piraeus-local-hdd"
+      action:
+        type: "fs-backup"
+
+let policy =
+  version: "v1"
+  volumePolicies:
+    - conditions:
+        csi:
+          driver: "driver.longhorn.io"
+      action:
+        type: "snapshot"
+
+emit each retention.protect(helm.render(chart, options))
+
+emit secret(namespace)
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "velero-repo-credentials"
+    namespace: namespace
+  spec:
+    secretStoreRef:
+      name: "onepassword"
+      kind: "ClusterSecretStore"
+    refreshInterval: "1m"
+    target:
+      name: "velero-repo-credentials"
+      creationPolicy: "Orphan"
+      deletionPolicy: "Retain"
+      template:
+        engineVersion: "v2"
+        type: "Opaque"
+    data:
+      - secretKey: "repository-password"
+        remoteRef:
+          key: appExternalSecret.name
+          property: "repo_password"
+
+emit resource "v1/ConfigMap":
+  metadata:
+    name: "restore-storage-classes"
+    namespace: namespace
+    labels:
+      "velero.io/plugin-config": ""
+      "velero.io/change-storage-class": "RestoreItemAction"
+  data:
+    "local-path": "piraeus-local-ssd"
+    "topolvm-hdd": "piraeus-local-hdd"
+
+emit resource "v1/ConfigMap":
+  metadata:
+    name: appVolumePolicy.name
+    namespace: namespace
+  data:
+    "policy.yaml": json.encode(policy)
+
+emit resource "v1/ConfigMap":
+  metadata:
+    name: appVolumePolicy.files
+    namespace: namespace
+  data:
+    "policy.yaml": json.encode(filePolicy)

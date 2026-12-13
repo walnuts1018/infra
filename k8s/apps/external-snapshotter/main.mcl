@@ -1,8 +1,52 @@
+import "../../cluster.mcl" as fleet
+import "std:kustomize" as kustomize
+import "std:list" as lists
 import "std:manifest" as manifest
-import "../../cluster.mcl" as clusterConfig
-import "./application.mcl" as appApplication
+import "../../components/storage.mcl" as retention
 
-param cluster: clusterConfig.Cluster = clusterConfig.kurumi
-param namespace: String = manifest.loadOne("./app.json").namespace
+param cluster: String
 
-emit each appApplication.resources(cluster, namespace)
+let namespace = manifest.loadOne("./app.json").namespace
+
+let crds = kustomize.build(
+  "git+https://github.com/kubernetes-csi/external-snapshotter",
+  "6b2feaaf7fc3d6d0fe21029d1032ea0eee2081e9",
+  "client/config/crd",
+)
+
+let controller = kustomize.build(
+  "git+https://github.com/kubernetes-csi/external-snapshotter",
+  "6b2feaaf7fc3d6d0fe21029d1032ea0eee2081e9",
+  "deploy/kubernetes/snapshot-controller",
+)
+
+fn withNamespace(resource: Map<String, Any>, namespace: String) -> Map<String, Any>:
+  resource with:
+    metadata:
+      namespace: namespace
+
+fn subjectNamespace(subject: Map<String, Any>, namespace: String) -> Map<String, Any>:
+  if subject.kind == "ServiceAccount":
+    subject with:
+      namespace: namespace
+  else:
+    subject
+
+fn controllerResource(resource: Map<String, Any>, namespace: String) -> Map<String, Any>:
+  if resource.kind == "Deployment" or resource.kind == "ServiceAccount":
+    withNamespace(resource, namespace)
+  else:
+    resource
+
+fn scoped(resource: Map<String, Any>, namespace: String) -> Map<String, Any>:
+  if resource.kind == "ClusterRoleBinding":
+    resource with:
+      subjects: lists.map(resource.subjects, fn(subject) => subjectNamespace(subject, namespace))
+  else:
+    controllerResource(resource, namespace)
+
+let objects = lists.concat(crds, lists.map(controller, fn(resource) => scoped(resource, namespace)))
+
+emit each retention.protect(objects)
+
+validate value cluster using fleet.target

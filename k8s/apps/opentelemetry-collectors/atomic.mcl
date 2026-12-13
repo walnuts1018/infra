@@ -1,9 +1,10 @@
 import "./common.mcl" as common
 
-export fn clusterRoleBinding(namespace: String) -> Map<String, Any>:
-  node:
-    apiVersion: "rbac.authorization.k8s.io/v1"
-    kind: "ClusterRoleBinding"
+param namespace: String
+param cluster: String
+
+fn clusterRoleBinding(namespace: String) -> Map<String, Any>:
+  resource "rbac.authorization.k8s.io/v1/ClusterRoleBinding":
     metadata:
       name: "otel-atomic-collector"
     roleRef:
@@ -15,9 +16,7 @@ export fn clusterRoleBinding(namespace: String) -> Map<String, Any>:
         name: "otel-atomic-collector"
         namespace: namespace
 
-export let clusterRole = node:
-  apiVersion: "rbac.authorization.k8s.io/v1"
-  kind: "ClusterRole"
+let clusterRole = resource "rbac.authorization.k8s.io/v1/ClusterRole":
   metadata:
     name: "otel-atomic-collector"
   rules:
@@ -60,10 +59,8 @@ export let clusterRole = node:
         - "list"
         - "watch"
 
-export fn collector(clusterName: String, namespace: String) -> Map<String, Any>:
-  node:
-    apiVersion: "opentelemetry.io/v1beta1"
-    kind: "OpenTelemetryCollector"
+fn collector(clusterName: String, namespace: String) -> Map<String, Any>:
+  resource "opentelemetry.io/v1beta1/OpenTelemetryCollector":
     metadata:
       name: "atomic"
       namespace: namespace
@@ -185,10 +182,16 @@ export fn collector(clusterName: String, namespace: String) -> Map<String, Any>:
         - emptyDir: {}
           name: "tmp"
 
-export fn sa(namespace: String) -> Map<String, Any>:
-  node:
-    apiVersion: "v1"
-    kind: "ServiceAccount"
+fn sa(namespace: String) -> Map<String, Any>:
+  resource "v1/ServiceAccount":
     metadata:
       name: "otel-atomic-collector"
       namespace: namespace
+
+emit clusterRoleBinding(namespace)
+
+emit clusterRole
+
+emit collector(cluster, namespace)
+
+emit sa(namespace)

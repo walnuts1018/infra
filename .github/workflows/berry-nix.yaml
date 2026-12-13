@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'nix/berry/**'
+      - 'k8s/mcl.toml'
+      - 'k8s/cluster.mcl'
       - '.github/workflows/berry-nix.yaml'
   workflow_dispatch:
 concurrency:
@@ -22,6 +24,13 @@ jobs:
       - run: nix flake metadata --no-update-lock-file ./nix/berry
       - run: nix eval --no-update-lock-file --raw ./nix/berry#nixosConfigurations.cheese.config.system.build.toplevel.drvPath
       - run: nix eval --no-update-lock-file --raw ./nix/berry#packages.aarch64-linux.sdImage.drvPath
+      - name: Check K3s version against the MCL inventory
+        run: |
+          set -euo pipefail
+          actual=$(nix eval --no-update-lock-file --raw ./nix/berry#nixosConfigurations.cheese.config.services.k3s.package.version)
+          actual=${actual#v}
+          expected=$(yq -p=toml -er '.project.kubernetes_versions.berry' k8s/mcl.toml)
+          test "v${actual%%+*}" = "$expected"
       - name: Build the Pi boot image
         run: nix build --no-update-lock-file ./nix/berry#sdImage
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

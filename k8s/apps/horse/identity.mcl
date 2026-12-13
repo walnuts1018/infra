@@ -1,0 +1,126 @@
+param namespace: String
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    namespace: namespace
+    name: "horse-c21df8"
+    annotations:
+      "argocd.argoproj.io/sync-wave": "-2"
+  spec:
+    refreshInterval: "1m"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword"
+    target:
+      name: "horse-c21df8"
+      template:
+        engineVersion: "v2"
+        type: "Opaque"
+        data:
+          DATABASE_URL: "postgresql://horse:{{ .postgres_password }}@postgresql-default-rw.databases.svc.cluster.local:5432/horse"
+          EMAIL_BODY_ENCRYPTION_KEYS: "{{ .email_body_encryption_keys }}"
+          OIDC_CLIENT_ID: "{{ .client_id }}"
+          OIDC_CLIENT_SECRET: "{{ .client_secret }}"
+          RABBITMQ_URL: "amqp://horse:{{ .rabbitmq_password }}@default.rabbitmq.svc.cluster.local:5672/horse"
+    data:
+      - remoteRef:
+          key: "terraform-external-secrets"
+          property: "horse-client-id"
+        secretKey: "client_id"
+      - remoteRef:
+          key: "terraform-external-secrets"
+          property: "horse-client-secret"
+        secretKey: "client_secret"
+      - remoteRef:
+          key: "terraform-external-secrets"
+          property: "horse-database-password"
+        secretKey: "postgres_password"
+      - remoteRef:
+          key: "terraform-external-secrets"
+          property: "horse-rabbitmq-password"
+        secretKey: "rabbitmq_password"
+      - remoteRef:
+          key: "terraform-external-secrets"
+          property: "horse-email-body-encryption-keys"
+        secretKey: "email_body_encryption_keys"
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "horse-ai"
+    namespace: namespace
+    annotations:
+      "argocd.argoproj.io/ignore-healthcheck": "true"
+      "argocd.argoproj.io/sync-wave": "3"
+  spec:
+    refreshInterval: "1h"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword"
+    target:
+      name: "horse-ai"
+    data:
+      - remoteRef:
+          key: "horse-ai"
+          property: "horse-gemini-free-api-key"
+        secretKey: "GEMINI_FREE_API_KEY"
+      - remoteRef:
+          key: "horse-ai"
+          property: "horse-gemini-paid-api-key"
+        secretKey: "GEMINI_PAID_API_KEY"
+      - remoteRef:
+          key: "horse-ai"
+          property: "horse-gemini-free-project-id"
+        secretKey: "GEMINI_FREE_PROJECT_ID"
+      - remoteRef:
+          key: "horse-ai"
+          property: "horse-gemini-paid-project-id"
+        secretKey: "GEMINI_PAID_PROJECT_ID"
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "ghcr-login-secret"
+    namespace: namespace
+  spec:
+    refreshInterval: "1h"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword"
+    target:
+      name: "ghcr-login-secret"
+      template:
+        type: "kubernetes.io/dockerconfigjson"
+    data:
+      - remoteRef:
+          key: "github"
+          property: ".dockerconfigjson"
+        secretKey: ".dockerconfigjson"
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "horse-s3-credentials"
+    namespace: namespace
+  spec:
+    refreshInterval: "1m"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword"
+    target:
+      name: "horse-s3-credentials"
+      creationPolicy: "Merge"
+      template:
+        engineVersion: "v2"
+        type: "Opaque"
+    data:
+      - remoteRef:
+          key: "terraform-external-secrets"
+          property: "horse-s3-access-key"
+        secretKey: "AWS_ACCESS_KEY_ID"
+      - remoteRef:
+          key: "terraform-external-secrets"
+          property: "horse-s3-secret-key"
+        secretKey: "AWS_SECRET_ACCESS_KEY"
+
+emit resource "v1/Secret":
+  metadata:
+    name: "horse-s3-credentials"
+    namespace: namespace

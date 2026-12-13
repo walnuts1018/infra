@@ -1,28 +1,18 @@
+import "../../cluster.mcl" as fleet
 import "std:manifest" as manifest
-import "./proxies.mcl" as appProxies
-import "./resources.mcl" as appResources
-import "./services.mcl" as appServices
-import "./monitors.mcl" as appMonitors
-import "../../cluster.mcl" as clusterConfig
-param cluster: clusterConfig.Cluster = clusterConfig.kurumi
-param namespace: String = manifest.loadOne("./app.json").namespace
 
-emit appProxies.daemonsetKubeletProxy
-emit appProxies.daemonsetProxy
-emit appResources.scraperClusterRoleBinding(namespace)
-emit appResources.scraperClusterRole
-emit appResources.scraperServiceAccount(namespace)
-emit appResources.scraperTokenSecret(namespace)
-emit appResources.targetallocatorSecretRoleBinding(namespace)
-emit appResources.targetallocatorSecretRole(namespace)
-emit appServices.serviceControllerManager
-emit appServices.serviceCoredns
-emit appServices.serviceEtcd
-emit appServices.serviceKubelet
-emit appServices.serviceScheduler
-emit appMonitors.servicemonitorApiserver(namespace)
-emit appMonitors.servicemonitorControllerManager(namespace)
-emit appMonitors.servicemonitorCoredns(namespace)
-emit appMonitors.servicemonitorEtcd(namespace)
-emit appMonitors.servicemonitorKubelet(namespace)
-emit appMonitors.servicemonitorScheduler(namespace)
+param cluster: String
+
+let namespace = manifest.loadOne("./app.json").namespace
+
+include "./proxies.mcl"
+
+include "./resources.mcl" with:
+  namespace: namespace
+
+include "./services.mcl"
+
+include "./monitors.mcl" with:
+  namespace: namespace
+
+validate value cluster using fleet.target

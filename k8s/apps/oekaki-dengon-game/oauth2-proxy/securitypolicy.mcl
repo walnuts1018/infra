@@ -1,44 +1,47 @@
-export fn resources(namespace: String) -> List<Map<String, Any>>:
-  - apiVersion: "gateway.envoyproxy.io/v1alpha1"
-    kind: "SecurityPolicy"
-    metadata:
-      name: "oekaki-dengon-game"
-      namespace: namespace
-    spec:
-      authorization:
-        defaultAction: "Deny"
-        rules:
-          - action: "Allow"
-            principal:
-              jwt:
-                claims:
-                  - name: "my:zitadel:grants"
-                    valueType: "StringArray"
-                    values:
-                      - "379396091163967530:oekaki-admin"
-                provider: "zitadel"
-      jwt:
-        providers:
-          - name: "zitadel"
-            issuer: "https://auth.walnuts.dev"
-            remoteJWKS:
-              uri: "https://auth.walnuts.dev/oauth/v2/keys"
-      oidc:
-        clientIDRef:
-          name: "oekaki-dengon-game-secret-baaa29"
-        clientSecret:
-          name: "oekaki-dengon-game-secret-baaa29"
-        forwardAccessToken: true
-        logoutPath: "/oauth2/logout"
-        provider:
+param namespace: String
+
+emit resource "gateway.envoyproxy.io/v1alpha1/SecurityPolicy":
+  metadata:
+    name: "oekaki-dengon-game"
+    namespace: namespace
+  spec:
+    authorization:
+      defaultAction: "Deny"
+      rules:
+        - action: "Allow"
+          principal:
+            jwt:
+              claims:
+                - name: "my:zitadel:grants"
+                  valueType: "StringArray"
+                  values:
+                    - "379396091163967530:oekaki-admin"
+              provider: "zitadel"
+    jwt:
+      providers:
+        - name: "zitadel"
+          audiences:
+            - "379396091163967530"
           issuer: "https://auth.walnuts.dev"
-        scopes:
-          - "openid"
-          - "email"
-          - "profile"
-          - "offline_access"
-          - "urn:zitadel:iam:org:projects:roles"
-      targetRefs:
-        - kind: "HTTPRoute"
-          name: "oekaki-dengon-game"
-          group: "gateway.networking.k8s.io"
+          remoteJWKS:
+            uri: "https://auth.walnuts.dev/oauth/v2/keys"
+    oidc:
+      clientIDRef:
+        name: "oekaki-dengon-game-secret-baaa29"
+      clientSecret:
+        name: "oekaki-dengon-game-secret-baaa29"
+      forwardAccessToken: true
+      logoutPath: "/oauth2/logout"
+      provider:
+        issuer: "https://auth.walnuts.dev"
+      scopes:
+        - "openid"
+        - "urn:zitadel:iam:org:project:id:379396091163967530:aud"
+        - "email"
+        - "profile"
+        - "offline_access"
+        - "urn:zitadel:iam:org:projects:roles"
+    targetRefs:
+      - kind: "HTTPRoute"
+        name: "oekaki-dengon-game"
+        group: "gateway.networking.k8s.io"

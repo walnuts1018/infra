@@ -1,0 +1,14 @@
+param namespace: String
+
+emit resource "gateway.networking.k8s.io/v1beta1/ReferenceGrant":
+  metadata:
+    name: "misskey"
+    namespace: "seaweedfs"
+  spec:
+    from:
+      - kind: "HTTPRoute"
+        namespace: namespace
+        group: "gateway.networking.k8s.io"
+    to:
+      - kind: "Service"
+        group: ""

@@ -1,7 +1,7 @@
-export fn scraperClusterRoleBinding(namespace: String) -> Map<String, Any>:
-  node:
-    apiVersion: "rbac.authorization.k8s.io/v1"
-    kind: "ClusterRoleBinding"
+param namespace: String
+
+fn scraperClusterRoleBinding(namespace: String) -> Map<String, Any>:
+  resource "rbac.authorization.k8s.io/v1/ClusterRoleBinding":
     metadata:
       name: "kubernetes-control-plane-metrics-scraper"
     roleRef:
@@ -13,9 +13,7 @@ export fn scraperClusterRoleBinding(namespace: String) -> Map<String, Any>:
         name: "kubernetes-control-plane-metrics-scraper"
         namespace: namespace
 
-export let scraperClusterRole = node:
-  apiVersion: "rbac.authorization.k8s.io/v1"
-  kind: "ClusterRole"
+let scraperClusterRole = resource "rbac.authorization.k8s.io/v1/ClusterRole":
   metadata:
     name: "kubernetes-control-plane-metrics-scraper"
   rules:
@@ -31,19 +29,15 @@ export let scraperClusterRole = node:
       verbs:
         - "get"
 
-export fn scraperServiceAccount(namespace: String) -> Map<String, Any>:
-  node:
-    apiVersion: "v1"
+fn scraperServiceAccount(namespace: String) -> Map<String, Any>:
+  resource "v1/ServiceAccount":
     automountServiceAccountToken: false
-    kind: "ServiceAccount"
     metadata:
       name: "kubernetes-control-plane-metrics-scraper"
       namespace: namespace
 
-export fn scraperTokenSecret(namespace: String) -> Map<String, Any>:
-  node:
-    apiVersion: "v1"
-    kind: "Secret"
+fn scraperTokenSecret(namespace: String) -> Map<String, Any>:
+  resource "v1/Secret":
     metadata:
       annotations:
         "kubernetes.io/service-account.name": "kubernetes-control-plane-metrics-scraper"
@@ -51,10 +45,8 @@ export fn scraperTokenSecret(namespace: String) -> Map<String, Any>:
       namespace: namespace
     type: "kubernetes.io/service-account-token"
 
-export fn targetallocatorSecretRoleBinding(namespace: String) -> Map<String, Any>:
-  node:
-    apiVersion: "rbac.authorization.k8s.io/v1"
-    kind: "RoleBinding"
+fn targetallocatorSecretRoleBinding(namespace: String) -> Map<String, Any>:
+  resource "rbac.authorization.k8s.io/v1/RoleBinding":
     metadata:
       name: "kubernetes-control-plane-metrics-targetallocator-secret-reader"
       namespace: namespace
@@ -67,10 +59,8 @@ export fn targetallocatorSecretRoleBinding(namespace: String) -> Map<String, Any
         name: "otel-prometheus-targetallocator"
         namespace: "opentelemetry-collector"
 
-export fn targetallocatorSecretRole(namespace: String) -> Map<String, Any>:
-  node:
-    apiVersion: "rbac.authorization.k8s.io/v1"
-    kind: "Role"
+fn targetallocatorSecretRole(namespace: String) -> Map<String, Any>:
+  resource "rbac.authorization.k8s.io/v1/Role":
     metadata:
       name: "kubernetes-control-plane-metrics-targetallocator-secret-reader"
       namespace: namespace
@@ -83,3 +73,15 @@ export fn targetallocatorSecretRole(namespace: String) -> Map<String, Any>:
           - "get"
           - "list"
           - "watch"
+
+emit scraperClusterRoleBinding(namespace)
+
+emit scraperClusterRole
+
+emit scraperServiceAccount(namespace)
+
+emit scraperTokenSecret(namespace)
+
+emit targetallocatorSecretRoleBinding(namespace)
+
+emit targetallocatorSecretRole(namespace)

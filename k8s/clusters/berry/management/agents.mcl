@@ -1,0 +1,117 @@
+emit resource "argoproj.io/v1alpha1/ApplicationSet":
+  metadata:
+    name: "fleet-argocd"
+    namespace: "argocd"
+  spec:
+    goTemplate: true
+    goTemplateOptions:
+      - "missingkey=error"
+    syncPolicy:
+      preserveResourcesOnDeletion: true
+    generators:
+      - list:
+          elements:
+            - name: "berry"
+              values:
+                project: "default"
+                destination: "in-cluster"
+                managed: "false"
+      - clusters:
+          selector:
+            matchExpressions:
+              - key: "argocd-agent.argoproj-labs.io/agent-name"
+                operator: "In"
+                values:
+                  - "biscuit"
+                  - "kurumi"
+          values:
+            project: "{{.name}}"
+            destination: "{{.name}}"
+            managed: "true"
+    template:
+      metadata:
+        name: "{{.name}}-argocd"
+        namespace: "argocd"
+        labels:
+          "argocd-agent": "{{.values.managed}}"
+      spec:
+        project: "{{.values.project}}"
+        destination:
+          name: "{{.values.destination}}"
+          namespace: "argocd"
+        source:
+          repoURL: "https://github.com/walnuts1018/infra"
+          targetRevision: "main"
+          path: "k8s/clusters/{{.name}}/argocd"
+          plugin:
+            name: "mcl"
+            parameters:
+              - name: "cluster"
+                string: "{{.name}}"
+        ignoreDifferences:
+          - group: "apps"
+            kind: "Deployment"
+            jsonPointers:
+              - "/spec/template/metadata/annotations/reloader.stakater.com~1last-reloaded-from"
+          - group: "apps"
+            kind: "StatefulSet"
+            jsonPointers:
+              - "/spec/template/metadata/annotations/reloader.stakater.com~1last-reloaded-from"
+        syncPolicy:
+          automated:
+            selfHeal: true
+            prune: true
+          syncOptions:
+            - "ServerSideApply=true"
+            - "RespectIgnoreDifferences=true"
+            - "PruneLast=true"
+            - "FailOnSharedResource=true"
+    templatePatch: "{{- if eq .values.role \"berry\" }}\nspec:\n  source:\n    helm:\n      valueFiles:\n        - berry.yaml\n        - sso.yaml\n{{- else }}\n{}\n{{- end }}\n"
+
+emit resource "argoproj.io/v1alpha1/ApplicationSet":
+  metadata:
+    name: "fleet-agents"
+    namespace: "argocd"
+  spec:
+    goTemplate: true
+    goTemplateOptions:
+      - "missingkey=error"
+    syncPolicy:
+      preserveResourcesOnDeletion: true
+    generators:
+      - clusters:
+          selector:
+            matchExpressions:
+              - key: "argocd-agent.argoproj-labs.io/agent-name"
+                operator: "In"
+                values:
+                  - "biscuit"
+                  - "kurumi"
+    template:
+      metadata:
+        name: "{{.name}}-agent"
+        namespace: "argocd"
+        labels:
+          "argocd-agent": "true"
+      spec:
+        project: "{{.name}}"
+        destination:
+          name: "{{.name}}"
+          namespace: "argocd"
+        source:
+          repoURL: "https://github.com/walnuts1018/infra"
+          targetRevision: "main"
+          path: "k8s/clusters/{{.name}}/agent"
+          plugin:
+            name: "mcl"
+            parameters:
+              - name: "cluster"
+                string: "{{.name}}"
+        syncPolicy:
+          automated:
+            selfHeal: true
+            prune: true
+          syncOptions:
+            - "ServerSideApply=true"
+            - "PruneLast=true"
+            - "FailOnSharedResource=true"
