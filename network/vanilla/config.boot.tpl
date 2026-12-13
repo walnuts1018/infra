@@ -45,6 +45,12 @@ container {
 }
 firewall {
     group {
+        address-group KURUMI-NODES {
+            address "192.168.0.19"
+            address "192.168.0.25"
+            address "192.168.0.26"
+            address "192.168.0.101"
+        }
         address-group TRUSTED_USERS {
             address "192.168.100.4"
             address "192.168.100.6"
@@ -298,7 +304,61 @@ firewall {
                 }
                 rule 251 {
                     action "accept"
-                    description "allow any to 192.168.16.0/24"
+                    description "biscuit backup S3"
+                    destination {
+                        address "192.168.16.10"
+                        port "443"
+                    }
+                    inbound-interface {
+                        name "eth0.100"
+                    }
+                    protocol "tcp"
+                    source {
+                        group {
+                            address-group "KURUMI-NODES"
+                        }
+                    }
+                }
+                rule 252 {
+                    action "accept"
+                    description "biscuit backup S3"
+                    destination {
+                        address "192.168.16.10"
+                        port "443"
+                    }
+                    inbound-interface {
+                        name "eth0.200"
+                    }
+                    protocol "tcp"
+                    source {
+                        group {
+                            address-group "TRUSTED_USERS"
+                        }
+                    }
+                }
+                rule 253 {
+                    action "accept"
+                    description "biscuit backup S3"
+                    destination {
+                        address "192.168.16.10"
+                        port "443"
+                    }
+                    inbound-interface {
+                        name "pod-netbird"
+                    }
+                    protocol "tcp"
+                    source {
+                        address "192.168.20.2"
+                    }
+                }
+                rule 254 {
+                    action "drop"
+                    destination {
+                        address "192.168.16.10"
+                    }
+                }
+                rule 255 {
+                    action "accept"
                     destination {
                         address "192.168.16.0/24"
                     }
@@ -1205,11 +1265,21 @@ policy {
             le "32"
             prefix "192.168.12.0/24"
         }
+        rule 15 {
+            action "deny"
+            prefix "192.168.16.10/32"
+        }
         rule 20 {
             action "permit"
             ge "32"
             le "32"
             prefix "192.168.16.0/24"
+        }
+    }
+    prefix-list BISCUIT-S3 {
+        rule 10 {
+            action "permit"
+            prefix "192.168.16.10/32"
         }
     }
     prefix-list IX-MAPE-DEFAULT {
@@ -1284,6 +1354,21 @@ policy {
             }
         }
     }
+    route-map BISCUIT-IN {
+        rule 10 {
+            action "permit"
+            match {
+                ip {
+                    address {
+                        prefix-list "BISCUIT-S3"
+                    }
+                }
+            }
+        }
+        rule 100 {
+            action "deny"
+        }
+    }
     route-map CILIUM-IN {
         rule 10 {
             action "permit"
@@ -1352,6 +1437,19 @@ protocols {
             range 192.168.0.0/24 {
                 peer-group "CILIUM"
             }
+        }
+        neighbor 192.168.0.15 {
+            address-family {
+                ipv4-unicast {
+                    route-map {
+                        export "CILIUM-OUT"
+                        import "BISCUIT-IN"
+                    }
+                }
+            }
+            description "eclair backup Service"
+            passive
+            remote-as "65010"
         }
         neighbor 192.168.252.2 {
             address-family {
@@ -1605,6 +1703,11 @@ system {
     }
     name-server "192.168.12.135"
     name-server "{{ op://Network/vanilla/dns_public_ipv4_secondary }}"
+    static-host-mapping {
+        host-name eclair {
+            inet "192.168.0.15"
+        }
+    }
     option {
         reboot-on-upgrade-failure "5"
     }

@@ -15,6 +15,7 @@ principal:
       require: true
       matchSubject: true
     minVersion: tls1.3
+  allowedNamespaces: argocd
   destinationBasedMapping: true
   labelSelector: argocd-agent=true
   eventProcessors: "2"
@@ -24,6 +25,9 @@ principal:
     allowGenerate: false
   resourceProxy:
     enabled: true
+  redis:
+    tls:
+      enabled: true
   redisProxy:
     enabled: true
 resources:
@@ -32,3 +36,17 @@ resources:
     memory: 128Mi
   limits:
     memory: 512Mi
+networkPolicy:
+  enabled: true
+  ingress:
+    metrics:
+      enabled: false
+    grpc:
+      enabled: false
+    extraRules:
+      - from:
+          - ipBlock:
+              cidr: 192.168.0.0/24
+        ports:
+          - port: 8443
+            protocol: TCP

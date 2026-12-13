@@ -11,10 +11,11 @@ module "talos" {
 
   nodes = {
     eclair = {
-      address        = "192.168.0.15"
-      role           = "controlplane"
-      disk_wwid      = "t10.ATA     ADATA SU650                             38F8079715D100008282"
-      config_patches = [file("${path.module}/patches/eclair.yaml")]
+      address         = "192.168.0.15"
+      role            = "controlplane"
+      disk_size_bytes = 240057409536
+      disk_wwid       = "t10.ATA     ADATA SU650                             38F8079715D100008282"
+      config_patches  = [file("${path.module}/patches/eclair.yaml")]
     }
   }
 }
@@ -26,4 +27,9 @@ output "talosconfig" {
 
 output "boot_iso_urls" {
   value = module.talos.boot_iso_urls
+}
+
+output "machine_configurations" {
+  value     = module.talos.machine_configurations
+  sensitive = true
 }

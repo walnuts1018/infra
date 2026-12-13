@@ -28,7 +28,7 @@ jobs:
 
       - uses: jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c # v5.2.6
         with:
-          install_args: go go-jsonnet kubeconform trivy jactionlint opentofu helm helmfile kubectl
+          install_args: go go-jsonnet kubeconform trivy jactionlint opentofu helm helmfile kubectl talosctl
 
       - parallel:
           - name: Check Jsonnet format
@@ -46,14 +46,30 @@ jobs:
             tofu -chdir="$1" validate
           ' _
 
+      - name: Validate Talos bootstrap
+        run: |
+          set -euo pipefail
+          jq -e 'all(.[]; startswith("talos-") | not)' terraform/stack-names.json
+          tofu fmt -check -recursive terraform/modules/talos
+          talosctl gen config biscuit https://192.0.2.1:6443 --output-types controlplane --output - \
+            --config-patch-control-plane @terraform/stacks/talos-biscuit/patches/eclair.yaml |
+            talosctl validate --config /dev/stdin --mode metal --strict
+
       - name: Validate Argo CD bootstrap manifests
         run: |
           set -euo pipefail
-          helmfile -f k8s/bootstrap/berry/helmfile.yaml.gotmpl template | kubeconform -ignore-missing-schemas -strict -summary
-          helmfile -f k8s/bootstrap/spoke/helmfile.yaml template | kubeconform -ignore-missing-schemas -strict -summary
+          bash -n k8s/bootstrap/identity.sh
+          bash -n k8s/bootstrap/management.sh
+          for role in berry spoke; do
+            helmfile -f "k8s/bootstrap/$role/helmfile.yaml.gotmpl" template --include-crds |
+              kubeconform -skip CustomResourceDefinition -strict -summary
+          done
           helmfile -f k8s/bootstrap/talos/helmfile.yaml.gotmpl -e biscuit template | kubeconform -ignore-missing-schemas -strict -summary
-          kubectl kustomize k8s/_argocd/managed | kubeconform -ignore-missing-schemas -strict -summary
-          kubectl kustomize k8s/bootstrap/berry/resources | kubeconform -ignore-missing-schemas -strict -summary
+          for path in k8s/_argocd/managed k8s/bootstrap/berry/resources; do
+            kubectl kustomize "$path" |
+              kubeconform -strict -summary -schema-location default \
+                -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json'
+          done
 
       - name: Generate snapshots
         run: mise run snapshot

@@ -5,6 +5,8 @@ environments:
 repositories:
   - name: cilium
     url: https://helm.cilium.io/
+  - name: kubelet-csr-approver
+    url: https://postfinance.github.io/kubelet-csr-approver
 
 helmDefaults:
   createNamespace: true
@@ -19,3 +21,11 @@ releases:
     values:
       - cilium-values.yaml
       - {{ .Environment.Name }}-cilium-values.yaml
+  - name: kubelet-csr-approver
+    namespace: kube-system
+    chart: kubelet-csr-approver/kubelet-csr-approver
+    version: 1.2.16
+    needs:
+      - cilium-system/cilium
+    values:
+      - {{ .Environment.Name }}-csr-values.yaml

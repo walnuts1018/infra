@@ -14,9 +14,6 @@ apiVersion: v1alpha1
 kind: KubeNodeConfig
 taints:
   $patch: delete
-nodeIP:
-  validSubnets:
-    - 192.168.0.0/24
 ---
 apiVersion: v1alpha1
 kind: VolumeConfig
@@ -42,6 +39,7 @@ name: EPHEMERAL
 provisioning:
   diskSelector:
     match: system_disk
+  minSize: 32GiB
   maxSize: 32GiB
 ---
 apiVersion: v1alpha1
@@ -62,24 +60,73 @@ name: seaweedfs-data
 volumeType: disk
 provisioning:
   diskSelector:
-    match: '!disk.readonly && disk.wwid == "naa.50014ee2118ad24b"'
+    match: '!system_disk && !disk.readonly && disk.wwid == "naa.50014ee2118ad24b" && disk.size == 1000204886016u'
 filesystem:
   type: xfs
 ---
 apiVersion: v1alpha1
-kind: KubeletConfig
-extraMounts:
-  - destination: /var/mnt/seaweedfs-meta
-    source: /var/mnt/seaweedfs-meta
-    type: bind
-    options:
-      - bind
-      - rshared
-      - rw
-  - destination: /var/mnt/seaweedfs-data
-    source: /var/mnt/seaweedfs-data
-    type: bind
-    options:
-      - bind
-      - rshared
-      - rw
+kind: NetworkDefaultActionConfig
+ingress: block
+---
+apiVersion: v1alpha1
+kind: NetworkRuleConfig
+name: management
+portSelector:
+  ports:
+    - 50000
+  protocol: tcp
+ingress:
+  - subnet: 192.168.100.4/32
+  - subnet: 192.168.100.6/32
+  - subnet: 192.168.100.7/32
+  - subnet: 192.168.100.11/32
+  - subnet: 192.168.20.2/32
+  - subnet: 192.168.0.15/32
+---
+apiVersion: v1alpha1
+kind: NetworkRuleConfig
+name: kubernetes-api
+portSelector:
+  ports:
+    - 6443
+  protocol: tcp
+ingress:
+  - subnet: 192.168.100.4/32
+  - subnet: 192.168.100.6/32
+  - subnet: 192.168.100.7/32
+  - subnet: 192.168.100.11/32
+  - subnet: 192.168.20.2/32
+  - subnet: 192.168.0.15/32
+  - subnet: 10.244.0.0/16
+---
+apiVersion: v1alpha1
+kind: NetworkRuleConfig
+name: bgp
+portSelector:
+  ports:
+    - 179
+  protocol: tcp
+ingress:
+  - subnet: 192.168.0.1/32
+---
+apiVersion: v1alpha1
+kind: DHCPv4Config
+name: eno1
+ignoreHostname: true
+---
+apiVersion: v1alpha1
+kind: ResolverConfig
+hostDNS:
+  forwardKubeDNSToHost: false
+nameservers:
+  - address: 192.168.0.1
+---
+apiVersion: v1alpha1
+kind: NetworkRuleConfig
+name: dhcp
+portSelector:
+  ports:
+    - 68
+  protocol: udp
+ingress:
+  - subnet: 192.168.0.1/32

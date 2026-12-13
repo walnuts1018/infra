@@ -13,13 +13,13 @@ releases:
   - name: argocd
     namespace: argocd
     chart: argo/argo-cd
-    version: 10.19.1
+    version: {{ (index ((readFile "../../_argocd/managed/berry/argocd.yaml" | fromYaml).spec.template.spec.sources) 0).targetRevision | quote }}
     values:
       - argocd/values.yaml
   - name: argocd-agent-agent
     namespace: argocd
     chart: argocd-agent/argocd-agent-agent
-    version: 0.2.8
+    version: {{ (index ((readFile "../../_argocd/managed/berry/agent.yaml" | fromYaml).spec.template.spec.sources) 0).targetRevision | quote }}
     needs:
       - argocd/argocd
     values:

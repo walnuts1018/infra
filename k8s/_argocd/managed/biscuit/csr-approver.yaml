@@ -1,7 +1,7 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: biscuit-argocd
+  name: biscuit-csr-approver
   namespace: argocd
   labels:
     argocd-agent: "true"
@@ -9,15 +9,15 @@ spec:
   project: biscuit
   destination:
     name: biscuit
-    namespace: argocd
+    namespace: kube-system
   sources:
-    - repoURL: https://argoproj.github.io/argo-helm
-      chart: argo-cd
-      targetRevision: 10.19.1
+    - repoURL: https://postfinance.github.io/kubelet-csr-approver
+      chart: kubelet-csr-approver
+      targetRevision: 1.2.16
       helm:
-        releaseName: argocd
+        releaseName: kubelet-csr-approver
         valueFiles:
-          - $infra/k8s/bootstrap/spoke/argocd/values.yaml
+          - $infra/k8s/bootstrap/talos/biscuit-csr-values.yaml
     - repoURL: https://github.com/walnuts1018/infra
       targetRevision: main
       ref: infra
@@ -27,4 +27,5 @@ spec:
       prune: true
     syncOptions:
       - ServerSideApply=true
-      - PruneLast=true
+      - CreateNamespace=true
+      - FailOnSharedResource=true
