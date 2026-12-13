@@ -37,6 +37,6 @@ k -n argocd wait --for=jsonpath='{.status.sync.status}'=Synced application/berry
 k -n argocd rollout status deploy/argocd-agent-principal --timeout=300s
 ```
 
-以後は berry-root が Argo CD 自身、Principal、cert-manager、Reloader を同期する。初回の Helm template でも同じ Chart.yaml と Values を参照し、Helm release は作成しない。cert-manager はリーフを自動更新し、Reloader は argocd namespace の対象証明書を参照するワークロードを再起動する。CA は手動で作成した信頼ルートで、自動更新の対象外。10年の期限前に別途信頼移行を行う。Spoke の証明書は毎月 `mise run agent:certificates <cluster>` で配布する。証明書の発行自体は cert-manager が行う。CA 秘密鍵を Spoke に配布しない。
+以後は berry-root が Argo CD 自身、Principal、cert-manager、Reloader を同期する。初回の Helm template でも同じ Chart.yaml と Values を参照し、Helm release は作成しない。cert-manager はリーフを自動更新し、Reloader は argocd namespace の対象証明書を参照するワークロードを再起動する。CA は手動で作成した信頼ルートで、自動更新の対象外。CA、JWT、Redis 認証情報は K3s のデータストアに保持する。10年の期限前に別途信頼移行を行う。Spoke の証明書は毎月 `mise run agent:certificates <cluster>` で配布する。証明書の発行自体は cert-manager が行う。CA 秘密鍵を Spoke に配布しない。
 
 管理 UI は `kubectl --context berry -n argocd port-forward svc/argocd-server 8443:443` でアクセス可能。

@@ -16,6 +16,17 @@ uv = "0.13.9"
 jactionlint = "2.4.0"
 jq = "1.8.2"
 
+[tools."github:argoproj-labs/argocd-agent"]
+version = "0.11.1"
+format = "raw"
+rename_exe = "argocd-agentctl"
+
+[tools."github:argoproj-labs/argocd-agent".platforms]
+linux-x64 = { asset_pattern = "argocd-agentctl-linux-amd64" }
+linux-arm64 = { asset_pattern = "argocd-agentctl-linux-arm64" }
+macos-x64 = { asset_pattern = "argocd-agentctl-darwin-amd64" }
+macos-arm64 = { asset_pattern = "argocd-agentctl-darwin-arm64" }
+
 [env]
 _.file = { path = ".env", redact = true }
 
@@ -104,6 +115,7 @@ stage=""
 
 [tasks."agent:certificates"]
 description = "Distribute cert-manager-issued spoke TLS certificates and update resource-proxy credentials"
+shell = "bash -c"
 run = '''
 set -euo pipefail
 site=${1:?Specify biscuit or kurumi}
@@ -116,7 +128,7 @@ hub wait --for=condition=Ready "certificate/$site-client-tls" "certificate/$site
 apply() { k apply --server-side --field-manager=berry-certificates -f -; }
 copy() {
   hub get secret "$1" -o json |
-    jq -e --arg name "$2" 'select(.data["tls.crt"] and .data["tls.key"] and .data["ca.crt"]) | {apiVersion,kind,type,data,metadata:{name:$name,namespace:"argocd"}}' | apply
+    jq -e --arg name "$2" --arg ca "$ca" 'select(.data["tls.crt"] and .data["tls.key"] and .data["ca.crt"] == $ca) | {apiVersion,kind,type,data,metadata:{name:$name,namespace:"argocd"}}' | apply
 }
 ca=$(hub get secret argocd-agent-ca -o jsonpath='{.data.ca\.crt}')
 test -n "$ca"
@@ -124,16 +136,23 @@ existing=$(k get secret argocd-agent-ca --ignore-not-found -o jsonpath='{.data.c
 test -z "$existing" || test "$existing" = "$ca"
 previous=$(k get secret argocd-redis-tls --ignore-not-found -o jsonpath='{.data.tls\.crt}')
 previous_client=$(k get secret argocd-agent-client-tls --ignore-not-found -o jsonpath='{.data.tls\.crt}')
-hub get secret argocd-agent-ca -o json | jq '{apiVersion,kind,type,data,metadata:{name:"argocd-agent-ca",namespace:"argocd"}}' | apply
+hub get secret argocd-agent-ca -o json | jq -e '{apiVersion,kind,type,data:{"ca.crt":.data["ca.crt"]},metadata:{name:"argocd-agent-ca",namespace:"argocd"}}' | apply
 copy "$site-client-tls" argocd-agent-client-tls
 copy "$site-redis-tls" argocd-redis-tls
 if [ "$site" = kurumi ]; then
   hub get secret berry-ui-issuer -o json | jq -e '{apiVersion:"v1",kind:"ConfigMap",metadata:{name:"berry-argocd-ca",namespace:"argocd"},data:{"ca.crt":(.data["tls.crt"]|@base64d)}}' | apply
 fi
-hub get secret "$site-resource-tls" -o json |
-  jq -e --arg site "$site" 'select(.data["tls.crt"] and .data["tls.key"] and .data["ca.crt"]) |
-    {apiVersion:"v1",kind:"Secret",metadata:{name:("cluster-"+$site),namespace:"argocd",labels:{"argocd.argoproj.io/secret-type":"cluster","argocd-agent.argoproj-labs.io/agent-name":$site},annotations:{"argocd.argoproj.io/skip-reconcile":"true","managed-by":"argocd-agent"}},type:"Opaque",data:{name:($site|@base64),server:(("https://argocd-agent-resource-proxy:9090?agentName="+$site)|@base64),config:({tlsClientConfig:{caData:.data["ca.crt"],certData:.data["tls.crt"],keyData:.data["tls.key"]}}|tojson|@base64)}}' |
-  hub apply --server-side --field-manager=berry-certificates -f -
+if [ -n "$(hub get secret "cluster-$site" --ignore-not-found -o name)" ]; then
+  hub get secret "cluster-$site" "$site-resource-tls" -o json |
+    jq -e --arg site "$site" --arg ca "$ca" '
+      (.items[] | select(.metadata.name == ("cluster-"+$site))) as $cluster |
+      (.items[] | select(.metadata.name == ($site+"-resource-tls"))) as $tls |
+      select($tls.data["tls.crt"] and $tls.data["tls.key"] and $tls.data["ca.crt"] == $ca) |
+      ($cluster.data.config | @base64d | fromjson) as $config |
+      select($config.tlsClientConfig.caData == $ca) |
+      {data:{config:($config | .tlsClientConfig.certData=$tls.data["tls.crt"] | .tlsClientConfig.keyData=$tls.data["tls.key"] | tojson | @base64)}}' |
+    hub patch secret "cluster-$site" --type=merge --patch-file=/dev/stdin
+fi
 if [ -n "$previous" ] && [ "$previous" != "$(k get secret argocd-redis-tls -o jsonpath='{.data.tls\.crt}')" ]; then
   k rollout restart deploy/argocd-redis
   k rollout status deploy/argocd-redis --timeout=300s

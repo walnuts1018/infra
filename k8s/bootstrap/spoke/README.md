@@ -15,10 +15,11 @@ helm template argocd k8s/bootstrap/charts/argocd --namespace argocd --dependency
 k wait --for=condition=Established crd/applications.argoproj.io crd/applicationsets.argoproj.io crd/appprojects.argoproj.io --timeout=120s
 helm template argocd-agent-agent k8s/bootstrap/charts/agent --namespace argocd --dependency-update --include-crds | k apply --server-side --field-manager=argocd-controller -f -
 k -n argocd rollout status deploy/argocd-agent-agent --timeout=300s
+argocd-agentctl agent create "$cluster" --principal-context berry --principal-namespace argocd --tls-from-secret "$cluster-resource-tls" --ca-from-secret argocd-agent-ca
 k -n argocd wait --for=create "application/$cluster-agent" "application/$cluster-argocd" --timeout=300s
 k -n argocd wait --for=jsonpath='{.status.sync.status}'=Synced "application/$cluster-agent" "application/$cluster-argocd" --timeout=300s
 ```
 
-Helm release を作らず、以後の更新は berry の ApplicationSet から管理する。初回登録に使用する `agent:certificates` は定期的な証明書配布にも使用する。毎月実行し、cert-manager の発行済みリーフと Resource Proxy 用 cluster Secret を同期する。CA や JWT 鍵の再生成は行わない。
+Helm release を作らず、以後の更新は berry の ApplicationSet から管理する。初回の証明書投入に使用する `agent:certificates` は定期的な証明書配布にも使用する。毎月実行し、cert-manager の発行済みリーフと Resource Proxy 用 cluster Secret を同期する。CA や JWT 鍵の再生成は行わない。
 
 `cluster-<name>` Secret は Resource Proxy を参照し、`argocd.argoproj.io/skip-reconcile: "true"` を持つ。Spoke で実行する Application は argocd Namespace に置き、`argocd-agent: "true"` ラベルを付け、spec.project と spec.destination.name を同じクラスター名にする。
