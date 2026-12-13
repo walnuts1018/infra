@@ -13,6 +13,7 @@ k get nodes -o wide
 mcl render k8s/clusters/berry/namespaces/main.mcl --parameter 'cluster="berry"' |
   k apply --server-side --field-manager=argocd-controller -f -
 mcl render k8s/clusters/berry/cert-manager/main.mcl --parameter 'cluster="berry"' --operation create --output-dir "$workdir/cert-manager"
+test ! -s "$workdir/cert-manager/before.yaml" && test ! -s "$workdir/cert-manager/after.yaml"
 if [ -s "$workdir/cert-manager/bootstrap.yaml" ]; then
   k apply --server-side --field-manager=argocd-controller -f "$workdir/cert-manager/bootstrap.yaml"
   k wait --for=condition=Established -f "$workdir/cert-manager/bootstrap.yaml" --timeout=120s
@@ -36,6 +37,7 @@ openssl rand -hex 32 | tr -d '\n' | k -n argocd create secret generic argocd-red
 k apply --server-side --field-manager=argocd-controller -f k8s/bootstrap/berry/certificates.yaml
 k -n argocd wait --for=condition=Ready certificate --all --timeout=300s
 mcl render k8s/clusters/berry/argocd/main.mcl --parameter 'cluster="berry"' --operation create --output-dir "$workdir/argocd"
+test ! -s "$workdir/argocd/before.yaml" && test ! -s "$workdir/argocd/after.yaml"
 if [ -s "$workdir/argocd/bootstrap.yaml" ]; then
   k apply --server-side --field-manager=argocd-controller -f "$workdir/argocd/bootstrap.yaml"
   k wait --for=condition=Established -f "$workdir/argocd/bootstrap.yaml" --timeout=120s
