@@ -10,9 +10,8 @@ mise run fetch:bootstrap
 k create namespace argocd
 k label namespace argocd pod-security.kubernetes.io/enforce=baseline
 mise run agent:certificates "$cluster"
-mcl render --phase bootstrap k8s/bootstrap/argocd/spoke/main.mcl | k apply --server-side --field-manager=argocd-controller -f -
-k wait --for=condition=Established crd/applications.argoproj.io crd/applicationsets.argoproj.io crd/appprojects.argoproj.io --timeout=120s
 mcl render k8s/bootstrap/argocd/spoke/main.mcl | k -n argocd apply --server-side --field-manager=argocd-controller -f -
+k wait --for=condition=Established crd/applications.argoproj.io crd/applicationsets.argoproj.io crd/appprojects.argoproj.io --timeout=120s
 mcl render k8s/bootstrap/agent/main.mcl | k -n argocd apply --server-side --field-manager=argocd-controller -f -
 k -n argocd rollout status deployment/argocd-agent-agent --timeout=300s
 k -n argocd wait --for=create "application/$cluster-agent" "application/$cluster-argocd" --timeout=300s

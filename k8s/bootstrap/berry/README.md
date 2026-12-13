@@ -11,7 +11,6 @@ k get nodes -o wide
 k create namespace argocd
 k label namespace argocd pod-security.kubernetes.io/enforce=baseline
 k create namespace cert-manager
-mcl render --phase bootstrap k8s/bootstrap/cert-manager/main.mcl | k apply --server-side --field-manager=argocd-controller -f -
 mcl render k8s/bootstrap/cert-manager/main.mcl | k -n cert-manager apply --server-side --field-manager=argocd-controller -f -
 k -n cert-manager wait --for=condition=Available deployment --all --timeout=300s
 k wait --for=condition=Established crd/certificates.cert-manager.io crd/issuers.cert-manager.io --timeout=120s
@@ -30,8 +29,6 @@ openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 | k -n argocd creat
 openssl rand -hex 32 | tr -d '\n' | k -n argocd create secret generic argocd-redis --from-file=auth=/dev/stdin
 k apply --server-side --field-manager=argocd-controller -f k8s/bootstrap/berry/resources/certificates.yaml
 k -n argocd wait --for=condition=Ready certificate --all --timeout=300s
-mcl render --phase bootstrap k8s/bootstrap/argocd/berry/main.mcl | k apply --server-side --field-manager=argocd-controller -f -
-k wait --for=condition=Established crd/applications.argoproj.io crd/applicationsets.argoproj.io crd/appprojects.argoproj.io --timeout=120s
 mcl render k8s/bootstrap/argocd/berry/main.mcl | k -n argocd apply --server-side --field-manager=argocd-controller -f -
 k wait --for=condition=Established crd/applications.argoproj.io crd/applicationsets.argoproj.io crd/appprojects.argoproj.io --timeout=120s
 k -n argocd rollout status deploy/argocd-repo-server --timeout=300s
