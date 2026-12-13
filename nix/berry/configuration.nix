@@ -28,7 +28,7 @@
       enable = true;
       trustedInterfaces = [ "cni0" "flannel.1" ];
       extraInputRules = ''
-        iifname "eth0" ip saddr { 192.168.100.4, 192.168.100.6, 192.168.100.7, 192.168.100.11, 192.168.20.2 } tcp dport { 22, 6443 } accept
+        iifname "eth0" ip saddr { 192.168.100.4, 192.168.100.6, 192.168.100.7, 192.168.20.2 } tcp dport { 22, 6443 } accept
       '';
     };
   };
