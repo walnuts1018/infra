@@ -1,0 +1,53 @@
+argocd-agent-principal:
+  fullnameOverride: argocd-agent-principal
+  image:
+    repository: quay.io/argoprojlabs/argocd-agent
+    tag: v0.11.1
+  service:
+    type: ClusterIP
+  principal:
+    listen:
+      host: ""
+    log:
+      format: json
+    auth: "mtls:CN=([^,]+)"
+    tls:
+      clientCert:
+        require: true
+        matchSubject: true
+      minVersion: tls1.3
+    allowedNamespaces: argocd
+    destinationBasedMapping: true
+    labelSelector: argocd-agent=true
+    eventProcessors: "2"
+    selfRegistration:
+      enabled: false
+    jwt:
+      allowGenerate: false
+    resourceProxy:
+      enabled: true
+    redis:
+      tls:
+        enabled: true
+    redisProxy:
+      enabled: true
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 512Mi
+  networkPolicy:
+    enabled: true
+    ingress:
+      metrics:
+        enabled: false
+      grpc:
+        enabled: false
+      extraRules:
+        - from:
+            - ipBlock:
+                cidr: 192.168.0.0/24
+          ports:
+            - port: 8443
+              protocol: TCP

@@ -1,9 +1,42 @@
 # berry
 
-`nix/berry` の ARM64 イメージを cheese の USB SSD に書き込む。OS と K3s は Flake で更新する。更新前には SQLite の整合したバックアップと server token をセットでクラスター外に保管する。NixOS のロールバックは K3s のデータを戻さない。
+`nix/berry` の ARM64 イメージで cheese を構築し、管理端末の kubeconfig に berry context を設定する。以下は初回だけ実行する。OpenSSL 3、Helm、kubectl、jq を使用する。
 
-初回だけ、管理者専用の 1Password Vault `k8s-management` で `mise run berry:identity` を実行する。Mac では OpenSSL 3 を使用する。CA 秘密鍵はクラスターに配布しない。復旧時に初期化を繰り返さず、必ず同じ `berry-identity` を使う。
+```bash
+set -euo pipefail
+umask 077
+k() { kubectl --context berry "$@"; }
+k get nodes -o wide
+k create namespace argocd
+k label namespace argocd pod-security.kubernetes.io/enforce=baseline
+k create namespace cert-manager
+helm template cert-manager k8s/bootstrap/charts/cert-manager --namespace cert-manager --dependency-update --include-crds | k apply --server-side --field-manager=argocd-controller -f -
+k -n cert-manager wait --for=condition=Available deployment --all --timeout=300s
+k wait --for=condition=Established crd/certificates.cert-manager.io crd/issuers.cert-manager.io --timeout=120s
+(
+  work=$(mktemp -d)
+  trap 'rm -rf -- "$work"' EXIT
+  for ca in agent ui; do
+    openssl req -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -x509 -days 3650 \
+      -subj "/CN=berry-$ca" -addext basicConstraints=critical,CA:TRUE,pathlen:0 \
+      -addext keyUsage=critical,keyCertSign,cRLSign -keyout "$work/$ca.key" -out "$work/$ca.crt"
+    k -n argocd create secret tls "berry-$ca-issuer" --cert="$work/$ca.crt" --key="$work/$ca.key"
+  done
+  k -n argocd create secret generic argocd-agent-ca --from-file="ca.crt=$work/agent.crt"
+)
+openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 | k -n argocd create secret generic argocd-agent-jwt --from-file=jwt.key=/dev/stdin
+openssl rand -hex 32 | tr -d '\n' | k -n argocd create secret generic argocd-redis --from-file=auth=/dev/stdin
+k apply --server-side --field-manager=argocd-controller -f k8s/bootstrap/berry/resources/certificates.yaml
+k -n argocd wait --for=condition=Ready certificate --all --timeout=300s
+helm template argocd k8s/bootstrap/charts/argocd --namespace argocd --dependency-update --include-crds -f k8s/bootstrap/charts/argocd/berry.yaml -f k8s/bootstrap/charts/argocd/sso.yaml | k apply --server-side --field-manager=argocd-controller -f -
+k wait --for=condition=Established crd/applications.argoproj.io crd/applicationsets.argoproj.io crd/appprojects.argoproj.io --timeout=120s
+k -n argocd rollout status deploy/argocd-repo-server --timeout=300s
+k -n argocd apply --server-side -f k8s/_argocd/managed/berry/root.yaml
+k -n argocd wait --for=create application/berry-argocd application/berry-principal application/berry-resources application/berry-cert-manager application/berry-reloader --timeout=300s
+k -n argocd wait --for=jsonpath='{.status.sync.status}'=Synced application/berry-argocd application/berry-principal application/berry-resources application/berry-cert-manager application/berry-reloader --timeout=300s
+k -n argocd rollout status deploy/argocd-agent-principal --timeout=300s
+```
 
-`berry` context を設定し、対象ブランチを main にマージした後に `mise run berry:bootstrap` を実行する。Helmfile は初回と復旧時のテンプレート生成専用。通常は `berry-root` が自身と管理コンポーネントを同期する。管理 UI は `kubectl --context berry -n argocd port-forward svc/argocd-server 8443:443` とローカル管理者で復旧できる。
+以後は berry-root が Argo CD 自身、Principal、cert-manager、Reloader を同期する。初回の Helm template でも同じ Chart.yaml と Values を参照し、Helm release は作成しない。cert-manager はリーフを自動更新し、Reloader は argocd namespace の対象証明書を参照するワークロードを再起動する。CA は手動で作成した信頼ルートで、自動更新の対象外。10年の期限前に別途信頼移行を行う。Spoke の証明書は毎月 `mise run agent:certificates <cluster>` で配布する。証明書の発行自体は cert-manager が行う。CA 秘密鍵を Spoke に配布しない。
 
-証明書の期限は発行から 365 日。期限前に `mise run berry:renew` で CA・JWT 鍵・Redis パスワードを維持してリーフを更新し、同じ Git revision で berry の bootstrap と各 Spoke の join を再実行する。
+管理 UI は `kubectl --context berry -n argocd port-forward svc/argocd-server 8443:443` でアクセス可能。

@@ -28,7 +28,7 @@ jobs:
 
       - uses: jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c # v5.2.6
         with:
-          install_args: go go-jsonnet kubeconform trivy jactionlint opentofu helm helmfile kubectl
+          install_args: go go-jsonnet kubeconform trivy jactionlint opentofu helm kubectl
 
       - parallel:
           - name: Check Jsonnet format
@@ -49,11 +49,14 @@ jobs:
       - name: Validate Argo CD bootstrap manifests
         run: |
           set -euo pipefail
-          bash -n k8s/bootstrap/identity.sh
-          bash -n k8s/bootstrap/management.sh
           for role in berry spoke; do
-            helmfile -f "k8s/bootstrap/$role/helmfile.yaml.gotmpl" template --include-crds |
+            helm template argocd k8s/bootstrap/charts/argocd --namespace argocd --dependency-update --include-crds -f "k8s/bootstrap/charts/argocd/$role.yaml" |
               kubeconform -skip CustomResourceDefinition -strict -summary
+          done
+          for chart in principal agent cert-manager; do
+            case "$chart" in principal|agent) release="argocd-agent-$chart"; ns=argocd;; cert-manager) release=cert-manager; ns=cert-manager;; esac
+            helm template "$release" "k8s/bootstrap/charts/$chart" --namespace "$ns" --dependency-update --include-crds |
+              kubeconform -ignore-missing-schemas -strict -summary
           done
           for path in k8s/_argocd/managed k8s/bootstrap/berry/resources; do
             kubectl kustomize "$path" |
