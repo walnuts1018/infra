@@ -6,6 +6,7 @@ on:
       - mise.toml
       - mise.lock
       - .github/workflows/mcl.yaml
+      - .github/check-mcl-applications.sh
       - .github/workflows/ci.yaml
       - .github/workflows/berry-nix.yaml
       - renovate.json5
@@ -41,11 +42,13 @@ jobs:
           install_args: --locked github:manifest-configuration-language/mcl trivy yq jq
 
       - name: Verify CLI and Argo CD plugin compatibility
+        id: cmp
         run: |
           set -euo pipefail
           version=$(mcl version | awk '{print $2}')
           image=$(yq -er '."argo-cd".repoServer.extraContainers[] | select(.name == "mcl").image' k8s/bootstrap/charts/argocd/values.yaml)
           [[ "$image" =~ ^ghcr\.io/manifest-configuration-language/argocd-plugin:v[0-9]+\.[0-9]+\.[0-9]+@sha256:[a-f0-9]{64}$ ]]
+          echo "image=$image" >> "$GITHUB_OUTPUT"
           docker run --rm --network none --read-only --cap-drop ALL --entrypoint /usr/local/bin/mcl-argocd "$image" version --json |
             jq -e --arg version "${version#v}" '(.sdkVersion | ltrimstr("v")) == $version and .lockFormat == 5'
 
@@ -69,6 +72,15 @@ jobs:
         working-directory: k8s
       - run: mcl render --all --output-dir snapshots/ --jobs 2
         working-directory: k8s
+
+      - name: Expand fleet ApplicationSets and generate critical applications with the pinned CMP
+        env:
+          MCL_IMAGE: ${{ steps.cmp.outputs.image }}
+        run: >-
+          bash .github/check-mcl-applications.sh
+          berry-argocd
+          biscuit-agent biscuit-cilium biscuit-network biscuit-seaweedfs
+          kurumi-agent kurumi-cilium-chart cloudnative-pg longhorn piraeus-datastore
 
       - name: Scan rendered resources
         run: trivy config --exit-code 0 --format table --quiet k8s/snapshots
@@ -95,7 +107,7 @@ jobs:
         if: github.event_name == 'pull_request'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: snapshot
+          ref: 47b3ce5af04656dbfcc60a55190a4e3cad5b43f7 # snapshot of b2228dc5d6d720c804d6203e0651a7f56237c46b
           path: legacy
           persist-credentials: false
 
@@ -106,11 +118,16 @@ jobs:
           shopt -s globstar nullglob
           inventory() {
             yq -o=json -I=0 'select(tag == "!!map" and .kind != null and .metadata.name != null)' "$@" |
-              jq -r '[.kind, (.metadata.namespace // "-"), .metadata.name,
+              jq -r '[.apiVersion, .kind, (.metadata.namespace // "-"), .metadata.name,
                 (if (.kind | IN("PersistentVolume", "PersistentVolumeClaim", "StorageClass", "StatefulSet", "Cluster", "Seaweed", "ScyllaCluster", "TidbCluster", "RabbitmqCluster"))
                  then ["durable", .provisioner, .reclaimPolicy, .spec.storageClassName, .spec.volumeName,
                        .spec.persistentVolumeReclaimPolicy, .spec.serviceName, .spec.storage.storageClass,
-                       .spec.volumeClaimTemplates[]?.spec.storageClassName] | map(select(. != null)) | join(" ")
+                       [.spec.volumeClaimTemplates[]? | [.metadata.name,.spec.storageClassName,.spec.volumeName]]] | tojson
+                 elif .kind == "Service" then [.spec.selector, .spec.externalName] | tojson
+                 elif .kind == "HTTPRoute" then .spec.hostnames | tojson
+                 elif .kind == "ExternalSecret" then .spec.target.name // .metadata.name
+                 elif (.kind | IN("NetworkPolicy","CiliumNetworkPolicy","CiliumClusterwideNetworkPolicy"))
+                 then [.spec.podSelector, .spec.endpointSelector, .spec.nodeSelector, .specs[]?.endpointSelector] | tojson
                  else "" end)] | @tsv' | LC_ALL=C sort -u
           }
           inventory legacy/k8s/apps/**/*.yaml legacy/k8s/helm/**/*.yaml > "$RUNNER_TEMP/legacy"
@@ -118,3 +135,16 @@ jobs:
           diff -U0 "$RUNNER_TEMP/legacy" "$RUNNER_TEMP/kurumi" > "$RUNNER_TEMP/legacy-diff" || test "$?" = 1
           printf '### Jsonnet → MCL: kurumi identities and persistent storage\n\n' >> "$GITHUB_STEP_SUMMARY"
           sed 's/^/    /' "$RUNNER_TEMP/legacy-diff" >> "$GITHUB_STEP_SUMMARY"
+
+          # The six Samba shares and NetBird restore by original claim identity, not the old PV.
+          # Legacy Samba YAML often inherits the destination namespace from the app directory.
+          claims() {
+            yq -o=json -I=0 'select(.kind == "PersistentVolumeClaim") |
+              .metadata.namespace = (.metadata.namespace // (filename | split("/") | .[-2]))' "$@" |
+              jq -r '[.metadata.namespace,.metadata.name,.spec.storageClassName,.spec.volumeName,
+                      .spec.resources.requests.storage,.spec.accessModes[]] | @tsv' | LC_ALL=C sort
+          }
+          claims legacy/k8s/apps/{samba,netbird}/*.yaml > "$RUNNER_TEMP/before"
+          claims k8s/snapshots/kurumi/apps/{samba,netbird}/main.yaml > "$RUNNER_TEMP/after"
+          test "$(wc -l < "$RUNNER_TEMP/before")" -eq 7
+          diff -u "$RUNNER_TEMP/before" "$RUNNER_TEMP/after"
