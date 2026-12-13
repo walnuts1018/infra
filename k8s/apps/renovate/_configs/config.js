@@ -63,8 +63,14 @@ async function createInstallationToken() {
   return data.token;
 }
 
-const mclVersion = "0.7.0";
-const updateProject = `mise --no-config exec github:manifest-configuration-language/mcl[asset_pattern=mcl_${mclVersion}_linux_amd64.tar.gz,rename_exe=mcl]@${mclVersion} -- mcl update --all --project-dir k8s`;
+// Resolve only MCL from the upgraded branch, not the running bot's version.
+const updateProject = "mise --locked exec github:manifest-configuration-language/mcl -- mcl update --all --project-dir k8s";
+const postUpgradeTasks = {
+  executionMode: "branch",
+  installTools: { mise: {} },
+  commands: [updateProject],
+  fileFilters: ["k8s/mcl.lock"],
+};
 
 module.exports = async () => {
   const token = await createInstallationToken();
@@ -79,8 +85,9 @@ module.exports = async () => {
     token,
 
     allowShellExecutorForPostUpgradeCommands: false,
-    allowedCommands: [updateProject].map((command) => `^${RegExp.escape(command)}$`),
+    allowedCommands: [`^${RegExp.escape(updateProject)}$`],
     customEnvVariables: {
+      MISE_SAFE: "1",
       MISE_DATA_DIR: "/cache/mise/data",
       MISE_CACHE_DIR: "/cache/mise/cache",
       MISE_STATE_DIR: "/cache/mise/state",
@@ -89,12 +96,13 @@ module.exports = async () => {
     packageRules: [
       {
         matchFileNames: ["k8s/**/*.mcl", "k8s/mcl.toml", "k8s/bootstrap/charts/**/Chart.yaml"],
-        postUpgradeTasks: {
-          executionMode: "branch",
-          installTools: { mise: {} },
-          commands: [updateProject],
-          fileFilters: ["k8s/mcl.lock"],
-        },
+        postUpgradeTasks,
+      },
+      {
+        // Either member of the MCL toolchain group can lead a branch update.
+        matchFileNames: ["mise.toml", "mise.lock", "k8s/bootstrap/charts/argocd/values.yaml"],
+        matchPackageNames: ["manifest-configuration-language/mcl", "ghcr.io/manifest-configuration-language/argocd-plugin"],
+        postUpgradeTasks,
       },
     ],
 
