@@ -1,0 +1,18 @@
+import "std:list" as lists
+
+fn direct(parent: Map<String, Any>) -> Bool:
+  parent.name == "direct-ipv6"
+
+fn publicManagement(item: Map<String, Any>) -> Bool:
+  let parents: List<Map<String, Any>> = item?.spec?.parentRefs ?? []
+  if item.kind in ["HTTPRoute", "GRPCRoute"]:
+    len(
+      lists.filter(parents, direct),
+    ) > 0 and (item.kind != "HTTPRoute" or item.metadata?.namespace != "mcl-website" or item.metadata.name != "direct-ipv6" and item.metadata.name != "direct-ipv6-redirect")
+  else:
+    false
+
+export rule ownership(bundle: List<Any>):
+  require len(
+    lists.filter(bundle, publicManagement),
+  ) == 0 message "Only the IPv6 site and its HTTPS redirect can bind to the direct public gateway"

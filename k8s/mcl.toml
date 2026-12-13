@@ -1,0 +1,153 @@
+[project]
+kind = "kubernetes"
+
+[project.kubernetes_versions]
+berry = "v1.35.10"
+biscuit = "v1.37.1"
+
+[[project.entries]]
+glob = "apps/*/main.mcl"
+inventory = "app.json"
+variants_path = "clusters"
+variant_parameter = "cluster"
+namespace_path = "namespace"
+
+[[project.entries]]
+glob = "clusters/berry/bootstrap/main.mcl"
+variant = "berry"
+group = "bootstrap"
+namespace = "argocd"
+[project.entries.parameters]
+cluster = "berry"
+
+[[project.entries]]
+glob = "clusters/berry/namespaces/main.mcl"
+variant = "berry"
+group = "steady"
+[project.entries.parameters]
+cluster = "berry"
+
+[[project.entries]]
+glob = "clusters/berry/management/main.mcl"
+variant = "berry"
+group = "steady"
+namespace = "argocd"
+[project.entries.parameters]
+cluster = "berry"
+
+[[project.entries]]
+glob = "clusters/berry/resources/main.mcl"
+variant = "berry"
+group = "steady"
+namespace = "argocd"
+[project.entries.parameters]
+cluster = "berry"
+
+[[project.entries]]
+glob = "clusters/berry/argocd/main.mcl"
+variant = "berry"
+group = "steady"
+namespace = "argocd"
+[project.entries.parameters]
+cluster = "berry"
+
+[[project.entries]]
+glob = "clusters/berry/principal/main.mcl"
+variant = "berry"
+group = "steady"
+namespace = "argocd"
+[project.entries.parameters]
+cluster = "berry"
+
+[[project.entries]]
+glob = "clusters/berry/reloader/main.mcl"
+variant = "berry"
+group = "steady"
+namespace = "argocd"
+[project.entries.parameters]
+cluster = "berry"
+
+[[project.entries]]
+glob = "clusters/berry/cert-manager/main.mcl"
+variant = "berry"
+group = "steady"
+namespace = "cert-manager"
+[project.entries.parameters]
+cluster = "berry"
+
+[[project.entries]]
+glob = "clusters/biscuit/bootstrap/main.mcl"
+variant = "biscuit"
+group = "bootstrap"
+namespace = "argocd"
+[project.entries.parameters]
+cluster = "biscuit"
+
+[[project.entries]]
+glob = "clusters/biscuit/namespaces/main.mcl"
+variant = "biscuit"
+group = "steady"
+[project.entries.parameters]
+cluster = "biscuit"
+
+[[project.entries]]
+glob = "clusters/biscuit/argocd/main.mcl"
+variant = "biscuit"
+group = "steady"
+namespace = "argocd"
+[project.entries.parameters]
+cluster = "biscuit"
+
+[[project.entries]]
+glob = "clusters/biscuit/agent/main.mcl"
+variant = "biscuit"
+group = "steady"
+namespace = "argocd"
+[project.entries.parameters]
+cluster = "biscuit"
+
+[[project.entries]]
+glob = "clusters/biscuit/cilium/main.mcl"
+variant = "biscuit"
+group = "steady"
+namespace = "cilium-system"
+[project.entries.parameters]
+cluster = "biscuit"
+
+[[project.entries]]
+glob = "clusters/biscuit/csr-approver/main.mcl"
+variant = "biscuit"
+group = "steady"
+namespace = "kube-system"
+[project.entries.parameters]
+cluster = "biscuit"
+
+[[validation.rules]]
+module = "policies/security.mcl"
+rule = "security"
+scope = "entry"
+
+[[validation.rules]]
+module = "policies/storage.mcl"
+rule = "storage"
+scope = "entry"
+
+[[validation.rules]]
+module = "policies/ownership.mcl"
+rule = "ownership"
+scope = "variant"
+
+[[crd_schemas]]
+source = "https://raw.githubusercontent.com/cilium/cilium/v1.20.5/pkg/k8s/apis/cilium.io/client/crds/v2/ciliumbgpadvertisements.yaml"
+
+[[crd_schemas]]
+source = "https://raw.githubusercontent.com/cilium/cilium/v1.20.5/pkg/k8s/apis/cilium.io/client/crds/v2/ciliumbgpclusterconfigs.yaml"
+
+[[crd_schemas]]
+source = "https://raw.githubusercontent.com/cilium/cilium/v1.20.5/pkg/k8s/apis/cilium.io/client/crds/v2/ciliumbgppeerconfigs.yaml"
+
+[[crd_schemas]]
+source = "https://raw.githubusercontent.com/cilium/cilium/v1.20.5/pkg/k8s/apis/cilium.io/client/crds/v2/ciliumloadbalancerippools.yaml"
+
+[[crd_schemas]]
+source = "https://raw.githubusercontent.com/cilium/cilium/v1.20.5/pkg/k8s/apis/cilium.io/client/crds/v2/ciliumclusterwidenetworkpolicies.yaml"

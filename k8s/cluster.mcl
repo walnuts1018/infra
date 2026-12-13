@@ -1,0 +1,53 @@
+import "std:string" as text
+import "std:map" as maps
+
+export type Cluster =
+  name: String
+  kubernetesVersion: String
+  apiVersions: List<String>
+  podIPv4CIDR: String
+  podIPv6CIDR: String
+  serviceIPv4CIDR: String
+  serviceIPv6CIDR: String
+
+export let clusters: Map<String, Cluster> =
+  berry:
+    name: "berry"
+    kubernetesVersion: "v1.35.10"
+    apiVersions:
+      - "autoscaling/v2"
+      - "networking.k8s.io/v1"
+      - "networking.k8s.io/v1/Ingress"
+      - "policy/v1"
+      - "policy/v1/PodDisruptionBudget"
+      - "rbac.authorization.k8s.io/v1"
+    podIPv4CIDR: "10.246.0.0/16"
+    podIPv6CIDR: "fd7e:bc2d:5f4a:3100::/56"
+    serviceIPv4CIDR: "10.113.0.0/16"
+    serviceIPv6CIDR: "fd7e:bc2d:5f4a:3200::/112"
+  biscuit:
+    name: "biscuit"
+    kubernetesVersion: "v1.37.1"
+    apiVersions:
+      - "autoscaling/v2"
+      - "networking.k8s.io/v1"
+      - "networking.k8s.io/v1/Ingress"
+      - "policy/v1"
+      - "policy/v1/PodDisruptionBudget"
+      - "rbac.authorization.k8s.io/v1"
+    podIPv4CIDR: "10.245.0.0/16"
+    podIPv6CIDR: "fd7e:bc2d:5f4a:2100::/56"
+    serviceIPv4CIDR: "10.112.0.0/16"
+    serviceIPv6CIDR: "fd7e:bc2d:5f4a:2200::/112"
+
+export fn helmOptions(config: Cluster) -> Map<String, Any>:
+  kubeVersion: config.kubernetesVersion
+  apiVersions: config.apiVersions
+  lookupResources: []
+
+export rule target(name: String):
+  require name in maps.keys(clusters) message "Unknown cluster"
+
+export fn minor(config: Cluster) -> String:
+  let parts = text.split(config.kubernetesVersion, ".")
+  parts[0] + "." + parts[1]
