@@ -14,45 +14,7 @@ spec:
           repoURL: https://github.com/walnuts1018/infra
           revision: main
           files:
-          - path: "k8s/apps/priorities/app.json"
-          - path: "k8s/apps/prometheus-operator-crds/app.json"
-          - path: "k8s/apps/cilium/app.json"
-          - path: "k8s/apps/cilium-ipaddress/app.json"
-          - path: "k8s/apps/kube-system-coredns/app.json"
-          - path: "k8s/apps/cert-manager/app.json"
-          - path: "k8s/apps/onepassword-connect/app.json"
-          - path: "k8s/apps/external-secrets/app.json"
-          - path: "k8s/apps/external-secrets-store/app.json"
-          - path: "k8s/apps/clusterissuer/app.json"
-          - path: "k8s/apps/trust-manager/app.json"
-          - path: "k8s/apps/piraeus-datastore/app.json"
-          - path: "k8s/apps/longhorn/app.json"
-          - path: "k8s/apps/longhorn-backup/app.json"
-          - path: "k8s/apps/external-snapshotter/app.json"
-          - path: "k8s/apps/cloudnative-pg/app.json"
-          - path: "k8s/apps/cloudnative-pg-barman-cloud-plugin/app.json"
-          - path: "k8s/apps/cloudnative-pg-image-catalog/app.json"
-          - path: "k8s/apps/seaweedfs-operator/app.json"
-          - path: "k8s/apps/tidb-operator/app.json"
-          - path: "k8s/apps/scylla-operator/app.json"
-          - path: "k8s/apps/scylla-node-config/app.json"
-          - path: "k8s/apps/valkey-operator/app.json"
-          - path: "k8s/apps/rabbitmq-cluster-operator/app.json"
-          - path: "k8s/apps/rabbitmq-topology-operator/app.json"
-          - path: "k8s/apps/nvidia-gpu-operator/app.json"
-          - path: "k8s/apps/metrics-server/app.json"
-          - path: "k8s/apps/envoy-gateway/app.json"
-          - path: "k8s/apps/envoy-gateway-class/app.json"
-          - path: "k8s/apps/ghcr-login-secret/app.json"
-          - path: "k8s/apps/velero/app.json"
-          - path: "k8s/apps/tikv-cluster/app.json"
-          - path: "k8s/apps/seaweedfs-default/app.json"
-          - path: "k8s/apps/postgresql-default/app.json"
-          - path: "k8s/apps/misskey/app.json"
-          - path: "k8s/apps/scylla-manager/app.json"
-          - path: "k8s/apps/scylla-cluster/app.json"
-          - path: "k8s/apps/rabbitmq-default/app.json"
-          - path: "k8s/apps/qdrant/app.json"
+          - path: "k8s/apps/*/app.json"
       - list:
           elements:
           - kurumiEnabled: '{{ hasKey .clusters "kurumi" }}'
@@ -79,6 +41,9 @@ spec:
         plugin:
           name: mcl
       syncPolicy:
+        automated:
+          selfHeal: true
+          prune: true
         syncOptions:
         - ServerSideApply=true
         - FailOnSharedResource=true
