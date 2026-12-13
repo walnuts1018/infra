@@ -13,7 +13,7 @@ emit resource "cilium.io/v2/CiliumNetworkPolicy":
     ingress:
       - fromEndpoints:
           - matchLabels:
-              "k8s:io.kubernetes.pod.namespace": "{{ .Release.Namespace }}"
+              "k8s:io.kubernetes.pod.namespace": namespace
               "k8s:app.kubernetes.io/component": "login"
               "k8s:app.kubernetes.io/instance": "zitadel"
               "k8s:app.kubernetes.io/name": "zitadel-login"
@@ -89,7 +89,7 @@ emit resource "cilium.io/v2/CiliumNetworkPolicy":
     egress:
       - toEndpoints:
           - matchLabels:
-              "k8s:io.kubernetes.pod.namespace": "{{ .Release.Namespace }}"
+              "k8s:io.kubernetes.pod.namespace": namespace
               "k8s:app.kubernetes.io/component": "start"
               "k8s:app.kubernetes.io/instance": "zitadel"
               "k8s:app.kubernetes.io/name": "zitadel"
