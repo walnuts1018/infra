@@ -42,11 +42,9 @@ spec:
       source:
         repoURL: https://github.com/walnuts1018/infra
         targetRevision: main
-        path: k8s/bootstrap/charts/argocd
-        helm:
-          releaseName: argocd
-          valueFiles:
-            - '{{.values.role}}.yaml'
+        path: k8s/bootstrap/argocd/{{.values.role}}
+        plugin:
+          name: mcl
       ignoreDifferences:
         - group: apps
           kind: Deployment

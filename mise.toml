@@ -29,6 +29,18 @@ linux-arm64 = { asset_pattern = "argocd-agentctl-linux-arm64" }
 macos-x64 = { asset_pattern = "argocd-agentctl-darwin-amd64" }
 macos-arm64 = { asset_pattern = "argocd-agentctl-darwin-arm64" }
 
+[tools."github:manifest-configuration-language/mcl"]
+version = "0.6.2"
+rename_exe = "mcl"
+
+[tools."github:manifest-configuration-language/mcl".platforms]
+linux-x64 = { asset_pattern = "mcl_{{ version }}_linux_amd64.tar.gz" }
+linux-arm64 = { asset_pattern = "mcl_{{ version }}_linux_arm64.tar.gz" }
+macos-x64 = { asset_pattern = "mcl_{{ version }}_darwin_amd64.tar.gz" }
+macos-arm64 = { asset_pattern = "mcl_{{ version }}_darwin_arm64.tar.gz" }
+windows-x64 = { asset_pattern = "mcl_{{ version }}_windows_amd64.zip", rename_exe = "mcl.exe" }
+windows-arm64 = { asset_pattern = "mcl_{{ version }}_windows_arm64.zip", rename_exe = "mcl.exe" }
+
 [env]
 _.file = { path = ".env", redact = true }
 
@@ -115,6 +127,14 @@ mv -- "$stage" network/.generated
 stage=""
 '''
 
+[tasks."update:bootstrap"]
+description = "Update MCL management chart locks"
+run = "mcl update --operation create k8s/bootstrap"
+
+[tasks."fetch:bootstrap"]
+description = "Fetch locked MCL management charts"
+run = "mcl fetch --locked k8s/bootstrap"
+
 [tasks."agent:certificates"]
 description = "Synchronize agent credentials and register the cluster on first use"
 shell = "bash -c"
@@ -168,64 +188,4 @@ if [ -n "$previous_client" ] && [ "$previous_client" != "$(k get secret argocd-a
   k rollout restart deploy/argocd-agent-agent
   k rollout status deploy/argocd-agent-agent --timeout=300s
 fi
-'''
-
-[tasks."snapshot:bootstrap"]
-description = "Render public Talos bootstrap manifests from the GitOps charts"
-shell = "bash -c"
-run = '''
-set -euo pipefail
-work=$(mktemp -d)
-trap 'rm -rf -- "$work"' EXIT
-charts=k8s/bootstrap/charts
-mkdir -p k8s/snapshots/bootstrap
-cat > "$work/kustomization.yaml" <<'YAML'
-apiVersion: kustomize.config.k8s.io/v1beta1
-kind: Kustomization
-resources:
-  - rendered.yaml
-transformers:
-  - namespace.yaml
-YAML
-render() {
-  local release=$1 chart=$2 ns=$3
-  shift 3
-  helm template "$release" "$charts/$chart" --namespace "$ns" --include-crds --skip-tests "$@" > "$work/rendered.yaml"
-  cat > "$work/namespace.yaml" <<YAML
-apiVersion: builtin
-kind: NamespaceTransformer
-metadata:
-  name: default-namespace
-  namespace: $ns
-unsetOnly: true
-fieldSpecs:
-  - path: metadata/namespace
-    create: true
-YAML
-  printf '%s\n' '---'
-  kubectl kustomize "$work"
-}
-for chart in argocd agent cilium csr-approver; do
-  helm dependency build "$charts/$chart" >&2
-done
-for site in biscuit kurumi; do
-  [[ -f "$charts/cilium/$site.yaml" ]] || continue
-  target="k8s/snapshots/bootstrap/$site.yaml"
-  values=(-f "$charts/cilium/$site.yaml")
-  if [[ -f "$charts/cilium/$site-bootstrap.yaml" ]]; then
-    values+=(-f "$charts/cilium/$site-bootstrap.yaml")
-  fi
-  {
-    cat k8s/bootstrap/talos/namespaces.yaml
-    render cilium cilium cilium-system "${values[@]}"
-    render kubelet-csr-approver csr-approver kube-system -f "$charts/csr-approver/$site.yaml"
-    render argocd argocd argocd -f "$charts/argocd/spoke.yaml"
-    render argocd-agent-agent agent argocd
-  } > "$target"
-  yq -o=json -I=0 'select(.kind == "Secret")' "$target" |
-    jq -s -e 'all(.[]; (((.data // {}) + (.stringData // {})) | length == 0) or
-      (.metadata.labels["argocd.argoproj.io/secret-type"] == "repository" and
-       (((.data // {}) + (.stringData // {})) | keys | all(. == "name" or . == "url" or . == "type" or . == "enableOCI"))))' >/dev/null
-  kubeconform -ignore-missing-schemas -strict -summary "$target"
-done
 '''

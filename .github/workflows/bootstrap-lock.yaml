@@ -1,0 +1,27 @@
+name: Generate bootstrap MCL lock
+on:
+  pull_request:
+    paths:
+      - 'k8s/bootstrap/**'
+      - '.github/workflows/bootstrap-lock.yaml'
+permissions:
+  contents: read
+jobs:
+  lock:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c # v5.2.6
+        with:
+          install_args: --locked github:manifest-configuration-language/mcl
+      - run: mcl update --operation create k8s/bootstrap
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bootstrap-mcl-lock
+          path: k8s/bootstrap/mcl.lock
+      - run: |
+          mcl fetch --locked k8s/bootstrap
+          find k8s/bootstrap -name '*.mcl' -print0 | xargs -0 -n 1 mcl fmt --check
+          find k8s/bootstrap -name main.mcl -print0 | xargs -0 -n 1 mcl check
