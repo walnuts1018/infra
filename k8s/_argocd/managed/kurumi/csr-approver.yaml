@@ -10,17 +10,14 @@ spec:
   destination:
     name: kurumi
     namespace: kube-system
-  sources:
-    - repoURL: https://postfinance.github.io/kubelet-csr-approver
-      chart: kubelet-csr-approver
-      targetRevision: 1.2.16
-      helm:
-        releaseName: kubelet-csr-approver
-        valueFiles:
-          - $infra/k8s/bootstrap/talos/kurumi-csr-values.yaml
-    - repoURL: https://github.com/walnuts1018/infra
-      targetRevision: main
-      ref: infra
+  source:
+    repoURL: https://github.com/walnuts1018/infra
+    targetRevision: main
+    path: k8s/bootstrap/charts/csr-approver
+    helm:
+      releaseName: kubelet-csr-approver
+      valueFiles:
+        - kurumi.yaml
   syncPolicy:
     automated:
       selfHeal: true

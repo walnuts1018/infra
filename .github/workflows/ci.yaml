@@ -30,7 +30,7 @@ jobs:
 
       - uses: jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c # v5.2.6
         with:
-          install_args: --locked github:manifest-configuration-language/mcl kubeconform trivy jactionlint opentofu helm helmfile kubectl talosctl
+          install_args: --locked github:manifest-configuration-language/mcl kubeconform trivy jactionlint opentofu helm kubectl talosctl
 
       - parallel:
           - name: Check MCL format
@@ -75,13 +75,23 @@ jobs:
       - name: Validate Argo CD bootstrap manifests
         run: |
           set -euo pipefail
-          bash -n k8s/bootstrap/identity.sh
-          bash -n k8s/bootstrap/management.sh
           for role in berry spoke; do
-            helmfile -f "k8s/bootstrap/$role/helmfile.yaml.gotmpl" template --include-crds |
+            helm template argocd k8s/bootstrap/charts/argocd --namespace argocd --dependency-update --include-crds -f "k8s/bootstrap/charts/argocd/$role.yaml" |
               kubeconform -skip CustomResourceDefinition -strict -summary
           done
-          helmfile -f k8s/bootstrap/talos/helmfile.yaml.gotmpl -e biscuit template | kubeconform -ignore-missing-schemas -strict -summary
+          for chart in principal agent cert-manager; do
+            case "$chart" in principal|agent) release="argocd-agent-$chart"; ns=argocd;; cert-manager) release=cert-manager; ns=cert-manager;; esac
+            helm template "$release" "k8s/bootstrap/charts/$chart" --namespace "$ns" --dependency-update --include-crds |
+              kubeconform -ignore-missing-schemas -strict -summary
+          done
+          helm template cilium k8s/bootstrap/charts/cilium --namespace cilium-system --dependency-update --include-crds -f k8s/bootstrap/charts/cilium/biscuit.yaml |
+            kubeconform -ignore-missing-schemas -strict -summary
+          helm template kubelet-csr-approver k8s/bootstrap/charts/csr-approver --namespace kube-system --dependency-update --include-crds -f k8s/bootstrap/charts/csr-approver/biscuit.yaml |
+            kubeconform -ignore-missing-schemas -strict -summary
+          helm template cilium k8s/bootstrap/charts/cilium --namespace cilium-system --dependency-update --include-crds -f k8s/bootstrap/charts/cilium/kurumi.yaml -f k8s/bootstrap/charts/cilium/kurumi-bootstrap.yaml |
+            kubeconform -ignore-missing-schemas -strict -summary
+          helm template kubelet-csr-approver k8s/bootstrap/charts/csr-approver --namespace kube-system --dependency-update --include-crds -f k8s/bootstrap/charts/csr-approver/kurumi.yaml |
+            kubeconform -ignore-missing-schemas -strict -summary
           for path in k8s/_argocd/managed k8s/bootstrap/berry/resources; do
             kubectl kustomize "$path" |
               kubeconform -strict -summary -schema-location default \
