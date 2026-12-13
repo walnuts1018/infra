@@ -70,7 +70,16 @@ fn transfer(action: String) -> Map<String, Any>:
     - biscuit.caMount
     - readOnlyWork
 
-emit each retention.protect(helm.render(chart, options))
+let rendered = helm.render(chart, options)
+
+let workloads = rendered with:
+  update item where item.kind == "StatefulSet" and item.metadata.name == "qdrant":
+    spec:
+      template:
+        spec:
+          initContainers: replace(item.spec.template.spec?.initContainers ?? [])
+
+emit each retention.protect(workloads)
 
 emit biscuit.rcloneSecret(bucket, namespace)
 
