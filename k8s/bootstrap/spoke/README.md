@@ -11,10 +11,12 @@ for ns in cilium-system cilium-secrets; do
   k create namespace "$ns" --dry-run=client -o yaml | k apply --server-side -f -
 done
 k label namespace cilium-system pod-security.kubernetes.io/enforce=privileged --overwrite
-helm template cilium k8s/bootstrap/charts/cilium --namespace cilium-system --dependency-update --include-crds -f "k8s/bootstrap/charts/cilium/$cluster.yaml" | k apply --server-side --field-manager=argocd-controller -f -
+helm dependency build k8s/bootstrap/charts/cilium
+helm template cilium k8s/bootstrap/charts/cilium --namespace cilium-system --include-crds -f "k8s/bootstrap/charts/cilium/$cluster.yaml" | k apply --server-side --field-manager=argocd-controller -f -
 k -n cilium-system rollout status daemonset/cilium --timeout=600s
 k wait --for=condition=Ready nodes --all --timeout=600s
-helm template kubelet-csr-approver k8s/bootstrap/charts/csr-approver --namespace kube-system --dependency-update --include-crds -f "k8s/bootstrap/charts/csr-approver/$cluster.yaml" | k apply --server-side --field-manager=argocd-controller -f -
+helm dependency build k8s/bootstrap/charts/csr-approver
+helm template kubelet-csr-approver k8s/bootstrap/charts/csr-approver --namespace kube-system --include-crds -f "k8s/bootstrap/charts/csr-approver/$cluster.yaml" | k apply --server-side --field-manager=argocd-controller -f -
 k -n kube-system rollout status deployment/kubelet-csr-approver --timeout=300s
 ```
 
@@ -25,11 +27,13 @@ k create namespace argocd
 k label namespace argocd pod-security.kubernetes.io/enforce=baseline
 openssl rand -hex 32 | tr -d '\n' | k -n argocd create secret generic argocd-redis --from-file=auth=/dev/stdin
 mise run agent:certificates "$cluster"
-helm template argocd k8s/bootstrap/charts/argocd --namespace argocd --dependency-update --include-crds -f k8s/bootstrap/charts/argocd/spoke.yaml | k apply --server-side --field-manager=argocd-controller -f -
+helm dependency build k8s/bootstrap/charts/argocd
+helm template argocd k8s/bootstrap/charts/argocd --namespace argocd --include-crds -f k8s/bootstrap/charts/argocd/spoke.yaml | k apply --server-side --field-manager=argocd-controller -f -
 k wait --for=condition=Established crd/applications.argoproj.io crd/applicationsets.argoproj.io crd/appprojects.argoproj.io --timeout=120s
-helm template argocd-agent-agent k8s/bootstrap/charts/agent --namespace argocd --dependency-update --include-crds | k apply --server-side --field-manager=argocd-controller -f -
-k -n argocd rollout status deploy/argocd-agent-agent --timeout=300s
+helm dependency build k8s/bootstrap/charts/agent
+helm template argocd-agent-agent k8s/bootstrap/charts/agent --namespace argocd --include-crds | k apply --server-side --field-manager=argocd-controller -f -
 argocd-agentctl agent create "$cluster" --principal-context berry --principal-namespace argocd --tls-from-secret "$cluster-resource-tls" --ca-from-secret argocd-agent-ca
+k -n argocd rollout status deploy/argocd-agent-agent --timeout=300s
 k -n argocd wait --for=create "application/$cluster-agent" "application/$cluster-argocd" --timeout=300s
 k -n argocd wait --for=jsonpath='{.status.sync.status}'=Synced "application/$cluster-agent" "application/$cluster-argocd" --timeout=300s
 ```

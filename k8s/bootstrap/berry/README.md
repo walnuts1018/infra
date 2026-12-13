@@ -10,7 +10,8 @@ k get nodes -o wide
 k create namespace argocd
 k label namespace argocd pod-security.kubernetes.io/enforce=baseline
 k create namespace cert-manager
-helm template cert-manager k8s/bootstrap/charts/cert-manager --namespace cert-manager --dependency-update --include-crds | k apply --server-side --field-manager=argocd-controller -f -
+helm dependency build k8s/bootstrap/charts/cert-manager
+helm template cert-manager k8s/bootstrap/charts/cert-manager --namespace cert-manager --include-crds | k apply --server-side --field-manager=argocd-controller -f -
 k -n cert-manager wait --for=condition=Available deployment --all --timeout=300s
 k wait --for=condition=Established crd/certificates.cert-manager.io crd/issuers.cert-manager.io --timeout=120s
 (
@@ -28,7 +29,8 @@ openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 | k -n argocd creat
 openssl rand -hex 32 | tr -d '\n' | k -n argocd create secret generic argocd-redis --from-file=auth=/dev/stdin
 k apply --server-side --field-manager=argocd-controller -f k8s/bootstrap/berry/resources/certificates.yaml
 k -n argocd wait --for=condition=Ready certificate --all --timeout=300s
-helm template argocd k8s/bootstrap/charts/argocd --namespace argocd --dependency-update --include-crds -f k8s/bootstrap/charts/argocd/berry.yaml -f k8s/bootstrap/charts/argocd/sso.yaml | k apply --server-side --field-manager=argocd-controller -f -
+helm dependency build k8s/bootstrap/charts/argocd
+helm template argocd k8s/bootstrap/charts/argocd --namespace argocd --include-crds -f k8s/bootstrap/charts/argocd/berry.yaml -f k8s/bootstrap/charts/argocd/sso.yaml | k apply --server-side --field-manager=argocd-controller -f -
 k wait --for=condition=Established crd/applications.argoproj.io crd/applicationsets.argoproj.io crd/appprojects.argoproj.io --timeout=120s
 k -n argocd rollout status deploy/argocd-repo-server --timeout=300s
 k -n argocd apply --server-side -f k8s/_argocd/managed/berry/root.yaml
