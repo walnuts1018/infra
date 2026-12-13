@@ -3,7 +3,6 @@ go = "1.27.4"
 dyff = "1.12.0"
 kubeconform = "0.8.0"
 helm = "4.3.3"
-helmfile = "1.9.0"
 opentofu = "1.13.1"
 talosctl = "1.14.8"
 go-jsonnet = "0.22.0"
@@ -17,6 +16,17 @@ uv = "0.13.9"
 "pipx:sarif-tools" = "3.0.5"
 jactionlint = "2.4.0"
 jq = "1.8.2"
+
+[tools."github:argoproj-labs/argocd-agent"]
+version = "0.11.1"
+format = "raw"
+rename_exe = "argocd-agentctl"
+
+[tools."github:argoproj-labs/argocd-agent".platforms]
+linux-x64 = { asset_pattern = "argocd-agentctl-linux-amd64" }
+linux-arm64 = { asset_pattern = "argocd-agentctl-linux-arm64" }
+macos-x64 = { asset_pattern = "argocd-agentctl-darwin-amd64" }
+macos-arm64 = { asset_pattern = "argocd-agentctl-darwin-arm64" }
 
 [env]
 _.file = { path = ".env", redact = true }
@@ -104,36 +114,52 @@ mv -- "$stage" network/.generated
 stage=""
 '''
 
-[tasks."berry:identity"]
-description = "Create the offline Argo CD identity in 1Password once"
-run = "bash k8s/bootstrap/identity.sh init"
-
-[tasks."berry:renew"]
-description = "Renew leaf certificates in 1Password without changing trust roots"
-run = "bash k8s/bootstrap/identity.sh renew"
-
-[tasks."berry:bootstrap"]
-description = "Install or recover berry from its escrowed identity"
-run = "bash k8s/bootstrap/management.sh berry"
-
-[tasks."agent:join"]
-description = "Install the managed Argo CD spoke and register it with berry"
-run = "bash k8s/bootstrap/management.sh"
-
-[tasks."talos:bootstrap"]
-description = "Install Cilium, wait for Talos nodes and join berry"
+[tasks."agent:certificates"]
+description = "Distribute cert-manager-issued spoke TLS certificates and update resource-proxy credentials"
+shell = "bash -c"
 run = '''
-set -eu
-case "${1:-}" in biscuit|kurumi) cluster="$1";; *) echo "Usage: mise run talos:bootstrap <biscuit|kurumi>" >&2; exit 2;; esac
-kubectl --context berry get --raw=/readyz
-kubectl --context "$cluster" get --raw=/readyz
-nodes="$(kubectl --context "$cluster" get nodes -o json)"
-printf '%s\n' "$nodes" | jq -e '(.items | length) > 0 and all(.items[]; .status.nodeInfo.osImage | startswith("Talos"))' >/dev/null
-for ns in cilium-system cilium-secrets; do
-  kubectl --context "$cluster" create namespace "$ns" --dry-run=client -o yaml | kubectl --context "$cluster" apply -f -
-done
-kubectl --context "$cluster" label --overwrite namespace cilium-system pod-security.kubernetes.io/enforce=privileged
-helmfile -f k8s/bootstrap/talos/helmfile.yaml.gotmpl -e "$cluster" --kube-context "$cluster" sync
-kubectl --context "$cluster" wait --for=condition=Ready nodes --all --timeout=600s
-mise run agent:join "$cluster"
+set -euo pipefail
+site=${1:?Specify biscuit or kurumi}
+case "$site" in biscuit|kurumi) ;; *) exit 2;; esac
+hub() { kubectl --context berry -n argocd "$@"; }
+k() { kubectl --context "$site" -n argocd "$@"; }
+hub get nodes -o json | jq -e '(.items|length)==1 and .items[0].metadata.name=="cheese" and (.items[0].status.nodeInfo.osImage|startswith("NixOS"))' >/dev/null
+k get nodes -o json | jq -e --arg site "$site" 'all(.items[]; .status.nodeInfo.osImage|startswith("Talos")) and ([.items[].metadata.name]|sort == (if $site=="biscuit" then ["eclair"] else ["cake","hotate","lemon","rusk"] end))' >/dev/null
+hub wait --for=condition=Ready "certificate/$site-client-tls" "certificate/$site-redis-tls" "certificate/$site-resource-tls" --timeout=120s
+apply() { k apply --server-side --field-manager=berry-certificates -f -; }
+copy() {
+  hub get secret "$1" -o json |
+    jq -e --arg name "$2" --arg ca "$ca" 'select(.data["tls.crt"] and .data["tls.key"] and .data["ca.crt"] == $ca) | {apiVersion,kind,type,data,metadata:{name:$name,namespace:"argocd"}}' | apply
+}
+ca=$(hub get secret argocd-agent-ca -o jsonpath='{.data.ca\.crt}')
+test -n "$ca"
+existing=$(k get secret argocd-agent-ca --ignore-not-found -o jsonpath='{.data.ca\.crt}')
+test -z "$existing" || test "$existing" = "$ca"
+previous=$(k get secret argocd-redis-tls --ignore-not-found -o jsonpath='{.data.tls\.crt}')
+previous_client=$(k get secret argocd-agent-client-tls --ignore-not-found -o jsonpath='{.data.tls\.crt}')
+hub get secret argocd-agent-ca -o json | jq -e '{apiVersion,kind,type,data:{"ca.crt":.data["ca.crt"]},metadata:{name:"argocd-agent-ca",namespace:"argocd"}}' | apply
+copy "$site-client-tls" argocd-agent-client-tls
+copy "$site-redis-tls" argocd-redis-tls
+if [ "$site" = kurumi ]; then
+  hub get secret berry-ui-issuer -o json | jq -e '{apiVersion:"v1",kind:"ConfigMap",metadata:{name:"berry-argocd-ca",namespace:"argocd"},data:{"ca.crt":(.data["tls.crt"]|@base64d)}}' | apply
+fi
+if [ -n "$(hub get secret "cluster-$site" --ignore-not-found -o name)" ]; then
+  hub get secret "cluster-$site" "$site-resource-tls" -o json |
+    jq -e --arg site "$site" --arg ca "$ca" '
+      (.items[] | select(.metadata.name == ("cluster-"+$site))) as $cluster |
+      (.items[] | select(.metadata.name == ($site+"-resource-tls"))) as $tls |
+      select($tls.data["tls.crt"] and $tls.data["tls.key"] and $tls.data["ca.crt"] == $ca) |
+      ($cluster.data.config | @base64d | fromjson) as $config |
+      select($config.tlsClientConfig.caData == $ca) |
+      {data:{config:($config | .tlsClientConfig.certData=$tls.data["tls.crt"] | .tlsClientConfig.keyData=$tls.data["tls.key"] | tojson | @base64)}}' |
+    hub patch secret "cluster-$site" --type=merge --patch-file=/dev/stdin
+fi
+if [ -n "$previous" ] && [ "$previous" != "$(k get secret argocd-redis-tls -o jsonpath='{.data.tls\.crt}')" ]; then
+  k rollout restart deploy/argocd-redis
+  k rollout status deploy/argocd-redis --timeout=300s
+fi
+if [ -n "$previous_client" ] && [ "$previous_client" != "$(k get secret argocd-agent-client-tls -o jsonpath='{.data.tls\.crt}')" ]; then
+  k rollout restart deploy/argocd-agent-agent
+  k rollout status deploy/argocd-agent-agent --timeout=300s
+fi
 '''
