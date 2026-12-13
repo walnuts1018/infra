@@ -1,18 +1,40 @@
 # Managed Agent
 
-Talos の Machine Configuration の KubeExternalManifestConfig が、CI で公開された bootstrap manifest をクラスターの初期化時に取得する。Cilium、kubelet CSR approver、Argo CD、Agent は Talos が初回だけ作成する。GitOps の Chart.yaml と Values から snapshot を生成しており、Helm release は作成しない。
-
-構築する PR をマージし、main の CI による snapshot branch の公開が成功してから Talos を bootstrap する。berry の Principal と cert-manager が稼働していることを確認する。管理端末の kubeconfig に biscuit または kurumi context を設定し、次を実行する。
+Talos クラスターで Cilium と CSR Approver を適用した後、berry の Principal と cert-manager が起動していることを確認する。
 
 ```bash
+set -euo pipefail
 cluster=biscuit # kurumi の場合は kurumi
-kubectl --context "$cluster" wait --for=condition=Ready nodes --all --timeout=600s
+k() { kubectl --context "$cluster" "$@"; }
+mcl fetch --locked k8s/bootstrap
+k create namespace argocd --dry-run=client -o yaml | k apply --server-side -f -
+k label namespace argocd pod-security.kubernetes.io/enforce=baseline --overwrite
 mise run agent:certificates "$cluster"
-kubectl --context "$cluster" -n argocd rollout status deployment/argocd-agent-agent --timeout=300s
-kubectl --context "$cluster" -n argocd wait --for=create "application/$cluster-agent" "application/$cluster-argocd" --timeout=300s
-kubectl --context "$cluster" -n argocd wait --for=jsonpath='{.status.sync.status}'=Synced "application/$cluster-agent" "application/$cluster-argocd" --timeout=300s
+mcl render k8s/bootstrap/argocd/spoke/main.mcl | k -n argocd apply --server-side --field-manager=argocd-controller -f -
+k wait --for=condition=Established crd/applications.argoproj.io crd/applicationsets.argoproj.io crd/appprojects.argoproj.io --timeout=120s
+mcl render k8s/bootstrap/agent/main.mcl | k -n argocd apply --server-side --field-manager=argocd-controller -f -
+k -n argocd rollout status deployment/argocd-agent-agent --timeout=300s
+k -n argocd wait --for=create "application/$cluster-agent" "application/$cluster-argocd" --timeout=300s
+k -n argocd wait --for=jsonpath='{.status.sync.status}'=Synced "application/$cluster-agent" "application/$cluster-argocd" --timeout=300s
 ```
 
-証明書同期タスクが、初回に限って Redis の認証情報を作成し、公式 argocd-agentctl で Principal に登録する。TLS の秘密鍵や Redis の認証情報は公開 snapshot や Talos Machine Configuration に含めない。以後の更新は Argo CD のみが管理し、証明書更新時は同じ mise タスクを実行する。CA や JWT 鍵の再生成は行わない。
+以後は berry の ApplicationSet が同じ MCL エントリーポイントを同期する。証明書の定期更新は `mise run agent:certificates "$cluster"` を使用する。
 
-kurumi は初回のみ ServiceMonitor CRD 未導入時の Values を使用する。通常の同期では同じ Chart.yaml と通常の Values を使用する。
+## kurumi の CNI 初回適用
+
+Agent を適用する前に、Prometheus Operator の CRD と Cilium を適用する。Cilium の監視設定は通常の GitOps と共通とする。
+
+```bash
+set -euo pipefail
+mcl fetch --locked k8s/apps/prometheus-operator-crds/main.mcl
+mcl fetch --locked k8s/bootstrap
+kubectl --context kurumi apply --server-side -f k8s/bootstrap/talos/namespaces.yaml
+mcl render --phase bootstrap k8s/apps/prometheus-operator-crds/main.mcl | kubectl --context kurumi apply --server-side --field-manager=argocd-controller -f -
+kubectl --context kurumi wait --for=condition=Established crd/servicemonitors.monitoring.coreos.com crd/podmonitors.monitoring.coreos.com --timeout=120s
+mcl render k8s/bootstrap/cilium/kurumi/main.mcl | kubectl --context kurumi -n cilium-system apply --server-side --field-manager=argocd-controller -f -
+mcl render k8s/bootstrap/csr-approver/kurumi/main.mcl | kubectl --context kurumi -n kube-system apply --server-side --field-manager=argocd-controller -f -
+kubectl --context kurumi -n cilium-system rollout status daemonset/cilium --timeout=600s
+kubectl --context kurumi wait --for=condition=Ready nodes --all --timeout=600s
+```
+
+その後、上記の Agent の初回構築手順を `cluster=kurumi` で実行する。

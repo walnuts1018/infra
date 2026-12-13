@@ -1,0 +1,106 @@
+fullnameOverride: argocd
+global:
+  logging:
+    format: json
+configs:
+  cm:
+    application.resourceTrackingMethod: annotation
+    kustomize.buildOptions: --enable-helm
+  params:
+    controller.repo.server.timeout.seconds: "660"
+    controller.status.processors: "3"
+    controller.operation.processors: "2"
+    controller.kubectl.parallelism.limit: "4"
+    reposerver.parallelism.limit: "2"
+dex:
+  enabled: false
+server:
+  enabled: false
+  replicas: 0
+applicationSet:
+  replicas: 0
+notifications:
+  enabled: false
+redis-ha:
+  enabled: false
+redisSecretInit:
+  enabled: false
+redis:
+  existingSecret: argocd-redis
+  tls:
+    enabled: true
+    secretName: argocd-redis-tls
+  resources:
+    requests:
+      cpu: 10m
+      memory: 32Mi
+    limits:
+      memory: 256Mi
+controller:
+  resources:
+    requests:
+      cpu: 150m
+      memory: 512Mi
+    limits:
+      memory: 3Gi
+repoServer:
+  volumes:
+    - name: mcl-tmp
+      emptyDir:
+        sizeLimit: 4Gi
+  extraContainers:
+    - name: mcl
+      image: ghcr.io/manifest-configuration-language/argocd-plugin:v0.3.0
+      imagePullPolicy: IfNotPresent
+      command: ["/var/run/argocd/argocd-cmp-server"]
+      resources:
+        requests: {cpu: 50m, memory: 128Mi}
+        limits: {memory: 1Gi}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        readOnlyRootFilesystem: true
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop: [ALL]
+        seccompProfile:
+          type: RuntimeDefault
+      volumeMounts:
+        - name: var-files
+          mountPath: /var/run/argocd
+        - name: plugins
+          mountPath: /home/argocd/cmp-server/plugins
+        - name: mcl-tmp
+          mountPath: /tmp
+      env:
+        - name: ARGOCD_EXEC_TIMEOUT
+          value: 10m
+        - name: MCL_CACHE_DIRECTORY
+          value: /tmp/mcl-cache
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      memory: 1Gi
+extraObjects:
+  - apiVersion: networking.k8s.io/v1
+    kind: NetworkPolicy
+    metadata:
+      name: argocd-redis-from-agent
+      namespace: argocd
+    spec:
+      podSelector:
+        matchLabels:
+          app.kubernetes.io/name: argocd-redis
+      policyTypes:
+        - Ingress
+      ingress:
+        - from:
+            - podSelector:
+                matchLabels:
+                  app.kubernetes.io/name: argocd-agent-agent
+          ports:
+            - port: 6379
+              protocol: TCP
