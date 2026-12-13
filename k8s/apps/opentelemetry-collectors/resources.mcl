@@ -1,0 +1,55 @@
+export fn externalSecret(namespace: String) -> Map<String, Any>:
+  node:
+    apiVersion: "external-secrets.io/v1"
+    kind: "ExternalSecret"
+    metadata:
+      name: "opentelemetry-collectors-acaba9"
+      namespace: namespace
+    spec:
+      data:
+        - remoteRef:
+            key: "mackerel"
+            property: "api-key"
+          secretKey: "mackerel-api-key"
+      refreshInterval: "1m"
+      secretStoreRef:
+        kind: "ClusterSecretStore"
+        name: "onepassword"
+      target:
+        name: "opentelemetry-collectors-acaba9"
+        template:
+          engineVersion: "v2"
+          type: "Opaque"
+
+export fn servicemonitorSelf(namespace: String) -> Map<String, Any>:
+  node:
+    apiVersion: "monitoring.coreos.com/v1"
+    kind: "ServiceMonitor"
+    metadata:
+      name: "otel-collector-self"
+      namespace: namespace
+    spec:
+      endpoints:
+        - interval: "30s"
+          path: "/metrics"
+          port: "monitoring"
+      jobLabel: "app.kubernetes.io/name"
+      selector:
+        matchLabels:
+          "operator.opentelemetry.io/collector-service-type": "monitoring"
+
+export fn servicemonitorTargetallocator(namespace: String) -> Map<String, Any>:
+  node:
+    apiVersion: "monitoring.coreos.com/v1"
+    kind: "ServiceMonitor"
+    metadata:
+      name: "otel-targetallocator-self"
+      namespace: namespace
+    spec:
+      endpoints:
+        - interval: "30s"
+          path: "/metrics"
+          port: "targetallocation"
+      selector:
+        matchLabels:
+          "app.kubernetes.io/name": "prometheus-targetallocator"

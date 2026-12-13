@@ -1,0 +1,12 @@
+export fn resources(namespace: String) -> List<Map<String, Any>>:
+  - apiVersion: "gateway.networking.k8s.io/v1"
+    kind: "GatewayClass"
+    metadata:
+      name: "envoy-gateway"
+    spec:
+      controllerName: "gateway.envoyproxy.io/gatewayclass-controller"
+      parametersRef:
+        kind: "EnvoyProxy"
+        name: "custom-config"
+        namespace: namespace
+        group: "gateway.envoyproxy.io"

@@ -1,0 +1,13 @@
+export fn resources(namespace: String) -> List<Map<String, Any>>:
+  - apiVersion: "externaldns.k8s.io/v1alpha1"
+    kind: "DNSEndpoint"
+    metadata:
+      name: "coredns-local-static"
+      namespace: namespace
+    spec:
+      endpoints:
+        - dnsName: "sts-minio.local.walnuts.dev"
+          recordTTL: 60
+          recordType: "A"
+          targets:
+            - "192.168.12.138"

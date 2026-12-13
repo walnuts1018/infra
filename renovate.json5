@@ -5,8 +5,6 @@
   ],
   kubernetes: {
     managerFilePatterns: [
-      '/k8s/.+\\.jsonnet$/',
-      '/k8s/.+\\.libsonnet$/',
       '/k8s/.+\\.yaml$/',
       '/k8s/.+\\.yml$/',
     ],
@@ -17,6 +15,64 @@
     ],
   },
   customManagers: [
+    {
+      customType: 'regex',
+      managerFilePatterns: ['/^k8s/.+\\.mcl$/'],
+      matchStrings: [
+        '#\\s*renovate: datasource=(?<datasource>helm|docker|github-releases|github-tags) depName=(?<depName>[^\\s]+)(?: packageName=(?<packageName>[^\\s]+))?(?: registryUrl=(?<registryUrl>[^\\s]+))?(?: extractVersion=(?<extractVersion>[^\\s]+))?\\s+(?:export )?let (?:version|[a-zA-Z0-9_]+Version) = "(?<currentValue>[^"\\s]+)"',
+      ],
+      depTypeTemplate: 'mcl-chart',
+    },
+    {
+      customType: 'regex',
+      managerFilePatterns: ['/^k8s/.+\\.mcl$/'],
+      matchStrings: [
+        '(?:\\b(?:image|modelImage|reference):|\\blet [a-zA-Z0-9_]*[Ii]mage =)\\s*"(?<depName>[a-z0-9._/-]+):(?<currentValue>[^@"\\s]+)(?:@(?<currentDigest>sha256:[a-f0-9]{64}))?"',
+      ],
+      datasourceTemplate: 'docker',
+    },
+    {
+      customType: 'regex',
+      managerFilePatterns: ['/^k8s/(?:managed/biscuit/network/)?mcl\\.toml$/'],
+      matchStrings: [
+        'source = "https://raw\\.githubusercontent\\.com/(?<depName>[^/]+/[^/]+)/(?<currentValue>v[0-9]+\\.[0-9]+\\.[0-9]+)/',
+        'source = "https://github\\.com/(?<depName>cert-manager/cert-manager|cloudnative-pg/plugin-barman-cloud)/releases/download/(?<currentValue>v[0-9]+\\.[0-9]+\\.[0-9]+)/',
+      ],
+      datasourceTemplate: 'github-tags',
+      depTypeTemplate: 'mcl-schema',
+      versioningTemplate: 'semver',
+    },
+    {
+      customType: 'regex',
+      managerFilePatterns: ['/^k8s/mcl\\.toml$/'],
+      matchStrings: [
+        'source = "https://raw\\.githubusercontent\\.com/(?<packageName>[^/]+/[^/]+)/(?<depName>[a-z0-9-]+)-(?<currentValue>[0-9]+\\.[0-9]+\\.[0-9]+)/',
+      ],
+      datasourceTemplate: 'github-tags',
+      extractVersionTemplate: '^{{{depName}}}-(?<version>.+)$',
+      depTypeTemplate: 'mcl-schema',
+    },
+    {
+      customType: 'regex',
+      managerFilePatterns: ['/^k8s/mcl\\.toml$/'],
+      matchStrings: [
+        'source = "https://github\\.com/(?<depName>kedacore/keda)/releases/download/v(?<currentValue>[0-9]+\\.[0-9]+\\.[0-9]+)/keda-[0-9.]+-crds\\.yaml"',
+      ],
+      datasourceTemplate: 'github-releases',
+      extractVersionTemplate: '^v(?<version>.+)$',
+      depTypeTemplate: 'mcl-schema',
+    },
+    {
+      customType: 'regex',
+      managerFilePatterns: ['/^k8s/mcl\\.toml$/'],
+      matchStrings: [
+        'source = "https://download\\.elastic\\.co/downloads/eck/(?<currentValue>[0-9]+\\.[0-9]+\\.[0-9]+)/crds\\.yaml"',
+      ],
+      datasourceTemplate: 'github-releases',
+      depNameTemplate: 'elastic/cloud-on-k8s',
+      extractVersionTemplate: '^v(?<version>.+)$',
+      depTypeTemplate: 'mcl-schema',
+    },
     {
       customType: 'regex',
       managerFilePatterns: [
@@ -30,23 +86,12 @@
     {
       customType: 'regex',
       managerFilePatterns: [
-        '/^k8s\\/apps\\/agr\\/.+\\.jsonnet$/',
+        '/^k8s\\/apps\\/agr\\/.+\\.mcl$/',
         '/^k8s\\/apps\\/agr\\/.+\\.yaml$/',
       ],
       matchStrings: [
         'value:\\s*[\'\"]?(?<depName>ghcr\\.io/walnuts1018/agr-[^:\\s\'\"]+):(?<currentValue>[^@\\s\'\"]+)@(?<currentDigest>sha256:[a-f0-9]{64})',
       ],
-      datasourceTemplate: 'docker',
-    },
-    {
-      customType: 'regex',
-      managerFilePatterns: [
-        '/^k8s\\/apps\\/agr\\/.+\\.libsonnet$/',
-      ],
-      matchStrings: [
-        'local workerImage = [\'\"]ghcr\\.io/walnuts1018/agr-worker:(?<currentValue>[^@\\s\'\"]+)@(?<currentDigest>sha256:[a-f0-9]{64})',
-      ],
-      depNameTemplate: 'ghcr.io/walnuts1018/agr-worker',
       datasourceTemplate: 'docker',
     },
     {
@@ -64,40 +109,7 @@
     {
       customType: 'regex',
       managerFilePatterns: [
-        '/^k8s/.*/helm.jsonnet$/',
-        '/^k8s/.*/helm.libsonnet$/',
-        '/^k8s/.*/helm.yaml$/',
-        '/^k8s/.*/helm.yml$/',
-      ],
-      matchStringsStrategy: 'combination',
-      matchStrings: [
-        'chart:\\s+["\']?(?<depName>[a-z0-9-]+)["\']',
-        'repoURL:\\s+["\']?(?<registryUrl>\\S+)["\']',
-        'targetRevision:\\s+["\']?(?<currentValue>\\S+)["\']',
-      ],
-      datasourceTemplate: 'helm',
-    },
-    {
-      customType: 'regex',
-      managerFilePatterns: [
-        '/^k8s/.*/helm.jsonnet$/',
-        '/^k8s/.*/helm.libsonnet$/',
-        '/^k8s/.*/helm.yaml$/',
-        '/^k8s/.*/helm.yml$/',
-        '/^k8s/apps/actions-runners/runners\\.libsonnet$/',
-      ],
-      matchStringsStrategy: 'combination',
-      matchStrings: [
-        'ociChartURL:\\s+["\']?(?<packageName>[^\\s,"\']+)["\']?',
-        'targetRevision:\\s+["\']?(?<currentValue>[^\\s,"\']+)["\']?',
-      ],
-      datasourceTemplate: 'docker',
-    },
-    {
-      customType: 'regex',
-      managerFilePatterns: [
-        '/^k8s/.*/.+\\.jsonnet$/',
-        '/^k8s/.*/.+\\.libsonnet$/',
+        '/^k8s/.*/.+\\.mcl$/',
         '/^k8s/.*/.+\\.yaml$/',
         '/^k8s/.*/.+\\.yml$/',
       ],
@@ -122,7 +134,17 @@
       datasourceTemplate: 'github-tags',
     },
   ],
+  nix: { enabled: true },
   packageRules: [
+    {
+      groupName: 'argocd-agent',
+      matchPackageNames: [
+        'ghcr.io/argoproj-labs/argocd-agent/**',
+        'quay.io/argoprojlabs/argocd-agent',
+        'argocd-agent-agent',
+        'argocd-agent-principal',
+      ],
+    },
     {
       matchManagers: ['nix'],
       lockFileMaintenance: { enabled: true },

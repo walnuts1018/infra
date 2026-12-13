@@ -1,0 +1,20 @@
+import "std:manifest" as manifest
+import "../../cluster.mcl" as clusterConfig
+import "./external-secret.mcl" as appExternalSecret
+import "./letsencrypt-prod.mcl" as appLetsencryptProd
+import "./letsencrypt-stg.mcl" as appLetsencryptStg
+import "./local-bundle.mcl" as appLocalBundle
+import "./local-cert.mcl" as appLocalCert
+import "./local-issuer.mcl" as appLocalIssuer
+import "./selfsigned.mcl" as appSelfsigned
+
+param cluster: clusterConfig.Cluster = clusterConfig.kurumi
+param namespace: String = manifest.loadOne("./app.json").namespace
+
+emit each appExternalSecret.resources(namespace)
+emit each appLetsencryptProd.resources(namespace)
+emit each appLetsencryptStg.resources(namespace)
+emit each appLocalBundle.resources(namespace)
+emit each appLocalCert.resources(namespace)
+emit each appLocalIssuer.resources(namespace)
+emit each appSelfsigned.resources(namespace)

@@ -1,0 +1,16 @@
+export fn resources(namespace: String) -> List<Map<String, Any>>:
+  - apiVersion: "http.keda.sh/v1beta1"
+    kind: "InterceptorRoute"
+    metadata:
+      name: "shumoku"
+      namespace: namespace
+    spec:
+      rules:
+        - hosts:
+            - "shumoku.walnuts.dev"
+      scalingMetric:
+        concurrency:
+          targetValue: 10
+      target:
+        port: 8080
+        service: "shumoku"

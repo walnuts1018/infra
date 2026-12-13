@@ -1,0 +1,80 @@
+import "./biscuit.mcl" as biscuit
+
+let storeName = "biscuit-store"
+let pluginName = "barman-cloud.cloudnative-pg.io"
+export let source = "kurumi-before-talos"
+
+export fn objectStore(bucket: String, namespace: String) -> Map<String, Any>:
+  apiVersion: "barmancloud.cnpg.io/v1"
+  kind: "ObjectStore"
+  metadata:
+    name: storeName
+    namespace: namespace
+  spec:
+    configuration:
+      destinationPath: "s3://" + bucket + "/"
+      endpointURL: biscuit.endpoint
+      endpointCA:
+        name: biscuit.secretName(bucket)
+        key: "ca_cert"
+      s3Credentials:
+        accessKeyId:
+          name: biscuit.secretName(bucket)
+          key: "access_key"
+        secretAccessKey:
+          name: biscuit.secretName(bucket)
+          key: "secret_key"
+      data:
+        compression: "bzip2"
+      wal:
+        compression: "xz"
+    retentionPolicy: "7d"
+    instanceSidecarConfiguration:
+      env:
+        - name: "AWS_REGION"
+          value: biscuit.region
+        - name: "AWS_DEFAULT_REGION"
+          value: biscuit.region
+
+export fn schedule(name: String, namespace: String, clusterName: String, cron: String) -> Map<String, Any>:
+  apiVersion: "postgresql.cnpg.io/v1"
+  kind: "ScheduledBackup"
+  metadata:
+    name: name
+    namespace: namespace
+  spec:
+    cluster:
+      name: clusterName
+    schedule: cron
+    backupOwnerReference: "self"
+    method: "plugin"
+    pluginConfiguration:
+      name: pluginName
+
+fn plugin(server: String) -> Map<String, Any>:
+  name: pluginName
+  parameters:
+    barmanObjectName: storeName
+    serverName: server
+
+export fn recovery(clusterName: String) -> Map<String, Any>:
+  name: source
+  plugin: plugin(clusterName)
+
+export fn archiver(clusterName: String) -> Map<String, Any>:
+  plugin(clusterName + "-talos") with:
+    isWALArchiver: true
+
+export let imageCatalog =
+  apiGroup: "postgresql.cnpg.io"
+  kind: "ClusterImageCatalog"
+  name: "standard"
+  major: 18
+
+export let affinity =
+  nodeAffinity:
+    requiredDuringSchedulingIgnoredDuringExecution:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: "storage.walnuts.dev/slow"
+              operator: "DoesNotExist"

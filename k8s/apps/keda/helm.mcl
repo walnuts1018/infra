@@ -1,0 +1,25 @@
+import "std:helm" as helm
+import "std:list" as lists
+import "std:manifest" as manifest
+import "../../cluster.mcl" as clusterConfig
+
+# renovate: datasource=helm depName=keda registryUrl=https://kedacore.github.io/charts
+let chartVersion = "2.21.0"
+let chartArchive = "https://kedacore.github.io/charts/keda-" + chartVersion + ".tgz"
+
+let baseValues: Map<String, Any> = manifest.loadOne("./values.yaml")
+
+fn options(cluster: clusterConfig.Cluster, namespace: String) -> Map<String, Any>:
+  releaseName: "keda"
+  namespace: namespace
+  version: chartVersion
+  kubeVersion: cluster.kubernetesVersion
+  apiVersions: clusterConfig.apiVersions
+  values: baseValues with:
+    clusterName: cluster.name
+
+export fn resources(cluster: clusterConfig.Cluster, namespace: String) -> List<Map<String, Any>>:
+  lists.filter(
+    helm.render(chartArchive, options(cluster, namespace)),
+    fn(resource) => resource != null,
+  )

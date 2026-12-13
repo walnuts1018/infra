@@ -1,0 +1,44 @@
+import "std:manifest" as manifest
+import "../../cluster.mcl" as clusterConfig
+import "./configmap.mcl" as appConfigmap
+import "./deployment.mcl" as appDeployment
+import "./external-secret.mcl" as appExternalSecret
+import "./httproute.mcl" as appHttproute
+import "./httproute-usercontent.mcl" as appHttprouteUsercontent
+import "./network-policy-ingress.mcl" as appNetworkPolicyIngress
+import "./pdb.mcl" as appPdb
+import "./postgres.mcl" as appPostgres
+import "./postgres-backup.mcl" as appPostgresBackup
+import "./postgres-backup-credentials.mcl" as appPostgresBackupCredentials
+import "./postgres-backup-objectstore.mcl" as appPostgresBackupObjectstore
+import "./postgres-password.mcl" as appPostgresPassword
+import "./postgres-podmonitor.mcl" as appPostgresPodmonitor
+import "./reference-grant.mcl" as appReferenceGrant
+import "./service.mcl" as appService
+import "./valkey-headless-service.mcl" as appValkeyHeadlessService
+import "./valkey-service.mcl" as appValkeyService
+import "./valkey-statefulset.mcl" as appValkeyStatefulset
+import "./vpa.mcl" as appVpa
+
+param cluster: clusterConfig.Cluster = clusterConfig.kurumi
+param namespace: String = manifest.loadOne("./app.json").namespace
+
+emit each appConfigmap.resources(namespace)
+emit each appDeployment.resources(namespace)
+emit each appExternalSecret.resources(namespace)
+emit each appHttproute.resources(namespace)
+emit each appHttprouteUsercontent.resources(namespace)
+emit each appNetworkPolicyIngress.resources(namespace)
+emit each appPdb.resources(namespace)
+emit each appPostgres.resources(namespace)
+emit each appPostgresBackup.resources(namespace)
+emit each appPostgresBackupCredentials.resources(namespace)
+emit each appPostgresBackupObjectstore.resources(namespace)
+emit each appPostgresPassword.resources(namespace)
+emit each appPostgresPodmonitor.resources(namespace)
+emit each appReferenceGrant.resources(namespace)
+emit each appService.resources(namespace)
+emit each appValkeyHeadlessService.resources(namespace)
+emit each appValkeyService.resources(namespace)
+emit each appValkeyStatefulset.resources(namespace)
+emit each appVpa.resources(namespace)

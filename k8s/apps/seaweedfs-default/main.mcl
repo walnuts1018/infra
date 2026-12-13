@@ -1,0 +1,28 @@
+import "./access.mcl" as access
+import "std:manifest" as manifest
+import "../../cluster.mcl" as clusterConfig
+import "./external-secrets.mcl" as appExternalSecrets
+import "./httproutes.mcl" as appHttproutes
+import "./network-policy-s3-ingress.mcl" as appNetworkPolicyS3Ingress
+import "./resource-reference-grants.mcl" as appResourceReferenceGrants
+import "./s3-gateway-httproute.mcl" as appS3GatewayHttproute
+import "./s3-gateway-httproute-local.mcl" as appS3GatewayHttprouteLocal
+import "./seaweed.mcl" as appSeaweed
+import "./system-storage-policy.mcl" as appSystemStoragePolicy
+import "./tikv-client-certificate.mcl" as appTikvClientCertificate
+import "./volume-hdd.mcl" as appVolumeHdd
+
+param cluster: clusterConfig.Cluster = clusterConfig.kurumi
+param namespace: String = manifest.loadOne("./app.json").namespace
+
+emit each appExternalSecrets.resources(namespace)
+emit each appHttproutes.resources(namespace)
+emit each appNetworkPolicyS3Ingress.resources(namespace)
+emit each appResourceReferenceGrants.resources(namespace)
+emit each appS3GatewayHttproute.resources(namespace)
+emit each appS3GatewayHttprouteLocal.resources(namespace)
+emit each appSeaweed.resources(namespace)
+emit each appSystemStoragePolicy.resources(namespace)
+emit each appTikvClientCertificate.resources(namespace)
+emit each appVolumeHdd.resources(namespace)
+emit each access.resources(namespace)

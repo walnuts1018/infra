@@ -1,0 +1,18 @@
+import "std:manifest" as manifest
+import "../../cluster.mcl" as clusterConfig
+import "./bootstrap-configmap.mcl" as appBootstrapConfigmap
+import "./bootstrap-job.mcl" as appBootstrapJob
+import "./external-secret.mcl" as appExternalSecret
+import "./helm.mcl" as appHelm
+import "./httproute.mcl" as appHttproute
+import "./network-policy-ingress.mcl" as appNetworkPolicyIngress
+
+param cluster: clusterConfig.Cluster = clusterConfig.kurumi
+param namespace: String = manifest.loadOne("./app.json").namespace
+
+emit each appBootstrapConfigmap.resources(namespace)
+emit each appBootstrapJob.resources(namespace)
+emit each appExternalSecret.resources(namespace)
+emit each appHelm.resources(cluster, namespace)
+emit each appHttproute.resources(namespace)
+emit each appNetworkPolicyIngress.resources(namespace)

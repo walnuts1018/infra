@@ -1,0 +1,26 @@
+import "std:manifest" as manifest
+import "../../cluster.mcl" as clusterConfig
+import "./helm.mcl" as appHelm
+import "./network-policy.mcl" as appNetworkPolicy
+import "./prometheusrule-horse.mcl" as appPrometheusruleHorse
+import "./servicemonitor-coder.mcl" as appServicemonitorCoder
+import "./servicemonitor-horse.mcl" as appServicemonitorHorse
+import "./servicemonitor-mcl-playground.mcl" as appServicemonitorMclPlayground
+import "./servicemonitor-picca.mcl" as appServicemonitorPicca
+import "./servicemonitor-stalwart.mcl" as appServicemonitorStalwart
+import "./servicemonitor-stalwart-imaps.mcl" as appServicemonitorStalwartImaps
+import "./servicemonitor-stalwart-smtp.mcl" as appServicemonitorStalwartSmtp
+
+param cluster: clusterConfig.Cluster = clusterConfig.kurumi
+param namespace: String = manifest.loadOne("./app.json").namespace
+
+emit each appHelm.resources(cluster, namespace)
+emit each appNetworkPolicy.resources(namespace)
+emit each appPrometheusruleHorse.resources(namespace)
+emit each appServicemonitorCoder.resources(namespace)
+emit each appServicemonitorHorse.resources(namespace)
+emit each appServicemonitorMclPlayground.resources(namespace)
+emit each appServicemonitorPicca.resources(namespace)
+emit each appServicemonitorStalwart.resources(namespace)
+emit each appServicemonitorStalwartImaps.resources(namespace)
+emit each appServicemonitorStalwartSmtp.resources(namespace)

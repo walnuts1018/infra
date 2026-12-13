@@ -1,0 +1,16 @@
+import "std:manifest" as manifest
+import "../../cluster.mcl" as clusterConfig
+import "./external-secret.mcl" as appExternalSecret
+import "./helm.mcl" as appHelm
+import "./repository-password.mcl" as appRepositoryPassword
+import "./restore-storage-classes.mcl" as appRestoreStorageClasses
+import "./volume-policy.mcl" as appVolumePolicy
+
+param cluster: clusterConfig.Cluster = clusterConfig.kurumi
+param namespace: String = manifest.loadOne("./app.json").namespace
+
+emit each appExternalSecret.resources(namespace)
+emit each appHelm.resources(cluster, namespace)
+emit each appRepositoryPassword.resources(namespace)
+emit each appRestoreStorageClasses.resources(namespace)
+emit each appVolumePolicy.resources(namespace)

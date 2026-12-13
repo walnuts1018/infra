@@ -1,0 +1,10 @@
+import "std:manifest" as manifest
+import "../../cluster.mcl" as clusterConfig
+import "./helm.mcl" as appHelm
+import "./network-policy-ingress.mcl" as appNetworkPolicyIngress
+
+param cluster: clusterConfig.Cluster = clusterConfig.kurumi
+param namespace: String = manifest.loadOne("./app.json").namespace
+
+emit each appHelm.resources(cluster, namespace)
+emit each appNetworkPolicyIngress.resources(namespace)

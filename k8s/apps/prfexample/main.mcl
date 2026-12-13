@@ -1,0 +1,36 @@
+import "std:manifest" as manifest
+import "../../cluster.mcl" as clusterConfig
+import "./configmap-scylladb-ca.mcl" as appConfigmapScylladbCa
+import "./deployment.mcl" as appDeployment
+import "./external-secret.mcl" as appExternalSecret
+import "./hpa.mcl" as appHpa
+import "./httproute.mcl" as appHttproute
+import "./interceptor-route.mcl" as appInterceptorRoute
+import "./network-policy.mcl" as appNetworkPolicy
+import "./network-policy-ingress.mcl" as appNetworkPolicyIngress
+import "./reference-grant.mcl" as appReferenceGrant
+import "./scylla-client-cert-external-secret.mcl" as appScyllaClientCertExternalSecret
+import "./scylla-client-cert-rbac.mcl" as appScyllaClientCertRbac
+import "./scylla-client-cert-sa.mcl" as appScyllaClientCertSa
+import "./scylla-client-cert-store.mcl" as appScyllaClientCertStore
+import "./service.mcl" as appService
+import "./vpa.mcl" as appVpa
+
+param cluster: clusterConfig.Cluster = clusterConfig.kurumi
+param namespace: String = manifest.loadOne("./app.json").namespace
+
+emit each appConfigmapScylladbCa.resources(namespace)
+emit each appDeployment.resources(namespace)
+emit each appExternalSecret.resources(namespace)
+emit each appHpa.resources(namespace)
+emit each appHttproute.resources(namespace)
+emit each appInterceptorRoute.resources(namespace)
+emit each appNetworkPolicy.resources(namespace)
+emit each appNetworkPolicyIngress.resources(namespace)
+emit each appReferenceGrant.resources(namespace)
+emit each appScyllaClientCertExternalSecret.resources(namespace)
+emit each appScyllaClientCertRbac.resources(namespace)
+emit each appScyllaClientCertSa.resources(namespace)
+emit each appScyllaClientCertStore.resources(namespace)
+emit each appService.resources(namespace)
+emit each appVpa.resources(namespace)

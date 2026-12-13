@@ -1,0 +1,383 @@
+fn pod(namespace: String, component: String) -> Map<String, Any>:
+  podSelector:
+    matchLabels:
+      "app.kubernetes.io/name": namespace + "-" + component
+
+fn tcp(port: Int) -> Map<String, Any>:
+  protocol: "TCP"
+  port: port
+
+fn allow(port: Int, destination: Map<String, Any>) -> Map<String, Any>:
+  ports:
+    - tcp(port)
+  to:
+    - destination
+
+fn policy(namespace: String, suffix: String, spec: Map<String, Any>) -> Map<String, Any>:
+  apiVersion: "networking.k8s.io/v1"
+  kind: "NetworkPolicy"
+  metadata:
+    name: namespace + "-" + suffix
+    namespace: namespace
+  spec: spec
+
+let gateway =
+  namespaceSelector:
+    matchLabels:
+      "kubernetes.io/metadata.name": "envoy-gateway-system"
+  podSelector:
+    matchLabels:
+      "app.kubernetes.io/component": "proxy"
+      "app.kubernetes.io/managed-by": "envoy-gateway"
+      "app.kubernetes.io/name": "envoy"
+
+let internet =
+  - ipBlock:
+      cidr: "0.0.0.0/0"
+      except:
+        - "0.0.0.0/8"
+        - "10.0.0.0/8"
+        - "100.64.0.0/10"
+        - "127.0.0.0/8"
+        - "169.254.0.0/16"
+        - "172.16.0.0/12"
+        - "192.0.0.0/24"
+        - "192.0.2.0/24"
+        - "192.168.0.0/16"
+        - "198.18.0.0/15"
+        - "198.51.100.0/24"
+        - "203.0.113.0/24"
+        - "224.0.0.0/4"
+        - "240.0.0.0/4"
+  - ipBlock:
+      cidr: "::/0"
+      except:
+        - "::/128"
+        - "::1/128"
+        - "64:ff9b::/96"
+        - "100::/64"
+        - "2001:db8::/32"
+        - "fc00::/7"
+        - "fe80::/10"
+        - "ff00::/8"
+
+let dns =
+  ports:
+    - port: 53
+      protocol: "UDP"
+    - tcp(53)
+  to:
+    - namespaceSelector:
+        matchLabels:
+          "kubernetes.io/metadata.name": "kube-system"
+      podSelector:
+        matchLabels:
+          "k8s-app": "kube-dns"
+
+let otel =
+  namespaceSelector:
+    matchLabels:
+      "kubernetes.io/metadata.name": "opentelemetry-collector"
+  podSelector:
+    matchLabels:
+      "app.kubernetes.io/component": "opentelemetry-collector"
+      "app.kubernetes.io/instance": "opentelemetry-collector.default"
+      "app.kubernetes.io/name": "default-collector"
+let telemetry = allow(4318, otel)
+
+let database =
+  matchLabels:
+    "kubernetes.io/metadata.name": "databases"
+let postgres =
+  namespaceSelector: database
+  podSelector:
+    matchLabels:
+      "cnpg.io/cluster": "postgresql-default"
+      "cnpg.io/instanceRole": "primary"
+let sql = allow(5432, postgres)
+let scyllaCluster =
+  namespaceSelector: database
+  podSelector:
+    matchLabels:
+      "scylla/cluster": "scylla-cluster"
+let scylla = allow(9142, scyllaCluster)
+let broker =
+  namespaceSelector:
+    matchLabels:
+      "kubernetes.io/metadata.name": "rabbitmq"
+  podSelector:
+    matchLabels:
+      "app.kubernetes.io/name": "default"
+let amqp = allow(5672, broker)
+let seaweedfs =
+  namespaceSelector:
+    matchLabels:
+      "kubernetes.io/metadata.name": "seaweedfs"
+  podSelector:
+    matchLabels:
+      "app.kubernetes.io/component": "s3"
+      "app.kubernetes.io/instance": "seaweedfs-default"
+      "app.kubernetes.io/name": "seaweedfs"
+let s3 = allow(8333, seaweedfs)
+let qdrant =
+  namespaceSelector:
+    matchLabels:
+      "kubernetes.io/metadata.name": "qdrant"
+  podSelector:
+    matchLabels:
+      "app.kubernetes.io/instance": "qdrant"
+      "app.kubernetes.io/name": "qdrant"
+let vectors = allow(6334, qdrant)
+let web =
+  ports:
+    - tcp(80)
+    - tcp(443)
+  to: internet
+let https =
+  ports:
+    - tcp(443)
+  to: internet
+
+let ingressOnly =
+  - "Ingress"
+let egressOnly =
+  - "Egress"
+
+export fn frontend(namespace: String) -> Map<String, Any>:
+  let spec =
+    podSelector:
+      matchLabels:
+        app: namespace + "-frontend"
+        "app.kubernetes.io/name": namespace + "-frontend"
+    policyTypes: ingressOnly
+    ingress:
+      - from:
+          - gateway
+        ports:
+          - tcp(3000)
+  policy(namespace, "frontend-ingress", spec)
+
+export fn resources(namespace: String) -> List<Map<String, Any>>:
+  let valkeyPeer =
+    podSelector:
+      matchLabels:
+        "valkey.io/cluster": namespace + "-valkey"
+  let valkey = allow(6379, valkeyPeer)
+  let base =
+    - dns
+    - telemetry
+  let storage =
+    - ...base
+    - sql
+    - scylla
+    - valkey
+    - amqp
+    - s3
+  let ai =
+    - dns
+    - amqp
+    - s3
+  let models =
+    - dns
+    - s3
+  let workloads =
+    - component: "apiserver"
+      rules:
+        - ...storage
+        - vectors
+        - allow(8001, pod(namespace, "dense-service"))
+        - https
+    - component: "frontend"
+      rules:
+        - ...base
+        - allow(8080, pod(namespace, "apiserver"))
+    - component: "imgproxy"
+      rules: models
+    - component: "dense-service"
+      rules: models
+    - component: "dense-worker"
+      rules: ai
+    - component: "caption-worker"
+      rules: ai
+    - component: "ocr-worker"
+      rules: ai
+    - component: "ocr-vl-worker"
+      rules: ai
+    - component: "download-worker"
+      rules:
+        - ...storage
+        - web
+    - component: "embedding-worker"
+      rules:
+        - ...base
+        - amqp
+        - s3
+        - vectors
+    - component: "empty-trash-worker"
+      rules:
+        - ...base
+        - sql
+        - scylla
+        - amqp
+        - s3
+    - component: "image-processing-worker"
+      rules: storage
+    - component: "index-commit-worker"
+      rules:
+        - ...base
+        - sql
+        - amqp
+        - s3
+        - vectors
+    - component: "library-notify-worker"
+      rules:
+        - ...base
+        - sql
+        - valkey
+        - amqp
+    - component: "outbox-worker"
+      rules:
+        - ...base
+        - sql
+        - amqp
+    - component: "processing-reconciler"
+      rules:
+        - ...base
+        - sql
+    - component: "stack-timeline-worker"
+      rules:
+        - ...base
+        - sql
+        - scylla
+        - valkey
+        - amqp
+    - component: "storage-reconciler"
+      rules:
+        - ...base
+        - sql
+        - s3
+    - component: "video-processing-worker"
+      rules: storage
+    - component: "video-transcode-worker"
+      rules:
+        - ...base
+        - amqp
+        - s3
+  let egress =
+    for workload in workloads:
+      apiVersion: "networking.k8s.io/v1"
+      kind: "NetworkPolicy"
+      metadata:
+        name: namespace + "-egress-" + workload.component
+        namespace: namespace
+      spec:
+        podSelector: pod(namespace, workload.component).podSelector
+        policyTypes: egressOnly
+        egress: workload.rules
+  let denyIngress =
+    podSelector: {}
+    policyTypes: ingressOnly
+    ingress: []
+  let denyEgress =
+    podSelector: {}
+    policyTypes: egressOnly
+    egress: []
+  let api =
+    podSelector: pod(namespace, "apiserver").podSelector
+    policyTypes: ingressOnly
+    ingress:
+      - from:
+          - gateway
+          - pod(namespace, "frontend")
+        ports:
+          - tcp(8080)
+  let dense =
+    podSelector: pod(namespace, "dense-service").podSelector
+    policyTypes: ingressOnly
+    ingress:
+      - from:
+          - pod(namespace, "apiserver")
+        ports:
+          - tcp(8001)
+  let images =
+    podSelector: pod(namespace, "imgproxy").podSelector
+    policyTypes: ingressOnly
+    ingress:
+      - from:
+          - gateway
+        ports:
+          - tcp(8080)
+      - from:
+          - namespaceSelector: otel.namespaceSelector
+            podSelector:
+              matchLabels:
+                "app.kubernetes.io/component": "opentelemetry-collector"
+                "app.kubernetes.io/instance": "opentelemetry-collector.prometheus"
+        ports:
+          - tcp(8081)
+  let valkeyEgress =
+    podSelector: valkeyPeer.podSelector
+    policyTypes: egressOnly
+    egress:
+      - dns
+      - valkey
+      - allow(16379, valkeyPeer)
+  let endpoint =
+    matchLabels:
+      "k8s:io.kubernetes.pod.namespace": namespace
+      "k8s:valkey.io/cluster": namespace + "-valkey"
+  let valkeyClients =
+    - "apiserver"
+    - "download-worker"
+    - "image-processing-worker"
+    - "library-notify-worker"
+    - "stack-timeline-worker"
+    - "video-processing-worker"
+  let clients =
+    for client in valkeyClients:
+      matchLabels:
+        "k8s:app.kubernetes.io/name": namespace + "-" + client
+        "k8s:io.kubernetes.pod.namespace": namespace
+  let clientPort =
+    port: "6379"
+    protocol: "TCP"
+  - policy(namespace, "egress-default-deny", denyEgress)
+  - policy(namespace, "ingress-default-deny", denyIngress)
+  - policy(namespace, "ingress-apiserver", api)
+  - policy(namespace, "ingress-dense-service", dense)
+  - policy(namespace, "ingress-imgproxy", images)
+  - ...egress
+  - policy(namespace, "egress-valkey", valkeyEgress)
+  - apiVersion: "cilium.io/v2"
+    kind: "CiliumNetworkPolicy"
+    metadata:
+      name: namespace + "-ingress-valkey"
+      namespace: namespace
+    spec:
+      endpointSelector: endpoint
+      ingress:
+        - fromEndpoints: clients
+          toPorts:
+            - ports:
+                - clientPort
+        - fromEndpoints:
+            - endpoint
+          toPorts:
+            - ports:
+                - clientPort
+                - port: "16379"
+                  protocol: "TCP"
+        - fromEndpoints:
+            - matchLabels:
+                "k8s:app.kubernetes.io/instance": "valkey-operator"
+                "k8s:app.kubernetes.io/name": "valkey-operator"
+                "k8s:io.kubernetes.pod.namespace": "valkey-operator-system"
+          toPorts:
+            - ports:
+                - clientPort
+        - fromEntities:
+            - "host"
+          toPorts:
+            - ports:
+                - port: "9121"
+                  protocol: "TCP"

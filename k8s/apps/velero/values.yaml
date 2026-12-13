@@ -25,17 +25,32 @@ metrics:
     autodetect: false
     enabled: false
 
+credentials:
+  useSecret: false
+
+deployNodeAgent: true
+nodeAgent:
+  tolerations:
+  - operator: Exists
+
 configuration:
   features: EnableCSI
-  # logLevel: debug
+  fsBackupTimeout: 12h
 
 schedules:
-  minio-biscuit:
-    schedule: "10 17 * * *" # 2:10 JST
+  biscuit:
+    schedule: "10 17 * * *"
     template:
-      ttl: "336h" # 14 days
-      storageLocation: minio-biscuit
+      ttl: "336h"
+      storageLocation: biscuit
       excludedNamespaceScopedResources:
-      - secret
-      snapshotVolumes: true
+      - secrets
+      labelSelector:
+        matchLabels:
+          recurring-job-group.longhorn.io/biscuit: enabled
+      snapshotVolumes: false
+      resourcePolicy:
+        kind: ConfigMap
+        name: longhorn-snapshots
       csiSnapshotTimeout: 6h
+      itemOperationTimeout: 12h

@@ -1,0 +1,25 @@
+import "std:manifest" as manifest
+import "../../cluster.mcl" as clusterConfig
+import "../../components/biscuit.mcl" as biscuit
+import "./helm.mcl" as chart
+import "./resources.mcl" as storage
+import "./network.mcl" as network
+param cluster: clusterConfig.Cluster = clusterConfig.kurumi
+param namespace: String = manifest.loadOne("./app.json").namespace
+
+let bucket = biscuit.buckets.longhorn
+let credentials = biscuit.credentials(bucket, namespace) with:
+  spec:
+    target:
+      template:
+        data:
+          AWS_ACCESS_KEY_ID: "{{ .access_key }}"
+          AWS_SECRET_ACCESS_KEY: "{{ .secret_key }}"
+          AWS_CERT: "{{ .ca_cert }}"
+          AWS_ENDPOINTS: biscuit.endpoint
+          VIRTUAL_HOSTED_STYLE: "false"
+
+emit credentials
+emit each chart.resources(cluster, namespace)
+emit each storage.resources(namespace)
+emit each network.resources(namespace)

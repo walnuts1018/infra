@@ -1,0 +1,14 @@
+import "std:manifest" as manifest
+import "../../cluster.mcl" as clusterConfig
+import "./external-secret.mcl" as appExternalSecret
+import "./helm.mcl" as appHelm
+import "./network-policy-ingress.mcl" as appNetworkPolicyIngress
+import "./securitypolicy.mcl" as appSecuritypolicy
+
+param cluster: clusterConfig.Cluster = clusterConfig.kurumi
+param namespace: String = manifest.loadOne("./app.json").namespace
+
+emit each appExternalSecret.resources(namespace)
+emit each appHelm.resources(cluster, namespace)
+emit each appNetworkPolicyIngress.resources(namespace)
+emit each appSecuritypolicy.resources(namespace)

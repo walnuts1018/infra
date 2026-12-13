@@ -1,0 +1,18 @@
+import "std:manifest" as manifest
+import "../../cluster.mcl" as clusterConfig
+import "./backup-credentials.mcl" as appBackupCredentials
+import "./configmap-scylla-config.mcl" as appConfigmapScyllaConfig
+import "./configmap-setup.mcl" as appConfigmapSetup
+import "./external-secret-migrations.mcl" as appExternalSecretMigrations
+import "./helm.mcl" as appHelm
+import "./network-policy-ingress.mcl" as appNetworkPolicyIngress
+
+param cluster: clusterConfig.Cluster = clusterConfig.kurumi
+param namespace: String = manifest.loadOne("./app.json").namespace
+
+emit each appBackupCredentials.resources(namespace)
+emit each appConfigmapScyllaConfig.resources(namespace)
+emit each appConfigmapSetup.resources(namespace)
+emit each appExternalSecretMigrations.resources(namespace)
+emit each appHelm.resources(cluster, namespace)
+emit each appNetworkPolicyIngress.resources(namespace)

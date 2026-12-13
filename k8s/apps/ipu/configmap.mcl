@@ -1,0 +1,14 @@
+import text "./_configs/envoy.yaml" as configConfigsEnvoyYaml
+
+export fn resources(namespace: String) -> List<Map<String, Any>>:
+  - apiVersion: "v1"
+    kind: "ConfigMap"
+    metadata:
+      name: "ipu-envoy-config-7acc44"
+      namespace: namespace
+      labels:
+        app: "ipu"
+        "app.kubernetes.io/name": "ipu"
+    immutable: true
+    data:
+      "envoy.yaml": configConfigsEnvoyYaml

@@ -1,0 +1,16 @@
+export fn resources(namespace: String) -> List<Map<String, Any>>:
+  - apiVersion: "v1"
+    kind: "ResourceQuota"
+    metadata:
+      name: "coder-workspaces"
+      namespace: namespace
+    spec:
+      hard:
+        "count/deployments.apps": "2"
+        "limits.cpu": "16"
+        "limits.memory": "32Gi"
+        persistentvolumeclaims: "2"
+        pods: "2"
+        "requests.cpu": "2"
+        "requests.memory": "4Gi"
+        "requests.storage": "256Gi"

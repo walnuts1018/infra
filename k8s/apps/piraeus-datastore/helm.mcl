@@ -1,0 +1,25 @@
+import "std:helm" as helm
+import "../../cluster.mcl" as clusterConfig
+import "./chart.mcl" as chart
+import "./storage.mcl" as storage
+
+let apiVersions: List<String> = []
+let lookupResources: List<Map<String, Any>> = []
+
+export fn resources(cluster: clusterConfig.Cluster, namespace: String) -> List<Map<String, Any>>:
+  let options =
+    releaseName: "piraeus-datastore"
+    namespace: namespace
+    version: chart.chartVersion
+    kubeVersion: cluster.kubernetesVersion
+    apiVersions: apiVersions
+    lookupResources: lookupResources
+    values:
+      installCRDs: true
+      operator:
+        options:
+          clusterApiKubeconfig: "<none>"
+      tls:
+        autogenerate: false
+        certManagerIssuerRef: storage.issuer("webhook")
+  helm.render(chart.chartArchive, options)

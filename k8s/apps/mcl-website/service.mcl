@@ -1,0 +1,19 @@
+export fn resources(namespace: String) -> List<Map<String, Any>>:
+  - apiVersion: "v1"
+    kind: "Service"
+    metadata:
+      name: "mcl-website"
+      namespace: namespace
+      labels:
+        app: "mcl-website"
+        "app.kubernetes.io/name": "mcl-website"
+    spec:
+      ports:
+        - name: "http"
+          port: 8080
+          protocol: "TCP"
+          targetPort: "http"
+      selector:
+        app: "mcl-website"
+        "app.kubernetes.io/name": "mcl-website"
+      type: "ClusterIP"

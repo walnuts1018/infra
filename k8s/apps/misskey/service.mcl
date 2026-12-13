@@ -1,0 +1,18 @@
+export fn resources(namespace: String) -> List<Map<String, Any>>:
+  - apiVersion: "v1"
+    kind: "Service"
+    metadata:
+      name: "misskey"
+      namespace: namespace
+      labels:
+        app: "misskey"
+        "app.kubernetes.io/name": "misskey"
+    spec:
+      ports:
+        - port: 8080
+          protocol: "TCP"
+          targetPort: 3000
+      selector:
+        app: "misskey"
+        "app.kubernetes.io/name": "misskey"
+      type: "ClusterIP"

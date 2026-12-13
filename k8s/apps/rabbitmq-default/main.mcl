@@ -1,0 +1,12 @@
+import "std:manifest" as manifest
+import "../../cluster.mcl" as clusterConfig
+import "./network-policy-ingress.mcl" as appNetworkPolicyIngress
+import "./rabbitmqcluster.mcl" as appRabbitmqcluster
+import "./servicemonitor.mcl" as appServicemonitor
+
+param cluster: clusterConfig.Cluster = clusterConfig.kurumi
+param namespace: String = manifest.loadOne("./app.json").namespace
+
+emit each appNetworkPolicyIngress.resources(namespace)
+emit each appRabbitmqcluster.resources(namespace)
+emit each appServicemonitor.resources(namespace)

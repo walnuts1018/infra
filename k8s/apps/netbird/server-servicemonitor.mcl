@@ -1,0 +1,20 @@
+export fn resources(namespace: String) -> List<Map<String, Any>>:
+  - apiVersion: "monitoring.coreos.com/v1"
+    kind: "ServiceMonitor"
+    metadata:
+      name: "netbird-server"
+      namespace: namespace
+      labels:
+        app: "netbird-server"
+        "app.kubernetes.io/name": "netbird-server"
+    spec:
+      endpoints:
+        - path: "/metrics"
+          port: "metrics"
+      namespaceSelector:
+        matchNames:
+          - "netbird"
+      selector:
+        matchLabels:
+          app: "netbird-server"
+          "app.kubernetes.io/name": "netbird-server"

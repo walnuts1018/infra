@@ -1,0 +1,42 @@
+fn ingress(namespace: String, name: String, app: String, port: Int, source: String, labels: Map<String, String>) -> Map<String, Any>:
+  node:
+    apiVersion: "networking.k8s.io/v1"
+    kind: "NetworkPolicy"
+    metadata:
+      name: name
+      namespace: namespace
+    spec:
+      podSelector:
+        matchLabels:
+          app: app
+      policyTypes:
+        - "Ingress"
+      ingress:
+        - from:
+            - namespaceSelector:
+                matchLabels:
+                  "kubernetes.io/metadata.name": source
+              podSelector:
+                matchLabels: labels
+          ports:
+            - port: port
+              protocol: "TCP"
+
+let collector =
+  "app.kubernetes.io/component": "opentelemetry-collector"
+  "app.kubernetes.io/instance": "opentelemetry-collector.prometheus"
+let proxy =
+  "app.kubernetes.io/component": "proxy"
+  "app.kubernetes.io/managed-by": "envoy-gateway"
+  "app.kubernetes.io/name": "envoy"
+
+export fn resources(namespace: String) -> List<Map<String, Any>>:
+  - ingress(
+    namespace,
+    "longhorn-manager-metrics-ingress",
+    "longhorn-manager",
+    9500,
+    "opentelemetry-collector",
+    collector,
+  )
+  - ingress(namespace, "longhorn-ui-ingress", "longhorn-ui", 8000, "envoy-gateway-system", proxy)

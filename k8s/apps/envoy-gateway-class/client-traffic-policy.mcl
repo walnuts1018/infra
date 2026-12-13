@@ -1,0 +1,26 @@
+export fn resources(namespace: String) -> List<Map<String, Any>>:
+  - apiVersion: "gateway.envoyproxy.io/v1alpha1"
+    kind: "ClientTrafficPolicy"
+    metadata:
+      name: "enable-http3"
+      namespace: namespace
+    spec:
+      headers:
+        lateResponseHeaders:
+          addIfAbsent:
+            - name: "Strict-Transport-Security"
+              value: "max-age=31536000"
+          remove:
+            - "Server"
+      http3: {}
+      targetRefs:
+        - kind: "Gateway"
+          name: "envoy-gateway"
+          group: "gateway.networking.k8s.io"
+        - kind: "Gateway"
+          name: "envoy-gateway-internal"
+          group: "gateway.networking.k8s.io"
+      tls:
+        alpnProtocols:
+          - "h2"
+          - "http/1.1"

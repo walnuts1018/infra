@@ -1,0 +1,22 @@
+import "std:manifest" as manifest
+import "../../cluster.mcl" as clusterConfig
+import "./ciliumnetworkpolicy-apiserver-egress.mcl" as appCiliumnetworkpolicyApiserverEgress
+import "./ciliumnetworkpolicy-crdinstaller-apiserver-egress.mcl" as appCiliumnetworkpolicyCrdinstallerApiserverEgress
+import "./ciliumnetworkpolicy-server-egress.mcl" as appCiliumnetworkpolicyServerEgress
+import "./external-secret-oidc.mcl" as appExternalSecretOidc
+import "./external-secret-postgres.mcl" as appExternalSecretPostgres
+import "./helm.mcl" as appHelm
+import "./network-policy.mcl" as appNetworkPolicy
+import "./sso-rbac.mcl" as appSsoRbac
+
+param cluster: clusterConfig.Cluster = clusterConfig.kurumi
+param namespace: String = manifest.loadOne("./app.json").namespace
+
+emit each appCiliumnetworkpolicyApiserverEgress.resources(namespace)
+emit each appCiliumnetworkpolicyCrdinstallerApiserverEgress.resources(namespace)
+emit each appCiliumnetworkpolicyServerEgress.resources(namespace)
+emit each appExternalSecretOidc.resources(namespace)
+emit each appExternalSecretPostgres.resources(namespace)
+emit each appHelm.resources(cluster, namespace)
+emit each appNetworkPolicy.resources(namespace)
+emit each appSsoRbac.resources(namespace)

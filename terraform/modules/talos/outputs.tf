@@ -3,8 +3,14 @@ output "talosconfig" {
   sensitive = true
 }
 
+output "machine_configurations" {
+  value     = { for name, config in data.talos_machine_configuration.node : name => config.machine_configuration }
+  sensitive = true
+}
+
 output "boot_iso_urls" {
   value = {
-    for name, node in var.nodes : name => "https://factory.talos.dev/image/${talos_image_factory_schematic.node[name].id}/${var.talos_version}/metal-amd64${node.secure_boot ? "-secureboot" : ""}.iso"
+    for name, image in data.talos_image_factory_urls.node :
+    name => local.inventory[name].secure_boot ? image.urls.iso_secureboot : image.urls.iso
   }
 }

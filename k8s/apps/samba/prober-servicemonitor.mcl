@@ -1,0 +1,21 @@
+export fn resources(namespace: String) -> List<Map<String, Any>>:
+  - apiVersion: "monitoring.coreos.com/v1"
+    kind: "ServiceMonitor"
+    metadata:
+      name: "samba-prober"
+      namespace: namespace
+      labels:
+        app: "samba-prober"
+        "app.kubernetes.io/name": "samba-prober"
+    spec:
+      endpoints:
+        - interval: "30s"
+          path: "/metrics"
+          port: "metrics"
+      namespaceSelector:
+        matchNames:
+          - "samba"
+      selector:
+        matchLabels:
+          app: "samba-prober"
+          "app.kubernetes.io/name": "samba-prober"

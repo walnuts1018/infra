@@ -1,0 +1,42 @@
+import "std:manifest" as manifest
+import "../../cluster.mcl" as clusterConfig
+import "./certificate-policy.mcl" as appCertificatePolicy
+import "./certificates.mcl" as appCertificates
+import "./ciliumnetworkpolicy-provider-egress.mcl" as appCiliumnetworkpolicyProviderEgress
+import "./ciliumnetworkpolicy-runner-egress.mcl" as appCiliumnetworkpolicyRunnerEgress
+import "./ciliumnetworkpolicy-server-egress.mcl" as appCiliumnetworkpolicyServerEgress
+import "./datastore.mcl" as appDatastore
+import "./external-secret-oidc-gateway.mcl" as appExternalSecretOidcGateway
+import "./external-secret-oidc-server.mcl" as appExternalSecretOidcServer
+import "./helm.mcl" as appHelm
+import "./httproute.mcl" as appHttproute
+import "./layers.mcl" as appLayers
+import "./limit-range.mcl" as appLimitRange
+import "./metrics.mcl" as appMetrics
+import "./network-policy.mcl" as appNetworkPolicy
+import "./runner-rbac.mcl" as appRunnerRbac
+import "./runner-secrets.mcl" as appRunnerSecrets
+import "./securitypolicy.mcl" as appSecuritypolicy
+import "./serviceaccounts.mcl" as appServiceaccounts
+
+param cluster: clusterConfig.Cluster = clusterConfig.kurumi
+param namespace: String = manifest.loadOne("./app.json").namespace
+
+emit each appCertificatePolicy.resources(namespace)
+emit each appCertificates.resources(namespace)
+emit each appCiliumnetworkpolicyProviderEgress.resources(namespace)
+emit each appCiliumnetworkpolicyRunnerEgress.resources(namespace)
+emit each appCiliumnetworkpolicyServerEgress.resources(namespace)
+emit each appDatastore.resources(namespace)
+emit each appExternalSecretOidcGateway.resources(namespace)
+emit each appExternalSecretOidcServer.resources(namespace)
+emit each appHelm.resources(cluster, namespace)
+emit each appHttproute.resources(namespace)
+emit each appLayers.resources(namespace)
+emit each appLimitRange.resources(namespace)
+emit each appMetrics.resources(namespace)
+emit each appNetworkPolicy.resources(namespace)
+emit each appRunnerRbac.resources(namespace)
+emit each appRunnerSecrets.resources(namespace)
+emit each appSecuritypolicy.resources(namespace)
+emit each appServiceaccounts.resources(namespace)

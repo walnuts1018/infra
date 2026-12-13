@@ -1,0 +1,18 @@
+import "std:manifest" as manifest
+import "../../cluster.mcl" as clusterConfig
+import "./configmap-config.mcl" as appConfigmapConfig
+import "./configmap-scripts.mcl" as appConfigmapScripts
+import "./cronjob.mcl" as appCronjob
+import "./external-secret.mcl" as appExternalSecret
+import "./network-policy.mcl" as appNetworkPolicy
+import "./pvc.mcl" as appPvc
+
+param cluster: clusterConfig.Cluster = clusterConfig.kurumi
+param namespace: String = manifest.loadOne("./app.json").namespace
+
+emit each appConfigmapConfig.resources(namespace)
+emit each appConfigmapScripts.resources(namespace)
+emit each appCronjob.resources(namespace)
+emit each appExternalSecret.resources(namespace)
+emit each appNetworkPolicy.resources(namespace)
+emit each appPvc.resources(namespace)

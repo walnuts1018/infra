@@ -1,0 +1,16 @@
+import "std:manifest" as manifest
+import "../../cluster.mcl" as clusterConfig
+import "./ciliumnetworkpolicy-egress.mcl" as appCiliumnetworkpolicyEgress
+import "./limit-range.mcl" as appLimitRange
+import "./network-policy.mcl" as appNetworkPolicy
+import "./resource-quota.mcl" as appResourceQuota
+import "./service-account.mcl" as appServiceAccount
+
+param cluster: clusterConfig.Cluster = clusterConfig.kurumi
+param namespace: String = manifest.loadOne("./app.json").namespace
+
+emit each appCiliumnetworkpolicyEgress.resources(namespace)
+emit each appLimitRange.resources(namespace)
+emit each appNetworkPolicy.resources(namespace)
+emit each appResourceQuota.resources(namespace)
+emit each appServiceAccount.resources(namespace)

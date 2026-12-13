@@ -1,0 +1,22 @@
+import "std:helm" as helm
+import "std:list" as lists
+import "std:manifest" as manifest
+import "../../cluster.mcl" as clusterConfig
+
+# renovate: datasource=docker depName=ghcr.io/konoe-akitoshi/charts/shumoku registryUrl=https://ghcr.io
+let chartVersion = "0.2.0"
+let chartArchive = "oci://ghcr.io/konoe-akitoshi/charts/shumoku"
+
+fn options(cluster: clusterConfig.Cluster, namespace: String) -> Map<String, Any>:
+  releaseName: "shumoku"
+  namespace: namespace
+  version: chartVersion
+  kubeVersion: cluster.kubernetesVersion
+  apiVersions: clusterConfig.apiVersions
+  values: manifest.loadOne("./values.yaml")
+
+export fn resources(cluster: clusterConfig.Cluster, namespace: String) -> List<Map<String, Any>>:
+  lists.filter(
+    helm.render(chartArchive, options(cluster, namespace)),
+    fn(resource) => resource != null,
+  )

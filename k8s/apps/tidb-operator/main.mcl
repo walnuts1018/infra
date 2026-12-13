@@ -1,0 +1,10 @@
+import "std:manifest" as manifest
+import "../../cluster.mcl" as clusterConfig
+import "./crds.mcl" as appCrds
+import "./helm.mcl" as appHelm
+
+param cluster: clusterConfig.Cluster = clusterConfig.kurumi
+param namespace: String = manifest.loadOne("./app.json").namespace
+
+emit each appCrds.resources(cluster, namespace)
+emit each appHelm.resources(cluster, namespace)

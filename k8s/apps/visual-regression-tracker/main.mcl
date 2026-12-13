@@ -1,0 +1,28 @@
+import "std:manifest" as manifest
+import "../../cluster.mcl" as clusterConfig
+import "./api/deployment.mcl" as appApiDeployment
+import "./api/network-policy-ingress.mcl" as appApiNetworkPolicyIngress
+import "./api/service.mcl" as appApiService
+import "./external-secret.mcl" as appExternalSecret
+import "./httproute.mcl" as appHttproute
+import "./migration-job.mcl" as appMigrationJob
+import "./s3-credentials-secret.mcl" as appS3CredentialsSecret
+import "./s3-reference-grant.mcl" as appS3ReferenceGrant
+import "./ui/deployment.mcl" as appUiDeployment
+import "./ui/network-policy-ingress.mcl" as appUiNetworkPolicyIngress
+import "./ui/service.mcl" as appUiService
+
+param cluster: clusterConfig.Cluster = clusterConfig.kurumi
+param namespace: String = manifest.loadOne("./app.json").namespace
+
+emit each appApiDeployment.resources(namespace)
+emit each appApiNetworkPolicyIngress.resources(namespace)
+emit each appApiService.resources(namespace)
+emit each appExternalSecret.resources(namespace)
+emit each appHttproute.resources(namespace)
+emit each appMigrationJob.resources(namespace)
+emit each appS3CredentialsSecret.resources(namespace)
+emit each appS3ReferenceGrant.resources(namespace)
+emit each appUiDeployment.resources(namespace)
+emit each appUiNetworkPolicyIngress.resources(namespace)
+emit each appUiService.resources(namespace)

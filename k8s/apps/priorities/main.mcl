@@ -1,0 +1,14 @@
+import "std:manifest" as manifest
+import "../../cluster.mcl" as clusterConfig
+import "./agr-learning.mcl" as appAgrLearning
+import "./default.mcl" as appDefault
+import "./high.mcl" as appHigh
+import "./low.mcl" as appLow
+
+param cluster: clusterConfig.Cluster = clusterConfig.kurumi
+param namespace: String = manifest.loadOne("./app.json").namespace
+
+emit each appAgrLearning.resources(namespace)
+emit each appDefault.resources(namespace)
+emit each appHigh.resources(namespace)
+emit each appLow.resources(namespace)

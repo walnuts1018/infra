@@ -1,0 +1,12 @@
+import text "./probe.sh" as configProbeSh
+import text "./samba-entrypoint.sh" as configSambaEntrypointSh
+
+export fn resources(namespace: String) -> List<Map<String, Any>>:
+  - apiVersion: "v1"
+    kind: "ConfigMap"
+    metadata:
+      name: "samba-monitor"
+      namespace: namespace
+    data:
+      "probe.sh": configProbeSh
+      "samba-entrypoint.sh": configSambaEntrypointSh

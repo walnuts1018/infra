@@ -1,0 +1,72 @@
+import "./stacks.mcl" as stacks
+import "std:list" as lists
+import "std:string" as strings
+
+fn certificateEntry(stack: String) -> String:
+  "    \"terraform-" + stack + "\": \"" + stacks.namespace(stack) + "\""
+
+fn runnerEntry(stack: String) -> String:
+  "'" + stacks.namespace(stack) + "'"
+
+let certificates = "{\n" + strings.join(lists.map(stacks.names, certificateEntry), ",\n") + "\n}"
+let runners = "[" + strings.join(lists.map(stacks.names, runnerEntry), ", ") + "]"
+let certificateRule = "object.spec.issuerRef.name != 'terraform-ca' ||\n(object.spec.issuerRef.kind == 'ClusterIssuer' &&\n " + certificates + ".exists(name, name == object.metadata.name && " + certificates + "[name] == request.namespace) &&\n !has(object.spec.subject) &&\n !has(object.spec.literalSubject) &&\n !has(object.spec.dnsNames) &&\n !has(object.spec.uris) &&\n !has(object.spec.ipAddresses) &&\n !has(object.spec.emailAddresses) &&\n !has(object.spec.otherNames) &&\n object.spec.commonName == object.metadata.name &&\n object.spec.secretName == object.metadata.name + '-certificate' &&\n (!has(object.spec.isCA) || !object.spec.isCA))\n"
+let requestRule = "object.spec.issuerRef.name != 'terraform-ca' ||\n(request.userInfo.username == 'system:serviceaccount:cert-manager:cert-manager' &&\n request.namespace in " + runners + " &&\n object.spec.issuerRef.kind == 'ClusterIssuer' &&\n (!has(object.spec.isCA) || !object.spec.isCA))\n"
+
+export fn resources(namespace: String) -> List<Map<String, Any>>:
+  - apiVersion: "admissionregistration.k8s.io/v1"
+    kind: "ValidatingAdmissionPolicy"
+    metadata:
+      name: "terraform-ca-certificates"
+    spec:
+      failurePolicy: "Fail"
+      matchConstraints:
+        resourceRules:
+          - apiGroups:
+              - "cert-manager.io"
+            apiVersions:
+              - "v1"
+            operations:
+              - "CREATE"
+              - "UPDATE"
+            resources:
+              - "certificates"
+      validations:
+        - expression: certificateRule
+          message: "The Terraform CA is restricted to Terraform runner identities"
+  - apiVersion: "admissionregistration.k8s.io/v1"
+    kind: "ValidatingAdmissionPolicyBinding"
+    metadata:
+      name: "terraform-ca-certificates"
+    spec:
+      policyName: "terraform-ca-certificates"
+      validationActions:
+        - "Deny"
+  - apiVersion: "admissionregistration.k8s.io/v1"
+    kind: "ValidatingAdmissionPolicy"
+    metadata:
+      name: "terraform-ca-certificate-requests"
+    spec:
+      failurePolicy: "Fail"
+      matchConstraints:
+        resourceRules:
+          - apiGroups:
+              - "cert-manager.io"
+            apiVersions:
+              - "v1"
+            operations:
+              - "CREATE"
+              - "UPDATE"
+            resources:
+              - "certificaterequests"
+      validations:
+        - expression: requestRule
+          message: "The Terraform CA is restricted to Terraform runner identities"
+  - apiVersion: "admissionregistration.k8s.io/v1"
+    kind: "ValidatingAdmissionPolicyBinding"
+    metadata:
+      name: "terraform-ca-certificate-requests"
+    spec:
+      policyName: "terraform-ca-certificate-requests"
+      validationActions:
+        - "Deny"

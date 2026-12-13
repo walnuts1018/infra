@@ -1,0 +1,24 @@
+import "std:manifest" as manifest
+import "../../cluster.mcl" as clusterConfig
+import "./deployment.mcl" as appDeployment
+import "./hpa.mcl" as appHpa
+import "./http-route-www.mcl" as appHttpRouteWww
+import "./httproute.mcl" as appHttproute
+import "./network-policy.mcl" as appNetworkPolicy
+import "./network-policy-ingress.mcl" as appNetworkPolicyIngress
+import "./pdb.mcl" as appPdb
+import "./service.mcl" as appService
+import "./vpa.mcl" as appVpa
+
+param cluster: clusterConfig.Cluster = clusterConfig.kurumi
+param namespace: String = manifest.loadOne("./app.json").namespace
+
+emit each appDeployment.resources(namespace)
+emit each appHpa.resources(namespace)
+emit each appHttpRouteWww.resources(namespace)
+emit each appHttproute.resources(namespace)
+emit each appNetworkPolicy.resources(namespace)
+emit each appNetworkPolicyIngress.resources(namespace)
+emit each appPdb.resources(namespace)
+emit each appService.resources(namespace)
+emit each appVpa.resources(namespace)

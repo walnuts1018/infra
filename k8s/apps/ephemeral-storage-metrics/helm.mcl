@@ -1,0 +1,22 @@
+import "std:helm" as helm
+import "std:list" as lists
+import "std:manifest" as manifest
+import "../../cluster.mcl" as clusterConfig
+
+# renovate: datasource=helm depName=k8s-ephemeral-storage-metrics registryUrl=https://jmcgrath207.github.io/k8s-ephemeral-storage-metrics/chart
+let chartVersion = "1.21.3"
+let chartArchive = "https://github.com/jmcgrath207/k8s-ephemeral-storage-metrics/releases/download/" + chartVersion + "/k8s-ephemeral-storage-metrics-" + chartVersion + ".tgz"
+
+fn options(cluster: clusterConfig.Cluster, namespace: String) -> Map<String, Any>:
+  releaseName: "ephemeral-storage-metrics"
+  namespace: namespace
+  version: chartVersion
+  kubeVersion: cluster.kubernetesVersion
+  apiVersions: clusterConfig.apiVersions
+  values: manifest.loadOne("./values.yaml")
+
+export fn resources(cluster: clusterConfig.Cluster, namespace: String) -> List<Map<String, Any>>:
+  lists.filter(
+    helm.render(chartArchive, options(cluster, namespace)),
+    fn(resource) => resource != null,
+  )

@@ -1,0 +1,12 @@
+export fn resources(namespace: String) -> List<Map<String, Any>>:
+  - apiVersion: "v1"
+    kind: "ConfigMap"
+    metadata:
+      name: "maps-versatiles-config-9b7bba"
+      namespace: namespace
+      labels:
+        app: "maps-versatiles-server"
+        "app.kubernetes.io/name": "maps-versatiles-server"
+    immutable: true
+    data:
+      "config.yaml": "server:\n  ip: 0.0.0.0\n  port: 8080\n  cache_control: public, max-age=86400, no-transform\n\ncors:\n  allowed_origins:\n    - '*'\n  max_age_seconds: 86400\n\nextra_response_headers:\n  CDN-Cache-Control: max-age=604800\n\ntiles:\n  - name: osm\n    src: http://127.0.0.1:8081/maps/osm-landcover.versatiles\n"

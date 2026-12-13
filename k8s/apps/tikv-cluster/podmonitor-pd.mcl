@@ -1,0 +1,32 @@
+export fn resources(namespace: String) -> List<Map<String, Any>>:
+  - apiVersion: "monitoring.coreos.com/v1"
+    kind: "PodMonitor"
+    metadata:
+      name: "tikv-cluster-pd"
+      namespace: namespace
+      labels:
+        app: "tikv-cluster"
+        "app.kubernetes.io/name": "tikv-cluster"
+    spec:
+      podMetricsEndpoints:
+        - interval: "30s"
+          path: "/metrics"
+          portNumber: 2379
+          scheme: "https"
+          tlsConfig:
+            ca:
+              secret:
+                name: "tikv-cluster-pd-cluster-secret"
+                key: "ca.crt"
+            cert:
+              secret:
+                name: "tikv-cluster-pd-cluster-secret"
+                key: "tls.crt"
+            keySecret:
+              name: "tikv-cluster-pd-cluster-secret"
+              key: "tls.key"
+            serverName: "tikv-cluster-pd-peer.databases.svc.cluster.local"
+      selector:
+        matchLabels:
+          "app.kubernetes.io/component": "pd"
+          "app.kubernetes.io/instance": "tikv-cluster"

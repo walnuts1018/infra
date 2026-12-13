@@ -1,0 +1,48 @@
+export fn resources(namespace: String) -> List<Map<String, Any>>:
+  - apiVersion: "batch/v1"
+    kind: "Job"
+    metadata:
+      name: "visual-regression-tracker-migration-774880e294"
+      namespace: namespace
+      labels:
+        app: "visual-regression-tracker-migration"
+        "app.kubernetes.io/name": "visual-regression-tracker-migration"
+    spec:
+      template:
+        metadata:
+          labels:
+            app: "visual-regression-tracker-migration"
+            "app.kubernetes.io/name": "visual-regression-tracker-migration"
+        spec:
+          containers:
+            - name: "migration"
+              env:
+                - name: "DATABASE_URL"
+                  valueFrom:
+                    secretKeyRef:
+                      name: "visual-regression-tracker-f1bb43"
+                      key: "DATABASE_URL"
+                - name: "DEFAULT_USER_EMAIL"
+                  value: "admin@vrt.local.walnuts.dev"
+                - name: "DEFAULT_USER_PASSWORD"
+                  valueFrom:
+                    secretKeyRef:
+                      name: "visual-regression-tracker-f1bb43"
+                      key: "DEFAULT_USER_PASSWORD"
+                - name: "DEFAULT_USER_API_KEY"
+                  valueFrom:
+                    secretKeyRef:
+                      name: "visual-regression-tracker-f1bb43"
+                      key: "DEFAULT_USER_API_KEY"
+              image: "docker.io/visualregressiontracker/migration:5.4.0@sha256:184f9ccdc2294944f071f0ff2cbc57baae6bfde0401d106c1829fcf718493769"
+              imagePullPolicy: "IfNotPresent"
+              securityContext:
+                capabilities:
+                  add:
+                    - "NET_BIND_SERVICE"
+                  drop:
+                    - "all"
+                readOnlyRootFilesystem: false
+                seccompProfile:
+                  type: "RuntimeDefault"
+          restartPolicy: "Never"

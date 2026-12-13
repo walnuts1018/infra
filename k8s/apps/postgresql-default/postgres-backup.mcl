@@ -1,0 +1,10 @@
+import "../../components/postgres-backup-objectstore.mcl" as backup
+import "./postgres.mcl" as database
+
+export fn resources(namespace: String) -> List<Map<String, Any>>:
+  - backup.schedule(
+    "postgresql-default-postgresql-backup",
+    namespace,
+    database.clusterName,
+    "0 0 19 */3 * *",
+  )

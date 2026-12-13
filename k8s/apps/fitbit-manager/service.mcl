@@ -1,0 +1,18 @@
+export fn resources(namespace: String) -> List<Map<String, Any>>:
+  - apiVersion: "v1"
+    kind: "Service"
+    metadata:
+      name: "fitbit-manager"
+      namespace: namespace
+      labels:
+        app: "fitbit-manager"
+        "app.kubernetes.io/name": "fitbit-manager"
+    spec:
+      ports:
+        - name: "http"
+          port: 8080
+          targetPort: 8080
+      selector:
+        app: "fitbit-manager"
+        "app.kubernetes.io/name": "fitbit-manager"
+      type: "ClusterIP"

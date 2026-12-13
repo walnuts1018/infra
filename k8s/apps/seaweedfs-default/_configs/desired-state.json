@@ -489,7 +489,7 @@
       {
         "name": "k8s",
         "type": "oidc",
-        "issuer": "https://192.168.0.17:16443",
+        "issuer": "https://192.168.13.1:6443",
         "clientId": "sts.seaweedfs.com",
         "jwksUri": "https://kubernetes.default.svc/openid/v1/jwks",
         "tlsCaCert": "/var/run/secrets/kubernetes.io/serviceaccount/ca.crt",
@@ -514,16 +514,6 @@
             "claim": "sub",
             "value": "system:serviceaccount:maps:maps-updater",
             "role": "maps"
-          },
-          {
-            "claim": "sub",
-            "value": "system:serviceaccount:misskey:misskey-postgresql",
-            "role": "cloudnative-pg-backup"
-          },
-          {
-            "claim": "sub",
-            "value": "system:serviceaccount:databases:postgresql-default",
-            "role": "cloudnative-pg-backup"
           },
           {
             "claim": "sub",
@@ -633,20 +623,6 @@
             ],
             "resources": [
               "*"
-            ]
-          }
-        ]
-      },
-      {
-        "name": "cloudnative-pg-backup",
-        "statements": [
-          {
-            "effect": "Allow",
-            "actions": [
-              "s3:*"
-            ],
-            "buckets": [
-              "cloudnative-pg-backup"
             ]
           }
         ]
@@ -1343,13 +1319,6 @@
         "name": "maps",
         "policies": [
           "maps"
-        ],
-        "provider": "k8s"
-      },
-      {
-        "name": "cloudnative-pg-backup",
-        "policies": [
-          "cloudnative-pg-backup"
         ],
         "provider": "k8s"
       },

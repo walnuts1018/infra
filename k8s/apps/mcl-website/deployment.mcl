@@ -1,0 +1,64 @@
+export fn resources(namespace: String) -> List<Map<String, Any>>:
+  - apiVersion: "apps/v1"
+    kind: "Deployment"
+    metadata:
+      name: "mcl-website"
+      namespace: namespace
+      labels:
+        app: "mcl-website"
+        "app.kubernetes.io/name": "mcl-website"
+    spec:
+      replicas: 1
+      selector:
+        matchLabels:
+          app: "mcl-website"
+          "app.kubernetes.io/name": "mcl-website"
+      template:
+        metadata:
+          labels:
+            app: "mcl-website"
+            "app.kubernetes.io/name": "mcl-website"
+        spec:
+          automountServiceAccountToken: false
+          containers:
+            - name: "website"
+              image: "ghcr.io/manifest-configuration-language/website:main@sha256:f6aa604390b96506c810edd9fa85d6f0bfa3043d257706f1f4d6436016d906c8"
+              imagePullPolicy: "IfNotPresent"
+              livenessProbe:
+                httpGet:
+                  path: "/"
+                  port: "http"
+              ports:
+                - name: "http"
+                  containerPort: 8080
+              readinessProbe:
+                httpGet:
+                  path: "/"
+                  port: "http"
+              resources:
+                limits:
+                  memory: "128Mi"
+                requests:
+                  cpu: "10m"
+                  memory: "32Mi"
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop:
+                    - "ALL"
+                readOnlyRootFilesystem: true
+              volumeMounts:
+                - name: "tmp"
+                  mountPath: "/tmp"
+          imagePullSecrets:
+            - name: "ghcr-login-secret"
+          securityContext:
+            fsGroup: 101
+            runAsGroup: 101
+            runAsNonRoot: true
+            runAsUser: 101
+            seccompProfile:
+              type: "RuntimeDefault"
+          volumes:
+            - name: "tmp"
+              emptyDir: {}

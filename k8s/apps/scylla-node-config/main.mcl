@@ -1,0 +1,8 @@
+import "std:manifest" as manifest
+import "../../cluster.mcl" as clusterConfig
+import "./node-config.mcl" as appNodeConfig
+
+param cluster: clusterConfig.Cluster = clusterConfig.kurumi
+param namespace: String = manifest.loadOne("./app.json").namespace
+
+emit each appNodeConfig.resources(namespace)

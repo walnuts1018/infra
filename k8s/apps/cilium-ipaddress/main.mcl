@@ -1,0 +1,361 @@
+import "std:manifest" as manifest
+import "../../cluster.mcl" as clusterConfig
+param cluster: clusterConfig.Cluster = clusterConfig.kurumi
+param namespace: String = manifest.loadOne("./app.json").namespace
+
+let peerName = "vanilla"
+let advertisementName = "load-balancer-ips"
+
+let bgpAdvertisement = node:
+  apiVersion: "cilium.io/v2"
+  kind: "CiliumBGPAdvertisement"
+  metadata:
+    labels:
+      "bgp.cilium.io/advertise": advertisementName
+    name: advertisementName
+  spec:
+    advertisements:
+      - advertisementType: "Service"
+        selector:
+          matchExpressions:
+            - key: "walnuts.dev/exclude-from-bgp"
+              operator: "NotIn"
+              values:
+                - "true"
+        service:
+          addresses:
+            - "LoadBalancerIP"
+
+let bgpClusterConfig = node:
+  apiVersion: "cilium.io/v2"
+  kind: "CiliumBGPClusterConfig"
+  metadata:
+    name: "server-vlan"
+  spec:
+    bgpInstances:
+      - localASN: 65010
+        name: "server-vlan"
+        peers:
+          - name: peerName
+            peerASN: 65001
+            peerAddress: "192.168.0.1"
+            peerConfigRef:
+              name: peerName
+    nodeSelector:
+      matchLabels:
+        "kubernetes.io/os": "linux"
+
+let bgpPeerConfig = node:
+  apiVersion: "cilium.io/v2"
+  kind: "CiliumBGPPeerConfig"
+  metadata:
+    name: peerName
+  spec:
+    families:
+      - advertisements:
+          matchLabels:
+            "bgp.cilium.io/advertise": advertisementName
+        afi: "ipv4"
+        safi: "unicast"
+    timers:
+      holdTimeSeconds: 9
+      keepAliveTimeSeconds: 3
+
+let loadbalancerippool = node:
+  apiVersion: "cilium.io/v2"
+  kind: "CiliumLoadBalancerIPPool"
+  metadata:
+    name: "default"
+  spec:
+    blocks:
+      - start: "192.168.12.0"
+        stop: "192.168.12.255"
+
+let hostFirewall = node:
+  apiVersion: "cilium.io/v2"
+  kind: "CiliumClusterwideNetworkPolicy"
+  metadata:
+    name: "talos-host-ingress"
+  spec:
+    nodeSelector:
+      matchLabels:
+        "walnuts.dev/host-firewall": "enabled"
+    ingress:
+      - fromEntities:
+          - "host"
+          - "remote-node"
+          - "kube-apiserver"
+          - "health"
+      - fromCIDR:
+          - "192.168.100.4/32"
+          - "192.168.100.6/32"
+          - "192.168.100.7/32"
+          - "192.168.20.2/32"
+        toPorts:
+          - ports:
+              - port: "50000"
+                protocol: "TCP"
+              - port: "6443"
+                protocol: "TCP"
+      - fromCIDR:
+          - "192.168.0.1/32"
+        toPorts:
+          - ports:
+              - port: "68"
+                protocol: "UDP"
+      - fromEndpoints:
+          - matchLabels:
+              "k8s:io.kubernetes.pod.namespace": "kube-system"
+              "k8s:k8s-app": "kube-dns"
+        toPorts:
+          - ports:
+              - port: "53"
+                protocol: "UDP"
+              - port: "53"
+                protocol: "TCP"
+      - fromEndpoints:
+          - {}
+        toPorts:
+          - ports:
+              - port: "6443"
+                protocol: "TCP"
+      - fromEndpoints:
+          - matchExpressions:
+              - key: "k8s:io.kubernetes.pod.namespace"
+                operator: "In"
+                values:
+                  - "monitoring"
+                  - "opentelemetry-collector"
+                  - "victoria-metrics"
+                  - namespace
+        toPorts:
+          - ports:
+              - port: "4244"
+                protocol: "TCP"
+              - port: "9100"
+                protocol: "TCP"
+              - port: "9962"
+                endPort: 9965
+                protocol: "TCP"
+              - port: "10250"
+                protocol: "TCP"
+              - port: "11050"
+                protocol: "TCP"
+              - port: "11057"
+                protocol: "TCP"
+              - port: "11059"
+                protocol: "TCP"
+              - port: "12381"
+                protocol: "TCP"
+      - fromEndpoints:
+          - matchExpressions:
+              - key: "k8s:io.kubernetes.pod.namespace"
+                operator: "In"
+                values:
+                  - "piraeus-datastore"
+                  - "longhorn-system"
+                  - "nvidia-gpu-operator"
+
+let ingress = node:
+  apiVersion: "cilium.io/v2"
+  kind: "CiliumClusterwideNetworkPolicy"
+  metadata:
+    name: "workload-ingress"
+  spec:
+    endpointSelector:
+      matchExpressions:
+        - key: "k8s:io.kubernetes.pod.namespace"
+          operator: "In"
+          values:
+            - "arc-runners"
+            - "coder-workspaces"
+            - "default"
+            - "external-dns-cloudflare"
+            - "external-dns-coredns"
+            - "fitbit-manager"
+            - "ipu"
+            - "mcl-website"
+            - "reloader"
+            - "renovate"
+            - "sandbox"
+            - "walnuts-dev"
+    ingress:
+      - fromEndpoints:
+          - matchLabels:
+              "k8s:io.kubernetes.pod.namespace": "opentelemetry-collector"
+        toPorts:
+          - ports:
+              - port: "8080"
+                protocol: "TCP"
+              - port: "7979"
+                protocol: "TCP"
+
+let workloadBoundaries = node:
+  apiVersion: "cilium.io/v2"
+  kind: "CiliumClusterwideNetworkPolicy"
+  metadata:
+    name: "workload-boundaries"
+  specs:
+    - endpointSelector:
+        matchExpressions:
+          - key: "k8s:io.kubernetes.pod.namespace"
+            operator: "NotIn"
+            values:
+              - "esp32-thermohygrometer-exporter"
+      enableDefaultDeny:
+        egress: false
+      egressDeny:
+        - toCIDR:
+            - "192.168.100.11/32"
+    - endpointSelector: {}
+      enableDefaultDeny:
+        egress: false
+      egressDeny:
+        - toCIDRSet:
+            - cidr: "192.168.0.0/16"
+              except:
+                - "192.168.0.1/32"
+                - "192.168.0.14/32"
+                - "192.168.12.0/24"
+                - "192.168.16.10/32"
+                - "192.168.100.11/32"
+            - cidr: "169.254.0.0/16"
+            - cidr: "100.64.0.0/10"
+            - cidr: "fc00::/7"
+            - cidr: "fe80::/10"
+        - toEntities:
+            - "host"
+            - "remote-node"
+            - "kube-apiserver"
+          toPorts:
+            - ports:
+                - port: "179"
+                  protocol: "TCP"
+                - port: "2379"
+                  endPort: 2380
+                  protocol: "TCP"
+                - port: "50000"
+                  endPort: 50001
+                  protocol: "TCP"
+                - port: "8472"
+                  protocol: "UDP"
+    - endpointSelector:
+        matchExpressions:
+          - key: "k8s:io.kubernetes.pod.namespace"
+            operator: "NotIn"
+            values:
+              - "kube-system"
+              - "monitoring"
+              - "opentelemetry-collector"
+      enableDefaultDeny:
+        egress: false
+      egressDeny:
+        - toCIDR:
+            - "192.168.0.1/32"
+    - endpointSelector:
+        matchExpressions:
+          - key: "k8s:io.kubernetes.pod.namespace"
+            operator: "NotIn"
+            values:
+              - "argocd"
+              - "envoy-gateway-system"
+      enableDefaultDeny:
+        egress: false
+      egressDeny:
+        - toCIDR:
+            - "192.168.0.14/32"
+    - endpointSelector:
+        matchExpressions:
+          - key: "k8s:io.kubernetes.pod.namespace"
+            operator: "NotIn"
+            values:
+              - "databases"
+              - "longhorn-system"
+              - "misskey"
+              - "velero"
+      enableDefaultDeny:
+        egress: false
+      egressDeny:
+        - toCIDR:
+            - "192.168.16.10/32"
+    - endpointSelector:
+        matchExpressions:
+          - key: "k8s:io.kubernetes.pod.namespace"
+            operator: "NotIn"
+            values:
+              - "monitoring"
+              - "opentelemetry-collector"
+              - "victoria-metrics"
+              - "longhorn-system"
+              - "piraeus-datastore"
+              - "velero"
+      enableDefaultDeny:
+        egress: false
+      egressDeny:
+        - toEntities:
+            - "host"
+            - "remote-node"
+            - "kube-apiserver"
+          toPorts:
+            - ports:
+                - port: "10250"
+                  protocol: "TCP"
+                - port: "10257"
+                  protocol: "TCP"
+                - port: "10259"
+                  protocol: "TCP"
+                - port: "11050"
+                  protocol: "TCP"
+                - port: "11057"
+                  protocol: "TCP"
+                - port: "11059"
+                  protocol: "TCP"
+                - port: "12381"
+                  protocol: "TCP"
+    - endpointSelector:
+        matchExpressions:
+          - key: "k8s:io.kubernetes.pod.namespace"
+            operator: "In"
+            values:
+              - "arc-runners"
+              - "coder-workspaces"
+              - "default"
+              - "dependency-track"
+              - "fitbit-manager"
+              - "horse"
+              - "ipu"
+              - "mcl-website"
+              - "misskey"
+              - "netbird"
+              - "oekaki-dengon-game"
+              - "penpot"
+              - "qdrant"
+              - "renovate"
+              - "samba"
+              - "sandbox"
+              - "stalwart"
+              - "tempo"
+              - "visual-regression-tracker"
+              - "walnuts-dev"
+              - "webtop"
+      enableDefaultDeny:
+        egress: false
+      egressDeny:
+        - toEntities:
+            - "host"
+            - "remote-node"
+            - "kube-apiserver"
+          toPorts:
+            - ports:
+                - port: "6443"
+                  protocol: "TCP"
+                - port: "443"
+                  protocol: "TCP"
+
+emit bgpAdvertisement
+emit bgpClusterConfig
+emit bgpPeerConfig
+emit loadbalancerippool
+emit hostFirewall
+emit ingress
+emit workloadBoundaries

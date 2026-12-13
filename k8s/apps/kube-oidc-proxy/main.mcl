@@ -1,0 +1,28 @@
+import "std:manifest" as manifest
+import "../../cluster.mcl" as clusterConfig
+import "./backend-tls-policy.mcl" as appBackendTlsPolicy
+import "./certificate.mcl" as appCertificate
+import "./ciliumnetworkpolicy-egress.mcl" as appCiliumnetworkpolicyEgress
+import "./cluster-role.mcl" as appClusterRole
+import "./cluster-role-binding.mcl" as appClusterRoleBinding
+import "./deployment.mcl" as appDeployment
+import "./httproute.mcl" as appHttproute
+import "./network-policy.mcl" as appNetworkPolicy
+import "./securitypolicy.mcl" as appSecuritypolicy
+import "./service.mcl" as appService
+import "./service-account.mcl" as appServiceAccount
+
+param cluster: clusterConfig.Cluster = clusterConfig.kurumi
+param namespace: String = manifest.loadOne("./app.json").namespace
+
+emit each appBackendTlsPolicy.resources(namespace)
+emit each appCertificate.resources(namespace)
+emit each appCiliumnetworkpolicyEgress.resources(namespace)
+emit each appClusterRole.resources(namespace)
+emit each appClusterRoleBinding.resources(namespace)
+emit each appDeployment.resources(namespace)
+emit each appHttproute.resources(namespace)
+emit each appNetworkPolicy.resources(namespace)
+emit each appSecuritypolicy.resources(namespace)
+emit each appService.resources(namespace)
+emit each appServiceAccount.resources(namespace)

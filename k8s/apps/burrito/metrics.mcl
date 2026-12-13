@@ -1,0 +1,19 @@
+export fn resources(namespace: String) -> List<Map<String, Any>>:
+  - apiVersion: "monitoring.coreos.com/v1"
+    kind: "ServiceMonitor"
+    metadata:
+      name: "burrito"
+      namespace: "opentelemetry-collector"
+      labels:
+        app: "burrito"
+        "app.kubernetes.io/name": "burrito"
+    spec:
+      endpoints:
+        - path: "/metrics"
+          port: "metrics"
+      namespaceSelector:
+        matchNames:
+          - "terraform"
+      selector:
+        matchLabels:
+          "app.kubernetes.io/name": "burrito-controllers"

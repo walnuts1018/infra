@@ -21,7 +21,8 @@ kind: RawVolumeConfig
 name: piraeus-hdd-0
 provisioning:
   diskSelector:
-    match: '!disk.readonly && disk.wwid == "naa.600508b1001ca894dd120771d9b6e015"'
+    match: '!system_disk && !disk.readonly && disk.size == 500074307584u && disk.wwid == "naa.600508b1001ca894dd120771d9b6e015"'
+  minSize: 460GiB
   grow: true
 ---
 apiVersion: v1alpha1
@@ -29,5 +30,11 @@ kind: RawVolumeConfig
 name: piraeus-hdd-1
 provisioning:
   diskSelector:
-    match: '!disk.readonly && disk.wwid == "naa.600508b1001c4ca375fcb1531ed34434"'
+    match: '!system_disk && !disk.readonly && disk.size == 500074307584u && disk.wwid == "naa.600508b1001c4ca375fcb1531ed34434"'
+  minSize: 460GiB
   grow: true
+---
+apiVersion: v1alpha1
+kind: KubeNodeConfig
+labels:
+  storage.walnuts.dev/slow: "true"

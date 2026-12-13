@@ -1,0 +1,12 @@
+import "std:manifest" as manifest
+import "../../cluster.mcl" as clusterConfig
+import "./ciliumnetworkpolicy-apiserver-egress.mcl" as appCiliumnetworkpolicyApiserverEgress
+import "./helm.mcl" as appHelm
+import "./network-policy-egress.mcl" as appNetworkPolicyEgress
+
+param cluster: clusterConfig.Cluster = clusterConfig.kurumi
+param namespace: String = manifest.loadOne("./app.json").namespace
+
+emit each appCiliumnetworkpolicyApiserverEgress.resources(namespace)
+emit each appHelm.resources(cluster, namespace)
+emit each appNetworkPolicyEgress.resources(namespace)

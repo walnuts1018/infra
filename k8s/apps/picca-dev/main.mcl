@@ -1,0 +1,19 @@
+import "std:manifest" as manifest
+import "../../cluster.mcl" as clusterConfig
+import "../../components/picca/configuration.mcl" as configuration
+import "../../components/picca/network.mcl" as network
+import "../../components/picca/datastores.mcl" as datastores
+import "../../components/picca/identity.mcl" as identity
+import "../../components/picca/routes.mcl" as routes
+import "./oidc.mcl" as oidc
+
+param cluster: clusterConfig.Cluster = clusterConfig.kurumi
+param namespace: String = manifest.loadOne("./app.json").namespace
+
+let config = configuration.configuration(namespace, false)
+emit each configuration.resources(config)
+emit each network.resources(namespace)
+emit each datastores.resources(namespace, config)
+emit each identity.resources(namespace)
+emit each routes.resources(namespace)
+emit each oidc.resources(namespace)

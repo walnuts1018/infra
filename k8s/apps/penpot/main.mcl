@@ -1,0 +1,22 @@
+import "std:manifest" as manifest
+import "../../cluster.mcl" as clusterConfig
+import "./ciliumnetworkpolicy.mcl" as appCiliumnetworkpolicy
+import "./external-secret.mcl" as appExternalSecret
+import "./helm.mcl" as appHelm
+import "./http-route.mcl" as appHttpRoute
+import "./service-account.mcl" as appServiceAccount
+import "./service-monitor.mcl" as appServiceMonitor
+import "./valkey-deployment.mcl" as appValkeyDeployment
+import "./valkey-service.mcl" as appValkeyService
+
+param cluster: clusterConfig.Cluster = clusterConfig.kurumi
+param namespace: String = manifest.loadOne("./app.json").namespace
+
+emit each appCiliumnetworkpolicy.resources(namespace)
+emit each appExternalSecret.resources(namespace)
+emit each appHelm.resources(cluster, namespace)
+emit each appHttpRoute.resources(namespace)
+emit each appServiceAccount.resources(namespace)
+emit each appServiceMonitor.resources(namespace)
+emit each appValkeyDeployment.resources(namespace)
+emit each appValkeyService.resources(namespace)

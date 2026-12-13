@@ -1,0 +1,17 @@
+import "std:crypto" as crypto
+import text "./_configs/config.js" as configConfigsConfigJs
+
+export let name = "renovate-config-" + crypto.sha256(configConfigsConfigJs, 10)
+
+export fn resources(namespace: String) -> List<Map<String, Any>>:
+  - apiVersion: "v1"
+    kind: "ConfigMap"
+    metadata:
+      name: name
+      namespace: namespace
+      labels:
+        app: "renovate"
+        "app.kubernetes.io/name": "renovate"
+    immutable: true
+    data:
+      "config.js": configConfigsConfigJs

@@ -1,0 +1,10 @@
+import "std:manifest" as manifest
+import "../../cluster.mcl" as clusterConfig
+import "./backend-tls-policy.mcl" as appBackendTlsPolicy
+import "./httproute.mcl" as appHttproute
+
+param cluster: clusterConfig.Cluster = clusterConfig.kurumi
+param namespace: String = manifest.loadOne("./app.json").namespace
+
+emit each appBackendTlsPolicy.resources(namespace)
+emit each appHttproute.resources(namespace)

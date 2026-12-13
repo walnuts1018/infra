@@ -1,0 +1,17 @@
+export fn resources(namespace: String) -> List<Map<String, Any>>:
+  - apiVersion: "monitoring.coreos.com/v1"
+    kind: "PodMonitor"
+    metadata:
+      name: "caretta"
+      namespace: namespace
+      labels:
+        app: "caretta"
+        "app.kubernetes.io/name": "caretta"
+    spec:
+      podMetricsEndpoints:
+        - port: "prom-metrics"
+      selector:
+        matchLabels:
+          app: "caretta"
+          "app.kubernetes.io/instance": "caretta"
+          "app.kubernetes.io/name": "caretta"

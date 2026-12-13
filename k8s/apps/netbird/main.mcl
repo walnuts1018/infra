@@ -1,0 +1,26 @@
+import "std:manifest" as manifest
+import "../../cluster.mcl" as clusterConfig
+import "./dashboard-deployment.mcl" as appDashboardDeployment
+import "./dashboard-service.mcl" as appDashboardService
+import "./external-secret.mcl" as appExternalSecret
+import "./httproute.mcl" as appHttproute
+import "./server-deployment.mcl" as appServerDeployment
+import "./server-podmonitor.mcl" as appServerPodmonitor
+import "./server-pvc.mcl" as appServerPvc
+import "./server-service.mcl" as appServerService
+import "./server-servicemonitor.mcl" as appServerServicemonitor
+import "./stun-service.mcl" as appStunService
+
+param cluster: clusterConfig.Cluster = clusterConfig.kurumi
+param namespace: String = manifest.loadOne("./app.json").namespace
+
+emit each appDashboardDeployment.resources(namespace)
+emit each appDashboardService.resources(namespace)
+emit each appExternalSecret.resources(namespace)
+emit each appHttproute.resources(namespace)
+emit each appServerDeployment.resources(namespace)
+emit each appServerPodmonitor.resources(namespace)
+emit each appServerPvc.resources(namespace)
+emit each appServerService.resources(namespace)
+emit each appServerServicemonitor.resources(namespace)
+emit each appStunService.resources(namespace)

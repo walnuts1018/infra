@@ -17,7 +17,7 @@ jobs:
   quality:
     name: Quality checks
     runs-on: ubuntu-26.04
-    timeout-minutes: 30
+    timeout-minutes: 60
     permissions:
       contents: read
     steps:
@@ -28,11 +28,11 @@ jobs:
 
       - uses: jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c # v5.2.6
         with:
-          install_args: go go-jsonnet kubeconform trivy jactionlint opentofu helm helmfile kubectl
+          install_args: --locked github:manifest-configuration-language/mcl kubeconform trivy jactionlint opentofu helm helmfile kubectl talosctl
 
       - parallel:
-          - name: Check Jsonnet format
-            run: mise run fmt:jsonnet:check
+          - name: Check MCL format
+            run: mise run fmt:mcl:check
 
           - name: Lint GitHub Actions workflows
             run: mise run lint:gha
@@ -46,21 +46,51 @@ jobs:
             tofu -chdir="$1" validate
           ' _
 
+      - name: Validate Talos bootstrap
+        run: |
+          set -euo pipefail
+          jq -e 'all(.names[]; startswith("talos-") | not)' k8s/apps/burrito/stacks.json
+          tofu fmt -check -recursive terraform/modules/talos
+          talosctl gen config biscuit https://192.0.2.1:6443 --output-types controlplane --output - \
+            --config-patch-control-plane @terraform/stacks/talos-biscuit/patches/eclair.yaml |
+            talosctl validate --config /dev/stdin --mode metal --strict
+
+      - name: Validate kurumi Talos patches
+        working-directory: terraform/stacks/talos-kurumi/patches
+        run: |
+          set -euo pipefail
+          for node in cake hotate lemon; do
+            talosctl gen config kurumi https://192.0.2.1:6443 --output-types controlplane --output - \
+              --config-patch-control-plane @common.yaml --config-patch-control-plane @firewall.yaml \
+              --config-patch-control-plane @control-plane.yaml \
+              --config-patch-control-plane "@$node.yaml" |
+              talosctl validate --config /dev/stdin --mode metal --strict
+          done
+          talosctl gen config kurumi https://192.0.2.1:6443 --output-types worker --output - \
+            --config-patch-worker @common.yaml --config-patch-worker @firewall.yaml --config-patch-worker @rusk.yaml |
+            talosctl validate --config /dev/stdin --mode metal --strict
+
       - name: Validate Argo CD bootstrap manifests
         run: |
           set -euo pipefail
-          helmfile -f k8s/bootstrap/berry/helmfile.yaml.gotmpl template | kubeconform -ignore-missing-schemas -strict -summary
-          helmfile -f k8s/bootstrap/spoke/helmfile.yaml template | kubeconform -ignore-missing-schemas -strict -summary
+          bash -n k8s/bootstrap/identity.sh
+          bash -n k8s/bootstrap/management.sh
+          for role in berry spoke; do
+            helmfile -f "k8s/bootstrap/$role/helmfile.yaml.gotmpl" template --include-crds |
+              kubeconform -skip CustomResourceDefinition -strict -summary
+          done
           helmfile -f k8s/bootstrap/talos/helmfile.yaml.gotmpl -e biscuit template | kubeconform -ignore-missing-schemas -strict -summary
-          helmfile -f k8s/bootstrap/talos/helmfile.yaml.gotmpl -e kurumi template | kubeconform -ignore-missing-schemas -strict -summary
-          kubectl kustomize k8s/_argocd/managed | kubeconform -ignore-missing-schemas -strict -summary
-          kubectl kustomize k8s/bootstrap/berry/resources | kubeconform -ignore-missing-schemas -strict -summary
+          for path in k8s/_argocd/managed k8s/bootstrap/berry/resources; do
+            kubectl kustomize "$path" |
+              kubeconform -strict -summary -schema-location default \
+                -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json'
+          done
 
       - name: Generate snapshots
         run: mise run snapshot
 
       - name: Validate application manifests
-        run: kubeconform -ignore-missing-schemas -strict -summary k8s/snapshots/apps
+        run: kubeconform -ignore-missing-schemas -strict -summary k8s/snapshots
 
       # PR経由ではなくmainに直接pushした時はsnapshot-diffが走らないため、最低限のスキャンだけはしておく
       - name: Scan snapshots with Trivy
@@ -106,15 +136,14 @@ jobs:
       - name: Prepare snapshot branch content
         run: |
           git switch -C snapshot
-          rm -rf k8s/apps k8s/helm
-          mv k8s/snapshots/apps k8s/apps
-          mv k8s/snapshots/helm k8s/helm
+          rm -rf k8s/apps k8s/managed k8s/namespaces
+          mv k8s/snapshots/{apps,managed,namespaces} k8s/
 
       - uses: stefanzweifel/git-auto-commit-action@d0b01107b5db882071f96de5dd4b54961ea93f4c # v7.2.1
         with:
           branch: snapshot
           commit_message: snapshot
-          file_pattern: "k8s/apps k8s/helm"
+          file_pattern: "k8s/apps k8s/managed k8s/namespaces"
           add_options: --all
           push_options: --force
           skip_fetch: true
@@ -148,78 +177,44 @@ jobs:
           name: snapshots
           path: k8s/snapshots
 
-      - uses: jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c # v5.2.6
-        with:
-          install_args: go go:github.com/szhekpisov/diffyml jq
-
       - name: Compare rendered manifests
         run: |
           set -euo pipefail
-          mkdir -p /tmp/full-diffs
-          render() {
-            title="$1"; base="$2"; head="$3"; out="$4"; shift 4
-            body="$(mktemp)"
-            # -o compact はGitHub上で色分けされないため、JSON出力をMarkdownのdiff形式へ変換する
-            diffyml -o json "$@" "$base" "$head" | jq -r '
-              def clip: if type == "string" and length > 1200 then .[0:1200] + "…" else . end;
-              group_by([.file, .document_name])[]
-              | "@@ \(.[0].file) :: \(.[0].document_name // "-") @@",
-                (.[]
-                 | if .type == "modified" then
-                     .path,
-                     "- \(.from | clip | tojson)",
-                     "+ \(.to | clip | tojson)"
-                   elif .type == "added" then
-                     .path,
-                     "+ \(.to | clip | tojson)"
-                   elif .type == "removed" then
-                     .path,
-                     "- \(.from | clip | tojson)"
-                   else
-                     "? \(.path): \(.type)"
-                   end),
-                ""' > "$body"
-            cp "$body" "/tmp/full-diffs/$(basename "$out")"
-            {
-              printf '# %s\n\n```diff\n' "$title"
-              if [ -s "$body" ]; then
-                head -c 56000 "$body"
-                if [ "$(($(wc -c < "$body")))" -gt 56000 ]; then
-                  printf '\n… (truncated: full diff in the snapshot-diff artifact)\n'
-                fi
-              else
-                printf '変更なし\n'
+          mkdir -p /tmp/manifests
+          cp -R snapshot-base/k8s/apps /tmp/manifests/
+          if [ -d snapshot-base/k8s/helm ]; then
+            cp -R snapshot-base/k8s/helm /tmp/manifests/
+          else
+            cp -R snapshot-base/k8s/{managed,namespaces} /tmp/manifests/
+          fi
+          git diff --no-index --no-color --no-renames /tmp/manifests k8s/snapshots > /tmp/snapshot.diff || test "$?" = 1
+          {
+            printf '## Rendered manifests\n\n```diff\n'
+            if [ -s /tmp/snapshot.diff ]; then
+              head -c 56000 /tmp/snapshot.diff | sed 's/```/` ` `/g'
+              if [ "$(wc -c < /tmp/snapshot.diff)" -gt 56000 ]; then
+                printf '\n… (full diff in the snapshot-diff artifact)\n'
               fi
-              printf '\n```\n'
-            } > "$out"
-            rm -f "$body"
-          }
-          render 'Manifest (k8s/apps) diff' snapshot-base/k8s/apps k8s/snapshots/apps /tmp/manifest-diff.md
-          render 'Helm diff' snapshot-base/k8s/helm k8s/snapshots/helm /tmp/helm-diff.md \
-            --exclude 'metadata.labels[app.kubernetes.io/version]' \
-            --exclude 'metadata.labels[helm.sh/chart]' \
-            --exclude 'metadata.labels[chart]' \
-            --exclude 'spec.compliance.controls'
+            else
+              printf '変更なし\n'
+            fi
+            printf '\n```\n'
+          } > /tmp/manifest-diff.md
 
       - name: Upload full diffs
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: snapshot-diff
-          path: /tmp/full-diffs/
+          path: /tmp/snapshot.diff
           if-no-files-found: error
           retention-days: 1
 
       - name: Comment manifest diff
+        if: github.event.pull_request.head.repo.full_name == github.repository
         uses: marocchino/sticky-pull-request-comment@5770ad5eb8f42dd2c4f34da00c94c5381e49af88 # v3.0.5
         with:
           header: manifest-diff
           path: /tmp/manifest-diff.md
-
-      - name: Comment Helm diff
-        uses: marocchino/sticky-pull-request-comment@5770ad5eb8f42dd2c4f34da00c94c5381e49af88 # v3.0.5
-        with:
-          header: helm-diff
-          path: /tmp/helm-diff.md
 
   trivy:
     name: Comment Trivy findings
@@ -258,8 +253,13 @@ jobs:
           set -euo pipefail
           work=/tmp/sarif-work
           mkdir -p "$work/base/manifests" "$work/head/manifests"
-          cp -r snapshot-base/k8s/apps snapshot-base/k8s/helm "$work/base/manifests/"
-          cp -r k8s/snapshots/apps k8s/snapshots/helm "$work/head/manifests/"
+          cp -R snapshot-base/k8s/apps "$work/base/manifests/"
+          if [ -d snapshot-base/k8s/helm ]; then
+            cp -R snapshot-base/k8s/helm "$work/base/manifests/"
+          else
+            cp -R snapshot-base/k8s/{managed,namespaces} "$work/base/manifests/"
+          fi
+          cp -R k8s/snapshots/. "$work/head/manifests/"
           for f in snapshot-base/trivy.yaml snapshot-base/.trivyignore.yaml; do
             [ -f "$f" ] || { echo "::error::ベースブランチのTrivyポリシーファイルが存在しません: $f"; exit 1; }
           done
@@ -299,6 +299,7 @@ jobs:
           retention-days: 1
 
       - name: Update Trivy findings comment
+        if: github.event.pull_request.head.repo.full_name == github.repository
         uses: marocchino/sticky-pull-request-comment@5770ad5eb8f42dd2c4f34da00c94c5381e49af88 # v3.0.5
         with:
           header: trivy-config-findings

@@ -1,0 +1,12 @@
+import "std:manifest" as manifest
+import "../../cluster.mcl" as clusterConfig
+import "./deployment.mcl" as appDeployment
+import "./httproute.mcl" as appHttproute
+import "./service.mcl" as appService
+
+param cluster: clusterConfig.Cluster = clusterConfig.kurumi
+param namespace: String = manifest.loadOne("./app.json").namespace
+
+emit each appDeployment.resources(namespace)
+emit each appHttproute.resources(namespace)
+emit each appService.resources(namespace)

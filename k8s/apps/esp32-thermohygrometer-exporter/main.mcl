@@ -1,0 +1,10 @@
+import "std:manifest" as manifest
+import "../../cluster.mcl" as clusterConfig
+import "./deployment.mcl" as appDeployment
+import "./external-secret.mcl" as appExternalSecret
+
+param cluster: clusterConfig.Cluster = clusterConfig.kurumi
+param namespace: String = manifest.loadOne("./app.json").namespace
+
+emit each appDeployment.resources(namespace)
+emit each appExternalSecret.resources(namespace)

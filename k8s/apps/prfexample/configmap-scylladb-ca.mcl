@@ -1,0 +1,14 @@
+import text "./_config/ca.crt" as configConfigCaCrt
+
+export fn resources(namespace: String) -> List<Map<String, Any>>:
+  - apiVersion: "v1"
+    kind: "ConfigMap"
+    metadata:
+      name: "prfexample-scylladb-ca-cert-c0f830"
+      namespace: namespace
+      labels:
+        app: "prfexample"
+        "app.kubernetes.io/name": "prfexample"
+    immutable: true
+    data:
+      "ca.crt": configConfigCaCrt

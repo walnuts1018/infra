@@ -1,0 +1,18 @@
+export fn resources(namespace: String) -> List<Map<String, Any>>:
+  - apiVersion: "v1"
+    kind: "Service"
+    metadata:
+      name: "maps-versatiles-server"
+      namespace: namespace
+      labels:
+        app: "maps-versatiles-server"
+        "app.kubernetes.io/name": "maps-versatiles-server"
+    spec:
+      ports:
+        - name: "http"
+          port: 80
+          targetPort: 8080
+      selector:
+        app: "maps-versatiles-server"
+        "app.kubernetes.io/name": "maps-versatiles-server"
+      type: "ClusterIP"

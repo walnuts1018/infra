@@ -1,0 +1,20 @@
+import "std:json" as json
+
+export let name = "longhorn-snapshots"
+let policy =
+  version: "v1"
+  volumePolicies:
+    - conditions:
+        csi:
+          driver: "driver.longhorn.io"
+      action:
+        type: "snapshot"
+
+export fn resources(namespace: String) -> List<Map<String, Any>>:
+  - apiVersion: "v1"
+    kind: "ConfigMap"
+    metadata:
+      name: name
+      namespace: namespace
+    data:
+      "policy.yaml": json.encode(policy)

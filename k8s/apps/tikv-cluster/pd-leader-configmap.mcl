@@ -1,0 +1,8 @@
+export fn resources(namespace: String) -> List<Map<String, Any>>:
+  - apiVersion: "v1"
+    kind: "ConfigMap"
+    metadata:
+      name: "tikv-cluster-pd-leader-prober"
+      namespace: namespace
+    data:
+      "blackbox.yml": "modules:\n  http_pd_leader:\n    prober: http\n    timeout: 5s\n    http:\n      method: GET\n      valid_status_codes: [200]\n      preferred_ip_protocol: ip4\n      fail_if_body_not_matches_regexp:\n        - '\"member_id\"\\s*:\\s*[0-9]+'\n        - '\"name\"\\s*:\\s*\"tikv-cluster-pd-[0-9]+\"'\n      tls_config:\n        ca_file: /etc/pd-client-tls/ca.crt\n        cert_file: /etc/pd-client-tls/tls.crt\n        key_file: /etc/pd-client-tls/tls.key\n        server_name: tikv-cluster-pd-peer.databases.svc.cluster.local\n"

@@ -1,0 +1,22 @@
+import "std:helm" as helm
+import "std:list" as lists
+import "std:manifest" as manifest
+import "../../cluster.mcl" as clusterConfig
+
+# renovate: datasource=docker depName=docker.io/envoyproxy/gateway-helm registryUrl=https://docker.io
+let chartVersion = "1.10.1"
+let chartArchive = "oci://docker.io/envoyproxy/gateway-helm"
+
+fn options(cluster: clusterConfig.Cluster, namespace: String) -> Map<String, Any>:
+  releaseName: "envoy-gateway"
+  namespace: namespace
+  version: chartVersion
+  kubeVersion: cluster.kubernetesVersion
+  apiVersions: clusterConfig.apiVersions
+  values: manifest.loadOne("./values.yaml")
+
+export fn resources(cluster: clusterConfig.Cluster, namespace: String) -> List<Map<String, Any>>:
+  lists.filter(
+    helm.render(chartArchive, options(cluster, namespace)),
+    fn(resource) => resource != null,
+  )

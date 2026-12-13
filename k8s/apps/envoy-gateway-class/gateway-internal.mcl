@@ -1,0 +1,54 @@
+export fn resources(namespace: String) -> List<Map<String, Any>>:
+  - apiVersion: "gateway.networking.k8s.io/v1"
+    kind: "Gateway"
+    metadata:
+      name: "envoy-gateway-internal"
+      namespace: namespace
+      annotations:
+        "external-dns-local.alpha.kubernetes.io/target": "192.168.12.137"
+    spec:
+      addresses:
+        - type: "IPAddress"
+          value: "192.168.12.137"
+      gatewayClassName: "envoy-gateway"
+      listeners:
+        - name: "http"
+          allowedRoutes:
+            namespaces:
+              from: "Same"
+          hostname: "*.local.walnuts.dev"
+          port: 80
+          protocol: "HTTP"
+        - name: "http-seaweedfs"
+          allowedRoutes:
+            namespaces:
+              from: "Same"
+          hostname: "*.seaweedfs.local.walnuts.dev"
+          port: 80
+          protocol: "HTTP"
+        - name: "https"
+          allowedRoutes:
+            namespaces:
+              from: "All"
+          hostname: "*.local.walnuts.dev"
+          port: 443
+          protocol: "HTTPS"
+          tls:
+            certificateRefs:
+              - kind: "Secret"
+                name: "envoy-gateway-internal-cert"
+                group: ""
+            mode: "Terminate"
+        - name: "https-seaweedfs"
+          allowedRoutes:
+            namespaces:
+              from: "All"
+          hostname: "*.seaweedfs.local.walnuts.dev"
+          port: 443
+          protocol: "HTTPS"
+          tls:
+            certificateRefs:
+              - kind: "Secret"
+                name: "envoy-gateway-internal-cert"
+                group: ""
+            mode: "Terminate"

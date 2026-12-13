@@ -1,0 +1,40 @@
+import "std:manifest" as manifest
+import "../../cluster.mcl" as clusterConfig
+import "./backendtrafficpolicy.mcl" as appBackendtrafficpolicy
+import "./certificate.mcl" as appCertificate
+import "./ciliumnetworkpolicy-egress.mcl" as appCiliumnetworkpolicyEgress
+import "./configmap.mcl" as appConfigmap
+import "./deployment.mcl" as appDeployment
+import "./elasticsearch.mcl" as appElasticsearch
+import "./external-secret.mcl" as appExternalSecret
+import "./httproute.mcl" as appHttproute
+import "./httproute-local.mcl" as appHttprouteLocal
+import "./network-policy-ingress.mcl" as appNetworkPolicyIngress
+import "./s3-credentials-secret.mcl" as appS3CredentialsSecret
+import "./s3-reference-grant.mcl" as appS3ReferenceGrant
+import "./sa.mcl" as appSa
+import "./service.mcl" as appService
+import "./tcproutes.mcl" as appTcproutes
+import "./valkeycluster.mcl" as appValkeycluster
+import "./vpa.mcl" as appVpa
+
+param cluster: clusterConfig.Cluster = clusterConfig.kurumi
+param namespace: String = manifest.loadOne("./app.json").namespace
+
+emit each appBackendtrafficpolicy.resources(namespace)
+emit each appCertificate.resources(namespace)
+emit each appCiliumnetworkpolicyEgress.resources(namespace)
+emit each appConfigmap.resources(namespace)
+emit each appDeployment.resources(namespace)
+emit each appElasticsearch.resources(namespace)
+emit each appExternalSecret.resources(namespace)
+emit each appHttproute.resources(namespace)
+emit each appHttprouteLocal.resources(namespace)
+emit each appNetworkPolicyIngress.resources(namespace)
+emit each appS3CredentialsSecret.resources(namespace)
+emit each appS3ReferenceGrant.resources(namespace)
+emit each appSa.resources(namespace)
+emit each appService.resources(namespace)
+emit each appTcproutes.resources(namespace)
+emit each appValkeycluster.resources(namespace)
+emit each appVpa.resources(namespace)

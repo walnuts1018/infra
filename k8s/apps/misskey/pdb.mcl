@@ -1,0 +1,15 @@
+export fn resources(namespace: String) -> List<Map<String, Any>>:
+  - apiVersion: "policy/v1"
+    kind: "PodDisruptionBudget"
+    metadata:
+      name: "misskey"
+      namespace: namespace
+      labels:
+        app: "misskey"
+        "app.kubernetes.io/name": "misskey"
+    spec:
+      minAvailable: 1
+      selector:
+        matchLabels:
+          app: "misskey"
+          "app.kubernetes.io/name": "misskey"

@@ -1,0 +1,8 @@
+import "./chart.mcl" as chart
+import "../../cluster.mcl" as clusterConfig
+import "std:manifest" as manifest
+
+param cluster: clusterConfig.Cluster = clusterConfig.kurumi
+param namespace: String = manifest.loadOne("./app.json").namespace
+
+emit each chart.resources(cluster, namespace)

@@ -1,0 +1,20 @@
+import "std:manifest" as manifest
+import "../../cluster.mcl" as clusterConfig
+import "./external-secret.mcl" as appExternalSecret
+import "./helm.mcl" as appHelm
+import "./httproute.mcl" as appHttproute
+import "./interceptor-route.mcl" as appInterceptorRoute
+import "./reference-grant.mcl" as appReferenceGrant
+import "./scaledobject.mcl" as appScaledobject
+import "./securitypolicy.mcl" as appSecuritypolicy
+
+param cluster: clusterConfig.Cluster = clusterConfig.kurumi
+param namespace: String = manifest.loadOne("./app.json").namespace
+
+emit each appExternalSecret.resources(namespace)
+emit each appHelm.resources(cluster, namespace)
+emit each appHttproute.resources(namespace)
+emit each appInterceptorRoute.resources(namespace)
+emit each appReferenceGrant.resources(namespace)
+emit each appScaledobject.resources(namespace)
+emit each appSecuritypolicy.resources(namespace)

@@ -1,0 +1,29 @@
+import "std:manifest" as manifest
+import "std:list" as lists
+import "../../cluster.mcl" as clusterConfig
+
+let resourcesURL = "https://github.com/cloudnative-pg/plugin-barman-cloud/releases/download/v0.15.1/manifest.yaml"
+
+fn scoped(resource: Map<String, Any>, namespace: String) -> Map<String, Any>:
+  if resource.kind == "ClusterRole" or resource.kind == "ClusterRoleBinding" or resource.kind == "CustomResourceDefinition":
+    resource
+  else:
+    resource with:
+      metadata:
+        namespace: namespace
+
+fn bind(resource: Map<String, Any>, namespace: String) -> Map<String, Any>:
+  if resource.kind == "RoleBinding" or resource.kind == "ClusterRoleBinding":
+    resource with:
+      subjects:
+        - kind: "ServiceAccount"
+          name: "plugin-barman-cloud"
+          namespace: namespace
+  else:
+    resource
+
+export fn resources(cluster: clusterConfig.Cluster, namespace: String) -> List<Map<String, Any>>:
+  lists.map(
+    manifest.load(resourcesURL),
+    fn(resource) => bind(scoped(resource, namespace), namespace),
+  )

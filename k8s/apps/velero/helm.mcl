@@ -1,0 +1,89 @@
+import "std:list" as lists
+import "std:helm" as helm
+import "../../cluster.mcl" as clusterConfig
+import "../../components/biscuit.mcl" as biscuit
+import "./external-secret.mcl" as credential
+import "./volume-policy.mcl" as policy
+
+let chartVersion = "12.2.2"
+let chart = "https://github.com/vmware-tanzu/helm-charts/releases/download/velero-" + chartVersion + "/velero-" + chartVersion + ".tgz"
+let location = "biscuit"
+
+let values =
+  resources:
+    requests:
+      cpu: "10m"
+      memory: "128Mi"
+    limits:
+      cpu: "2"
+      memory: "2Gi"
+  initContainers:
+    - name: "velero-plugin-for-aws"
+      image: "velero/velero-plugin-for-aws:v1.14.4"
+      volumeMounts:
+        - mountPath: "/target"
+          name: "plugins"
+  metrics:
+    enabled: true
+    serviceMonitor:
+      autodetect: false
+      enabled: true
+    nodeAgentPodMonitor:
+      autodetect: false
+      enabled: true
+    prometheusRule:
+      autodetect: false
+      enabled: false
+  credentials:
+    useSecret: false
+  deployNodeAgent: true
+  nodeAgent:
+    tolerations:
+      - operator: "Exists"
+  configuration:
+    features: "EnableCSI"
+    fsBackupTimeout: "12h"
+    backupStorageLocation:
+      - name: location
+        default: true
+        provider: "aws"
+        bucket: biscuit.buckets.velero
+        caCertRef:
+          name: credential.name
+          key: "ca.crt"
+        config:
+          s3Url: biscuit.endpoint
+          region: biscuit.region
+          s3ForcePathStyle: "true"
+        credential:
+          name: credential.name
+          key: "credentials"
+    volumeSnapshotLocation: []
+  schedules:
+    [location]:
+      schedule: "10 17 * * *"
+      template:
+        ttl: "336h"
+        storageLocation: location
+        excludedNamespaceScopedResources:
+          - "secrets"
+        labelSelector:
+          matchLabels:
+            "recurring-job-group.longhorn.io/biscuit": "enabled"
+        snapshotVolumes: false
+        resourcePolicy:
+          kind: "ConfigMap"
+          name: policy.name
+        csiSnapshotTimeout: "6h"
+        itemOperationTimeout: "12h"
+
+fn options(cluster: clusterConfig.Cluster, namespace: String) -> Map<String, Any>:
+  releaseName: "velero"
+  namespace: namespace
+  version: chartVersion
+  kubeVersion: cluster.kubernetesVersion
+  apiVersions: []
+  values: values
+
+export fn resources(cluster: clusterConfig.Cluster, namespace: String) -> List<Map<String, Any>>:
+  lists.filter(helm.render(chart, options(cluster, namespace)), fn(resource) => resource != null)

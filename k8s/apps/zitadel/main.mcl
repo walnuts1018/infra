@@ -1,0 +1,22 @@
+import "std:manifest" as manifest
+import "../../cluster.mcl" as clusterConfig
+import "./certificate.mcl" as appCertificate
+import "./configmap.mcl" as appConfigmap
+import "./external-secret.mcl" as appExternalSecret
+import "./helm.mcl" as appHelm
+import "./hpa.mcl" as appHpa
+import "./login-external-secret.mcl" as appLoginExternalSecret
+import "./pdb.mcl" as appPdb
+import "./vpa.mcl" as appVpa
+
+param cluster: clusterConfig.Cluster = clusterConfig.kurumi
+param namespace: String = manifest.loadOne("./app.json").namespace
+
+emit each appCertificate.resources(namespace)
+emit each appConfigmap.resources(namespace)
+emit each appExternalSecret.resources(namespace)
+emit each appHelm.resources(cluster, namespace)
+emit each appHpa.resources(namespace)
+emit each appLoginExternalSecret.resources(namespace)
+emit each appPdb.resources(namespace)
+emit each appVpa.resources(namespace)

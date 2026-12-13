@@ -1,0 +1,207 @@
+import "./common.mcl" as common
+
+export fn collector(clusterName: String, namespace: String) -> Map<String, Any>:
+  node:
+    apiVersion: "opentelemetry.io/v1beta1"
+    kind: "OpenTelemetryCollector"
+    metadata:
+      name: "vyos"
+      namespace: namespace
+    spec:
+      config:
+        exporters: common.exporters
+        processors: common.processors(clusterName) with:
+          memory_limiter:
+            check_interval: "1s"
+            limit_mib: 512
+            spike_limit_percentage: 15
+          "resource/vyos":
+            attributes:
+              - action: "upsert"
+                key: "service.name"
+                value: "vyos"
+              - action: "upsert"
+                key: "service.namespace"
+                value: "vyos"
+              - action: "upsert"
+                key: "host.name"
+                value: "vyos"
+              - action: "upsert"
+                key: "host.ip"
+                value: "192.168.0.1"
+        receivers:
+          prometheus:
+            config:
+              scrape_configs:
+                - job_name: "vyos-telegraf"
+                  scrape_interval: "30s"
+                  static_configs:
+                    - labels:
+                        device: "vyos"
+                        instance: "vyos"
+                      targets:
+                        - "192.168.0.1:9273"
+          syslog:
+            location: "Asia/Tokyo"
+            protocol: "rfc5424"
+            resource:
+              "host.ip": "192.168.0.1"
+              "host.name": "vyos"
+              "service.name": "vyos-syslog"
+              "service.namespace": "vyos"
+            udp:
+              add_attributes: true
+              listen_address: "0.0.0.0:5514"
+              one_log_per_packet: true
+        service:
+          pipelines:
+            "logs/syslog":
+              exporters:
+                - "otlp_http/loki"
+              processors:
+                - "memory_limiter"
+                - "resource/cluster_name"
+              receivers:
+                - "syslog"
+            metrics:
+              exporters:
+                - "prometheus_remote_write/victoriametrics"
+              processors:
+                - "memory_limiter"
+                - "resource/vyos"
+                - "resource/cluster_name"
+              receivers:
+                - "prometheus"
+      image: common.collector.image
+      managementState: "managed"
+      mode: "deployment"
+      ports:
+        - name: "syslog-udp"
+          port: 5514
+          protocol: "UDP"
+      replicas: 1
+      resources:
+        limits:
+          cpu: "500m"
+          memory: "1Gi"
+        requests:
+          cpu: "20m"
+          memory: "128Mi"
+      serviceAccount: "otel-vyos-collector"
+      volumeMounts:
+        - mountPath: "/tmp"
+          name: "tmp"
+      volumes:
+        - emptyDir: {}
+          name: "tmp"
+
+export fn networkPolicyEgress(namespace: String) -> Map<String, Any>:
+  node:
+    apiVersion: "networking.k8s.io/v1"
+    kind: "NetworkPolicy"
+    metadata:
+      name: "vyos-collector-egress"
+      namespace: namespace
+    spec:
+      egress:
+        - ports:
+            - port: 53
+              protocol: "UDP"
+            - port: 53
+              protocol: "TCP"
+          to:
+            - namespaceSelector:
+                matchLabels:
+                  "kubernetes.io/metadata.name": "kube-system"
+              podSelector:
+                matchLabels:
+                  "k8s-app": "kube-dns"
+        - ports:
+            - port: 9273
+              protocol: "TCP"
+          to:
+            - ipBlock:
+                cidr: "192.168.0.1/32"
+        - ports:
+            - port: 8429
+              protocol: "TCP"
+          to:
+            - namespaceSelector:
+                matchLabels:
+                  "kubernetes.io/metadata.name": "victoria-metrics"
+              podSelector:
+                matchLabels:
+                  "app.kubernetes.io/instance": "vmagent"
+                  "app.kubernetes.io/name": "victoria-metrics-agent"
+        - ports:
+            - port: 8080
+              protocol: "TCP"
+          to:
+            - namespaceSelector:
+                matchLabels:
+                  "kubernetes.io/metadata.name": "loki"
+              podSelector:
+                matchLabels:
+                  "app.kubernetes.io/component": "gateway"
+                  "app.kubernetes.io/instance": "loki"
+                  "app.kubernetes.io/name": "loki"
+      podSelector:
+        matchLabels:
+          "app.kubernetes.io/component": "opentelemetry-collector"
+          "app.kubernetes.io/instance": namespace + ".vyos"
+      policyTypes:
+        - "Egress"
+
+export fn networkPolicyIngress(namespace: String) -> Map<String, Any>:
+  node:
+    apiVersion: "networking.k8s.io/v1"
+    kind: "NetworkPolicy"
+    metadata:
+      name: "vyos-collector-ingress"
+      namespace: namespace
+    spec:
+      ingress:
+        - from:
+            - ipBlock:
+                cidr: "192.168.0.1/32"
+          ports:
+            - port: 5514
+              protocol: "UDP"
+      podSelector:
+        matchLabels:
+          "app.kubernetes.io/component": "opentelemetry-collector"
+          "app.kubernetes.io/instance": namespace + ".vyos"
+      policyTypes:
+        - "Ingress"
+
+export fn sa(namespace: String) -> Map<String, Any>:
+  node:
+    apiVersion: "v1"
+    automountServiceAccountToken: false
+    kind: "ServiceAccount"
+    metadata:
+      name: "otel-vyos-collector"
+      namespace: namespace
+
+export fn service(namespace: String) -> Map<String, Any>:
+  node:
+    apiVersion: "v1"
+    kind: "Service"
+    metadata:
+      annotations:
+        "lbipam.cilium.io/ips": "192.168.12.136"
+      name: "vyos-collector-ingest"
+      namespace: namespace
+    spec:
+      loadBalancerSourceRanges:
+        - "192.168.0.1/32"
+      ports:
+        - name: "syslog-udp"
+          port: 514
+          protocol: "UDP"
+          targetPort: 5514
+      selector:
+        "app.kubernetes.io/component": "opentelemetry-collector"
+        "app.kubernetes.io/instance": namespace + ".vyos"
+        "app.kubernetes.io/part-of": "opentelemetry"
+      type: "LoadBalancer"

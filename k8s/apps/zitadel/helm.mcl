@@ -1,0 +1,29 @@
+import "std:helm" as helm
+import "std:list" as lists
+import "std:manifest" as manifest
+import "../../cluster.mcl" as clusterConfig
+
+# renovate: datasource=helm depName=zitadel registryUrl=https://charts.zitadel.com
+let chartVersion = "10.5.0"
+let chartArchive = "https://github.com/zitadel/zitadel-charts/releases/download/zitadel-" + chartVersion + "/zitadel-" + chartVersion + ".tgz"
+
+let baseValues: Map<String, Any> = manifest.loadOne("./values.yaml")
+
+fn options(cluster: clusterConfig.Cluster, namespace: String) -> Map<String, Any>:
+  releaseName: "zitadel"
+  namespace: namespace
+  version: chartVersion
+  kubeVersion: cluster.kubernetesVersion
+  apiVersions: clusterConfig.apiVersions
+  values: baseValues with:
+    extraManifests:
+      - manifest.loadOne("./config/network-policy.yaml")
+      - manifest.loadOne("./config/network-policy-ingress.yaml")
+      - manifest.loadOne("./config/network-policy-bootstrap-egress.yaml")
+      - manifest.loadOne("./config/network-policy-login.yaml")
+
+export fn resources(cluster: clusterConfig.Cluster, namespace: String) -> List<Map<String, Any>>:
+  lists.filter(
+    helm.render(chartArchive, options(cluster, namespace)),
+    fn(resource) => resource != null,
+  )

@@ -1,0 +1,182 @@
+export fn resources(namespace: String) -> List<Map<String, Any>>:
+  - apiVersion: "gateway.networking.k8s.io/v1"
+    kind: "HTTPRoute"
+    metadata:
+      name: namespace + "-imgproxy"
+      namespace: namespace
+    spec:
+      hostnames:
+        - "imgproxy-" + namespace + ".walnuts.dev"
+      parentRefs:
+        - name: "envoy-gateway"
+          namespace: "envoy-gateway-system"
+          sectionName: "https"
+      rules:
+        - backendRefs:
+            - kind: "Service"
+              name: namespace + "-imgproxy"
+              port: 80
+              weight: 1
+  - apiVersion: "gateway.networking.k8s.io/v1"
+    kind: "HTTPRoute"
+    metadata:
+      name: namespace
+      namespace: namespace
+    spec:
+      hostnames:
+        - namespace + ".walnuts.dev"
+      parentRefs:
+        - name: "envoy-gateway"
+          namespace: "envoy-gateway-system"
+          sectionName: "https"
+      rules:
+        - backendRefs:
+            - kind: "Service"
+              name: namespace + "-frontend"
+              port: 3000
+              weight: 1
+          filters:
+            - responseHeaderModifier:
+                set:
+                  - name: "Strict-Transport-Security"
+                    value: "max-age=63072000; includeSubDomains"
+                  - name: "X-Content-Type-Options"
+                    value: "nosniff"
+                  - name: "X-Frame-Options"
+                    value: "DENY"
+                  - name: "Referrer-Policy"
+                    value: "no-referrer"
+                  - name: "Permissions-Policy"
+                    value: "camera=(), microphone=(), geolocation=(self), payment=(), usb=(), serial=(), bluetooth=(), accelerometer=(), gyroscope=(), magnetometer=()"
+              type: "ResponseHeaderModifier"
+          matches:
+            - path:
+                type: "PathPrefix"
+                value: "/api/health"
+            - path:
+                type: "PathPrefix"
+                value: "/api/telemetry"
+        - backendRefs:
+            - kind: "Service"
+              name: namespace + "-apiserver"
+              port: 8080
+              weight: 1
+          filters:
+            - responseHeaderModifier:
+                set:
+                  - name: "Strict-Transport-Security"
+                    value: "max-age=63072000; includeSubDomains"
+                  - name: "X-Content-Type-Options"
+                    value: "nosniff"
+                  - name: "X-Frame-Options"
+                    value: "DENY"
+                  - name: "Referrer-Policy"
+                    value: "no-referrer"
+                  - name: "Permissions-Policy"
+                    value: "camera=(), microphone=(), geolocation=(self), payment=(), usb=(), serial=(), bluetooth=(), accelerometer=(), gyroscope=(), magnetometer=()"
+              type: "ResponseHeaderModifier"
+          matches:
+            - path:
+                type: "PathPrefix"
+                value: "/auth"
+            - path:
+                type: "PathPrefix"
+                value: "/query"
+            - path:
+                type: "PathPrefix"
+                value: "/api"
+          timeouts:
+            backendRequest: "0s"
+            request: "0s"
+        - backendRefs:
+            - kind: "Service"
+              name: namespace + "-frontend"
+              port: 3000
+              weight: 1
+          filters:
+            - responseHeaderModifier:
+                set:
+                  - name: "Strict-Transport-Security"
+                    value: "max-age=63072000; includeSubDomains"
+                  - name: "X-Content-Type-Options"
+                    value: "nosniff"
+                  - name: "X-Frame-Options"
+                    value: "DENY"
+                  - name: "Referrer-Policy"
+                    value: "no-referrer"
+                  - name: "Permissions-Policy"
+                    value: "camera=(), microphone=(), geolocation=(self), payment=(), usb=(), serial=(), bluetooth=(), accelerometer=(), gyroscope=(), magnetometer=()"
+              type: "ResponseHeaderModifier"
+  - apiVersion: "gateway.envoyproxy.io/v1alpha1"
+    kind: "BackendTrafficPolicy"
+    metadata:
+      name: namespace + "-rate-limit"
+      namespace: namespace
+    spec:
+      rateLimit:
+        global:
+          rules:
+            - clientSelectors:
+                - path:
+                    type: "PathPrefix"
+                    value: "/auth"
+                  sourceCIDR:
+                    type: "Distinct"
+                    value: "0.0.0.0/0"
+              limit:
+                requests: 2
+                unit: "Second"
+            - clientSelectors:
+                - path:
+                    type: "PathPrefix"
+                    value: "/auth"
+                  sourceCIDR:
+                    type: "Distinct"
+                    value: "::/0"
+              limit:
+                requests: 2
+                unit: "Second"
+            - clientSelectors:
+                - path:
+                    type: "PathPrefix"
+                    value: "/query"
+                  sourceCIDR:
+                    type: "Distinct"
+                    value: "0.0.0.0/0"
+              limit:
+                requests: 20
+                unit: "Second"
+            - clientSelectors:
+                - path:
+                    type: "PathPrefix"
+                    value: "/query"
+                  sourceCIDR:
+                    type: "Distinct"
+                    value: "::/0"
+              limit:
+                requests: 20
+                unit: "Second"
+            - clientSelectors:
+                - path:
+                    type: "PathPrefix"
+                    value: "/api/telemetry"
+                  sourceCIDR:
+                    type: "Distinct"
+                    value: "0.0.0.0/0"
+              limit:
+                requests: 2
+                unit: "Second"
+            - clientSelectors:
+                - path:
+                    type: "PathPrefix"
+                    value: "/api/telemetry"
+                  sourceCIDR:
+                    type: "Distinct"
+                    value: "::/0"
+              limit:
+                requests: 2
+                unit: "Second"
+      targetRefs:
+        - group: "gateway.networking.k8s.io"
+          kind: "HTTPRoute"
+          name: namespace

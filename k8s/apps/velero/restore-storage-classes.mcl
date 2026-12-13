@@ -1,0 +1,12 @@
+export fn resources(namespace: String) -> List<Map<String, Any>>:
+  - apiVersion: "v1"
+    kind: "ConfigMap"
+    metadata:
+      name: "restore-storage-classes"
+      namespace: namespace
+      labels:
+        "velero.io/plugin-config": ""
+        "velero.io/change-storage-class": "RestoreItemAction"
+    data:
+      "local-path": "piraeus-local-ssd"
+      "topolvm-hdd": "piraeus-local-hdd"

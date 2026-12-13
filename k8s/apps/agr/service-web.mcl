@@ -1,0 +1,19 @@
+export fn resources(namespace: String) -> List<Map<String, Any>>:
+  - apiVersion: "v1"
+    kind: "Service"
+    metadata:
+      name: "agr-web"
+      namespace: namespace
+      labels:
+        app: "agr-web"
+        "app.kubernetes.io/name": "agr-web"
+    spec:
+      ports:
+        - name: "http"
+          port: 3000
+          protocol: "TCP"
+          targetPort: 3000
+      selector:
+        app: "agr-web"
+        "app.kubernetes.io/name": "agr-web"
+      type: "ClusterIP"

@@ -1,0 +1,18 @@
+export fn resources(namespace: String) -> List<Map<String, Any>>:
+  - apiVersion: "v1"
+    kind: "Service"
+    metadata:
+      name: "horse-web"
+      namespace: namespace
+      labels:
+        app: "horse-web"
+        "app.kubernetes.io/name": "horse-web"
+    spec:
+      ports:
+        - name: "http"
+          port: 3000
+          targetPort: 3000
+      selector:
+        app: "horse-web"
+        "app.kubernetes.io/name": "horse-web"
+      type: "ClusterIP"

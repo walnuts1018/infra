@@ -1,0 +1,26 @@
+import "std:manifest" as manifest
+import "../../cluster.mcl" as clusterConfig
+import "./configmap.mcl" as appConfigmap
+import "./deployment.mcl" as appDeployment
+import "./external-secret.mcl" as appExternalSecret
+import "./httproute.mcl" as appHttproute
+import "./network-policy.mcl" as appNetworkPolicy
+import "./s3-credentials-secret.mcl" as appS3CredentialsSecret
+import "./s3-reference-grant.mcl" as appS3ReferenceGrant
+import "./sa.mcl" as appSa
+import "./security-policy.mcl" as appSecurityPolicy
+import "./service.mcl" as appService
+
+param cluster: clusterConfig.Cluster = clusterConfig.kurumi
+param namespace: String = manifest.loadOne("./app.json").namespace
+
+emit each appConfigmap.resources(namespace)
+emit each appDeployment.resources(namespace)
+emit each appExternalSecret.resources(namespace)
+emit each appHttproute.resources(namespace)
+emit each appNetworkPolicy.resources(namespace)
+emit each appS3CredentialsSecret.resources(namespace)
+emit each appS3ReferenceGrant.resources(namespace)
+emit each appSa.resources(namespace)
+emit each appSecurityPolicy.resources(namespace)
+emit each appService.resources(namespace)

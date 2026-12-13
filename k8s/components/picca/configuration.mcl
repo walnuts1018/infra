@@ -1,0 +1,196 @@
+import "std:crypto" as crypto
+import text "./_configs/plans.yaml" as plans
+import text "./_configs/scylla-ca.crt" as scyllaCA
+
+fn resourceName(base: String, content: Any, versioned: Bool) -> String:
+  if versioned:
+    base + "-" + crypto.sha256(content, 6)
+  else:
+    base
+
+fn externalSecret(namespace: String, base: String, data: List<Map<String, Any>>, template: Map<String, Any>, versioned: Bool) -> Map<String, Any>:
+  let content =
+    data: data
+    template: template
+  let name = resourceName(namespace + "-" + base, content, versioned)
+  apiVersion: "external-secrets.io/v1"
+  kind: "ExternalSecret"
+  metadata:
+    name: name
+    namespace: namespace
+  spec:
+    data: data
+    refreshInterval: "1m"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword"
+    target:
+      name: name
+      template: template
+
+fn configMap(namespace: String, base: String, data: Map<String, String>, versioned: Bool) -> Map<String, Any>:
+  apiVersion: "v1"
+  kind: "ConfigMap"
+  metadata:
+    name: resourceName(namespace + "-" + base, data, versioned)
+    namespace: namespace
+    labels:
+      app: namespace
+      "app.kubernetes.io/name": namespace
+  immutable: versioned
+  data: data
+
+export fn configuration(namespace: String, versioned: Bool) -> Map<String, Any>:
+  let database =
+    if versioned:
+      namespace
+    else:
+      "picca_dev"
+  let plansData =
+    "plans.yaml": plans
+  let scylladbCaCertData =
+    "ca.crt": scyllaCA
+  let albumCapabilityData =
+    - remoteRef:
+        key: "terraform-external-secrets"
+        property: namespace + "-album-capability-keys"
+      secretKey: "capability_keys"
+    - remoteRef:
+        key: "terraform-external-secrets"
+        property: namespace + "-album-capability-active-key-id"
+      secretKey: "capability_active_key_id"
+  let albumCapabilityTemplate =
+    data:
+      ALBUM_CAPABILITY_ACTIVE_KEY_ID: "{{ .capability_active_key_id }}"
+      ALBUM_CAPABILITY_KEYS: "{{ .capability_keys }}"
+    engineVersion: "v2"
+    type: "Opaque"
+  let imgproxyData =
+    - remoteRef:
+        key: "terraform-external-secrets"
+        property: namespace + "-imgproxy-key"
+      secretKey: "imgproxy_key"
+    - remoteRef:
+        key: "terraform-external-secrets"
+        property: namespace + "-imgproxy-salt"
+      secretKey: "imgproxy_salt"
+  let imgproxyTemplate =
+    data:
+      IMGPROXY_ALLOW_ORIGIN: "https://" + namespace + ".walnuts.dev"
+      IMGPROXY_FAIL_ON_DEPRECATION: "true"
+      IMGPROXY_KEY: "{{ .imgproxy_key }}"
+      IMGPROXY_PROMETHEUS_BIND: ":8081"
+      IMGPROXY_S3_ALLOWED_BUCKETS: namespace
+      IMGPROXY_S3_ENDPOINT: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
+      IMGPROXY_S3_ENDPOINT_USE_PATH_STYLE: "true"
+      IMGPROXY_S3_REGION: "us-east-1"
+      IMGPROXY_SALT: "{{ .imgproxy_salt }}"
+      IMGPROXY_TTL: "900"
+      IMGPROXY_USE_S3: "true"
+    engineVersion: "v2"
+    type: "Opaque"
+  let oidcData =
+    - remoteRef:
+        key: "terraform-external-secrets"
+        property: namespace + "-client-id"
+      secretKey: "oidc_client_id"
+    - remoteRef:
+        key: "terraform-external-secrets"
+        property: namespace + "-client-secret"
+      secretKey: "oidc_client_secret"
+  let oidcTemplate =
+    data:
+      OIDC_CLIENT_ID: "{{ .oidc_client_id }}"
+      OIDC_CLIENT_SECRET: "{{ .oidc_client_secret }}"
+    engineVersion: "v2"
+    type: "Opaque"
+  let postgresData =
+    - remoteRef:
+        key: "postgres_passwords"
+        property: database
+      secretKey: "postgres_password"
+  let postgresTemplate =
+    data:
+      DATABASE_URL: "postgres://" + database + ":{{ .postgres_password }}@postgresql-default-rw.databases.svc.cluster.local:5432/" + database
+    engineVersion: "v2"
+    type: "Opaque"
+  let rabbitmqData =
+    - remoteRef:
+        key: "terraform-external-secrets"
+        property: namespace + "-rabbitmq-password"
+      secretKey: "rabbitmq_password"
+  let rabbitmqTemplate =
+    data:
+      KEDA_RABBITMQ_HOST: "http://" + namespace + ":{{ .rabbitmq_password }}@default.rabbitmq.svc.cluster.local:15672/" + namespace
+      RABBITMQ_URL: "amqp://" + namespace + ":{{ .rabbitmq_password }}@default.rabbitmq.svc.cluster.local:5672/" + namespace
+    engineVersion: "v2"
+    type: "Opaque"
+  let rabbitmqUserCredentialsData =
+    - remoteRef:
+        key: "terraform-external-secrets"
+        property: namespace + "-rabbitmq-password"
+      secretKey: "password"
+  let rabbitmqUserCredentialsTemplate =
+    data:
+      password: "{{ .password }}"
+      username: namespace
+    engineVersion: "v2"
+    metadata:
+      labels:
+        "rabbitmq.com/topology-operator": "true"
+    type: "Opaque"
+  let scyllaData =
+    - remoteRef:
+        key: "scylladb"
+        property: database
+      secretKey: "scylla_password"
+  let scyllaTemplate =
+    data:
+      SCYLLA_PASSWORD: "{{ .scylla_password }}"
+    engineVersion: "v2"
+    type: "Opaque"
+  let valkeyData =
+    - remoteRef:
+        key: "terraform-external-secrets"
+        property: namespace + "-redis-password"
+      secretKey: "valkey_password"
+  let valkeyTemplate =
+    data:
+      VALKEY_URL: "redis://:{{ .valkey_password }}@valkey-" + namespace + "-valkey." + namespace + ".svc.cluster.local:6379/0"
+      valkey_password: "{{ .valkey_password }}"
+    engineVersion: "v2"
+    type: "Opaque"
+  plans: configMap(namespace, "plans", plansData, versioned)
+  scylladbCaCert: configMap(namespace, "scylladb-ca-cert", scylladbCaCertData, versioned)
+  albumCapability: externalSecret(
+    namespace,
+    "album-capability",
+    albumCapabilityData,
+    albumCapabilityTemplate,
+    versioned,
+  )
+  imgproxy: externalSecret(namespace, "imgproxy", imgproxyData, imgproxyTemplate, versioned)
+  oidc: externalSecret(namespace, "oidc", oidcData, oidcTemplate, versioned)
+  postgres: externalSecret(namespace, "postgres", postgresData, postgresTemplate, versioned)
+  rabbitmq: externalSecret(namespace, "rabbitmq", rabbitmqData, rabbitmqTemplate, versioned)
+  rabbitmqUserCredentials: externalSecret(
+    namespace,
+    "rabbitmq-user-credentials",
+    rabbitmqUserCredentialsData,
+    rabbitmqUserCredentialsTemplate,
+    false,
+  )
+  scylla: externalSecret(namespace, "scylla", scyllaData, scyllaTemplate, versioned)
+  valkey: externalSecret(namespace, "valkey", valkeyData, valkeyTemplate, versioned)
+
+export fn resources(config: Map<String, Any>) -> List<Map<String, Any>>:
+  - config.plans
+  - config.scylladbCaCert
+  - config.albumCapability
+  - config.imgproxy
+  - config.oidc
+  - config.postgres
+  - config.rabbitmq
+  - config.rabbitmqUserCredentials
+  - config.scylla
+  - config.valkey

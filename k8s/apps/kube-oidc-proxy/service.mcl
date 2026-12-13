@@ -1,0 +1,15 @@
+export fn resources(namespace: String) -> List<Map<String, Any>>:
+  - apiVersion: "v1"
+    kind: "Service"
+    metadata:
+      name: "kube-oidc-proxy"
+      namespace: namespace
+    spec:
+      ports:
+        - name: "https"
+          port: 443
+          protocol: "TCP"
+          targetPort: "https"
+      selector:
+        "app.kubernetes.io/name": "kube-oidc-proxy"
+      type: "ClusterIP"

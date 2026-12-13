@@ -1,0 +1,24 @@
+import "std:manifest" as manifest
+import "../../cluster.mcl" as clusterConfig
+import "./certificate.mcl" as appCertificate
+import "./certificate-internal.mcl" as appCertificateInternal
+import "./client-traffic-policy.mcl" as appClientTrafficPolicy
+import "./envoy-proxy.mcl" as appEnvoyProxy
+import "./gateway.mcl" as appGateway
+import "./gateway-class.mcl" as appGatewayClass
+import "./gateway-internal.mcl" as appGatewayInternal
+import "./http-redirect.mcl" as appHttpRedirect
+import "./podmonitor.mcl" as appPodmonitor
+
+param cluster: clusterConfig.Cluster = clusterConfig.kurumi
+param namespace: String = manifest.loadOne("./app.json").namespace
+
+emit each appCertificate.resources(namespace)
+emit each appCertificateInternal.resources(namespace)
+emit each appClientTrafficPolicy.resources(namespace)
+emit each appEnvoyProxy.resources(namespace)
+emit each appGateway.resources(namespace)
+emit each appGatewayClass.resources(namespace)
+emit each appGatewayInternal.resources(namespace)
+emit each appHttpRedirect.resources(namespace)
+emit each appPodmonitor.resources(namespace)

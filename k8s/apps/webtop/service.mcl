@@ -1,0 +1,19 @@
+export fn resources(namespace: String) -> List<Map<String, Any>>:
+  - apiVersion: "v1"
+    kind: "Service"
+    metadata:
+      name: "webtop"
+      namespace: namespace
+      labels:
+        app: "webtop"
+        "app.kubernetes.io/name": "webtop"
+    spec:
+      ports:
+        - name: "http"
+          port: 3000
+          protocol: "TCP"
+          targetPort: "http"
+      selector:
+        app: "webtop"
+        "app.kubernetes.io/name": "webtop"
+      type: "ClusterIP"

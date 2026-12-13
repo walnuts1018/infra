@@ -1,0 +1,18 @@
+export fn resources(namespace: String) -> List<Map<String, Any>>:
+  - apiVersion: "v1"
+    kind: "Service"
+    metadata:
+      name: "walnuts-dev"
+      namespace: namespace
+      labels:
+        app: "walnuts-dev"
+        "app.kubernetes.io/name": "walnuts-dev"
+    spec:
+      ports:
+        - name: "http"
+          port: 3000
+          targetPort: 3000
+      selector:
+        app: "walnuts-dev"
+        "app.kubernetes.io/name": "walnuts-dev"
+      type: "ClusterIP"

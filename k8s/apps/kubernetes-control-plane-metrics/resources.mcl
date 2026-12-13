@@ -1,0 +1,85 @@
+export fn scraperClusterRoleBinding(namespace: String) -> Map<String, Any>:
+  node:
+    apiVersion: "rbac.authorization.k8s.io/v1"
+    kind: "ClusterRoleBinding"
+    metadata:
+      name: "kubernetes-control-plane-metrics-scraper"
+    roleRef:
+      apiGroup: "rbac.authorization.k8s.io"
+      kind: "ClusterRole"
+      name: "kubernetes-control-plane-metrics-scraper"
+    subjects:
+      - kind: "ServiceAccount"
+        name: "kubernetes-control-plane-metrics-scraper"
+        namespace: namespace
+
+export let scraperClusterRole = node:
+  apiVersion: "rbac.authorization.k8s.io/v1"
+  kind: "ClusterRole"
+  metadata:
+    name: "kubernetes-control-plane-metrics-scraper"
+  rules:
+    - apiGroups:
+        - ""
+      resources:
+        - "nodes/metrics"
+      verbs:
+        - "get"
+    - nonResourceURLs:
+        - "/metrics"
+        - "/metrics/*"
+      verbs:
+        - "get"
+
+export fn scraperServiceAccount(namespace: String) -> Map<String, Any>:
+  node:
+    apiVersion: "v1"
+    automountServiceAccountToken: false
+    kind: "ServiceAccount"
+    metadata:
+      name: "kubernetes-control-plane-metrics-scraper"
+      namespace: namespace
+
+export fn scraperTokenSecret(namespace: String) -> Map<String, Any>:
+  node:
+    apiVersion: "v1"
+    kind: "Secret"
+    metadata:
+      annotations:
+        "kubernetes.io/service-account.name": "kubernetes-control-plane-metrics-scraper"
+      name: "kubernetes-control-plane-metrics-scrape-token"
+      namespace: namespace
+    type: "kubernetes.io/service-account-token"
+
+export fn targetallocatorSecretRoleBinding(namespace: String) -> Map<String, Any>:
+  node:
+    apiVersion: "rbac.authorization.k8s.io/v1"
+    kind: "RoleBinding"
+    metadata:
+      name: "kubernetes-control-plane-metrics-targetallocator-secret-reader"
+      namespace: namespace
+    roleRef:
+      apiGroup: "rbac.authorization.k8s.io"
+      kind: "Role"
+      name: "kubernetes-control-plane-metrics-targetallocator-secret-reader"
+    subjects:
+      - kind: "ServiceAccount"
+        name: "otel-prometheus-targetallocator"
+        namespace: "opentelemetry-collector"
+
+export fn targetallocatorSecretRole(namespace: String) -> Map<String, Any>:
+  node:
+    apiVersion: "rbac.authorization.k8s.io/v1"
+    kind: "Role"
+    metadata:
+      name: "kubernetes-control-plane-metrics-targetallocator-secret-reader"
+      namespace: namespace
+    rules:
+      - apiGroups:
+          - ""
+        resources:
+          - "secrets"
+        verbs:
+          - "get"
+          - "list"
+          - "watch"

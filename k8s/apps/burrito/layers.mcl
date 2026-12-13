@@ -1,0 +1,233 @@
+import "./stacks.mcl" as stacks
+import "std:list" as lists
+import "std:string" as strings
+
+let triggerPaths: Map<String, List<String>> =
+  apps:
+    - "../../modules/zitadel-oidc-app"
+    - "../../zitadel-users.json"
+  "aws-sso":
+    - "../../zitadel-users.json"
+  cloudflare: []
+  "google-cloud":
+    - "../../google-common-services.json"
+  horse:
+    - "../../google-common-services.json"
+    - "../../zitadel-users.json"
+  "minio-biscuit":
+    - "../../zitadel-users.json"
+  netbird:
+    - "../../zitadel-users.json"
+  seaweedfs:
+    - "../../../k8s/apps/seaweedfs-default/_configs/desired-state.json"
+  stalwart:
+    - "../../zitadel-users.json"
+  zitadel:
+    - "../../zitadel-users.json"
+
+fn triggers(stack: String) -> String:
+  let paths =
+    - "../../../k8s/apps/burrito"
+    - ...triggerPaths[stack]
+  strings.join(paths, ",")
+
+fn googleEnv(stack: String) -> List<Map<String, Any>>:
+  if stacks.google(stack):
+    - name: "GOOGLE_APPLICATION_CREDENTIALS"
+      value: "/var/run/google-identity/credentials.json"
+  else:
+    []
+
+fn connectEnv(stack: String) -> List<Map<String, Any>>:
+  if stacks.connect(stack):
+    - name: "OP_CONNECT_HOST"
+      value: "http://onepassword-connect.onepassword.svc.cluster.local:8080"
+    - name: "OP_CONNECT_TOKEN"
+      valueFrom:
+        secretKeyRef:
+          name: "terraform-" + stack + "-provider"
+          key: "token"
+  else:
+    []
+
+fn googleVolumes(stack: String) -> List<Map<String, Any>>:
+  if stacks.google(stack):
+    - name: "google-identity"
+      projected:
+        sources:
+          - serviceAccountToken:
+              audience: "opentofu-google-cloud"
+              expirationSeconds: 3600
+              path: "token"
+          - secret:
+              name: "terraform-" + stack + "-wif"
+              items:
+                - key: "credentials.json"
+                  path: "credentials.json"
+  else:
+    []
+
+fn googleMounts(stack: String) -> List<Map<String, Any>>:
+  if stacks.google(stack):
+    - name: "google-identity"
+      mountPath: "/var/run/google-identity"
+      readOnly: true
+  else:
+    []
+
+fn repository(stack: String) -> Map<String, Any>:
+  apiVersion: "config.terraform.padok.cloud/v1alpha1"
+  kind: "TerraformRepository"
+  metadata:
+    name: "infra"
+    namespace: stacks.namespace(stack)
+    annotations:
+      "argocd.argoproj.io/sync-options": "SkipDryRunOnMissingResource=true"
+  spec:
+    opentofu:
+      enabled: true
+      version: "1.13.1"
+    overrideRunnerSpec:
+      metadata:
+        labels:
+          "walnuts.dev/terraform-stack": stack
+      env:
+        - name: "AWS_EC2_METADATA_SERVICE_ENDPOINT"
+          value: "http://127.0.0.1:9911"
+        - ...googleEnv(stack)
+        - ...connectEnv(stack)
+        - name: "TF_IN_AUTOMATION"
+          value: "true"
+        - name: "TF_INPUT"
+          value: "false"
+      envFrom:
+        - prefix: "TF_VAR_"
+          secretRef:
+            name: "terraform-" + stack
+      extraApplyArgs:
+        - "-lock-timeout=5m"
+      extraPlanArgs:
+        - "-lock-timeout=5m"
+      initContainers:
+        - name: "install-tofu"
+          args:
+            - "version=\"$(tofu version | head -n 1 | cut -d \" \" -f 2 | cut -c 2-)\"; mkdir -p \"/runner/bin/OpenTofu/$version\" && cp /usr/local/bin/tofu \"/runner/bin/OpenTofu/$version/tofu\""
+          command:
+            - "/bin/sh"
+            - "-c"
+          image: "ghcr.io/opentofu/opentofu:1.13.1"
+          resources:
+            limits:
+              memory: "128Mi"
+            requests:
+              cpu: "10m"
+              memory: "32Mi"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - "ALL"
+          volumeMounts:
+            - name: "tofu-bin"
+              mountPath: "/runner/bin"
+        - name: "aws-identity"
+          args:
+            - "serve"
+            - "--certificate"
+            - "/var/run/aws-identity/tls.crt"
+            - "--private-key"
+            - "/var/run/aws-identity/tls.key"
+            - "--trust-anchor-arn"
+            - "$(TRUST_ANCHOR_ARN)"
+            - "--profile-arn"
+            - "$(PROFILE_ARN)"
+            - "--role-arn"
+            - "$(ROLE_ARN)"
+            - "--port"
+            - "9911"
+          command:
+            - "/usr/local/bin/aws_signing_helper"
+          env:
+            - name: "TRUST_ANCHOR_ARN"
+              valueFrom:
+                secretKeyRef:
+                  name: "terraform-" + stack + "-aws-identity"
+                  key: "trust-anchor-arn"
+            - name: "PROFILE_ARN"
+              valueFrom:
+                secretKeyRef:
+                  name: "terraform-" + stack + "-aws-identity"
+                  key: "profile-arn"
+            - name: "ROLE_ARN"
+              valueFrom:
+                secretKeyRef:
+                  name: "terraform-" + stack + "-aws-identity"
+                  key: "role-arn"
+          image: "public.ecr.aws/rolesanywhere/credential-helper:latest@sha256:0dcc7f1bc7630d3bea5c80b9073ac1e6df8da32d5c1ee5b57b2bae5314647ebf"
+          resources:
+            limits:
+              memory: "128Mi"
+            requests:
+              cpu: "10m"
+              memory: "32Mi"
+          restartPolicy: "Always"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - "ALL"
+          volumeMounts:
+            - name: "aws-certificate"
+              mountPath: "/var/run/aws-identity"
+              readOnly: true
+      podSecurityContext:
+        fsGroup: 65532
+        runAsGroup: 65532
+        runAsNonRoot: true
+        runAsUser: 65532
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - "ALL"
+      serviceAccountName: "terraform-" + stack
+      volumeMounts:
+        - name: "tofu-bin"
+          mountPath: "/runner/bin"
+        - ...googleMounts(stack)
+      volumes:
+        - name: "tofu-bin"
+          emptyDir: {}
+        - name: "aws-certificate"
+          secret:
+            secretName: "terraform-" + stack + "-certificate"
+        - ...googleVolumes(stack)
+    remediationStrategy:
+      applyWithoutPlanArtifact: false
+      autoApply: true
+      onError:
+        maxRetries: 3
+    repository:
+      url: "https://github.com/walnuts1018/infra.git"
+    terraform:
+      enabled: false
+
+fn layer(stack: String) -> Map<String, Any>:
+  apiVersion: "config.terraform.padok.cloud/v1alpha1"
+  kind: "TerraformLayer"
+  metadata:
+    name: stack
+    namespace: stacks.namespace(stack)
+    annotations:
+      "argocd.argoproj.io/sync-options": "SkipDryRunOnMissingResource=true"
+      "config.terraform.padok.cloud/additionnal-trigger-paths": triggers(stack)
+  spec:
+    branch: "main"
+    path: "terraform/stacks/" + stack
+    repository:
+      name: "infra"
+      namespace: stacks.namespace(stack)
+
+export fn resources(namespace: String) -> List<Map<String, Any>>:
+  - ...lists.map(stacks.names, repository)
+  - ...lists.map(stacks.names, layer)

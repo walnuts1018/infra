@@ -1,28 +1,59 @@
 apiVersion: argoproj.io/v1alpha1
-kind: Application
+kind: ApplicationSet
 metadata:
-  name: berry-argocd
+  name: fleet-argocd
   namespace: argocd
 spec:
-  project: default
-  destination:
-    server: https://kubernetes.default.svc
-    namespace: argocd
-  sources:
-    - repoURL: https://argoproj.github.io/argo-helm
-      chart: argo-cd
-      targetRevision: 10.19.1
-      helm:
-        releaseName: argocd
-        valueFiles:
-          - $infra/k8s/bootstrap/berry/argocd/values.yaml
-    - repoURL: https://github.com/walnuts1018/infra
-      targetRevision: main
-      ref: infra
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
   syncPolicy:
-    automated:
-      selfHeal: true
-      prune: true
-    syncOptions:
-      - ServerSideApply=true
-      - PruneLast=true
+    preserveResourcesOnDeletion: true
+  generators:
+    - list:
+        elements:
+          - name: berry
+            values:
+              role: berry
+              project: default
+              destination: in-cluster
+              managed: "false"
+    - clusters:
+        selector:
+          matchExpressions:
+            - key: argocd-agent.argoproj-labs.io/agent-name
+              operator: In
+              values: [biscuit, kurumi]
+        values:
+          role: spoke
+          project: '{{.name}}'
+          destination: '{{.name}}'
+          managed: "true"
+  template:
+    metadata:
+      name: '{{.name}}-argocd'
+      namespace: argocd
+      labels:
+        argocd-agent: '{{.values.managed}}'
+    spec:
+      project: '{{.values.project}}'
+      destination:
+        name: '{{.values.destination}}'
+        namespace: argocd
+      sources:
+        - repoURL: https://argoproj.github.io/argo-helm
+          chart: argo-cd
+          targetRevision: 10.19.1
+          helm:
+            releaseName: argocd
+            valueFiles:
+              - '$infra/k8s/bootstrap/{{.values.role}}/argocd/values.yaml'
+        - repoURL: https://github.com/walnuts1018/infra
+          targetRevision: main
+          ref: infra
+      syncPolicy:
+        automated:
+          selfHeal: true
+          prune: true
+        syncOptions:
+          - ServerSideApply=true
+          - PruneLast=true

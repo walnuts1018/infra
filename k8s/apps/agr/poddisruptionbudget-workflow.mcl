@@ -1,0 +1,11 @@
+export fn resources(namespace: String) -> List<Map<String, Any>>:
+  - apiVersion: "policy/v1"
+    kind: "PodDisruptionBudget"
+    metadata:
+      name: "agr-workflow"
+      namespace: namespace
+    spec:
+      minAvailable: 1
+      selector:
+        matchLabels:
+          "app.kubernetes.io/name": "agr-workflow"

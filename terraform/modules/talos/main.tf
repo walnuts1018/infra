@@ -1,8 +1,18 @@
 locals {
-  control_plane_nodes = [for node in var.nodes : node.address if node.role == "controlplane"]
-  installers = {
-    for name, node in var.nodes : name => "factory.talos.dev/metal-installer${node.secure_boot ? "-secureboot" : ""}/${talos_image_factory_schematic.node[name].id}:${var.talos_version}"
-  }
+  inventory = nonsensitive({
+    for name, node in var.nodes : name => {
+      address         = node.address
+      role            = node.role
+      disk_wwid       = node.disk_wwid
+      disk_size_bytes = node.disk_size_bytes
+      extensions      = node.extensions
+      secure_boot     = node.secure_boot
+    }
+  })
+  control_planes = { for name, node in local.inventory : name => node.address if node.role == "controlplane" }
+  primary        = one([for name, address in local.control_planes : name if address == var.bootstrap_node])
+  peers          = sort(tolist(setsubtract(keys(local.control_planes), [local.primary])))
+  workers        = toset([for name, node in local.inventory : name if node.role == "worker"])
 }
 
 resource "talos_machine_secrets" "this" {
@@ -10,11 +20,16 @@ resource "talos_machine_secrets" "this" {
 
   lifecycle {
     prevent_destroy = true
+    precondition {
+      condition     = contains([1, 3], length(local.control_planes)) && local.primary != null
+      error_message = "Use one or three control planes and select a control plane IP for bootstrap."
+    }
   }
 }
 
 resource "talos_image_factory_schematic" "node" {
-  for_each = var.nodes
+  for_each = local.inventory
+
   schematic = yamlencode({
     customization = {
       systemExtensions = {
@@ -24,8 +39,31 @@ resource "talos_image_factory_schematic" "node" {
   })
 }
 
+data "talos_image_factory_urls" "node" {
+  for_each = local.inventory
+
+  platform      = "metal"
+  architecture  = "amd64"
+  schematic_id  = talos_image_factory_schematic.node[each.key].id
+  talos_version = var.talos_version
+}
+
+locals {
+  installers = {
+    for name, image in data.talos_image_factory_urls.node :
+    name => local.inventory[name].secure_boot ? image.urls.installer_secureboot : image.urls.installer
+  }
+  disk_selectors = {
+    for name, node in local.inventory : name => join(" && ", compact([
+      "!disk.readonly",
+      "disk.wwid == ${jsonencode(node.disk_wwid)}",
+      node.disk_size_bytes == null ? null : "disk.size == ${node.disk_size_bytes}u",
+    ]))
+  }
+}
+
 data "talos_machine_configuration" "node" {
-  for_each = var.nodes
+  for_each = local.inventory
 
   cluster_name       = var.cluster_name
   cluster_endpoint   = var.cluster_endpoint
@@ -38,64 +76,45 @@ data "talos_machine_configuration" "node" {
     yamlencode({
       apiVersion = "v1alpha1"
       kind       = "UnattendedInstallConfig"
-      installer = {
-        image = local.installers[each.key]
-      }
+      installer  = { image = local.installers[each.key] }
       provisioning = {
-        diskSelector = {
-          match = "!disk.readonly && disk.wwid == ${jsonencode(each.value.disk_wwid)}"
-        }
-        wipe = false
+        diskSelector = { match = local.disk_selectors[each.key] }
+        wipe         = false
       }
     }),
-    <<-YAML
-    apiVersion: v1alpha1
-    kind: HostnameConfig
-    auto:
-      $patch: delete
-    hostname: ${each.key}
-    YAML
-  ], each.value.config_patches)
-}
-
-ephemeral "talos_cluster_kubeconfig" "this" {
-  cluster_name    = var.cluster_name
-  machine_secrets = talos_machine_secrets.this.machine_secrets
-  endpoint        = var.cluster_endpoint
-}
-
-resource "talos_machine" "node" {
-  for_each = var.nodes
-
-  node                            = each.value.address
-  client_configuration            = talos_machine_secrets.this.client_configuration
-  machine_configuration           = data.talos_machine_configuration.node[each.key].machine_configuration
-  image                           = local.installers[each.key]
-  drain_on_upgrade                = var.drain_on_upgrade
-  kubeconfig_wo                   = ephemeral.talos_cluster_kubeconfig.this.kubeconfig_raw
-  ignore_kubernetes_upgrade_drift = true
-
-  lifecycle {
-    prevent_destroy = true
-  }
-}
-
-resource "talos_cluster" "this" {
-  depends_on = [talos_machine.node]
-
-  node                 = var.bootstrap_node
-  control_plane_nodes  = local.control_plane_nodes
-  client_configuration = talos_machine_secrets.this.client_configuration
-  kubernetes_version   = var.kubernetes_version
-
-  lifecycle {
-    prevent_destroy = true
-  }
+    yamlencode({
+      apiVersion = "v1alpha1"
+      kind       = "HostnameConfig"
+      auto       = { "$patch" = "delete" }
+      hostname   = each.key
+    }),
+    yamlencode({
+      apiVersion = "v1alpha1"
+      kind       = "KubeNodeConfig"
+      nodeIP     = { validSubnets = ["${each.value.address}/32"] }
+    }),
+    yamlencode({
+      apiVersion = "v1alpha1"
+      kind       = "KubeletConfig"
+      config     = { serverTLSBootstrap = true }
+    }),
+    ], each.value.role == "controlplane" ? [
+    yamlencode({
+      apiVersion = "v1alpha1"
+      kind       = "KubeNodeConfig"
+      labels     = { "$patch" = "delete" }
+    }),
+    yamlencode({
+      apiVersion = "v1alpha1"
+      kind       = "KubeNodeConfig"
+      labels     = { "node-role.kubernetes.io/control-plane" = "" }
+    }),
+  ] : [], var.nodes[each.key].config_patches)
 }
 
 data "talos_client_configuration" "this" {
   cluster_name         = var.cluster_name
   client_configuration = talos_machine_secrets.this.client_configuration
-  endpoints            = local.control_plane_nodes
+  endpoints            = values(local.control_planes)
   nodes                = [var.bootstrap_node]
 }

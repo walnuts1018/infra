@@ -1,0 +1,21 @@
+export fn resources(namespace: String) -> List<Map<String, Any>>:
+  - apiVersion: "v1"
+    kind: "Service"
+    metadata:
+      name: "samba"
+      namespace: namespace
+      annotations:
+        "lbipam.cilium.io/ips": "192.168.12.132"
+      labels:
+        app: "samba"
+        "app.kubernetes.io/name": "samba"
+    spec:
+      externalTrafficPolicy: "Local"
+      ports:
+        - port: 445
+          protocol: "TCP"
+          targetPort: 10445
+      selector:
+        app: "samba"
+        "app.kubernetes.io/name": "samba"
+      type: "LoadBalancer"

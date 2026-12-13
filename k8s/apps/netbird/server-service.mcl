@@ -1,0 +1,24 @@
+export fn resources(namespace: String) -> List<Map<String, Any>>:
+  - apiVersion: "v1"
+    kind: "Service"
+    metadata:
+      name: "netbird-server"
+      namespace: namespace
+    spec:
+      ports:
+        - name: "http"
+          port: 80
+          protocol: "TCP"
+          targetPort: "http"
+        - name: "grpc"
+          appProtocol: "kubernetes.io/h2c"
+          port: 81
+          protocol: "TCP"
+          targetPort: "http"
+        - name: "metrics"
+          port: 9090
+          protocol: "TCP"
+          targetPort: "metrics"
+      selector:
+        app: "netbird-server"
+        "app.kubernetes.io/name": "netbird-server"

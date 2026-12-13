@@ -1,0 +1,38 @@
+import "std:manifest" as manifest
+import "./atomic.mcl" as appAtomic
+import "./daemonset.mcl" as appDaemonset
+import "./default.mcl" as appDefault
+import "./resources.mcl" as appResources
+import "./prometheus.mcl" as appPrometheus
+import "./vyos.mcl" as appVyos
+import "../../cluster.mcl" as clusterConfig
+param cluster: clusterConfig.Cluster = clusterConfig.kurumi
+param namespace: String = manifest.loadOne("./app.json").namespace
+
+emit appAtomic.clusterRoleBinding(namespace)
+emit appAtomic.clusterRole
+emit appAtomic.collector(cluster.name, namespace)
+emit appAtomic.sa(namespace)
+emit appDaemonset.clusterRoleBinding(namespace)
+emit appDaemonset.clusterRole
+emit appDaemonset.collector(cluster.name, namespace)
+emit appDaemonset.sa(namespace)
+emit appDefault.clusterRoleBinding(namespace)
+emit appDefault.clusterRole
+emit appDefault.collector(cluster.name, namespace)
+emit appDefault.sa(namespace)
+emit appResources.externalSecret(namespace)
+emit appResources.servicemonitorSelf(namespace)
+emit appResources.servicemonitorTargetallocator(namespace)
+emit appPrometheus.clusterRoleBinding(namespace)
+emit appPrometheus.clusterRole
+emit appPrometheus.collector(cluster.name, namespace)
+emit appPrometheus.sa(namespace)
+emit appPrometheus.secretRoleBinding(namespace)
+emit appPrometheus.secretRole(namespace)
+emit appPrometheus.targetallocatorSa(namespace)
+emit appVyos.collector(cluster.name, namespace)
+emit appVyos.networkPolicyEgress(namespace)
+emit appVyos.networkPolicyIngress(namespace)
+emit appVyos.sa(namespace)
+emit appVyos.service(namespace)

@@ -1,0 +1,24 @@
+import "std:manifest" as manifest
+import "../../cluster.mcl" as clusterConfig
+import "./database.mcl" as appDatabase
+import "./podmonitor.mcl" as appPodmonitor
+import "./postgres.mcl" as appPostgres
+import "./postgres-backup.mcl" as appPostgresBackup
+import "./postgres-backup-credentials.mcl" as appPostgresBackupCredentials
+import "./postgres-backup-objectstore.mcl" as appPostgresBackupObjectstore
+import "./postgres-password.mcl" as appPostgresPassword
+import "./postgres-superuser-password.mcl" as appPostgresSuperuserPassword
+import "./service.mcl" as appService
+
+param cluster: clusterConfig.Cluster = clusterConfig.kurumi
+param namespace: String = manifest.loadOne("./app.json").namespace
+
+emit each appDatabase.resources(namespace)
+emit each appPodmonitor.resources(namespace)
+emit each appPostgres.resources(namespace)
+emit each appPostgresBackup.resources(namespace)
+emit each appPostgresBackupCredentials.resources(namespace)
+emit each appPostgresBackupObjectstore.resources(namespace)
+emit each appPostgresPassword.resources(namespace)
+emit each appPostgresSuperuserPassword.resources(namespace)
+emit each appService.resources(namespace)

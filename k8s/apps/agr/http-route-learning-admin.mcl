@@ -1,0 +1,75 @@
+export fn resources(namespace: String) -> List<Map<String, Any>>:
+  - apiVersion: "gateway.networking.k8s.io/v1"
+    kind: "HTTPRoute"
+    metadata:
+      name: "agr-learning-admin"
+      namespace: namespace
+    spec:
+      hostnames:
+        - "agr.walnuts.dev"
+      parentRefs:
+        - name: "envoy-gateway"
+          namespace: "envoy-gateway-system"
+      rules:
+        - backendRefs:
+            - kind: "Service"
+              name: "agr-server"
+              port: 8080
+          filters:
+            - requestHeaderModifier:
+                set:
+                  - name: "content-type"
+                    value: "application/grpc-web+proto"
+              type: "RequestHeaderModifier"
+            - extensionRef:
+                kind: "HTTPRouteFilter"
+                name: "agr-gateway-credential"
+                group: "gateway.envoyproxy.io"
+              type: "ExtensionRef"
+            - extensionRef:
+                kind: "HTTPRouteFilter"
+                name: "agr-learning-admin-credential"
+                group: "gateway.envoyproxy.io"
+              type: "ExtensionRef"
+          matches:
+            - headers:
+                - name: "content-type"
+                  type: "Exact"
+                  value: "application/grpc-web+proto"
+              path:
+                type: "PathPrefix"
+                value: "/agr.v1.LearningAdminService/"
+          timeouts:
+            backendRequest: "0s"
+            request: "0s"
+        - backendRefs:
+            - kind: "Service"
+              name: "agr-server"
+              port: 8080
+          filters:
+            - requestHeaderModifier:
+                set:
+                  - name: "content-type"
+                    value: "application/grpc-web-text"
+              type: "RequestHeaderModifier"
+            - extensionRef:
+                kind: "HTTPRouteFilter"
+                name: "agr-gateway-credential"
+                group: "gateway.envoyproxy.io"
+              type: "ExtensionRef"
+            - extensionRef:
+                kind: "HTTPRouteFilter"
+                name: "agr-learning-admin-credential"
+                group: "gateway.envoyproxy.io"
+              type: "ExtensionRef"
+          matches:
+            - headers:
+                - name: "content-type"
+                  type: "Exact"
+                  value: "application/grpc-web-text"
+              path:
+                type: "PathPrefix"
+                value: "/agr.v1.LearningAdminService/"
+          timeouts:
+            backendRequest: "0s"
+            request: "0s"

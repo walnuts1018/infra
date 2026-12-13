@@ -1,0 +1,18 @@
+export fn resources(namespace: String) -> List<Map<String, Any>>:
+  - apiVersion: "v1"
+    kind: "PersistentVolumeClaim"
+    metadata:
+      name: "webtop-root-cake"
+      namespace: namespace
+      annotations:
+        "argocd.argoproj.io/sync-options": "Prune=false"
+      labels:
+        app: "webtop"
+        "app.kubernetes.io/name": "webtop"
+    spec:
+      accessModes:
+        - "ReadWriteOnce"
+      resources:
+        requests:
+          storage: "128Gi"
+      storageClassName: "piraeus-local-ssd"

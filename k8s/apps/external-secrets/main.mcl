@@ -1,0 +1,10 @@
+import "std:manifest" as manifest
+import "../../cluster.mcl" as clusterConfig
+import "./helm.mcl" as appHelm
+import "./podmonitor-controller.mcl" as appPodmonitorController
+
+param cluster: clusterConfig.Cluster = clusterConfig.kurumi
+param namespace: String = manifest.loadOne("./app.json").namespace
+
+emit each appHelm.resources(cluster, namespace)
+emit each appPodmonitorController.resources(namespace)

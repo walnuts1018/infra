@@ -1,0 +1,21 @@
+export fn resources(namespace: String) -> List<Map<String, Any>>:
+  - apiVersion: "v1"
+    kind: "LimitRange"
+    metadata:
+      name: "coder-workspaces"
+      namespace: namespace
+    spec:
+      limits:
+        - default:
+            cpu: "100m"
+            memory: "128Mi"
+          defaultRequest:
+            cpu: "50m"
+            memory: "64Mi"
+          max:
+            cpu: "8"
+            memory: "16Gi"
+          type: "Container"
+        - max:
+            storage: "128Gi"
+          type: "PersistentVolumeClaim"

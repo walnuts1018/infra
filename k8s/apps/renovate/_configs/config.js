@@ -63,6 +63,11 @@ async function createInstallationToken() {
   return data.token;
 }
 
+const mclVersion = "0.6.1";
+const mcl = `mise --no-config exec github:manifest-configuration-language/mcl[asset_pattern=mcl_${mclVersion}_linux_amd64.tar.gz,rename_exe=mcl]@${mclVersion} -- mcl update`;
+const updateApps = `${mcl} k8s/main.mcl`;
+const updateNetwork = `${mcl} k8s/managed/biscuit/network/main.mcl`;
+
 module.exports = async () => {
   const token = await createInstallationToken();
 
@@ -74,6 +79,37 @@ module.exports = async () => {
 
   return {
     token,
+
+    allowShellExecutorForPostUpgradeCommands: false,
+    allowedCommands: [updateApps, updateNetwork].map((command) => `^${RegExp.escape(command)}$`),
+    customEnvVariables: {
+      MISE_DATA_DIR: "/cache/mise/data",
+      MISE_CACHE_DIR: "/cache/mise/cache",
+      MISE_STATE_DIR: "/cache/mise/state",
+      TMPDIR: "/tmp/renovate",
+    },
+    packageRules: [
+      {
+        matchDepTypes: ["mcl-chart", "mcl-schema"],
+        matchFileNames: ["k8s/apps/**/*.mcl", "k8s/mcl.toml"],
+        postUpgradeTasks: {
+          executionMode: "branch",
+          installTools: { mise: {} },
+          commands: [updateApps],
+          fileFilters: ["k8s/mcl.lock"],
+        },
+      },
+      {
+        matchDepTypes: ["mcl-schema"],
+        matchFileNames: ["k8s/managed/biscuit/network/mcl.toml"],
+        postUpgradeTasks: {
+          executionMode: "branch",
+          installTools: { mise: {} },
+          commands: [updateNetwork],
+          fileFilters: ["k8s/managed/biscuit/network/mcl.lock"],
+        },
+      },
+    ],
 
     hostRules: [
       {

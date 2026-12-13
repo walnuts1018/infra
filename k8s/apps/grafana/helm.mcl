@@ -1,0 +1,22 @@
+import "std:helm" as helm
+import "std:list" as lists
+import "std:manifest" as manifest
+import "../../cluster.mcl" as clusterConfig
+
+# renovate: datasource=helm depName=grafana registryUrl=https://grafana-community.github.io/helm-charts
+let chartVersion = "14.9.0"
+let chartArchive = "https://github.com/grafana-community/helm-charts/releases/download/grafana-" + chartVersion + "/grafana-" + chartVersion + ".tgz"
+
+fn options(cluster: clusterConfig.Cluster, namespace: String) -> Map<String, Any>:
+  releaseName: "grafana"
+  namespace: namespace
+  version: chartVersion
+  kubeVersion: cluster.kubernetesVersion
+  apiVersions: clusterConfig.apiVersions
+  values: manifest.loadOne("./values.yaml")
+
+export fn resources(cluster: clusterConfig.Cluster, namespace: String) -> List<Map<String, Any>>:
+  lists.filter(
+    helm.render(chartArchive, options(cluster, namespace)),
+    fn(resource) => resource != null,
+  )

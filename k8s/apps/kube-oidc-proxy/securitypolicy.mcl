@@ -1,0 +1,18 @@
+export fn resources(namespace: String) -> List<Map<String, Any>>:
+  - apiVersion: "gateway.envoyproxy.io/v1alpha1"
+    kind: "SecurityPolicy"
+    metadata:
+      name: "kube-oidc-proxy"
+      namespace: namespace
+    spec:
+      authorization:
+        defaultAction: "Deny"
+        rules:
+          - action: "Allow"
+            principal:
+              clientCIDRs:
+                - "192.168.0.0/16"
+      targetRefs:
+        - kind: "HTTPRoute"
+          name: "kube-oidc-proxy"
+          group: "gateway.networking.k8s.io"

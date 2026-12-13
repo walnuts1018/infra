@@ -1,0 +1,17 @@
+export fn resources(namespace: String) -> List<Map<String, Any>>:
+  - apiVersion: "v1"
+    kind: "Service"
+    metadata:
+      name: "coredns-etcd"
+      namespace: namespace
+      labels:
+        app: "coredns-etcd"
+        "app.kubernetes.io/name": "coredns-etcd"
+    spec:
+      ports:
+        - name: "client"
+          port: 2379
+          targetPort: "client"
+      selector:
+        app: "coredns-etcd"
+        "app.kubernetes.io/name": "coredns-etcd"

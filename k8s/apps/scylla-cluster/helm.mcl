@@ -1,0 +1,82 @@
+import "std:helm" as helm
+import "../../cluster.mcl" as clusterConfig
+import "../../components/biscuit.mcl" as biscuit
+import "./backup-credentials.mcl" as credentials
+
+let chartVersion = "v1.22.0"
+let chart = "https://scylla-operator-charts.storage.googleapis.com/stable/scylla-" + chartVersion + ".tgz"
+let values =
+  developerMode: true
+  scyllaImage:
+    repository: "scylladb/scylla"
+    tag: "2026.3.2"
+  agentImage:
+    repository: "scylladb/scylla-manager-agent"
+    tag: "3.12.1@sha256:b04eedb439652d1c949dead49de4837cf3f2a3656c8ecc5f574c340556da7673"
+  datacenter: "iwakura"
+  backups:
+    - name: "biscuit-daily"
+      location:
+        - "s3:" + biscuit.buckets.scylla
+      cron: "15 20 * * *"
+      retention: 7
+  racks:
+    - name: "iwakura-a"
+      scyllaConfig: "scylla-config-f2b364"
+      scyllaAgentConfig: credentials.secretName
+      volumes:
+        - name: "biscuit-ca"
+          secret:
+            secretName: credentials.secretName
+            items:
+              - key: "biscuit-ca.crt"
+                path: "biscuit-ca.crt"
+      agentVolumeMounts:
+        - name: "biscuit-ca"
+          mountPath: "/etc/ssl/certs/biscuit-ca.crt"
+          subPath: "biscuit-ca.crt"
+          readOnly: true
+      members: 3
+      storage:
+        storageClassName: "piraeus-local-ssd"
+        capacity: "8Gi"
+      resources:
+        requests:
+          cpu: "20m"
+          memory: "300Mi"
+        limits:
+          cpu: "1"
+          memory: "2Gi"
+      placement:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: "storage.walnuts.dev/slow"
+                    operator: "DoesNotExist"
+        podAffinity: {}
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchExpressions:
+                    - key: "scylla/cluster"
+                      operator: "In"
+                      values:
+                        - "scylla-cluster"
+                topologyKey: "kubernetes.io/hostname"
+        tolerations: []
+  serviceMonitor:
+    create: true
+
+fn options(cluster: clusterConfig.Cluster, namespace: String) -> Map<String, Any>:
+  releaseName: "scylla-cluster"
+  namespace: namespace
+  version: chartVersion
+  kubeVersion: cluster.kubernetesVersion
+  apiVersions: clusterConfig.apiVersions
+  values: values
+
+export fn resources(cluster: clusterConfig.Cluster, namespace: String) -> List<Map<String, Any>>:
+  helm.render(chart, options(cluster, namespace))
