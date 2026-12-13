@@ -1,0 +1,26 @@
+repositories:
+  - name: argo
+    url: https://argoproj.github.io/argo-helm
+  - name: argocd-agent
+    url: ghcr.io/argoproj-labs/argocd-agent
+    oci: true
+
+helmDefaults:
+  createNamespace: true
+  wait: false
+
+releases:
+  - name: argocd
+    namespace: argocd
+    chart: argo/argo-cd
+    version: 10.19.1
+    values:
+      - argocd/values.yaml
+  - name: argocd-agent-agent
+    namespace: argocd
+    chart: argocd-agent/argocd-agent-agent
+    version: 0.2.8
+    needs:
+      - argocd/argocd
+    values:
+      - agent/values.yaml

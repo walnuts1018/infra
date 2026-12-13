@@ -1,0 +1,28 @@
+repositories:
+  - name: argo
+    url: https://argoproj.github.io/argo-helm
+  - name: argocd-agent
+    url: ghcr.io/argoproj-labs/argocd-agent
+    oci: true
+
+helmDefaults:
+  createNamespace: true
+  wait: false
+
+releases:
+  - name: argocd
+    namespace: argocd
+    kubeContext: berry
+    chart: argo/argo-cd
+    version: 10.19.1
+    values:
+      - argocd/values.yaml
+  - name: argocd-agent-principal
+    namespace: argocd
+    kubeContext: berry
+    chart: argocd-agent/argocd-agent-principal
+    version: 0.3.8
+    needs:
+      - argocd/argocd
+    values:
+      - principal/values.yaml
