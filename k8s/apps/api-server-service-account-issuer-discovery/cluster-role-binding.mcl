@@ -1,13 +1,26 @@
-export fn resources(namespace: String) -> List<Map<String, Any>>:
-  - apiVersion: "rbac.authorization.k8s.io/v1"
-    kind: "ClusterRoleBinding"
-    metadata:
-      name: "api-server-service-account-issuer-discovery"
-    roleRef:
-      kind: "ClusterRole"
-      name: "system:service-account-issuer-discovery"
+let name = "api-server-service-account-issuer-discovery"
+
+export let role = node:
+  apiVersion: "rbac.authorization.k8s.io/v1"
+  kind: "ClusterRole"
+  metadata:
+    name: name
+  rules:
+    - nonResourceURLs:
+        - "/openid/v1/jwks"
+      verbs:
+        - "get"
+
+export let binding = node:
+  apiVersion: "rbac.authorization.k8s.io/v1"
+  kind: "ClusterRoleBinding"
+  metadata:
+    name: name
+  roleRef:
+    kind: "ClusterRole"
+    name: name
+    apiGroup: "rbac.authorization.k8s.io"
+  subjects:
+    - kind: "User"
+      name: "system:anonymous"
       apiGroup: "rbac.authorization.k8s.io"
-    subjects:
-      - kind: "User"
-        name: "system:anonymous"
-        apiGroup: "rbac.authorization.k8s.io"
