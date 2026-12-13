@@ -5,7 +5,6 @@ terraform {
     bucket       = "walnuts-dev-infra-state-v2"
     key          = "google-cloud-auth/terraform.tfstate"
     region       = "ap-northeast-1"
-    profile      = "infra-bootstrap"
     encrypt      = true
     use_lockfile = true
   }
