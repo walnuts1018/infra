@@ -28,7 +28,7 @@ jobs:
 
       - uses: jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c # v5.2.6
         with:
-          install_args: go go-jsonnet kubeconform trivy jactionlint opentofu helm kubectl talosctl
+          install_args: go go-jsonnet kubeconform trivy jactionlint opentofu helm kubectl talosctl yq jq
 
       - parallel:
           - name: Check Jsonnet format
@@ -82,7 +82,9 @@ jobs:
           done
 
       - name: Generate snapshots
-        run: mise run snapshot
+        run: |
+          mise run snapshot
+          mise run snapshot:bootstrap
 
       - name: Validate application manifests
         run: kubeconform -ignore-missing-schemas -strict -summary k8s/snapshots/apps
@@ -131,15 +133,16 @@ jobs:
       - name: Prepare snapshot branch content
         run: |
           git switch -C snapshot
-          rm -rf k8s/apps k8s/helm
+          rm -rf k8s/apps k8s/helm k8s/bootstrap-manifests
           mv k8s/snapshots/apps k8s/apps
           mv k8s/snapshots/helm k8s/helm
+          mv k8s/snapshots/bootstrap k8s/bootstrap-manifests
 
       - uses: stefanzweifel/git-auto-commit-action@d0b01107b5db882071f96de5dd4b54961ea93f4c # v7.2.1
         with:
           branch: snapshot
           commit_message: snapshot
-          file_pattern: "k8s/apps k8s/helm"
+          file_pattern: "k8s/apps k8s/helm k8s/bootstrap-manifests"
           add_options: --all
           push_options: --force
           skip_fetch: true
