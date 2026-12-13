@@ -59,7 +59,7 @@ Cilium と CSR Approver を初回だけ手動適用する。Talos の Kubernetes
 
 ```bash
 set -euo pipefail
-mise run fetch:bootstrap
+mcl fetch --locked k8s/bootstrap
 kubectl --context biscuit apply --server-side -f k8s/bootstrap/talos/namespaces.yaml
 mcl render k8s/bootstrap/cilium/biscuit/main.mcl | kubectl --context biscuit -n cilium-system apply --server-side --field-manager=argocd-controller -f -
 mcl render k8s/bootstrap/csr-approver/biscuit/main.mcl | kubectl --context biscuit -n kube-system apply --server-side --field-manager=argocd-controller -f -

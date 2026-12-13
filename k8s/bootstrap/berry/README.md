@@ -6,7 +6,7 @@
 set -euo pipefail
 umask 077
 k() { kubectl --context berry "$@"; }
-mise run fetch:bootstrap
+mcl fetch --locked k8s/bootstrap
 k get nodes -o wide
 k create namespace argocd
 k label namespace argocd pod-security.kubernetes.io/enforce=baseline
