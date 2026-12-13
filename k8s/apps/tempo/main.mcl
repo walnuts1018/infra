@@ -1,0 +1,85 @@
+import "std:helm" as helm
+import "std:manifest" as manifest
+import "../../cluster.mcl" as fleet
+import "../../components/storage.mcl" as retention
+
+param cluster: String
+
+let namespace = manifest.loadOne("./app.json").namespace
+
+let chart =
+  repository: "https://grafana-community.github.io/helm-charts"
+  chart: "tempo-distributed"
+  version: "2.26.2"
+
+let options = fleet.helmOptions(fleet.clusters[cluster]) with:
+  releaseName: "tempo"
+  namespace: namespace
+  values: manifest.loadOne("./values.yaml")
+
+emit each retention.protect(helm.render(chart, options))
+
+emit resource "networking.k8s.io/v1/NetworkPolicy":
+  metadata:
+    name: "tempo-gateway-ingress"
+    namespace: namespace
+  spec:
+    ingress:
+      - from:
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "monitoring"
+            podSelector:
+              matchLabels:
+                "app.kubernetes.io/instance": "grafana"
+                "app.kubernetes.io/name": "grafana"
+        ports:
+          - port: 8080
+            protocol: "TCP"
+      - from:
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "opentelemetry-collector"
+            podSelector:
+              matchLabels:
+                "app.kubernetes.io/component": "opentelemetry-collector"
+                "app.kubernetes.io/instance": "opentelemetry-collector.default"
+                "app.kubernetes.io/name": "default-collector"
+        ports:
+          - port: 4317
+            protocol: "TCP"
+    podSelector:
+      matchLabels:
+        "app.kubernetes.io/component": "gateway"
+        "app.kubernetes.io/instance": "tempo"
+        "app.kubernetes.io/name": "tempo"
+    policyTypes:
+      - "Ingress"
+
+emit resource "valkey.io/v1alpha1/ValkeyCluster":
+  metadata:
+    name: "tempo-valkey"
+    namespace: namespace
+    annotations:
+      "argocd.argoproj.io/sync-options": "SkipDryRunOnMissingResource=true"
+    labels:
+      app: "tempo-valkey"
+      "app.kubernetes.io/name": "tempo-valkey"
+  spec:
+    replicas: 0
+    resources:
+      limits:
+        cpu: "1"
+        memory: "1Gi"
+      requests:
+        cpu: "5m"
+        memory: "5Mi"
+    scheduling:
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: "storage.walnuts.dev/slow"
+                    operator: "DoesNotExist"
+    shards: 1

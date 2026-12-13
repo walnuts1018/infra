@@ -1,0 +1,18 @@
+param namespace: String
+
+emit resource "v1/Service":
+  metadata:
+    name: "oekaki-dengon-game-front"
+    namespace: namespace
+    labels:
+      app: "oekaki-dengon-game-front"
+      "app.kubernetes.io/name": "oekaki-dengon-game-front"
+  spec:
+    ports:
+      - name: "http"
+        port: 3000
+        targetPort: 3000
+    selector:
+      app: "oekaki-dengon-game-front"
+      "app.kubernetes.io/name": "oekaki-dengon-game-front"
+    type: "ClusterIP"

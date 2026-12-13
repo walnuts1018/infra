@@ -1,0 +1,150 @@
+param namespace: String
+
+let serviceWebtop = resource "v1/Service":
+  metadata:
+    name: "webtop"
+    namespace: namespace
+    labels:
+      app: "webtop"
+      "app.kubernetes.io/name": "webtop"
+  spec:
+    ports:
+      - name: "http"
+        port: 3000
+        protocol: "TCP"
+        targetPort: "http"
+    selector:
+      app: "webtop"
+      "app.kubernetes.io/name": "webtop"
+    type: "ClusterIP"
+
+let route = resource "gateway.networking.k8s.io/v1/HTTPRoute":
+  metadata:
+    name: "webtop"
+    namespace: namespace
+  spec:
+    hostnames:
+      - "desktop.walnuts.dev"
+    parentRefs:
+      - name: "envoy-gateway"
+        namespace: "envoy-gateway-system"
+    rules:
+      - backendRefs:
+          - name: ref(serviceWebtop).metadata.name
+            port: 3000
+        timeouts:
+          backendRequest: "0s"
+          request: "0s"
+
+emit resource "cilium.io/v2/CiliumNetworkPolicy":
+  metadata:
+    name: "webtop-webrtc-ingress"
+    namespace: namespace
+  spec:
+    endpointSelector:
+      matchLabels:
+        "k8s:app": "webtop"
+        "k8s:app.kubernetes.io/name": "webtop"
+    ingress:
+      - fromEntities:
+          - "world"
+        toPorts:
+          - ports:
+              - port: "59000"
+                protocol: "UDP"
+
+emit route
+
+emit resource "networking.k8s.io/v1/NetworkPolicy":
+  metadata:
+    name: "webtop-ingress"
+    namespace: namespace
+  spec:
+    ingress:
+      - from:
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "envoy-gateway-system"
+            podSelector:
+              matchLabels:
+                "app.kubernetes.io/component": "proxy"
+                "app.kubernetes.io/managed-by": "envoy-gateway"
+                "app.kubernetes.io/name": "envoy"
+        ports:
+          - port: 3000
+            protocol: "TCP"
+    podSelector:
+      matchLabels:
+        app: "webtop"
+        "app.kubernetes.io/name": "webtop"
+    policyTypes:
+      - "Ingress"
+
+emit resource "gateway.envoyproxy.io/v1alpha1/SecurityPolicy":
+  metadata:
+    name: ref(route).metadata.name
+    namespace: namespace
+  spec:
+    authorization:
+      defaultAction: "Deny"
+      rules:
+        - action: "Allow"
+          principal:
+            jwt:
+              claims:
+                - name: "my:zitadel:grants"
+                  valueType: "StringArray"
+                  values:
+                    - "393366993551491741:webtop-user"
+              provider: "zitadel"
+    jwt:
+      providers:
+        - name: "zitadel"
+          audiences:
+            - "393366993551491741"
+          issuer: "https://auth.walnuts.dev"
+          remoteJWKS:
+            uri: "https://auth.walnuts.dev/oauth/v2/keys"
+    oidc:
+      clientIDRef:
+        name: "webtop-oidc-gateway"
+      clientSecret:
+        name: "webtop-oidc-gateway"
+      forwardAccessToken: true
+      logoutPath: "/oauth2/logout"
+      provider:
+        issuer: "https://auth.walnuts.dev"
+      refreshToken: true
+      scopes:
+        - "openid"
+        - "urn:zitadel:iam:org:project:id:393366993551491741:aud"
+        - "email"
+        - "profile"
+        - "offline_access"
+        - "urn:zitadel:iam:org:projects:roles"
+    targetRefs:
+      - kind: "HTTPRoute"
+        name: ref(route).metadata.name
+        group: "gateway.networking.k8s.io"
+
+emit serviceWebtop
+
+emit resource "v1/Service":
+  metadata:
+    name: "webtop-webrtc"
+    namespace: namespace
+    annotations:
+      "lbipam.cilium.io/ips": "192.168.12.143"
+    labels:
+      app: "webtop"
+      "app.kubernetes.io/name": "webtop"
+  spec:
+    ports:
+      - name: "webrtc"
+        port: 59000
+        protocol: "UDP"
+        targetPort: "webrtc"
+    selector:
+      app: "webtop"
+      "app.kubernetes.io/name": "webtop"
+    type: "LoadBalancer"

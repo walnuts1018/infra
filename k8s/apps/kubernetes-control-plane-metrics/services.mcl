@@ -1,0 +1,97 @@
+let serviceControllerManager = resource "v1/Service":
+  metadata:
+    labels:
+      app: "kube-controller-manager-metrics-proxy"
+      "app.kubernetes.io/name": "kubernetes-control-plane-metrics"
+      jobLabel: "kube-controller-manager"
+    name: "kube-controller-manager-metrics-proxy"
+    namespace: "kube-system"
+  spec:
+    clusterIP: "None"
+    ports:
+      - name: "http-metrics"
+        port: 11057
+        targetPort: 11057
+    selector:
+      app: "kubernetes-control-plane-metrics-proxy"
+
+let serviceCoredns = resource "v1/Service":
+  metadata:
+    labels:
+      app: "coredns-metrics"
+      "app.kubernetes.io/name": "kubernetes-control-plane-metrics"
+      jobLabel: "kubernetes-coredns"
+    name: "coredns-metrics"
+    namespace: "kube-system"
+  spec:
+    clusterIP: "None"
+    ports:
+      - name: "http-metrics"
+        port: 9153
+        targetPort: 9153
+    selector:
+      "k8s-app": "kube-dns"
+
+let serviceEtcd = resource "v1/Service":
+  metadata:
+    labels:
+      app: "kube-etcd-metrics-proxy"
+      "app.kubernetes.io/name": "kubernetes-control-plane-metrics"
+      jobLabel: "kube-etcd"
+    name: "kube-etcd-metrics-proxy"
+    namespace: "kube-system"
+  spec:
+    clusterIP: "None"
+    ports:
+      - name: "http-metrics"
+        port: 12381
+        targetPort: 12381
+    selector:
+      app: "kubernetes-control-plane-metrics-proxy"
+
+let serviceKubelet = resource "v1/Service":
+  metadata:
+    labels:
+      app: "kubernetes-control-plane-metrics"
+      "app.kubernetes.io/name": "kubelet-metrics-proxy"
+      "k8s-app": "kubelet"
+    name: "kubelet-metrics-proxy"
+    namespace: "kube-system"
+  spec:
+    clusterIP: "None"
+    ipFamilies:
+      - "IPv4"
+    ipFamilyPolicy: "SingleStack"
+    ports:
+      - name: "https-metrics"
+        port: 11050
+        targetPort: 11050
+    selector:
+      app: "kubelet-metrics-proxy"
+
+let serviceScheduler = resource "v1/Service":
+  metadata:
+    labels:
+      app: "kube-scheduler-metrics-proxy"
+      "app.kubernetes.io/name": "kubernetes-control-plane-metrics"
+      jobLabel: "kube-scheduler"
+    name: "kube-scheduler-metrics-proxy"
+    namespace: "kube-system"
+  spec:
+    clusterIP: "None"
+    ports:
+      - name: "http-metrics"
+        port: 11059
+        targetPort: 11059
+    selector:
+      app: "kubernetes-control-plane-metrics-proxy"
+
+emit serviceControllerManager
+
+emit serviceCoredns
+
+emit serviceEtcd
+
+emit serviceKubelet
+
+emit serviceScheduler

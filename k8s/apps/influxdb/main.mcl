@@ -1,0 +1,96 @@
+import "std:helm" as helm
+import "std:manifest" as manifest
+import "../../cluster.mcl" as fleet
+import "../../components/storage.mcl" as retention
+
+param cluster: String
+
+let namespace = manifest.loadOne("./app.json").namespace
+
+let chart =
+  repository: "https://helm.influxdata.com"
+  chart: "influxdb2"
+  version: "2.1.2"
+
+let options = fleet.helmOptions(fleet.clusters[cluster]) with:
+  releaseName: "influxdb"
+  namespace: namespace
+  values: manifest.loadOne("./values.yaml")
+
+emit each retention.protect(helm.render(chart, options))
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    namespace: namespace
+    name: "influxdb"
+  spec:
+    refreshInterval: "1m"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword"
+    target:
+      name: "influxdb"
+      template:
+        engineVersion: "v2"
+        type: "Opaque"
+    data:
+      - remoteRef:
+          key: "influxdb"
+          property: "admin-password"
+        secretKey: "admin-password"
+      - remoteRef:
+          key: "influxdb"
+          property: "admin-token"
+        secretKey: "admin-token"
+
+emit resource "gateway.networking.k8s.io/v1/HTTPRoute":
+  metadata:
+    name: "influxdb"
+    namespace: namespace
+  spec:
+    hostnames:
+      - "influxdb.walnuts.dev"
+    parentRefs:
+      - name: "envoy-gateway"
+        namespace: "envoy-gateway-system"
+    rules:
+      - backendRefs:
+          - kind: "Service"
+            name: "influxdb-influxdb2"
+            port: 80
+            weight: 1
+        matches:
+          - path:
+              type: "PathPrefix"
+              value: "/"
+
+emit resource "networking.k8s.io/v1/NetworkPolicy":
+  metadata:
+    name: "influxdb-ingress"
+    namespace: namespace
+  spec:
+    ingress:
+      - from:
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "envoy-gateway-system"
+            podSelector:
+              matchLabels:
+                "app.kubernetes.io/component": "proxy"
+                "app.kubernetes.io/managed-by": "envoy-gateway"
+                "app.kubernetes.io/name": "envoy"
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "fitbit-manager"
+            podSelector:
+              matchLabels:
+                "app.kubernetes.io/name": "fitbit-manager"
+        ports:
+          - port: 8086
+            protocol: "TCP"
+    podSelector:
+      matchLabels:
+        "app.kubernetes.io/instance": "influxdb"
+        "app.kubernetes.io/name": "influxdb2"
+    policyTypes:
+      - "Ingress"

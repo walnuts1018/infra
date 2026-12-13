@@ -1,0 +1,74 @@
+apiVersion: v1alpha1
+kind: VolumeConfig
+name: CRI
+provisioning:
+  diskSelector:
+    match: 'system_disk'
+  minSize: 128GiB
+  maxSize: 128GiB
+---
+apiVersion: v1alpha1
+kind: VolumeConfig
+name: EPHEMERAL
+provisioning:
+  diskSelector:
+    match: 'system_disk'
+  minSize: 48GiB
+  maxSize: 48GiB
+---
+apiVersion: v1alpha1
+kind: UserVolumeConfig
+name: longhorn
+volumeType: disk
+provisioning:
+  diskSelector:
+    match: '!system_disk && !disk.readonly && disk.size == 1000204886016u && disk.wwid == "naa.500a0751e625c7e6"'
+filesystem:
+  type: xfs
+---
+apiVersion: v1alpha1
+kind: RawVolumeConfig
+name: piraeus-system
+provisioning:
+  diskSelector:
+    match: 'system_disk'
+  minSize: 280GiB
+  grow: true
+---
+apiVersion: v1alpha1
+kind: RawVolumeConfig
+name: piraeus-ssd
+provisioning:
+  diskSelector:
+    match: '!system_disk && !disk.readonly && disk.size == 1000204886016u && disk.wwid == "eui.00000000000000008ce38e03008e89df"'
+  minSize: 920GiB
+  grow: true
+---
+apiVersion: v1alpha1
+kind: KernelModuleConfig
+name: nvidia
+---
+apiVersion: v1alpha1
+kind: KernelModuleConfig
+name: nvidia_uvm
+---
+apiVersion: v1alpha1
+kind: KernelModuleConfig
+name: nvidia_modeset
+---
+apiVersion: v1alpha1
+kind: KernelModuleConfig
+name: nvidia_drm
+---
+apiVersion: v1alpha1
+kind: SysctlConfig
+params:
+  net.core.bpf_jit_harden: "1"
+---
+apiVersion: v1alpha1
+kind: KubeNodeConfig
+labels:
+  node.longhorn.io/create-default-disk: config
+annotations:
+  node.longhorn.io/default-disks-config: >-
+    [{"name":"longhorn","diskType":"filesystem","path":"/var/mnt/longhorn","allowScheduling":true,"storageReserved":53687091200}]

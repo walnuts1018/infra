@@ -1,0 +1,55 @@
+export let endpoint = "https://192.168.16.10:443"
+
+export let region = "us-east-1"
+
+export let buckets =
+  longhorn: "longhorn-backup"
+  velero: "velero-backup"
+  postgres: "postgres-default-backup"
+  misskey: "misskey-backup"
+  scylla: "scylla-backup"
+  qdrant: "qdrant-backup"
+  seaweedfs: "seaweedfs-backup"
+
+export fn secretName(bucket: String) -> String:
+  "biscuit-" + bucket
+
+export fn credentials(bucket: String, namespace: String) -> Map<String, Any>:
+  resource "external-secrets.io/v1/ExternalSecret":
+    metadata:
+      name: secretName(bucket)
+      namespace: namespace
+    spec:
+      secretStoreRef:
+        name: "onepassword"
+        kind: "ClusterSecretStore"
+      refreshInterval: "1m"
+      target:
+        name: secretName(bucket)
+        template:
+          engineVersion: "v2"
+          type: "Opaque"
+      data:
+        for field in ["access_key", "secret_key", "ca_cert"]:
+          secretKey: field
+          remoteRef:
+            key: secretName(bucket)
+            property: field
+
+export fn volume(name: String, namespace: String, storageClass: String, capacity: String) -> Map<String, Any>:
+  resource "v1/PersistentVolumeClaim":
+    metadata:
+      annotations:
+        "argocd.argoproj.io/sync-options": "Prune=confirm,Delete=confirm"
+      name: name
+      namespace: namespace
+      labels:
+        "recurring-job.longhorn.io/source": "enabled"
+        "recurring-job-group.longhorn.io/biscuit": "enabled"
+    spec:
+      storageClassName: storageClass
+      accessModes:
+        - "ReadWriteOnce"
+      resources:
+        requests:
+          storage: capacity

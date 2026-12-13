@@ -4,6 +4,7 @@ kind = "kubernetes"
 [project.kubernetes_versions]
 berry = "v1.35.10"
 biscuit = "v1.37.1"
+kurumi = "v1.37.1"
 
 [[project.entries]]
 glob = "apps/*/main.mcl"
@@ -122,6 +123,61 @@ namespace = "kube-system"
 [project.entries.parameters]
 cluster = "biscuit"
 
+[[project.entries]]
+glob = "clusters/kurumi/bootstrap/main.mcl"
+variant = "kurumi"
+group = "bootstrap"
+namespace = "argocd"
+[project.entries.parameters]
+cluster = "kurumi"
+
+[[project.entries]]
+glob = "clusters/kurumi/bootstrap/cilium/main.mcl"
+variant = "kurumi"
+group = "bootstrap"
+namespace = "cilium-system"
+[project.entries.parameters]
+cluster = "kurumi"
+
+[[project.entries]]
+glob = "clusters/kurumi/namespaces/main.mcl"
+variant = "kurumi"
+group = "steady"
+[project.entries.parameters]
+cluster = "kurumi"
+
+[[project.entries]]
+glob = "clusters/kurumi/argocd/main.mcl"
+variant = "kurumi"
+group = "steady"
+namespace = "argocd"
+[project.entries.parameters]
+cluster = "kurumi"
+
+[[project.entries]]
+glob = "clusters/kurumi/agent/main.mcl"
+variant = "kurumi"
+group = "steady"
+namespace = "argocd"
+[project.entries.parameters]
+cluster = "kurumi"
+
+[[project.entries]]
+glob = "clusters/kurumi/cilium/main.mcl"
+variant = "kurumi"
+group = "steady"
+namespace = "cilium-system"
+[project.entries.parameters]
+cluster = "kurumi"
+
+[[project.entries]]
+glob = "clusters/kurumi/csr-approver/main.mcl"
+variant = "kurumi"
+group = "steady"
+namespace = "kube-system"
+[project.entries.parameters]
+cluster = "kurumi"
+
 [[validation.rules]]
 module = "policies/security.mcl"
 rule = "security"
@@ -138,6 +194,12 @@ rule = "ownership"
 scope = "variant"
 
 [[crd_schemas]]
+source = "https://raw.githubusercontent.com/argoproj/argo-workflows/v4.1.6/manifests/base/crds/full/argoproj.io_cronworkflows.yaml"
+
+[[crd_schemas]]
+source = "https://raw.githubusercontent.com/argoproj/argo-workflows/v4.1.6/manifests/base/crds/full/argoproj.io_workflowtemplates.yaml"
+
+[[crd_schemas]]
 source = "https://raw.githubusercontent.com/cilium/cilium/v1.20.5/pkg/k8s/apis/cilium.io/client/crds/v2/ciliumbgpadvertisements.yaml"
 
 [[crd_schemas]]
@@ -150,4 +212,62 @@ source = "https://raw.githubusercontent.com/cilium/cilium/v1.20.5/pkg/k8s/apis/c
 source = "https://raw.githubusercontent.com/cilium/cilium/v1.20.5/pkg/k8s/apis/cilium.io/client/crds/v2/ciliumloadbalancerippools.yaml"
 
 [[crd_schemas]]
+source = "https://raw.githubusercontent.com/cilium/cilium/v1.20.5/pkg/k8s/apis/cilium.io/client/crds/v2/ciliumnetworkpolicies.yaml"
+
+[[crd_schemas]]
 source = "https://raw.githubusercontent.com/cilium/cilium/v1.20.5/pkg/k8s/apis/cilium.io/client/crds/v2/ciliumclusterwidenetworkpolicies.yaml"
+
+[[validation.external_resources]]
+variant = "kurumi"
+api_version = "v1"
+kind = "Service"
+namespace = "default"
+name = "kubernetes"
+reason = "The API server reconciles the built-in Kubernetes Service"
+
+[[validation.external_resources]]
+variant = "kurumi"
+api_version = "v1"
+kind = "Service"
+namespace = "seaweedfs"
+name = "seaweedfs-default-s3"
+reason = "The SeaweedFS operator creates the S3 Service from the Seaweed custom resource"
+
+[[validation.external_resources]]
+variant = "kurumi"
+api_version = "storage.k8s.io/v1"
+kind = "StorageClass"
+name = "longhorn"
+reason = "Longhorn Manager creates the default class from the chart's longhorn-storageclass ConfigMap"
+
+[[validation.external_resources]]
+variant = "kurumi"
+api_version = "v1"
+kind = "ServiceAccount"
+namespace = "kube-system"
+name = "horizontal-pod-autoscaler"
+reason = "The Kubernetes controller manager owns the HPA controller identity used by KEDA"
+
+[[validation.external_resources]]
+variant = "kurumi"
+api_version = "v1"
+kind = "Service"
+namespace = "picca-dev"
+name = "picca-dev-apiserver"
+reason = "Skaffold deploys walnuts1018/picca:develop/manifests-remote/apiserver/service.yaml"
+
+[[validation.external_resources]]
+variant = "kurumi"
+api_version = "v1"
+kind = "Service"
+namespace = "picca-dev"
+name = "picca-dev-frontend"
+reason = "Skaffold deploys walnuts1018/picca:develop/manifests-remote/frontend/service.yaml"
+
+[[validation.external_resources]]
+variant = "kurumi"
+api_version = "v1"
+kind = "Service"
+namespace = "picca-dev"
+name = "picca-dev-imgproxy"
+reason = "Skaffold deploys walnuts1018/picca:develop/manifests-remote/imgproxy/service.yaml"

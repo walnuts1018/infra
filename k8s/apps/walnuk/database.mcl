@@ -1,0 +1,80 @@
+import text "./_config/ca.crt" as configConfigCaCrt
+
+param namespace: String
+
+emit resource "v1/ConfigMap":
+  metadata:
+    name: "walnuk-scylladb-ca-cert-c0f830"
+    namespace: namespace
+    labels:
+      app: "walnuk"
+      "app.kubernetes.io/name": "walnuk"
+  immutable: true
+  data:
+    "ca.crt": configConfigCaCrt
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "scylla-cluster-local-client-ca"
+    namespace: namespace
+  spec:
+    dataFrom:
+      - extract:
+          key: "scylla-cluster-local-client-ca"
+    refreshInterval: "1h"
+    secretStoreRef:
+      kind: "SecretStore"
+      name: "scylla-client-cert"
+    target:
+      name: "scylla-cluster-local-client-ca"
+
+emit resource "rbac.authorization.k8s.io/v1/Role":
+  metadata:
+    name: "walnuk-read-scylla-client-cert"
+    namespace: "databases"
+  rules:
+    - apiGroups:
+        - ""
+      resourceNames:
+        - "scylla-cluster-local-client-ca"
+      resources:
+        - "secrets"
+      verbs:
+        - "get"
+
+emit resource "rbac.authorization.k8s.io/v1/RoleBinding":
+  metadata:
+    name: "walnuk-read-scylla-client-cert"
+    namespace: "databases"
+  roleRef:
+    kind: "Role"
+    name: "walnuk-read-scylla-client-cert"
+    apiGroup: "rbac.authorization.k8s.io"
+  subjects:
+    - kind: "ServiceAccount"
+      name: "walnuk-scylla-secret-reader"
+      namespace: namespace
+
+emit resource "v1/ServiceAccount":
+  metadata:
+    name: "walnuk-scylla-secret-reader"
+    namespace: namespace
+
+emit resource "external-secrets.io/v1/SecretStore":
+  metadata:
+    name: "scylla-client-cert"
+    namespace: namespace
+  spec:
+    provider:
+      kubernetes:
+        auth:
+          serviceAccount:
+            name: "walnuk-scylla-secret-reader"
+            namespace: namespace
+        remoteNamespace: "databases"
+        server:
+          caProvider:
+            name: "kube-root-ca.crt"
+            key: "ca.crt"
+            type: "ConfigMap"
+          url: "https://kubernetes.default.svc"

@@ -1,33 +1,15 @@
 [tools]
 go = "1.27.4"
-dyff = "1.12.0"
-kubeconform = "0.8.0"
-helm = "4.3.3"
 opentofu = "1.13.1"
 talosctl = "1.14.8"
-go-jsonnet = "0.22.0"
-jsonnet-bundler = "0.6.0"
 coder = "2.40.0"
 kubectl = "1.37.2"
 trivy = "0.76.0"
 "go:github.com/grafana/mcp-grafana/v2/cmd/mcp-grafana" = "v2.0.2"
-"go:github.com/szhekpisov/diffyml" = "v1.8.2"
 uv = "0.13.9"
-"pipx:sarif-tools" = "3.0.5"
 jactionlint = "2.4.0"
 jq = "1.8.2"
 yq = "4.55.1"
-
-[tools."github:argoproj-labs/argocd-agent"]
-version = "0.11.1"
-format = "raw"
-rename_exe = "argocd-agentctl"
-
-[tools."github:argoproj-labs/argocd-agent".platforms]
-linux-x64 = { asset_pattern = "argocd-agentctl-linux-amd64" }
-linux-arm64 = { asset_pattern = "argocd-agentctl-linux-arm64" }
-macos-x64 = { asset_pattern = "argocd-agentctl-darwin-amd64" }
-macos-arm64 = { asset_pattern = "argocd-agentctl-darwin-arm64" }
 
 [tools."github:manifest-configuration-language/mcl"]
 version = "0.7.0"
@@ -41,51 +23,19 @@ macos-arm64 = { asset_pattern = "mcl_{{ version }}_darwin_arm64.tar.gz" }
 windows-x64 = { asset_pattern = "mcl_{{ version }}_windows_amd64.zip", rename_exe = "mcl.exe" }
 windows-arm64 = { asset_pattern = "mcl_{{ version }}_windows_arm64.zip", rename_exe = "mcl.exe" }
 
+[tools."github:argoproj-labs/argocd-agent"]
+version = "0.11.1"
+format = "raw"
+rename_exe = "argocd-agentctl"
+
+[tools."github:argoproj-labs/argocd-agent".platforms]
+linux-x64 = { asset_pattern = "argocd-agentctl-linux-amd64" }
+linux-arm64 = { asset_pattern = "argocd-agentctl-linux-arm64" }
+macos-x64 = { asset_pattern = "argocd-agentctl-darwin-amd64" }
+macos-arm64 = { asset_pattern = "argocd-agentctl-darwin-arm64" }
+
 [env]
 _.file = { path = ".env", redact = true }
-
-[tasks."build:infrautil"]
-description = "Build infrautil"
-dir = "scripts/infrautil"
-run = "GOTOOLCHAIN=local go build -o infrautil ."
-
-[tasks."gen:namespace"]
-description = "Generate namespaces.json5"
-depends = ["build:infrautil"]
-run = "scripts/infrautil/infrautil namespace -d ./k8s/apps -o ./k8s/namespaces/namespaces.json5"
-
-[tasks."snapshot:legacy"]
-description = "Take snapshots"
-depends = ["snapshot:app", "snapshot:helm"]
-
-[tasks."snapshot:app"]
-description = "Take app snapshot"
-depends = ["build:infrautil"]
-run = "scripts/infrautil/infrautil snapshot -d ./k8s/apps -o ./k8s/snapshots/apps"
-
-[tasks."snapshot:helm"]
-description = "Take helm snapshot"
-depends = ["snapshot:app"]
-run = "scripts/infrautil/infrautil helm-snapshot -d ./k8s/snapshots/apps -o ./k8s/snapshots/helm"
-
-[tasks."fmt:jsonnet"]
-description = "Format Jsonnet files"
-run = """
-echo "Formatting Jsonnet files..."
-find k8s \\( -name '*.jsonnet' -o -name '*.libsonnet' \\) -type f | xargs jsonnetfmt -i
-"""
-
-[tasks."fmt:jsonnet:check"]
-description = "Check Jsonnet format"
-run = """
-echo "Checking Jsonnet format..."
-find k8s \\( -name '*.jsonnet' -o -name '*.libsonnet' \\) -type f | xargs jsonnetfmt --test
-"""
-
-[tasks."lint:legacy"]
-description = "Lint k8s apps"
-depends = ["snapshot:legacy"]
-run = "kubeconform -ignore-missing-schemas -strict -summary k8s/snapshots/apps"
 
 [tasks."update:k8s"]
 description = "Update MCL project dependencies"

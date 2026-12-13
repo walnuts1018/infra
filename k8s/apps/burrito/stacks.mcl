@@ -1,0 +1,17 @@
+import "std:manifest" as manifest
+import "std:list" as lists
+
+export let names: List<String> = manifest.loadOne("./stacks.json").names
+
+export fn namespace(stack: String) -> String:
+  "terraform-runner-" + stack
+
+export fn google(stack: String) -> Bool:
+  stack == "google-cloud" or stack == "horse"
+
+export fn connect(stack: String) -> Bool:
+  stack != "google-cloud"
+
+export let googleStacks = lists.filter(names, google)
+
+export let connectStacks = lists.filter(names, connect)

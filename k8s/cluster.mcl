@@ -39,6 +39,25 @@ export let clusters: Map<String, Cluster> =
     podIPv6CIDR: "fd7e:bc2d:5f4a:2100::/56"
     serviceIPv4CIDR: "10.112.0.0/16"
     serviceIPv6CIDR: "fd7e:bc2d:5f4a:2200::/112"
+  kurumi:
+    name: "kurumi"
+    kubernetesVersion: "v1.37.1"
+    apiVersions:
+      - "autoscaling/v2"
+      - "gateway.networking.k8s.io/v1"
+      - "monitoring.coreos.com/v1"
+      - "monitoring.coreos.com/v1/PodMonitor"
+      - "monitoring.coreos.com/v1/PrometheusRule"
+      - "monitoring.coreos.com/v1/ServiceMonitor"
+      - "networking.k8s.io/v1"
+      - "networking.k8s.io/v1/Ingress"
+      - "policy/v1"
+      - "policy/v1/PodDisruptionBudget"
+      - "rbac.authorization.k8s.io/v1"
+    podIPv4CIDR: "10.244.0.0/16"
+    podIPv6CIDR: "fd7e:bc2d:5f4a:1100::/56"
+    serviceIPv4CIDR: "10.96.0.0/12"
+    serviceIPv6CIDR: "fd7e:bc2d:5f4a:1200::/112"
 
 export fn helmOptions(config: Cluster) -> Map<String, Any>:
   kubeVersion: config.kubernetesVersion

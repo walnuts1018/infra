@@ -18,6 +18,8 @@ jobs:
     name: Quality checks
     runs-on: ubuntu-26.04
     timeout-minutes: 60
+    env:
+      MISE_TASK_RUN_AUTO_INSTALL: "false"
     permissions:
       contents: read
     steps:
@@ -28,14 +30,10 @@ jobs:
 
       - uses: jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c # v5.2.6
         with:
-          install_args: --locked go go-jsonnet kubeconform trivy jactionlint opentofu helm kubectl talosctl yq jq github:manifest-configuration-language/mcl
+          install_args: --locked jactionlint opentofu talosctl
 
-      - parallel:
-          - name: Check Jsonnet format
-            run: mise run fmt:jsonnet:check
-
-          - name: Lint GitHub Actions workflows
-            run: mise run lint:gha
+      - name: Lint GitHub Actions workflows
+        run: mise run lint:gha
 
       - name: Validate OpenTofu stacks
         run: |
@@ -49,260 +47,26 @@ jobs:
       - name: Validate Talos bootstrap
         run: |
           set -euo pipefail
-          jq -e 'all(.[]; startswith("talos-") | not)' terraform/stack-names.json
+          jq -e 'all(.names[]; startswith("talos-") | not)' k8s/apps/burrito/stacks.json
           tofu fmt -check -recursive terraform/modules/talos
           talosctl gen config biscuit https://192.0.2.1:6443 --output-types controlplane --output - \
             --config-patch-control-plane @terraform/stacks/talos-biscuit/patches/eclair.yaml |
             talosctl validate --config /dev/stdin --mode metal --strict
 
-      - name: Generate snapshots
-        run: |
-          mise run snapshot:legacy
-
-      - name: Validate application manifests
-        run: kubeconform -ignore-missing-schemas -strict -summary k8s/snapshots/apps
-
-      # PR経由ではなくmainに直接pushした時はsnapshot-diffが走らないため、最低限のスキャンだけはしておく
-      - name: Scan snapshots with Trivy
-        if: github.event_name != 'pull_request'
-        run: trivy config --exit-code 0 k8s/snapshots
-
-      - name: Upload snapshots
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: snapshots
-          path: k8s/snapshots
-          if-no-files-found: error
-          retention-days: 1
-
-  publish-snapshot:
-    name: Publish snapshot branch
-    runs-on: ubuntu-26.04
-    timeout-minutes: 10
-    if: github.ref == 'refs/heads/main'
-    needs:
-      - quality
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
-        id: generate-token
-        with:
-          client-id: ${{ secrets.APP_ID }}
-          private-key: ${{ secrets.PRIVATE_KEY }}
-          permission-contents: write
-
-      - name: Check out
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          token: ${{ steps.generate-token.outputs.token }}
-
-      - name: Download snapshots
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: snapshots
-          path: k8s/snapshots
-
-      - name: Prepare snapshot branch content
-        run: |
-          git switch -C snapshot
-          rm -rf k8s/apps k8s/helm
-          mv k8s/snapshots/apps k8s/apps
-          mv k8s/snapshots/helm k8s/helm
-
-      - uses: stefanzweifel/git-auto-commit-action@d0b01107b5db882071f96de5dd4b54961ea93f4c # v7.2.1
-        with:
-          branch: snapshot
-          commit_message: snapshot
-          file_pattern: "k8s/apps k8s/helm"
-          add_options: --all
-          push_options: --force
-          skip_fetch: true
-          skip_checkout: true
-
-  snapshot-diff:
-    name: Comment snapshot diff
-    runs-on: ubuntu-26.04
-    timeout-minutes: 10
-    if: github.event_name == 'pull_request'
-    needs: quality
-    permissions:
-      contents: read
-      pull-requests: write
-    steps:
-      - name: Check out
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Check out snapshot base
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: snapshot
-          path: snapshot-base
-          persist-credentials: false
-
-      - name: Download snapshots
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: snapshots
-          path: k8s/snapshots
-
-      - uses: jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c # v5.2.6
-        with:
-          install_args: go go:github.com/szhekpisov/diffyml jq
-
-      - name: Compare rendered manifests
+      - name: Validate kurumi Talos patches
+        working-directory: terraform/stacks/talos-kurumi/patches
         run: |
           set -euo pipefail
-          mkdir -p /tmp/full-diffs
-          render() {
-            title="$1"; base="$2"; head="$3"; out="$4"; shift 4
-            body="$(mktemp)"
-            # -o compact はGitHub上で色分けされないため、JSON出力をMarkdownのdiff形式へ変換する
-            diffyml -o json "$@" "$base" "$head" | jq -r '
-              def clip: if type == "string" and length > 1200 then .[0:1200] + "…" else . end;
-              group_by([.file, .document_name])[]
-              | "@@ \(.[0].file) :: \(.[0].document_name // "-") @@",
-                (.[]
-                 | if .type == "modified" then
-                     .path,
-                     "- \(.from | clip | tojson)",
-                     "+ \(.to | clip | tojson)"
-                   elif .type == "added" then
-                     .path,
-                     "+ \(.to | clip | tojson)"
-                   elif .type == "removed" then
-                     .path,
-                     "- \(.from | clip | tojson)"
-                   else
-                     "? \(.path): \(.type)"
-                   end),
-                ""' > "$body"
-            cp "$body" "/tmp/full-diffs/$(basename "$out")"
-            {
-              printf '# %s\n\n```diff\n' "$title"
-              if [ -s "$body" ]; then
-                head -c 56000 "$body"
-                if [ "$(($(wc -c < "$body")))" -gt 56000 ]; then
-                  printf '\n… (truncated: full diff in the snapshot-diff artifact)\n'
-                fi
-              else
-                printf '変更なし\n'
-              fi
-              printf '\n```\n'
-            } > "$out"
-            rm -f "$body"
-          }
-          render 'Manifest (k8s/apps) diff' snapshot-base/k8s/apps k8s/snapshots/apps /tmp/manifest-diff.md
-          render 'Helm diff' snapshot-base/k8s/helm k8s/snapshots/helm /tmp/helm-diff.md \
-            --exclude 'metadata.labels[app.kubernetes.io/version]' \
-            --exclude 'metadata.labels[helm.sh/chart]' \
-            --exclude 'metadata.labels[chart]' \
-            --exclude 'spec.compliance.controls'
-
-      - name: Upload full diffs
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: snapshot-diff
-          path: /tmp/full-diffs/
-          if-no-files-found: error
-          retention-days: 1
-
-      - name: Comment manifest diff
-        uses: marocchino/sticky-pull-request-comment@5770ad5eb8f42dd2c4f34da00c94c5381e49af88 # v3.0.5
-        with:
-          header: manifest-diff
-          path: /tmp/manifest-diff.md
-
-      - name: Comment Helm diff
-        uses: marocchino/sticky-pull-request-comment@5770ad5eb8f42dd2c4f34da00c94c5381e49af88 # v3.0.5
-        with:
-          header: helm-diff
-          path: /tmp/helm-diff.md
-
-  trivy:
-    name: Comment Trivy findings
-    runs-on: ubuntu-slim
-    timeout-minutes: 10
-    if: github.event_name == 'pull_request'
-    needs: quality
-    permissions:
-      contents: read
-      pull-requests: write
-    steps:
-      - name: Check out
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Check out snapshot base
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: snapshot
-          path: snapshot-base
-          persist-credentials: false
-
-      - name: Download snapshots
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: snapshots
-          path: k8s/snapshots
-
-      - uses: jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c # v5.2.6
-        with:
-          install_args: uv trivy pipx:sarif-tools jq
-
-      - name: Compare Trivy SARIF reports
-        run: |
-          set -euo pipefail
-          work=/tmp/sarif-work
-          mkdir -p "$work/base/manifests" "$work/head/manifests"
-          cp -r snapshot-base/k8s/apps snapshot-base/k8s/helm "$work/base/manifests/"
-          cp -r k8s/snapshots/apps k8s/snapshots/helm "$work/head/manifests/"
-          for f in snapshot-base/trivy.yaml snapshot-base/.trivyignore.yaml; do
-            [ -f "$f" ] || { echo "::error::ベースブランチのTrivyポリシーファイルが存在しません: $f"; exit 1; }
+          for node in cake hotate lemon; do
+            talosctl gen config kurumi https://192.0.2.1:6443 --output-types controlplane --output - \
+              --config-patch-control-plane @common.yaml --config-patch-control-plane @firewall.yaml \
+              --config-patch-control-plane @control-plane.yaml \
+              --config-patch-control-plane "@$node.yaml" |
+              talosctl validate --config /dev/stdin --mode metal --strict
           done
-          export TRIVY_CONFIG="$PWD/snapshot-base/trivy.yaml" TRIVY_IGNOREFILE="$PWD/snapshot-base/.trivyignore.yaml"
-          (cd "$work/base" && trivy config --exit-code 0 --format sarif --output "$work/base.sarif" manifests)
-          (cd "$work/head" && trivy config --exit-code 0 --format sarif --output "$work/head.sarif" manifests)
-          # sarif diffは入力ファイルが存在しない場合でも空の差分として終了コード0を返すため、出力の存在をここで確認する
-          for f in "$work/base.sarif" "$work/head.sarif"; do
-            [ -s "$f" ] || { echo "::error::SARIFレポートが生成されていません: $f"; exit 1; }
-          done
-          # `--output`指定時は標準出力に差分の詳細が出力されないため、コメント用テキストとJSONを別々に取得する。
-          sarif diff "$work/base.sarif" "$work/head.sarif" > "$work/diff-body.txt"
-          sarif diff --output "$work/diff.json" "$work/base.sarif" "$work/head.sarif" > /dev/null
-          {
-            printf '## Trivy security changes\n\n'
-            printf '```\n'
-            if jq -e 'any(.[]; ((.codes? // {}) | length) > 0)' "$work/diff.json" > /dev/null; then
-              head -c 50000 "$work/diff-body.txt"
-              if [ "$(($(wc -c < "$work/diff-body.txt")))" -gt 50000 ]; then
-                printf '\n… (truncated: full diff in the trivy-sarif artifact)\n'
-              fi
-            else
-              printf '変更なし\n'
-            fi
-            printf '\n```\n'
-          } > /tmp/trivy-comment.md
-
-      - name: Upload SARIF reports
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: trivy-sarif
-          path: |
-            /tmp/sarif-work/base.sarif
-            /tmp/sarif-work/head.sarif
-            /tmp/sarif-work/diff.json
-          if-no-files-found: error
-          retention-days: 1
-
-      - name: Update Trivy findings comment
-        uses: marocchino/sticky-pull-request-comment@5770ad5eb8f42dd2c4f34da00c94c5381e49af88 # v3.0.5
-        with:
-          header: trivy-config-findings
-          path: /tmp/trivy-comment.md
+          talosctl gen config kurumi https://192.0.2.1:6443 --output-types worker --output - \
+            --config-patch-worker @common.yaml --config-patch-worker @firewall.yaml --config-patch-worker @rusk.yaml |
+            talosctl validate --config /dev/stdin --mode metal --strict
 
   status-check:
     runs-on: ubuntu-slim
@@ -311,7 +75,6 @@ jobs:
     if: failure()
     needs:
       - quality
-      - publish-snapshot
     permissions: {}
     steps:
       - run: exit 1

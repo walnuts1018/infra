@@ -1,0 +1,48 @@
+import "../../cluster.mcl" as fleet
+import "std:manifest" as manifest
+
+param cluster: String
+
+let namespace = manifest.loadOne("./app.json").namespace
+
+emit resource "apps/v1/Deployment":
+  metadata:
+    name: "ubuntu-test"
+    namespace: namespace
+    labels:
+      app: "ubuntu-test"
+      "app.kubernetes.io/name": "ubuntu-test"
+  spec:
+    replicas: 1
+    selector:
+      matchLabels:
+        app: "ubuntu-test"
+        "app.kubernetes.io/name": "ubuntu-test"
+    template:
+      metadata:
+        labels:
+          app: "ubuntu-test"
+          "app.kubernetes.io/name": "ubuntu-test"
+      spec:
+        containers:
+          - name: "ubuntu-debug"
+            command:
+              - "sleep"
+              - "infinity"
+            image: "ghcr.io/cybozu/ubuntu-debug:26.04@sha256:849ff246a809eb94da7732eb70c4599659e891a3a9bab0cb2acb20201c8f8fd2"
+            resources:
+              limits:
+                memory: "1Gi"
+              requests:
+                memory: "5Mi"
+            volumeMounts:
+              - name: "local-ca-bundle"
+                mountPath: "/etc/ssl/certs/trust-bundle.pem"
+                readOnly: true
+                subPath: "trust-bundle.pem"
+        volumes:
+          - name: "local-ca-bundle"
+            configMap:
+              name: "local-ca-bundle"
+
+validate value cluster using fleet.target

@@ -1,0 +1,100 @@
+import "./stacks.mcl" as stacks
+import "std:list" as lists
+
+fn tenant(stack: String) -> Map<String, Any>:
+  namespace:
+    name: stacks.namespace(stack)
+    create: false
+  serviceAccounts: []
+
+fn runner(stack: String) -> String:
+  stacks.namespace(stack) + "/terraform-" + stack
+
+export let values =
+  config:
+    burrito:
+      controller:
+        commitStatus:
+          enabled: false
+        maxConcurrentRunnerPods: 3
+        terraformMaxRetries: 10
+        timers:
+          driftDetection: "24h"
+          failureGracePeriod: "30s"
+          repositorySync: "1m"
+        types:
+          - "layer"
+          - "repository"
+          - "run"
+      datastore:
+        hostname: "burrito-datastore.terraform.svc.cluster.local"
+        storage:
+          encryption:
+            enabled: true
+          s3:
+            bucket: "burrito"
+            usePathStyle: true
+        tenantServiceAccounts: lists.map(stacks.names, runner)
+      server:
+        basicAuth:
+          enabled: false
+        oidc:
+          enabled: true
+          issuerUrl: "https://auth.walnuts.dev"
+          redirectUrl: "https://burrito.walnuts.dev/auth/callback"
+          requiredClaims:
+            sub:
+              - "237477703714865517"
+          scopes:
+            - "openid"
+            - "profile"
+            - "email"
+        publicUrl: "https://burrito.walnuts.dev"
+        session:
+          maxAge: 28800
+          secure: true
+  controllers:
+    service:
+      enabled: true
+  datastore:
+    deployment:
+      envFrom:
+        - secretRef:
+            name: "burrito-datastore-encryption"
+        - configMapRef:
+            name: "burrito-s3-config"
+      extraVolumeMounts:
+        - name: "seaweedfs-identity"
+          mountPath: "/var/run/seaweedfs-identity"
+          readOnly: true
+      extraVolumes:
+        - name: "seaweedfs-identity"
+          projected:
+            sources:
+              - serviceAccountToken:
+                  audience: "sts.seaweedfs.com"
+                  expirationSeconds: 3600
+                  path: "token"
+    tls:
+      enabled: false
+  hermitcrab:
+    deployment:
+      securityContext:
+        capabilities:
+          add:
+            - "NET_BIND_SERVICE"
+    enabled: true
+    tls:
+      certManager:
+        certificate:
+          spec:
+            commonName: "burrito-hermitcrab.terraform.svc.cluster.local"
+            dnsNames:
+              - "burrito-hermitcrab.terraform.svc.cluster.local"
+  server:
+    deployment:
+      envFrom:
+        - secretRef:
+            name: "burrito-oidc-server-b56f7c"
+      replicas: 1
+  tenants: lists.map(stacks.names, tenant)

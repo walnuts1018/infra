@@ -1,0 +1,15 @@
+param namespace: String
+
+emit resource "seaweed.seaweedfs.com/v1/ResourceReferenceGrant":
+  metadata:
+    name: "seaweedfs-tofu-credentials"
+    namespace: "terraform"
+  spec:
+    from:
+      - kind: "S3Credentials"
+        namespace: namespace
+        group: "seaweed.seaweedfs.com"
+    to:
+      - kind: "Secret"
+        name: "seaweedfs-tofu-credentials"
+        group: ""

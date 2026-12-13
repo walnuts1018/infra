@@ -1,0 +1,244 @@
+import "std:manifest" as manifest
+import "std:list" as lists
+import "std:json" as json
+
+type Permission =
+  buckets?: List<String>
+  resources?: List<String>
+  effect: String
+  actions: List<String>
+  condition?: Map<String, Any>
+
+type Mapping =
+  claim: String
+  value: String
+  role: String
+
+type Identity =
+  name: String
+  type: String
+  issuer: String
+  clientId: String
+  jwksUri: String
+  defaultRole: String
+  tlsCaCert: String
+  mappings: List<Mapping>
+
+type Role =
+  name: String
+  provider?: String
+  subjectPatterns?: List<String>
+  policies: List<String>
+
+type Policy =
+  name: String
+  statements: List<Permission>
+
+type STS =
+  tokenDuration: String
+  maxSessionLength: String
+  issuer: String
+  signingKeyProperty: String
+  providers: List<Identity>
+  policies: List<Policy>
+  roles: List<Role>
+
+export let desired = manifest.loadOne("./_configs/desired-state.json")
+
+let defaults = desired.bucketDefaults
+
+let sts: STS = desired.sts
+
+let aliases: Map<String, List<String>> =
+  Admin:
+    - "s3:*"
+  List:
+    - "s3:List*"
+  Read:
+    - "s3:Get*"
+  Tagging:
+    - "s3:*Tagging"
+  Write:
+    - "s3:Put*"
+    - "s3:Delete*"
+    - "s3:AbortMultipartUpload"
+
+fn expand(action: String) -> List<String>:
+  let passthrough =
+    - action
+  aliases?[action] ?? passthrough
+
+fn s3Resources(statement: Permission) -> List<String>:
+  let buckets: List<String> = statement.buckets ?? []
+  let explicit: List<String> = statement.resources ?? []
+  let roots = lists.map(buckets, fn(bucket) => "arn:aws:s3:::" + bucket)
+  let objects = lists.map(buckets, fn(bucket) => "arn:aws:s3:::" + bucket + "/*")
+  lists.concat(explicit, lists.concat(roots, objects))
+
+fn statement(input: Permission) -> Map<String, Any>:
+  let base =
+    Effect: input.effect
+    Action: lists.flatMap(input.actions, expand)
+    Resource: s3Resources(input)
+  if input?.condition != null:
+    base with:
+      Condition: input.condition
+  else:
+    base
+
+fn document(statements: List<Permission>) -> Map<String, Any>:
+  Version: "2012-10-17"
+  Statement: lists.map(statements, statement)
+
+fn policy(input: Policy) -> Map<String, Any>:
+  name: input.name
+  document: document(input.statements)
+
+fn roleArn(name: String) -> String:
+  "arn:aws:iam::role/" + name
+
+fn mapping(input: Mapping) -> Map<String, Any>:
+  claim: input.claim
+  value: input.value
+  role: roleArn(input.role)
+
+fn provider(input: Identity) -> Map<String, Any>:
+  name: input.name
+  type: input.type
+  enabled: true
+  config:
+    issuer: input.issuer
+    clientId: input.clientId
+    jwksUri: input.jwksUri
+    tlsCaCert: input.tlsCaCert
+    roleMapping:
+      rules: lists.map(input.mappings, mapping)
+      defaultRole: roleArn(input.defaultRole)
+
+fn subject(mapping: Mapping) -> String:
+  mapping.value
+
+fn subjectFilter(input: Role, identity: Identity) -> List<String>:
+  let matches = lists.filter(identity.mappings, fn(m) => m.claim == "sub" and m.role == input.name)
+  input?.subjectPatterns ?? lists.map(matches, subject)
+
+fn restrictedTrust(base: Map<String, Any>, input: Role) -> Map<String, Any>:
+  let identity = lists.exactlyOne(sts.providers, fn(p) => p.name == input.provider)
+  base with:
+    Condition:
+      StringEquals:
+        "oidc:iss": identity.issuer
+      StringLike:
+        "oidc:sub": subjectFilter(input, identity)
+
+fn trust(input: Role) -> Map<String, Any>:
+  let base =
+    Effect: "Allow"
+    Principal:
+      Federated: "*"
+    Action:
+      - "sts:AssumeRoleWithWebIdentity"
+  if input?.provider == null:
+    base
+  else:
+    restrictedTrust(base, input)
+
+fn role(input: Role) -> Map<String, Any>:
+  roleName: input.name
+  roleArn: roleArn(input.name)
+  attachedPolicies: input.policies
+  trustPolicy:
+    Version: "2012-10-17"
+    Statement:
+      - trust(input)
+
+let iam =
+  sts:
+    tokenDuration: sts.tokenDuration
+    maxSessionLength: sts.maxSessionLength
+    issuer: sts.issuer
+    signingKey: "{{ ." + sts.signingKeyProperty + " | b64enc }}"
+    providers: lists.map(sts.providers, provider)
+  policies: lists.map(sts.policies, policy)
+  roles: lists.map(sts.roles, role)
+
+export let iamJSON = json.encode(iam)
+
+export let signingKey = sts.signingKeyProperty
+
+export fn bucket(namespace: String, config: Map<String, Any>) -> Map<String, Any>:
+  resource "seaweed.seaweedfs.com/v1/Bucket":
+    metadata:
+      name: config.name
+      namespace: namespace
+    spec:
+      clusterRef:
+        name: "seaweedfs-default"
+      adoptExisting: config?.adoptExisting ?? defaults.adoptExisting
+      objectLock: config?.objectLock ?? defaults.objectLock
+      placement: config?.placement ?? defaults.placement
+      reclaimPolicy: config?.reclaimPolicy ?? defaults.reclaimPolicy
+      versioning: config?.versioning ?? defaults.versioning
+
+let resourceNames: Map<String, String> =
+  mac_hatena: "mac-hatena"
+  maps_read: "maps-read"
+  oekaki_dengon_game: "oekaki-dengon-game"
+  visual_regression_tracker: "visual-regression-tracker"
+
+fn credentials(namespace: String, name: String, account: Map<String, Any>) -> Map<String, Any>:
+  let fallback =
+    namespace: namespace
+    secretName: "seaweedfs-default-" + name + "-credentials"
+    accessKeyField: "accesskey"
+    secretKeyField: "secretkey"
+  let target = account?.secretTarget ?? fallback
+  name: target.secretName
+  namespace: target.namespace
+  accessKeyField: target.accessKeyField
+  secretKeyField: target.secretKeyField
+
+export fn access(namespace: String, account: Map<String, Any>) -> List<Map<String, Any>>:
+  let name = resourceNames?[account.name] ?? account.name
+  let policyName = name + "-access-key"
+  let seaweed =
+    name: "seaweedfs-default"
+  - resource "seaweed.seaweedfs.com/v1/S3Identity":
+    metadata:
+      name: name
+      namespace: namespace
+    spec:
+      name: account.name
+      reclaimPolicy: "Retain"
+      seaweedRef: seaweed
+  - resource "seaweed.seaweedfs.com/v1/S3Credentials":
+    metadata:
+      name: name
+      namespace: namespace
+    spec:
+      seaweedRef: seaweed
+      identityRef:
+        name: name
+      reclaimPolicy: "Retain"
+      secretRef: credentials(namespace, name, account)
+  - resource "seaweed.seaweedfs.com/v1/S3Policy":
+    metadata:
+      name: policyName
+      namespace: namespace
+    spec:
+      name: policyName
+      policyDocument: json.encode(document(account.permissions))
+      reclaimPolicy: "Retain"
+      seaweedRef: seaweed
+  - resource "seaweed.seaweedfs.com/v1/S3PolicyBinding":
+    metadata:
+      name: name
+      namespace: namespace
+    spec:
+      policyRef:
+        name: policyName
+      reclaimPolicy: "Retain"
+      seaweedRef: seaweed
+      subjects:
+        - kind: "S3Identity"
+          name: name

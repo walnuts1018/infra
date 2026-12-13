@@ -1,0 +1,98 @@
+import "../../components/security.mcl" as security
+
+param namespace: String
+
+emit resource "apps/v1/Deployment":
+  metadata:
+    name: "coredns"
+    namespace: namespace
+    labels:
+      app: "coredns"
+      "app.kubernetes.io/name": "coredns"
+  spec:
+    replicas: 1
+    selector:
+      matchLabels:
+        app: "coredns"
+        "app.kubernetes.io/name": "coredns"
+    template:
+      metadata:
+        labels:
+          app: "coredns"
+          "app.kubernetes.io/name": "coredns"
+      spec:
+        automountServiceAccountToken: false
+        affinity:
+          podAntiAffinity:
+            preferredDuringSchedulingIgnoredDuringExecution:
+              - podAffinityTerm:
+                  labelSelector:
+                    matchExpressions:
+                      - key: "app"
+                        operator: "In"
+                        values:
+                          - "coredns"
+                  topologyKey: "kubernetes.io/hostname"
+                weight: 100
+        containers:
+          - name: "coredns"
+            args:
+              - "-conf"
+              - "/etc/coredns/Corefile"
+            image: "coredns/coredns:1.14.7@sha256:7efd3c635b03efd68c4e8398fc45f0d993d0e9ab016f72c1cefb0fd6d01aa286"
+            livenessProbe:
+              httpGet:
+                path: "/health"
+                port: "liveness-probe"
+            ports:
+              - name: "dns"
+                containerPort: 53
+                protocol: "UDP"
+              - name: "dns-tcp"
+                containerPort: 53
+                protocol: "TCP"
+              - name: "dns-over-tls"
+                containerPort: 853
+                protocol: "TCP"
+              - name: "dns-over-https"
+                containerPort: 443
+                protocol: "TCP"
+              - name: "liveness-probe"
+                containerPort: 8080
+                protocol: "TCP"
+              - name: "readiness-probe"
+                containerPort: 8181
+                protocol: "TCP"
+            readinessProbe:
+              httpGet:
+                path: "/ready"
+                port: "readiness-probe"
+            resizePolicy:
+              - resourceName: "cpu"
+                restartPolicy: "NotRequired"
+              - resourceName: "memory"
+                restartPolicy: "RestartContainer"
+            resources:
+              limits:
+                cpu: "500m"
+                memory: "256Mi"
+              requests:
+                cpu: "5m"
+                memory: "128Mi"
+            securityContext: security.restrictedContainer with:
+              runAsNonRoot: true
+              runAsUser: 65532
+              runAsGroup: 65532
+              capabilities:
+                add:
+                  - "NET_BIND_SERVICE"
+              seccompProfile:
+                type: "RuntimeDefault"
+            volumeMounts:
+              - name: "corefile"
+                mountPath: "/etc/coredns"
+                readOnly: true
+        volumes:
+          - name: "corefile"
+            configMap:
+              name: "coredns-config-0018fe"

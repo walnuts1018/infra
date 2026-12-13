@@ -1,0 +1,300 @@
+import "std:list" as lists
+import "./stacks.mcl" as stacks
+
+param namespace: String
+
+fn resource(stack: String) -> Map<String, Any>:
+  resource "cilium.io/v2/CiliumNetworkPolicy":
+    metadata:
+      name: "burrito-runner"
+      namespace: stacks.namespace(stack)
+    spec:
+      egress:
+        - toEndpoints:
+            - matchLabels:
+                "k8s:io.kubernetes.pod.namespace": "kube-system"
+                "k8s:k8s-app": "kube-dns"
+          toPorts:
+            - ports:
+                - port: "53"
+                  protocol: "UDP"
+                - port: "53"
+                  protocol: "TCP"
+              rules:
+                dns:
+                  - matchPattern: "*"
+        - toEntities:
+            - "kube-apiserver"
+          toPorts:
+            - ports:
+                - port: "443"
+                  protocol: "TCP"
+                - port: "6443"
+                  protocol: "TCP"
+        - toEndpoints:
+            - matchLabels:
+                "k8s:app.kubernetes.io/name": "burrito-datastore"
+                "k8s:io.kubernetes.pod.namespace": "terraform"
+            - matchLabels:
+                "k8s:app.kubernetes.io/name": "burrito-hermitcrab"
+                "k8s:io.kubernetes.pod.namespace": "terraform"
+          toPorts:
+            - ports:
+                - port: "443"
+                  protocol: "TCP"
+                - port: "8080"
+                  protocol: "TCP"
+        - toFQDNs:
+            - matchName: "github.com"
+            - matchName: "api.github.com"
+            - matchName: "raw.githubusercontent.com"
+            - matchName: "objects.githubusercontent.com"
+            - matchName: "release-assets.githubusercontent.com"
+            - matchName: "codeload.github.com"
+            - matchName: "registry.opentofu.org"
+            - matchName: "registry.terraform.io"
+            - matchName: "releases.hashicorp.com"
+            - matchName: "get.opentofu.org"
+          toPorts:
+            - ports:
+                - port: "443"
+                  protocol: "TCP"
+      endpointSelector:
+        matchLabels:
+          "k8s:burrito/component": "runner"
+
+let route = resource "gateway.networking.k8s.io/v1/HTTPRoute":
+  metadata:
+    name: "burrito"
+    namespace: namespace
+  spec:
+    hostnames:
+      - "burrito.walnuts.dev"
+    parentRefs:
+      - name: "envoy-gateway"
+        namespace: "envoy-gateway-system"
+        sectionName: "https"
+    rules:
+      - backendRefs:
+          - name: "burrito-server"
+            port: 80
+
+fn runner(stack: String) -> Map<String, Any>:
+  namespaceSelector:
+    matchLabels:
+      "kubernetes.io/metadata.name": stacks.namespace(stack)
+  podSelector:
+    matchLabels:
+      "burrito/component": "runner"
+
+let runners = lists.map(stacks.names, runner)
+
+let internalPeers =
+  - namespaceSelector:
+      matchLabels:
+        "kubernetes.io/metadata.name": "terraform"
+    podSelector:
+      matchLabels:
+        "app.kubernetes.io/name": "burrito-controllers"
+  - namespaceSelector:
+      matchLabels:
+        "kubernetes.io/metadata.name": "terraform"
+    podSelector:
+      matchLabels:
+        "app.kubernetes.io/name": "burrito-server"
+
+emit each lists.map(stacks.names, resource)
+
+emit resource "cilium.io/v2/CiliumNetworkPolicy":
+  metadata:
+    name: "burrito-server-egress"
+    namespace: namespace
+  spec:
+    egress:
+      - toEndpoints:
+          - matchLabels:
+              "k8s:io.kubernetes.pod.namespace": "kube-system"
+              "k8s:k8s-app": "kube-dns"
+        toPorts:
+          - ports:
+              - port: "53"
+                protocol: "UDP"
+              - port: "53"
+                protocol: "TCP"
+            rules:
+              dns:
+                - matchPattern: "*"
+      - toEntities:
+          - "kube-apiserver"
+        toPorts:
+          - ports:
+              - port: "443"
+                protocol: "TCP"
+              - port: "6443"
+                protocol: "TCP"
+      - toEndpoints:
+          - matchLabels:
+              "k8s:app.kubernetes.io/name": "burrito-datastore"
+              "k8s:io.kubernetes.pod.namespace": "terraform"
+        toPorts:
+          - ports:
+              - port: "8080"
+                protocol: "TCP"
+      - toFQDNs:
+          - matchName: "auth.walnuts.dev"
+        toPorts:
+          - ports:
+              - port: "443"
+                protocol: "TCP"
+      - toEndpoints:
+          - matchLabels:
+              "k8s:app.kubernetes.io/component": "proxy"
+              "k8s:app.kubernetes.io/managed-by": "envoy-gateway"
+              "k8s:app.kubernetes.io/name": "envoy"
+              "k8s:gateway.envoyproxy.io/owning-gateway-name": "envoy-gateway"
+              "k8s:gateway.envoyproxy.io/owning-gateway-namespace": "envoy-gateway-system"
+              "k8s:io.kubernetes.pod.namespace": "envoy-gateway-system"
+        toPorts:
+          - ports:
+              - port: "10443"
+                protocol: "TCP"
+    endpointSelector:
+      matchLabels:
+        "k8s:app.kubernetes.io/name": "burrito-server"
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "burrito-oidc-gateway-14ea70"
+    namespace: namespace
+    annotations:
+      "argocd.argoproj.io/sync-wave": "-2"
+  spec:
+    refreshInterval: "1m"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword"
+    target:
+      name: "burrito-oidc-gateway-14ea70"
+      template:
+        engineVersion: "v2"
+        type: "Opaque"
+    data:
+      - remoteRef:
+          key: "terraform-oidc-burrito-gateway"
+          property: "client-id"
+        secretKey: "client-id"
+      - remoteRef:
+          key: "terraform-oidc-burrito-gateway"
+          property: "client-secret"
+        secretKey: "client-secret"
+
+emit route
+
+emit resource "networking.k8s.io/v1/NetworkPolicy":
+  metadata:
+    name: "burrito-server"
+    namespace: "terraform"
+  spec:
+    ingress:
+      - from:
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "envoy-gateway-system"
+            podSelector:
+              matchLabels:
+                "app.kubernetes.io/component": "proxy"
+                "app.kubernetes.io/managed-by": "envoy-gateway"
+                "app.kubernetes.io/name": "envoy"
+                "gateway.envoyproxy.io/owning-gateway-name": "envoy-gateway"
+                "gateway.envoyproxy.io/owning-gateway-namespace": "envoy-gateway-system"
+        ports:
+          - port: 8080
+            protocol: "TCP"
+    podSelector:
+      matchLabels:
+        "app.kubernetes.io/name": "burrito-server"
+    policyTypes:
+      - "Ingress"
+
+emit resource "networking.k8s.io/v1/NetworkPolicy":
+  metadata:
+    name: "burrito-datastore"
+    namespace: "terraform"
+  spec:
+    ingress:
+      - from: lists.concat(runners, internalPeers)
+        ports:
+          - port: 8080
+            protocol: "TCP"
+    podSelector:
+      matchLabels:
+        "app.kubernetes.io/name": "burrito-datastore"
+    policyTypes:
+      - "Ingress"
+
+emit resource "networking.k8s.io/v1/NetworkPolicy":
+  metadata:
+    name: "burrito-hermitcrab"
+    namespace: "terraform"
+  spec:
+    ingress:
+      - from: runners
+        ports:
+          - port: 443
+            protocol: "TCP"
+    podSelector:
+      matchLabels:
+        "app.kubernetes.io/name": "burrito-hermitcrab"
+    policyTypes:
+      - "Ingress"
+
+emit resource "networking.k8s.io/v1/NetworkPolicy":
+  metadata:
+    name: "burrito-controllers"
+    namespace: "terraform"
+  spec:
+    ingress:
+      - from:
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "opentelemetry-collector"
+            podSelector:
+              matchLabels:
+                "app.kubernetes.io/component": "opentelemetry-collector"
+                "app.kubernetes.io/instance": "opentelemetry-collector.prometheus"
+        ports:
+          - port: 8080
+            protocol: "TCP"
+    podSelector:
+      matchLabels:
+        "app.kubernetes.io/name": "burrito-controllers"
+    policyTypes:
+      - "Ingress"
+
+emit resource "gateway.envoyproxy.io/v1alpha1/SecurityPolicy":
+  metadata:
+    name: ref(route).metadata.name
+    namespace: namespace
+    annotations:
+      "argocd.argoproj.io/sync-wave": "-1"
+  spec:
+    oidc:
+      clientIDRef:
+        name: "burrito-oidc-gateway-14ea70"
+      clientSecret:
+        name: "burrito-oidc-gateway-14ea70"
+      forwardAccessToken: false
+      logoutPath: "/oauth2/logout"
+      passThroughAuthHeader: false
+      provider:
+        issuer: "https://auth.walnuts.dev"
+      redirectURL: "https://burrito.walnuts.dev/oauth2/callback"
+      refreshToken: false
+      scopes:
+        - "openid"
+        - "profile"
+        - "email"
+    targetRefs:
+      - kind: "HTTPRoute"
+        name: ref(route).metadata.name
+        group: "gateway.networking.k8s.io"

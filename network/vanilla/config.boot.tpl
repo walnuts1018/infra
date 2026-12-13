@@ -45,6 +45,16 @@ container {
 }
 firewall {
     group {
+        address-group BGP-SPEAKERS {
+            address "192.168.0.15"
+            address "192.168.0.19"
+            address "192.168.0.25"
+            address "192.168.0.26"
+            address "192.168.0.101"
+            address "192.168.13.19"
+            address "192.168.13.25"
+            address "192.168.13.26"
+        }
         ipv6-address-group KURUMI-NODES-V6 {
             address "fd7e:bc2d:5f4a:100::19"
             address "fd7e:bc2d:5f4a:100::25"
@@ -303,6 +313,61 @@ firewall {
                         name "tun0"
                     }
                 }
+                rule 240 {
+                    action "accept"
+                    description "kurumi Kubernetes API"
+                    destination {
+                        address "192.168.13.1"
+                        port "6443"
+                    }
+                    inbound-interface {
+                        name "eth0.100"
+                    }
+                    protocol "tcp"
+                    source {
+                        group {
+                            address-group "KURUMI-NODES"
+                        }
+                    }
+                }
+                rule 241 {
+                    action "accept"
+                    description "kurumi Kubernetes API"
+                    destination {
+                        address "192.168.13.1"
+                        port "6443"
+                    }
+                    inbound-interface {
+                        name "eth0.200"
+                    }
+                    protocol "tcp"
+                    source {
+                        group {
+                            address-group "CLUSTER-MANAGERS"
+                        }
+                    }
+                }
+                rule 242 {
+                    action "accept"
+                    description "kurumi Kubernetes API"
+                    destination {
+                        address "192.168.13.1"
+                        port "6443"
+                    }
+                    inbound-interface {
+                        name "pod-netbird"
+                    }
+                    protocol "tcp"
+                    source {
+                        address "192.168.20.2"
+                    }
+                }
+                rule 243 {
+                    action "drop"
+                    destination {
+                        address "192.168.13.0/24"
+                    }
+                }
                 rule 250 {
                     action "accept"
                     description "allow any to 192.168.12.0/24"
@@ -365,16 +430,7 @@ firewall {
                 rule 254 {
                     action "drop"
                     destination {
-                        address "192.168.16.10"
-                    }
-                }
-                rule 255 {
-                    action "accept"
-                    destination {
                         address "192.168.16.0/24"
-                    }
-                    source {
-                        address "192.168.0.0/16"
                     }
                 }
                 rule 300 {
@@ -602,9 +658,14 @@ firewall {
                     destination {
                         port "179"
                     }
+                    inbound-interface {
+                        name "eth0.100"
+                    }
                     protocol "tcp"
                     source {
-                        address "192.168.0.0/24"
+                        group {
+                            address-group "BGP-SPEAKERS"
+                        }
                     }
                 }
                 rule 155 {
@@ -1526,15 +1587,11 @@ policy {
             le "32"
             prefix "192.168.12.0/24"
         }
-        rule 15 {
-            action "deny"
-            prefix "192.168.16.10/32"
-        }
-        rule 20 {
+    }
+    prefix-list KURUMI-API {
+        rule 10 {
             action "permit"
-            ge "32"
-            le "32"
-            prefix "192.168.16.0/24"
+            prefix "192.168.13.1/32"
         }
     }
     prefix-list BISCUIT-S3 {
@@ -1613,6 +1670,21 @@ policy {
             source {
                 address "192.168.100.0/24"
             }
+        }
+    }
+    route-map KURUMI-API-IN {
+        rule 10 {
+            action "permit"
+            match {
+                ip {
+                    address {
+                        prefix-list "KURUMI-API"
+                    }
+                }
+            }
+        }
+        rule 100 {
+            action "deny"
         }
     }
     route-map BISCUIT-V6-IN {
@@ -1734,15 +1806,33 @@ protocols {
                 }
             }
             ipv4-unicast {
+                maximum-paths {
+                    ebgp "4"
+                }
                 network 192.168.100.0/24 {
                 }
             }
         }
-        listen {
-            limit "32"
-            range 192.168.0.0/24 {
-                peer-group "CILIUM"
-            }
+        neighbor 192.168.0.19 {
+            peer-group "CILIUM"
+        }
+        neighbor 192.168.0.25 {
+            peer-group "CILIUM"
+        }
+        neighbor 192.168.0.26 {
+            peer-group "CILIUM"
+        }
+        neighbor 192.168.0.101 {
+            peer-group "CILIUM"
+        }
+        neighbor 192.168.13.19 {
+            peer-group "KURUMI-API"
+        }
+        neighbor 192.168.13.25 {
+            peer-group "KURUMI-API"
+        }
+        neighbor 192.168.13.26 {
+            peer-group "KURUMI-API"
         }
         neighbor fd7e:bc2d:5f4a:100::15 {
             peer-group "BISCUIT-V6"
@@ -1823,8 +1913,24 @@ protocols {
                     }
                 }
             }
-            description "Cilium LoadBalancer IP + kurumi Talos fabric BGP"
+            description "kurumi Cilium Service LoadBalancer IPs"
+            passive
             remote-as "65010"
+        }
+        peer-group KURUMI-API {
+            address-family {
+                ipv4-unicast {
+                    route-map {
+                        export "CILIUM-OUT"
+                        import "KURUMI-API-IN"
+                    }
+                }
+            }
+            description "kurumi control plane readiness"
+            ebgp-multihop "2"
+            passive
+            remote-as "65011"
+            update-source "192.168.0.1"
         }
         system-as "65001"
         timers {
@@ -1839,6 +1945,28 @@ protocols {
             }
         }
         route6 fd7e:bc2d:5f4a:2300::/64 {
+            blackhole {
+                distance "254"
+            }
+        }
+        route 192.168.13.19/32 {
+            next-hop 192.168.0.19 {
+            }
+        }
+        route 192.168.13.25/32 {
+            next-hop 192.168.0.25 {
+            }
+        }
+        route 192.168.13.26/32 {
+            next-hop 192.168.0.26 {
+            }
+        }
+        route 192.168.12.0/24 {
+            blackhole {
+                distance "254"
+            }
+        }
+        route 192.168.13.0/24 {
             blackhole {
                 distance "254"
             }
@@ -2101,6 +2229,22 @@ system {
     name-server "192.168.12.135"
     name-server "{{ op://Network/vanilla/dns_public_ipv4_secondary }}"
     static-host-mapping {
+        host-name cake {
+            inet "192.168.0.25"
+            inet "fd7e:bc2d:5f4a:100::25"
+        }
+        host-name hotate {
+            inet "192.168.0.26"
+            inet "fd7e:bc2d:5f4a:100::26"
+        }
+        host-name lemon {
+            inet "192.168.0.19"
+            inet "fd7e:bc2d:5f4a:100::19"
+        }
+        host-name rusk {
+            inet "192.168.0.101"
+            inet "fd7e:bc2d:5f4a:100::101"
+        }
         host-name cheese {
             inet "192.168.0.14"
             inet "fd7e:bc2d:5f4a:100::14"

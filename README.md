@@ -6,7 +6,7 @@
 
 <p align="center">
     <img src="https://argocd.walnuts.dev/api/badge?project=default&revision=true" alt="argocd project status" />
-    <img src="https://github.com/walnuts1018/infra/actions/workflows/snapshot.yaml/badge.svg" alt="k8s CI" />
+    <img src="https://github.com/walnuts1018/infra/actions/workflows/ci.yaml/badge.svg" alt="k8s CI" />
     <a href="https://walnuts.dev" alt="Walnuts.dev">
         <img alt="Walnuts.dev Status" src="https://img.shields.io/website?url=https%3A%2F%2Fwalnuts.dev&label=Walnuts.dev">
     </a>
@@ -24,8 +24,9 @@ Walnuts 家の自宅サーバ全般のリポジトリです。
 
 ### YAML
 
-このリポジトリではjsonnetを用いてマニフェスト管理を行っています。
-YAMLの生成結果は[snapshot](https://github.com/walnuts1018/infra/tree/snapshot)ブランチへと自動的にpushされるので、そちらを参照してください。
+このリポジトリでは MCL で Kubernetes マニフェストを管理しています。
+`mise run snapshot` で、Helm を含む各アプリの YAML を `k8s/snapshots/` に出力できます。
+初回構築時は [berry](./k8s/bootstrap/berry/README.md) と [biscuit・kurumi](./k8s/bootstrap/spoke/README.md) の手順で、管理端末から MCL の出力を適用します。
 
 
 ## Renovate

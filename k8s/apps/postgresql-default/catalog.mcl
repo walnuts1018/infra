@@ -1,0 +1,67 @@
+export type Database =
+  name: String
+  resource: String
+  owner: String
+  passwordName: String
+  item: String
+  field: String
+  postgis: Bool
+
+fn db(name: String, resource: String = name, owner: String = name, passwordName: String = resource + "-db-password", item: String = "postgres_passwords", field: String = owner, postgis: Bool = false) -> Database:
+  name: name
+  resource: resource
+  owner: owner
+  passwordName: passwordName
+  item: item
+  field: field
+  postgis: postgis
+
+export let databases: List<Database> =
+  - db("horse", item = "terraform-external-secrets", field = "horse-database-password")
+  - db("agr", item = "terraform-runtime-agr-database-password", field = "password")
+  - db(
+    "argo_workflows",
+    resource = "argo-workflows",
+    item = "terraform-runtime-argo-workflows-database-password",
+    field = "password",
+  )
+  - db("picca", postgis = true)
+  - db("beast", item = "terraform-runtime-beast-database-password", field = "password")
+  - db("picca_dev", resource = "picca-dev", postgis = true)
+  - db("fitbit_manager", resource = "fitbit-manager")
+  - db("grafana")
+  - db("hedgedoc")
+  - db("nextcloud")
+  - db("penpot", item = "terraform-runtime-penpot-database-password", field = "password")
+  - db("oekaki_dengon_game", resource = "oekaki-dengon-game")
+  - db("openchokin")
+  - db(
+    "wakatime_to_slack",
+    resource = "wakatime-to-slack",
+    owner = "wakatime",
+    passwordName = "wakatime-db-password",
+  )
+  - db("zitadel")
+  - db("ac_hacking", resource = "ac-hacking")
+  - db("mucaron")
+  - db("affine")
+  - db("n8n")
+  - db("stalwart")
+  - db("netbox")
+  - db("netbird")
+  - db("coder", item = "terraform-runtime-coder-database-password", field = "password")
+  - db("visual_regression_tracker", resource = "visual-regression-tracker")
+  - db("mcl_web", resource = "mcl-web")
+  - db(
+    "mcl_playground",
+    resource = "mcl-playground",
+    item = "terraform-runtime-mcl-playground-database-password",
+    field = "password",
+  )
+  - db(
+    "dependency_track",
+    resource = "dependency-track",
+    item = "terraform-runtime-dependency-track-database-password",
+    field = "password",
+  )
+  - db("gha_cache_server", resource = "gha-cache-server")

@@ -1,0 +1,20 @@
+import "std:helm" as helm
+import "std:manifest" as manifest
+import "../../cluster.mcl" as fleet
+import "../../components/storage.mcl" as retention
+
+param cluster: String
+
+let namespace = manifest.loadOne("./app.json").namespace
+
+let chart =
+  repository: "https://jmcgrath207.github.io/k8s-ephemeral-storage-metrics/chart"
+  chart: "k8s-ephemeral-storage-metrics"
+  version: "1.21.3"
+
+let options = fleet.helmOptions(fleet.clusters[cluster]) with:
+  releaseName: "ephemeral-storage-metrics"
+  namespace: namespace
+  values: manifest.loadOne("./values.yaml")
+
+emit each retention.protect(helm.render(chart, options))

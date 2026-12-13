@@ -42,7 +42,7 @@ provider "aws" {
 }
 
 locals {
-  stacks = toset(jsondecode(file("${path.module}/../../stack-names.json")))
+  stacks = toset(jsondecode(file("${path.module}/../../../k8s/apps/burrito/stacks.json")).names)
 }
 
 resource "aws_s3_bucket" "state" {

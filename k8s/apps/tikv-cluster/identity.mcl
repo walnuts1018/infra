@@ -1,0 +1,29 @@
+param namespace: String
+
+emit resource "rbac.authorization.k8s.io/v1/Role":
+  metadata:
+    name: "prometheus-targetallocator-tikv-metrics-secrets"
+    namespace: namespace
+  rules:
+    - apiGroups:
+        - ""
+      resourceNames:
+        - "tikv-cluster-pd-cluster-secret"
+        - "tikv-cluster-tikv-cluster-secret"
+      resources:
+        - "secrets"
+      verbs:
+        - "get"
+
+emit resource "rbac.authorization.k8s.io/v1/RoleBinding":
+  metadata:
+    name: "prometheus-targetallocator-tikv-metrics-secrets"
+    namespace: namespace
+  roleRef:
+    kind: "Role"
+    name: "prometheus-targetallocator-tikv-metrics-secrets"
+    apiGroup: "rbac.authorization.k8s.io"
+  subjects:
+    - kind: "ServiceAccount"
+      name: "otel-prometheus-targetallocator"
+      namespace: "opentelemetry-collector"

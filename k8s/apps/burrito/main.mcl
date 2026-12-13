@@ -1,0 +1,36 @@
+import "std:helm" as helm
+import "std:manifest" as manifest
+import "../../cluster.mcl" as fleet
+import "../../components/storage.mcl" as retention
+import "./values.mcl" as config
+
+param cluster: String
+
+let namespace = manifest.loadOne("./app.json").namespace
+
+let chart = "oci://ghcr.io/padok-team/charts/burrito"
+
+let chartVersion = "0.16.0"
+
+let options = fleet.helmOptions(fleet.clusters[cluster]) with:
+  version: chartVersion
+  releaseName: "burrito"
+  namespace: namespace
+  values: config.values
+
+emit each retention.protect(helm.render(chart, options))
+
+include "./network.mcl"
+
+include "./network-resources.mcl" with:
+  namespace: namespace
+
+include "./certificates.mcl"
+
+include "./workloads.mcl" with:
+  namespace: namespace
+
+include "./identity.mcl" with:
+  namespace: namespace
+
+include "./layers.mcl"

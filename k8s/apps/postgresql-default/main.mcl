@@ -1,0 +1,98 @@
+import "../../cluster.mcl" as fleet
+import "std:manifest" as manifest
+import "./catalog.mcl" as catalog
+
+param cluster: String
+
+let namespace = manifest.loadOne("./app.json").namespace
+
+let objects =
+  for database in catalog.databases:
+    resource "external-secrets.io/v1/ExternalSecret":
+      metadata:
+        name: database.passwordName
+        namespace: namespace
+      spec:
+        secretStoreRef:
+          name: "onepassword"
+          kind: "ClusterSecretStore"
+        refreshInterval: "1m"
+        data:
+          - secretKey: "password"
+            remoteRef:
+              key: database.item
+              property: database.field
+        target:
+          name: database.passwordName
+          template:
+            engineVersion: "v2"
+            type: "kubernetes.io/basic-auth"
+            data:
+              username: database.owner
+              password: "{{ .password }}"
+
+emit each objects
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    namespace: namespace
+    name: "postgres-superuser-password-e616d3"
+  spec:
+    refreshInterval: "1m"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword"
+    target:
+      name: "postgres-superuser-password-e616d3"
+      template:
+        engineVersion: "v2"
+        type: "kubernetes.io/basic-auth"
+        data:
+          password: "{{ .password }}"
+          username: "postgres"
+    data:
+      - remoteRef:
+          key: "postgres_passwords"
+          property: "postgres"
+        secretKey: "password"
+
+emit resource "monitoring.coreos.com/v1/PodMonitor":
+  metadata:
+    name: "cnpg-cluster-instances"
+    namespace: namespace
+    labels:
+      app: "postgresql-default"
+      "app.kubernetes.io/name": "postgresql-default"
+  spec:
+    podMetricsEndpoints:
+      - interval: "30s"
+        path: "/metrics"
+        port: "metrics"
+    selector:
+      matchLabels:
+        "cnpg.io/cluster": "postgresql-default"
+        "cnpg.io/podRole": "instance"
+
+emit resource "v1/Service":
+  metadata:
+    name: "postgresql-default-rw-expose"
+    namespace: namespace
+    annotations:
+      "lbipam.cilium.io/ips": "192.168.12.141"
+    labels:
+      "cnpg.io/cluster": "postgresql-default"
+  spec:
+    ports:
+      - name: "postgres"
+        port: 5432
+        protocol: "TCP"
+        targetPort: 5432
+    selector:
+      "cnpg.io/cluster": "postgresql-default"
+      "cnpg.io/instanceRole": "primary"
+    type: "LoadBalancer"
+
+include "./resources.mcl" with:
+  namespace: namespace
+
+validate value cluster using fleet.target

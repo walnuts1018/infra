@@ -1,5 +1,15 @@
 replicaCount: 1
-useUnprivilegedImage: true
+image:
+  useUnprivilegedImage: true
+
+podSecurityContext:
+  seccompProfile:
+    type: RuntimeDefault
+
+containerSecurityContext:
+  capabilities:
+    drop:
+      - ALL
 
 env:
   - name: QDRANT__STORAGE__PERFORMANCE__IO_URING
@@ -33,3 +43,7 @@ snapshotPersistence:
 metrics:
   serviceMonitor:
     enabled: true
+
+chartTests:
+  dbInteraction:
+    image: registry.suse.com/bci/bci-base:15.7@sha256:b2164816036d3c6529c5e15ee498144d051a9261fc3c7282226e9c290c2009fc

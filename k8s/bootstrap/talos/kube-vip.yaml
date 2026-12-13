@@ -1,0 +1,51 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: kube-vip
+  namespace: kube-system
+spec:
+  hostNetwork: true
+  dnsPolicy: Default
+  automountServiceAccountToken: false
+  containers:
+    - name: kube-vip
+      image: ghcr.io/kube-vip/kube-vip:v1.3.2
+      args: [manager, "--prometheusHTTPServer=127.0.0.1:2112"]
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop: [ALL]
+          add: [NET_ADMIN, NET_RAW]
+        seccompProfile:
+          type: RuntimeDefault
+      env:
+        - {name: k8s_config_file, value: /etc/kube-vip.conf}
+        - {name: vip_interface, value: lo}
+        - {name: address, value: 192.168.13.1}
+        - {name: vip_subnet, value: "32"}
+        - {name: cp_enable, value: "true"}
+        - {name: vip_leaderelection, value: "false"}
+        - {name: svc_enable, value: "false"}
+        - {name: bgp_enable, value: "true"}
+        - {name: bgp_as, value: "65011"}
+        - {name: bgp_routerid, value: "${peer}"}
+        - {name: bgp_sourceip, value: "${peer}"}
+        - {name: bgp_peeraddress, value: 192.168.0.1}
+        - {name: bgp_peeras, value: "65001"}
+        - {name: bgp_multihop, value: "true"}
+        - {name: bgp_hold_time, value: "9"}
+        - {name: bgp_keepalive_interval, value: "3"}
+        - {name: control_plane_health_check_address, value: "https://127.0.0.1:6443/readyz"}
+        - {name: control_plane_health_check_ca_path, value: /etc/kubernetes/pki/ca.crt}
+        - {name: control_plane_health_check_period_seconds, value: "2"}
+        - {name: control_plane_health_check_timeout_seconds, value: "1"}
+        - {name: control_plane_health_check_failure_threshold, value: "2"}
+      volumeMounts:
+        - {name: config, mountPath: /etc/kube-vip.conf, readOnly: true}
+        - {name: ca, mountPath: /etc/kubernetes/pki/ca.crt, readOnly: true}
+  volumes:
+    - name: config
+      hostPath: {path: /etc/kube-vip.conf, type: File}
+    - name: ca
+      hostPath: {path: /etc/kubernetes/pki/ca.crt, type: File}

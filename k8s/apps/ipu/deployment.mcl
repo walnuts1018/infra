@@ -1,0 +1,92 @@
+import "../../components/security.mcl" as security
+
+param namespace: String
+
+emit resource "apps/v1/Deployment":
+  metadata:
+    name: "ipu"
+    namespace: namespace
+    labels:
+      app: "ipu"
+      "app.kubernetes.io/name": "ipu"
+  spec:
+    replicas: 1
+    selector:
+      matchLabels:
+        app: "ipu"
+        "app.kubernetes.io/name": "ipu"
+    strategy:
+      rollingUpdate:
+        maxSurge: 1
+        maxUnavailable: 0
+      type: "RollingUpdate"
+    template:
+      metadata:
+        labels:
+          app: "ipu"
+          "app.kubernetes.io/name": "ipu"
+      spec:
+        automountServiceAccountToken: false
+        containers:
+          - name: "envoy"
+            args:
+              - "-c"
+              - "/etc/envoy/envoy.yaml"
+            command:
+              - "envoy"
+            env:
+              - name: "AWS_ACCESS_KEY_ID"
+                valueFrom:
+                  secretKeyRef:
+                    name: "ipu-s3-credentials"
+                    key: "AWS_ACCESS_KEY_ID"
+              - name: "AWS_SECRET_ACCESS_KEY"
+                valueFrom:
+                  secretKeyRef:
+                    name: "ipu-s3-credentials"
+                    key: "AWS_SECRET_ACCESS_KEY"
+            image: "docker.io/envoyproxy/envoy:distroless-v1.39.0@sha256:7877ad87afd7459e1bd2a077ff601fec7c93aeecd62e71664560d96328c62cf4"
+            imagePullPolicy: "IfNotPresent"
+            livenessProbe:
+              httpGet:
+                path: "/livez"
+                port: "http"
+            ports:
+              - name: "http"
+                containerPort: 8080
+                protocol: "TCP"
+            readinessProbe:
+              httpGet:
+                path: "/readyz"
+                port: "http"
+            resources:
+              limits:
+                memory: "256Mi"
+              requests:
+                cpu: "30m"
+                memory: "48Mi"
+            securityContext: security.restrictedContainer with:
+              runAsGroup: 65532
+              runAsNonRoot: true
+              runAsUser: 65532
+            volumeMounts:
+              - name: "envoy-config"
+                mountPath: "/etc/envoy"
+                readOnly: true
+              - name: "tmp"
+                mountPath: "/tmp"
+        securityContext:
+          fsGroup: 65532
+          fsGroupChangePolicy: "OnRootMismatch"
+          runAsGroup: 65532
+          runAsNonRoot: true
+          runAsUser: 65532
+          seccompProfile:
+            type: "RuntimeDefault"
+        serviceAccountName: "ipu"
+        volumes:
+          - name: "envoy-config"
+            configMap:
+              name: "ipu-envoy-config-7acc44"
+          - name: "tmp"
+            emptyDir: {}

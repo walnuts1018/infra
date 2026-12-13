@@ -1,0 +1,16 @@
+import "../../cluster.mcl" as fleet
+
+param cluster: String
+
+emit resource "scylla.scylladb.com/v1alpha1/NodeConfig":
+  metadata:
+    name: "default"
+  spec:
+    placement:
+      nodeSelector: {}
+      tolerations: []
+    sysctls:
+      - name: "fs.aio-max-nr"
+        value: "30000000"
+
+validate value cluster using fleet.target

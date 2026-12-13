@@ -1,0 +1,59 @@
+import "std:list" as lists
+import "./stacks.mcl" as stacks
+
+let issuers =
+  - resource "cert-manager.io/v1/Issuer":
+    metadata:
+      name: "terraform-selfsigned"
+      namespace: "cert-manager"
+    spec:
+      selfSigned: {}
+  - resource "cert-manager.io/v1/Certificate":
+    metadata:
+      name: "terraform-ca"
+      namespace: "cert-manager"
+    spec:
+      commonName: "terraform-runner-ca"
+      duration: "87600h"
+      isCA: true
+      issuerRef:
+        kind: "Issuer"
+        name: "terraform-selfsigned"
+      privateKey:
+        algorithm: "ECDSA"
+        rotationPolicy: "Never"
+        size: 256
+      renewBefore: "720h"
+      secretName: "terraform-ca"
+      usages:
+        - "cert sign"
+        - "crl sign"
+  - resource "cert-manager.io/v1/ClusterIssuer":
+    metadata:
+      name: "terraform-ca"
+    spec:
+      ca:
+        secretName: "terraform-ca"
+
+fn certificate(stack: String) -> Map<String, Any>:
+  resource "cert-manager.io/v1/Certificate":
+    metadata:
+      name: "terraform-" + stack
+      namespace: stacks.namespace(stack)
+    spec:
+      commonName: "terraform-" + stack
+      duration: "24h"
+      issuerRef:
+        kind: "ClusterIssuer"
+        name: "terraform-ca"
+      privateKey:
+        algorithm: "ECDSA"
+        rotationPolicy: "Always"
+        size: 256
+      renewBefore: "8h"
+      secretName: "terraform-" + stack + "-certificate"
+      usages:
+        - "digital signature"
+        - "client auth"
+
+emit each lists.concat(issuers, lists.map(stacks.names, certificate))

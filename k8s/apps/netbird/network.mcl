@@ -1,0 +1,110 @@
+param namespace: String
+
+let serviceNetbirdDashboard = resource "v1/Service":
+  metadata:
+    name: "netbird-dashboard"
+    namespace: namespace
+  spec:
+    ports:
+      - name: "http"
+        port: 80
+        protocol: "TCP"
+        targetPort: "http"
+    selector:
+      app: "netbird-dashboard"
+      "app.kubernetes.io/name": "netbird-dashboard"
+
+let serviceNetbirdServer = resource "v1/Service":
+  metadata:
+    name: "netbird-server"
+    namespace: namespace
+  spec:
+    ports:
+      - name: "http"
+        port: 80
+        protocol: "TCP"
+        targetPort: "http"
+      - name: "grpc"
+        appProtocol: "kubernetes.io/h2c"
+        port: 81
+        protocol: "TCP"
+        targetPort: "http"
+      - name: "metrics"
+        port: 9090
+        protocol: "TCP"
+        targetPort: "metrics"
+    selector:
+      app: "netbird-server"
+      "app.kubernetes.io/name": "netbird-server"
+
+emit serviceNetbirdDashboard
+
+emit resource "gateway.networking.k8s.io/v1/HTTPRoute":
+  metadata:
+    name: "netbird"
+    namespace: namespace
+  spec:
+    hostnames:
+      - "netbird.walnuts.dev"
+    parentRefs:
+      - name: "envoy-gateway"
+        namespace: "envoy-gateway-system"
+    rules:
+      - backendRefs:
+          - name: ref(serviceNetbirdServer).metadata.name
+            port: 81
+        matches:
+          - path:
+              type: "PathPrefix"
+              value: "/signalexchange.SignalExchange/"
+          - path:
+              type: "PathPrefix"
+              value: "/management.ManagementService/"
+        timeouts:
+          backendRequest: "0s"
+          request: "0s"
+      - backendRefs:
+          - name: ref(serviceNetbirdServer).metadata.name
+            port: 80
+        matches:
+          - path:
+              type: "PathPrefix"
+              value: "/api"
+          - path:
+              type: "PathPrefix"
+              value: "/oauth2"
+      - backendRefs:
+          - name: ref(serviceNetbirdServer).metadata.name
+            port: 80
+        matches:
+          - path:
+              type: "PathPrefix"
+              value: "/relay"
+          - path:
+              type: "PathPrefix"
+              value: "/ws-proxy/"
+        timeouts:
+          backendRequest: "0s"
+          request: "0s"
+      - backendRefs:
+          - name: ref(serviceNetbirdDashboard).metadata.name
+            port: 80
+
+emit serviceNetbirdServer
+
+emit resource "v1/Service":
+  metadata:
+    name: "netbird-stun"
+    namespace: namespace
+    annotations:
+      "lbipam.cilium.io/ips": "192.168.12.142"
+  spec:
+    ports:
+      - name: "stun"
+        port: 3478
+        protocol: "UDP"
+        targetPort: 3478
+    selector:
+      app: "netbird-server"
+      "app.kubernetes.io/name": "netbird-server"
+    type: "LoadBalancer"

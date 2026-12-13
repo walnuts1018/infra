@@ -1,0 +1,200 @@
+import "std:list" as lists
+import "./stacks.mcl" as stacks
+
+param namespace: String
+
+fn resource(stack: String) -> Map<String, Any>:
+  resource "rbac.authorization.k8s.io/v1/RoleBinding":
+    metadata:
+      name: "burrito-" + stack
+      namespace: stacks.namespace(stack)
+    roleRef:
+      kind: "ClusterRole"
+      name: "burrito-runner"
+      apiGroup: "rbac.authorization.k8s.io"
+    subjects:
+      - kind: "ServiceAccount"
+        name: "terraform-" + stack
+        namespace: stacks.namespace(stack)
+
+let allowed: List<String> =
+  - ...lists.map(stacks.names, stacks.namespace)
+  - "terraform"
+
+let store = resource "external-secrets.io/v1/ClusterSecretStore":
+  metadata:
+    name: "onepassword-terraform-runner"
+  spec:
+    conditions:
+      - namespaces: allowed
+    provider:
+      onepassword:
+        auth:
+          secretRef:
+            connectTokenSecretRef:
+              name: "terraform-runner-connect-token"
+              namespace: "onepassword"
+              key: "token"
+        connectHost: "http://onepassword-connect.onepassword.svc.cluster.local:8080"
+        vaults:
+          "Terraform Runner": 1
+
+let seaweedCredentials = resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "seaweedfs-tofu-credentials"
+    namespace: "terraform"
+  spec:
+    refreshInterval: "1h"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword-terraform-runner"
+    target:
+      name: "seaweedfs-tofu-credentials"
+    data:
+      - remoteRef:
+          key: "terraform-provider-seaweedfs-s3"
+          property: "username"
+        secretKey: "accesskey"
+      - remoteRef:
+          key: "terraform-provider-seaweedfs-s3"
+          property: "password"
+        secretKey: "secretkey"
+
+fn fields(stack: String) -> List<Map<String, Any>>:
+  let defaults =
+    - remoteRef:
+        key: "terraform-" + stack
+        property: "state_passphrase"
+      secretKey: "state_passphrase"
+  if stack == "zitadel":
+    - ...defaults
+    - remoteRef:
+        key: "terraform-zitadel"
+        property: "zitadel_google_idp_client_secret"
+      secretKey: "zitadel_google_idp_client_secret"
+  else:
+    defaults
+
+fn variables(stack: String) -> Map<String, Any>:
+  resource "external-secrets.io/v1/ExternalSecret":
+    metadata:
+      name: "terraform-" + stack
+      namespace: stacks.namespace(stack)
+    spec:
+      refreshInterval: "1h"
+      secretStoreRef:
+        kind: "ClusterSecretStore"
+        name: "onepassword-terraform-runner"
+      target:
+        name: "terraform-" + stack
+      data: fields(stack)
+
+fn provider(stack: String) -> Map<String, Any>:
+  resource "external-secrets.io/v1/ExternalSecret":
+    metadata:
+      name: "terraform-" + stack + "-provider"
+      namespace: stacks.namespace(stack)
+    spec:
+      refreshInterval: "1h"
+      secretStoreRef:
+        kind: "ClusterSecretStore"
+        name: "onepassword-terraform-runner"
+      target:
+        name: "terraform-" + stack + "-provider"
+      data:
+        - remoteRef:
+            key: "terraform-runner-connect"
+            property: "token"
+          secretKey: "token"
+
+fn awsIdentity(stack: String) -> Map<String, Any>:
+  resource "external-secrets.io/v1/ExternalSecret":
+    metadata:
+      name: "terraform-" + stack + "-aws-identity"
+      namespace: stacks.namespace(stack)
+    spec:
+      refreshInterval: "1h"
+      secretStoreRef:
+        kind: "ClusterSecretStore"
+        name: "onepassword-terraform-runner"
+      target:
+        name: "terraform-" + stack + "-aws-identity"
+      data:
+        - remoteRef:
+            key: "terraform-" + stack + "-aws-identity"
+            property: "trust-anchor-arn"
+          secretKey: "trust-anchor-arn"
+        - remoteRef:
+            key: "terraform-" + stack + "-aws-identity"
+            property: "profile-arn"
+          secretKey: "profile-arn"
+        - remoteRef:
+            key: "terraform-" + stack + "-aws-identity"
+            property: "role-arn"
+          secretKey: "role-arn"
+
+fn googleIdentity(stack: String) -> Map<String, Any>:
+  resource "external-secrets.io/v1/ExternalSecret":
+    metadata:
+      name: "terraform-" + stack + "-wif"
+      namespace: stacks.namespace(stack)
+    spec:
+      refreshInterval: "1h"
+      secretStoreRef:
+        kind: "ClusterSecretStore"
+        name: "onepassword-terraform-runner"
+      target:
+        name: "terraform-" + stack + "-wif"
+      data:
+        - remoteRef:
+            key: "terraform-" + stack + "-wif"
+            property: "notesPlain"
+          secretKey: "credentials.json"
+
+fn serviceAccount(stack: String) -> Map<String, Any>:
+  resource "v1/ServiceAccount":
+    metadata:
+      name: "terraform-" + stack
+      namespace: stacks.namespace(stack)
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "burrito-oidc-server-b56f7c"
+    namespace: namespace
+    annotations:
+      "argocd.argoproj.io/sync-wave": "-2"
+  spec:
+    refreshInterval: "1m"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword"
+    target:
+      name: "burrito-oidc-server-b56f7c"
+      template:
+        engineVersion: "v2"
+        type: "Opaque"
+    data:
+      - remoteRef:
+          key: "terraform-oidc-burrito-server"
+          property: "client-id"
+        secretKey: "BURRITO_SERVER_OIDC_CLIENTID"
+      - remoteRef:
+          key: "terraform-oidc-burrito-server"
+          property: "client-secret"
+        secretKey: "BURRITO_SERVER_OIDC_CLIENTSECRET"
+
+emit each lists.map(stacks.names, resource)
+
+emit store
+
+emit each lists.map(stacks.names, variables)
+
+emit each lists.map(stacks.connectStacks, provider)
+
+emit each lists.map(stacks.names, awsIdentity)
+
+emit each lists.map(stacks.googleStacks, googleIdentity)
+
+emit seaweedCredentials
+
+emit each lists.map(stacks.names, serviceAccount)
