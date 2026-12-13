@@ -16,6 +16,22 @@ workdir=$(mktemp -d)
 trap 'rm -rf -- "$workdir"' EXIT
 kubectl --context "$cluster" config view --minify --flatten --raw > "$workdir/kubeconfig"
 k() { kubectl --kubeconfig "$workdir/kubeconfig" --context "$cluster" "$@"; }
+# A new object may have status.conditions: null, which breaks kubectl wait.
+wait_condition() {
+  local type=$1 deadline=$((SECONDS + $2)) ready
+  shift 2
+  while (( SECONDS < deadline )); do
+    ready=$(k get "$@" --request-timeout=15s -o json | jq -r --arg type "$type" '
+      (.items // [.]) | length > 0 and all(.[];
+        . as $obj | any(.status.conditions[]?;
+          .type == $type and .status == "True" and
+          (.observedGeneration // $obj.status.observedGeneration // $obj.metadata.generation) >= $obj.metadata.generation))') || return 1
+    if [ "$ready" = true ]; then return 0; fi
+    sleep 2
+  done
+  echo "Timed out waiting for $type: $*" >&2
+  return 1
+}
 entry="k8s/clusters/$cluster"
 mcl render "$entry/namespaces/main.mcl" --parameter "cluster=\"$cluster\"" |
   k apply --server-side --field-manager=argocd-controller -f -
@@ -31,20 +47,20 @@ apply_mcl() {
   k config set-context "$cluster" --namespace="$namespace"
   if [ -s "$output/bootstrap.yaml" ]; then
     k apply --server-side --field-manager=argocd-controller -f "$output/bootstrap.yaml"
-    k wait --for=condition=Established -f "$output/bootstrap.yaml" --timeout=120s
+    wait_condition Established 120 -f "$output/bootstrap.yaml"
   fi
   k apply --server-side --field-manager=argocd-controller -f "$output/main.yaml"
 }
 
 apply_mcl cilium cilium-system
 k -n cilium-system rollout status daemonset/cilium --timeout=600s
-k wait --for=condition=Ready nodes --all --timeout=600s
+wait_condition Ready 600 nodes
 apply_mcl csr-approver kube-system
 k -n kube-system rollout status deployment/kubelet-csr-approver --timeout=300s
 
 mise run agent:certificates "$cluster"
 apply_mcl argocd argocd
-k wait --for=condition=Established crd/applications.argoproj.io crd/applicationsets.argoproj.io crd/appprojects.argoproj.io --timeout=120s
+wait_condition Established 120 crd/applications.argoproj.io crd/applicationsets.argoproj.io crd/appprojects.argoproj.io
 apply_mcl agent argocd
 k -n argocd rollout status deployment/argocd-agent-agent --timeout=300s
 k -n argocd wait --for=create "application/$cluster-agent" "application/$cluster-argocd" --timeout=300s
