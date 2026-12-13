@@ -17,4 +17,47 @@ let options = fleet.helmOptions(fleet.clusters[cluster]) with:
   namespace: namespace
   values: manifest.loadOne("./values.yaml")
 
+let guard = "cnpg-explicit-recovery"
+
 emit each retention.protect(helm.render(chart, options))
+
+# The restored Clusters keep their original bootstrap spec. Never replay it on self-heal.
+emit resource "admissionregistration.k8s.io/v1/ValidatingAdmissionPolicy":
+  metadata:
+    name: guard
+    annotations:
+      "argocd.argoproj.io/sync-wave": "-2"
+  spec:
+    failurePolicy: "Fail"
+    matchConstraints:
+      resourceRules:
+        - apiGroups:
+            - "postgresql.cnpg.io"
+          apiVersions:
+            - "v1"
+          operations:
+            - "CREATE"
+          resources:
+            - "clusters"
+          scope: "Namespaced"
+    matchConditions:
+      - name: "restored-databases"
+        expression: "request.namespace + '/' + object.metadata.name in ['databases/postgresql-default', 'misskey/misskey-postgresql']"
+    variables:
+      - name: "approved"
+        expression: "has(object.metadata.annotations) && 'walnuts.dev/restore-from' in object.metadata.annotations ? object.metadata.annotations['walnuts.dev/restore-from'] : ''"
+    validations:
+      - expression: "variables.approved != '' && variables.approved != object.metadata.name && has(object.spec.bootstrap) && has(object.spec.bootstrap.recovery) && object.spec.externalClusters.exists(c, c.name == object.spec.bootstrap.recovery.source && c.plugin.name == 'barman-cloud.cloudnative-pg.io' && c.plugin.parameters['serverName'] == variables.approved)"
+        message: "CNPG recovery requires walnuts.dev/restore-from matching the verified post-migration Barman server."
+      - expression: "object.spec.plugins.exists(p, has(p.isWALArchiver) && p.isWALArchiver && p.name == 'barman-cloud.cloudnative-pg.io' && p.parameters['serverName'] != '' && p.parameters['serverName'] != object.metadata.name && p.parameters['serverName'] != variables.approved)"
+        message: "Use a distinct, unused Barman server for new WAL."
+
+emit resource "admissionregistration.k8s.io/v1/ValidatingAdmissionPolicyBinding":
+  metadata:
+    name: guard
+    annotations:
+      "argocd.argoproj.io/sync-wave": "-1"
+  spec:
+    policyName: guard
+    validationActions:
+      - "Deny"

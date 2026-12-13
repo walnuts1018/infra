@@ -6,6 +6,7 @@ on:
       - mise.toml
       - mise.lock
       - .github/workflows/mcl.yaml
+      - .github/check-mcl-applications.sh
       - .github/workflows/ci.yaml
       - .github/workflows/berry-nix.yaml
       - renovate.json5
@@ -41,11 +42,13 @@ jobs:
           install_args: --locked github:manifest-configuration-language/mcl trivy yq jq
 
       - name: Verify CLI and Argo CD plugin compatibility
+        id: cmp
         run: |
           set -euo pipefail
           version=$(mcl version | awk '{print $2}')
           image=$(yq -er '."argo-cd".repoServer.extraContainers[] | select(.name == "mcl").image' k8s/bootstrap/charts/argocd/values.yaml)
           [[ "$image" =~ ^ghcr\.io/manifest-configuration-language/argocd-plugin:v[0-9]+\.[0-9]+\.[0-9]+@sha256:[a-f0-9]{64}$ ]]
+          echo "image=$image" >> "$GITHUB_OUTPUT"
           docker run --rm --network none --read-only --cap-drop ALL --entrypoint /usr/local/bin/mcl-argocd "$image" version --json |
             jq -e --arg version "${version#v}" '(.sdkVersion | ltrimstr("v")) == $version and .lockFormat == 5'
 
@@ -69,6 +72,16 @@ jobs:
         working-directory: k8s
       - run: mcl render --all --output-dir snapshots/ --jobs 2
         working-directory: k8s
+
+      - name: Expand fleet ApplicationSets and generate critical applications with the pinned CMP
+        env:
+          MCL_IMAGE: ${{ steps.cmp.outputs.image }}
+        run: >-
+          bash .github/check-mcl-applications.sh
+          berry-argocd
+          biscuit-agent biscuit-cilium biscuit-network biscuit-seaweedfs
+          kurumi-agent kurumi-cilium-chart cloudnative-pg longhorn piraeus-datastore
+          postgresql-default misskey seaweedfs-default samba netbird burrito
 
       - name: Scan rendered resources
         run: trivy config --exit-code 0 --format table --quiet k8s/snapshots

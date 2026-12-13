@@ -18,7 +18,7 @@ emit resource "argoproj.io/v1alpha1/ApplicationSet":
                 elementsYaml: "{{- $targets := list -}}{{- range $site, $_ := .clusters -}}{{- $targets = append $targets (dict \"cluster\" $site) -}}{{- end -}}{{ $targets | toJson }}"
     ignoreApplicationDifferences:
       - jsonPointers:
-          - "/spec/syncPolicy"
+          - "/spec/syncPolicy/automated/enabled"
     template:
       metadata:
         name: "{{ if and (ne .cluster \"kurumi\") (gt (len .clusters) 1) }}{{.cluster}}-{{end}}{{.name}}"
@@ -40,6 +40,7 @@ emit resource "argoproj.io/v1alpha1/ApplicationSet":
                 string: "{{.cluster}}"
         syncPolicy:
           automated:
+            enabled: true
             selfHeal: true
             prune: true
           syncOptions:

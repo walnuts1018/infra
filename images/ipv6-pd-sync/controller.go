@@ -42,8 +42,11 @@ func installed(p *unstructured.Unstructured) (netip.Addr, error) {
 		return netip.Addr{}, errors.New("unexpected selector expressions")
 	}
 	blocks, ok, err := unstructured.NestedSlice(p.Object, "spec", "blocks")
-	if err != nil || !ok || len(blocks) != 1 {
+	if err != nil || !ok || len(blocks) > 1 {
 		return netip.Addr{}, errors.New("unexpected public IP block count")
+	}
+	if len(blocks) == 0 {
+		return netip.Addr{}, nil
 	}
 	block, ok := blocks[0].(map[string]any)
 	if !ok || len(block) != 1 {
@@ -75,13 +78,17 @@ func reconcile(ctx context.Context, c client.Client, addrs []address) (changed, 
 		if err != nil {
 			return false, false, err
 		}
+		if !disabled && !current.IsValid() {
+			return false, false, errors.New("active public pool has no block")
+		}
 	}
 	previous := current
 	if disabled {
 		previous = netip.Addr{}
 	}
 	next := selectGateway(addrs, previous)
-	if next == previous {
+	// Older controllers left a stale block on disabled pools. Drain it too.
+	if next == previous && next == current {
 		return false, next.IsValid(), nil
 	}
 	create := p == nil
@@ -92,11 +99,14 @@ func reconcile(ctx context.Context, c client.Client, addrs []address) (changed, 
 		}
 	}
 	old := p.DeepCopy()
+	// Disabling alone preserves existing LB IPs. Remove the /128 in the same
+	// patch so Cilium also withdraws the Service allocation on loss of PD.
+	blocks := []any{}
 	if next.IsValid() {
-		blocks := []any{map[string]any{"cidr": netip.PrefixFrom(next, 128).String()}}
-		if err := unstructured.SetNestedSlice(p.Object, blocks, "spec", "blocks"); err != nil {
-			return false, false, err
-		}
+		blocks = append(blocks, map[string]any{"cidr": netip.PrefixFrom(next, 128).String()})
+	}
+	if err := unstructured.SetNestedSlice(p.Object, blocks, "spec", "blocks"); err != nil {
+		return false, false, err
 	}
 	if err := unstructured.SetNestedField(p.Object, !next.IsValid(), "spec", "disabled"); err != nil {
 		return false, false, err
