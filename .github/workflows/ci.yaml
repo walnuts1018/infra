@@ -18,6 +18,8 @@ jobs:
     name: Quality checks
     runs-on: ubuntu-26.04
     timeout-minutes: 60
+    env:
+      MISE_TASK_RUN_AUTO_INSTALL: "false"
     permissions:
       contents: read
     steps:
@@ -191,6 +193,7 @@ jobs:
           {
             printf '## Rendered manifests\n\n```diff\n'
             if [ -s /tmp/snapshot.diff ]; then
+              # shellcheck disable=SC2016
               head -c 56000 /tmp/snapshot.diff | sed 's/```/` ` `/g'
               if [ "$(wc -c < /tmp/snapshot.diff)" -gt 56000 ]; then
                 printf '\n… (full diff in the snapshot-diff artifact)\n'
