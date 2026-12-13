@@ -19,7 +19,7 @@ concurrency:
 jobs:
   resolve:
     runs-on: ubuntu-26.04
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -29,11 +29,25 @@ jobs:
         with:
           install_args: --locked github:manifest-configuration-language/mcl
 
-      - run: mcl update --operation create k8s/main.mcl
+      - name: Resolve independent application and network locks
+        run: |
+          mcl update --operation create k8s/apps
+          mcl update k8s/managed/biscuit/network/main.mcl
+
+      - name: Print resolved locks and checksums
+        run: |
+          for lock in k8s/mcl.lock k8s/managed/biscuit/network/mcl.lock; do
+            sha256sum "$lock"
+            echo "::group::$lock"
+            cat "$lock"
+            echo "::endgroup::"
+          done
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: mcl-lock
-          path: k8s/mcl.lock
+          path: |
+            k8s/mcl.lock
+            k8s/managed/biscuit/network/mcl.lock
           if-no-files-found: error
           retention-days: 1

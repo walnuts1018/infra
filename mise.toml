@@ -16,7 +16,7 @@ jactionlint = "2.4.0"
 jq = "1.8.2"
 
 [tools."github:manifest-configuration-language/mcl"]
-version = "0.6.1"
+version = "0.6.2"
 rename_exe = "mcl"
 
 [tools."github:manifest-configuration-language/mcl".platforms]
@@ -33,15 +33,14 @@ _.file = { path = ".env", redact = true }
 [tasks."update:k8s"]
 description = "Update MCL chart and schema locks"
 run = """
-mcl update k8s/main.mcl
+mcl update --operation create k8s/apps
 mcl update k8s/managed/biscuit/network/main.mcl
 """
 
 [tasks."fetch:k8s"]
 description = "Fetch locked MCL charts and schemas"
 run = """
-mcl fetch --locked k8s/main.mcl
-mcl fetch --locked k8s/apps/velero/main.mcl
+mcl fetch --locked k8s/apps
 mcl fetch --locked k8s/managed/biscuit/network/main.mcl
 """
 
