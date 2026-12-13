@@ -9,22 +9,11 @@ spec:
     server: https://kubernetes.default.svc
     namespace: argocd
   source:
-    repoURL: https://stakater.github.io/stakater-charts
-    chart: reloader
-    targetRevision: 2.2.21
-    helm:
-      releaseName: reloader
-      valuesObject:
-        reloader:
-          watchGlobally: false
-          autoReloadAll: true
-          ignoreConfigMaps: true
-          resourceLabelSelector: walnuts.dev/argocd-tls=true
-          reloadStrategy: annotations
-          deployment:
-            resources:
-              requests: {cpu: 10m, memory: 32Mi}
-              limits: {memory: 128Mi}
+    repoURL: https://github.com/walnuts1018/infra
+    targetRevision: main
+    path: k8s/bootstrap/reloader
+    plugin:
+      name: mcl
   syncPolicy:
     automated:
       selfHeal: true
