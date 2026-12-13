@@ -5,13 +5,11 @@ resource "zitadel_org" "ZITADEL" {
 resource "zitadel_organization_domain" "walnuts_dev" {
   organization_id = zitadel_org.ZITADEL.id
   domain          = "walnuts.dev"
-  validation_type = "DOMAIN_VALIDATION_TYPE_UNSPECIFIED"
 }
 
 resource "zitadel_organization_domain" "kmc_gr_jp" {
   organization_id = zitadel_org.ZITADEL.id
   domain          = "kmc.gr.jp"
-  validation_type = "DOMAIN_VALIDATION_TYPE_UNSPECIFIED"
 }
 
 resource "zitadel_login_policy" "default" {
