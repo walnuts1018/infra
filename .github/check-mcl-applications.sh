@@ -45,7 +45,20 @@ kubectl create namespace argocd
 kubectl config set-context --current --namespace=argocd
 argocd="$berry/argocd/main.yaml"
 yq 'select(.kind == "CustomResourceDefinition")' "$argocd" | kubectl apply --server-side -f -
-kubectl wait --for=condition=Established crd/applications.argoproj.io crd/applicationsets.argoproj.io crd/appprojects.argoproj.io
+# kubectl wait can fail immediately when the API returns conditions: null.
+wait_ready() {
+  local condition=$1 status
+  shift
+  for _ in {1..60}; do
+    status=$(kubectl get "$@" -o json | jq '[.items[] | {name:.metadata.name, conditions:(.status.conditions // [])}]')
+    if jq -e --arg type "$condition" 'length > 0 and all(.[]; any(.conditions[]; .type == $type and .status == "True"))' \
+      <<< "$status" >/dev/null; then return 0; fi
+    sleep 2
+  done
+  echo "$status" >&2
+  return 1
+}
+wait_ready Established crd/applications.argoproj.io crd/applicationsets.argoproj.io crd/appprojects.argoproj.io
 echo '{"apiVersion":"argoproj.io/v1alpha1","kind":"AppProject","metadata":{"name":"default"},"spec":{}}' | kubectl create -f -
 for site in biscuit kurumi; do
   [[ -d k8s/clusters/$site ]] || continue
@@ -60,10 +73,7 @@ jq -s --slurpfile inventory "$work/inventory" '
   {apiVersion:"v1",kind:"List",items:[.[] | select(.kind == "ApplicationSet") |
     (.spec.generators[] | select(.matrix).matrix.generators[] | select(.git)) = {list:{elements:$inventory[0]}}]}' \
   "$work/root.json" | kubectl apply --server-side -f -
-kubectl wait --for=condition=ResourcesUpToDate applicationsets --all --timeout=2m || {
-  kubectl get applicationsets -o json | jq '.items[] | {name:.metadata.name, conditions:.status.conditions}'
-  exit 1
-}
+wait_ready ResourcesUpToDate applicationsets
 kubectl get applications -o json | jq -c '.items[]' > "$work/generated.json"
 jq -c 'select(.kind == "Application")' "$work/root.json" >> "$work/generated.json"
 for name in "$@"; do
