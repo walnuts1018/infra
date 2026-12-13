@@ -1,5 +1,5 @@
 import "std:manifest" as manifest
-import "std:string" as text
+import "./namespace.mcl" as ns
 import "../../cluster.mcl" as clusterConfig
 
 type Inventory =
@@ -8,106 +8,8 @@ type Inventory =
 param cluster: clusterConfig.Cluster = clusterConfig.kurumi
 
 let inventory: Inventory = manifest.loadOne("./names.json")
-let privileged =
-  - "arc-runners"
-  - "cilium-system"
-  - "coder-workspaces"
-  - "kube-system"
-  - "longhorn-system"
-  - "monitoring"
-  - "network-exporter"
-  - "nvidia-gpu-operator"
-  - "opentelemetry-collector"
-  - "piraeus-datastore"
-  - "velero"
-  - "webtop"
-
-let baseline =
-  - "agr"
-  - "arc-systems"
-  - "argo-workflows"
-  - "argocd"
-  - "coder"
-  - "coredns"
-  - "databases"
-  - "default"
-  - "elasticsearch"
-  - "esp32-thermohygrometer-exporter"
-  - "fitbit-manager"
-  - "horse"
-  - "keda"
-  - "loki"
-  - "maps"
-  - "misskey"
-  - "moco-system"
-  - "netbird"
-  - "oekaki-dengon-game"
-  - "opencost"
-  - "penpot"
-  - "picca"
-  - "picca-dev"
-  - "prfexample"
-  - "pyroscope"
-  - "rabbitmq"
-  - "rabbitmq-operator"
-  - "reloader"
-  - "renovate"
-  - "samba"
-  - "scylla-manager"
-  - "scylla-operator"
-  - "seaweedfs"
-  - "seaweedfs-operator"
-  - "tempo"
-  - "terraform"
-  - "terraform-runner"
-  - "tidb-operator"
-  - "trivy-system"
-  - "victoria-metrics"
-  - "visual-regression-tracker"
-  - "walnuk"
-  - "walnuts-dev"
-  - "zitadel"
-
-fn enforce(name: String) -> String:
-  if name in privileged:
-    "privileged"
-  else:
-    if name in baseline or text.contains(name, "terraform-runner-"):
-      "baseline"
-    else:
-      "restricted"
-
-fn labels(name: String) -> Map<String, String>:
-  if name in ["agr", "beast", "mcl-website", "picca"]:
-    node:
-      "walnuts.dev/ghcr-login-secret": "true"
-  else:
-    {}
-
-fn protect(name: String) -> Map<String, Any>:
-  if name == "terraform" or text.contains(name, "terraform-"):
-    node:
-      annotations:
-        "argocd.argoproj.io/sync-options": "Prune=confirm,Delete=confirm"
-  else:
-    {}
-
-fn buildNamespace(name: String) -> Map<String, Any>:
-  node:
-    apiVersion: "v1"
-    kind: "Namespace"
-    metadata: protect(name) with:
-      name: name
-      labels: labels(name) with:
-        "pod-security.kubernetes.io/enforce": enforce(name)
-        "pod-security.kubernetes.io/enforce-version": "v1.37"
-        "pod-security.kubernetes.io/audit": "restricted"
-        "pod-security.kubernetes.io/audit-version": "v1.37"
-        "pod-security.kubernetes.io/warn": "restricted"
-        "pod-security.kubernetes.io/warn-version": "v1.37"
-
 let manifests =
   for name in inventory.names:
-    buildNamespace(name)
+    ns.buildNamespace(name)
 
 emit each manifests

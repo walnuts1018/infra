@@ -63,9 +63,9 @@ async function createInstallationToken() {
   return data.token;
 }
 
-const mclVersion = "0.6.1";
+const mclVersion = "0.6.2";
 const mcl = `mise --no-config exec github:manifest-configuration-language/mcl[asset_pattern=mcl_${mclVersion}_linux_amd64.tar.gz,rename_exe=mcl]@${mclVersion} -- mcl update`;
-const updateApps = `${mcl} k8s/main.mcl`;
+const updateApps = `${mcl} --operation create k8s/apps`;
 const updateNetwork = `${mcl} k8s/managed/biscuit/network/main.mcl`;
 
 module.exports = async () => {
