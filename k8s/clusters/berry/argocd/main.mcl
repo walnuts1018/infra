@@ -1,0 +1,15 @@
+import "std:helm" as helm
+import "std:manifest" as manifest
+import "../../../cluster.mcl" as fleet
+import "../../../components/storage.mcl" as storage
+
+param cluster: String
+
+let base: Map<String, Any> = manifest.loadOne("../../../bootstrap/charts/argocd/berry.yaml")
+
+let options = fleet.helmOptions(fleet.clusters[cluster]) with:
+  releaseName: "argocd"
+  namespace: "argocd"
+  values: base
+
+emit each storage.protect(helm.render("../../../bootstrap/charts/argocd", options))

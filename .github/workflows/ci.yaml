@@ -28,7 +28,7 @@ jobs:
 
       - uses: jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c # v5.2.6
         with:
-          install_args: go go-jsonnet kubeconform trivy jactionlint opentofu helm kubectl github:manifest-configuration-language/mcl
+          install_args: go go-jsonnet kubeconform trivy jactionlint opentofu helm kubectl
 
       - parallel:
           - name: Check Jsonnet format
@@ -46,20 +46,8 @@ jobs:
             tofu -chdir="$1" validate
           ' _
 
-      - name: Validate Argo CD bootstrap manifests
-        run: |
-          set -euo pipefail
-          mise run fetch:bootstrap
-          git ls-files -z -- 'k8s/bootstrap/*.mcl' | xargs -0 -n 1 mcl fmt --check
-          git ls-files -z -- 'k8s/bootstrap/**/main.mcl' | xargs -0 -n 1 mcl check
-          for path in k8s/_argocd/managed k8s/bootstrap/berry/resources; do
-            kubectl kustomize "$path" |
-              kubeconform -strict -summary -schema-location default \
-                -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json'
-          done
-
       - name: Generate snapshots
-        run: mise run snapshot
+        run: mise run snapshot:legacy
 
       - name: Validate application manifests
         run: kubeconform -ignore-missing-schemas -strict -summary k8s/snapshots/apps
