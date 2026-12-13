@@ -53,3 +53,78 @@ export fn volume(name: String, namespace: String, storageClass: String, capacity
       resources:
         requests:
           storage: capacity
+
+export let rcloneImage = "ghcr.io/rclone/rclone:1.75.2@sha256:2687085f718d3c628f7fdfb77c52a1d344332aed543110bb88088f2c70d43eb5"
+
+export fn rcloneSecret(bucket: String, namespace: String) -> Map<String, Any>:
+  credentials(bucket, namespace) with:
+    spec:
+      target:
+        template:
+          data:
+            access_key: "{{ .access_key }}"
+            secret_key: "{{ .secret_key }}"
+            "ca.crt": "{{ .ca_cert }}"
+
+export fn s3Remote(remote: String, url: String, credential: String, accessKey: String, secretKey: String) -> List<Map<String, Any>>:
+  let prefix = "RCLONE_CONFIG_" + remote + "_"
+  - name: prefix + "TYPE"
+    value: "s3"
+  - name: prefix + "PROVIDER"
+    value: "Other"
+  - name: prefix + "REGION"
+    value: region
+  - name: prefix + "ENDPOINT"
+    value: url
+  - name: prefix + "NO_CHECK_BUCKET"
+    value: "true"
+  - name: prefix + "FORCE_PATH_STYLE"
+    value: "true"
+  - name: prefix + "ACCESS_KEY_ID"
+    valueFrom:
+      secretKeyRef:
+        name: credential
+        key: accessKey
+  - name: prefix + "SECRET_ACCESS_KEY"
+    valueFrom:
+      secretKeyRef:
+        name: credential
+        key: secretKey
+
+export fn destination(bucket: String) -> List<Map<String, Any>>:
+  s3Remote("BISCUIT", endpoint, secretName(bucket), "access_key", "secret_key")
+
+export fn caVolume(bucket: String) -> Map<String, Any>:
+  name: "biscuit-ca"
+  secret:
+    secretName: secretName(bucket)
+    items:
+      - key: "ca.crt"
+        path: "ca.crt"
+
+export let caMount =
+  name: "biscuit-ca"
+  mountPath: "/etc/biscuit"
+  readOnly: true
+
+export let transferSecurity =
+  runAsNonRoot: true
+  runAsUser: 65532
+  runAsGroup: 65532
+  fsGroup: 65532
+  seccompProfile:
+    type: "RuntimeDefault"
+
+export let restricted =
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop:
+      - "ALL"
+
+export let transferResources =
+  requests:
+    cpu: "50m"
+    memory: "128Mi"
+  limits:
+    memory: "512Mi"

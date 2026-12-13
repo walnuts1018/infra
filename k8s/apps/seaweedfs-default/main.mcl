@@ -1,9 +1,18 @@
 import "../../cluster.mcl" as fleet
 import "std:manifest" as manifest
+import "../../components/biscuit.mcl" as biscuit
+import "./access.mcl" as access
 
 param cluster: String
 
 let namespace = manifest.loadOne("./app.json").namespace
+
+emit each access.backupReader(namespace)
+
+emit biscuit.rcloneSecret(biscuit.buckets.seaweedfs, namespace)
+
+include "./database.mcl" with:
+  namespace: namespace
 
 include "./identity.mcl" with:
   namespace: namespace
@@ -12,9 +21,6 @@ include "./network.mcl" with:
   namespace: namespace
 
 include "./workloads.mcl" with:
-  namespace: namespace
-
-include "./database.mcl" with:
   namespace: namespace
 
 validate value cluster using fleet.target

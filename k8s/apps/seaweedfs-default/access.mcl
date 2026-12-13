@@ -242,3 +242,42 @@ export fn access(namespace: String, account: Map<String, Any>) -> List<Map<Strin
       subjects:
         - kind: "S3Identity"
           name: name
+
+export let backups =
+  - name: "cloudnative-pg-backup"
+    schedule: "0 12 * * *"
+  - name: "ipu"
+    schedule: "15 12 * * *"
+  - name: "misskey"
+    schedule: "30 12 * * *"
+  - name: "netbox-media"
+    schedule: "45 12 * * *"
+  - name: "netbox-scripts"
+    schedule: "0 13 * * *"
+  - name: "oekaki-dengon-game"
+    schedule: "15 13 * * *"
+  - name: "penpot"
+    schedule: "30 13 * * *"
+  - name: "stalwart"
+    schedule: "45 13 * * *"
+  - name: "picca"
+    schedule: "0 14 * * *"
+
+let bucketNames: List<String> =
+  for item in backups:
+    item.name
+
+let reader =
+  name: "backup-reader"
+  permissions:
+    - effect: "Allow"
+      actions:
+        - "s3:GetBucketLocation"
+        - "s3:ListBucket"
+        - "s3:GetObject"
+        - "s3:GetObjectAttributes"
+        - "s3:GetObjectTagging"
+      buckets: bucketNames
+
+export fn backupReader(namespace: String) -> List<Map<String, Any>>:
+  access(namespace, reader)

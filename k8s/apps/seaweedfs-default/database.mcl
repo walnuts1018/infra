@@ -1,4 +1,73 @@
+import "std:list" as lists
+import "../../components/biscuit.mcl" as biscuit
+import "./access.mcl" as access
+
 param namespace: String
+
+let bucket = biscuit.buckets.seaweedfs
+
+let source = biscuit.s3Remote(
+  "SOURCE",
+  "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333",
+  "seaweedfs-default-backup-reader-credentials",
+  "accesskey",
+  "secretkey",
+)
+
+fn backup(namespace: String, name: String, schedule: String) -> Map<String, Any>:
+  resource "batch/v1/CronJob":
+    metadata:
+      name: "biscuit-s3-" + name
+      namespace: namespace
+    spec:
+      schedule: schedule
+      timeZone: "Etc/UTC"
+      concurrencyPolicy: "Forbid"
+      failedJobsHistoryLimit: 2
+      successfulJobsHistoryLimit: 1
+      startingDeadlineSeconds: 3600
+      jobTemplate:
+        spec:
+          activeDeadlineSeconds: 28800
+          backoffLimit: 1
+          template:
+            metadata:
+              labels:
+                "app.kubernetes.io/name": "biscuit-s3-backup"
+            spec:
+              automountServiceAccountToken: false
+              restartPolicy: "Never"
+              securityContext: biscuit.transferSecurity
+              containers:
+                - name: "copy"
+                  image: biscuit.rcloneImage
+                  command:
+                    - "rclone"
+                  args:
+                    - "sync"
+                    - "source:" + name
+                    - "biscuit:" + bucket + "/current/" + name
+                    - "--config=/dev/null"
+                    - "--ca-cert=/etc/biscuit/ca.crt"
+                    - "--metadata"
+                    - "--delete-after"
+                    - "--max-delete=100"
+                    - "--max-delete-size=2Gi"
+                    - "--transfers=2"
+                    - "--retries=2"
+                  env: lists.concat(source, biscuit.destination(bucket))
+                  securityContext: biscuit.restricted
+                  resources: biscuit.transferResources
+                  volumeMounts:
+                    - biscuit.caMount
+              volumes:
+                - biscuit.caVolume(bucket)
+
+let objects =
+  for item in access.backups:
+    backup(namespace, item.name, item.schedule)
+
+emit each objects
 
 emit resource "seaweed.seaweedfs.com/v1/Seaweed":
   metadata:

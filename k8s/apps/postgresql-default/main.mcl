@@ -1,9 +1,6 @@
 import "../../cluster.mcl" as fleet
 import "std:manifest" as manifest
-import "../../components/biscuit.mcl" as biscuit
-import "../../components/postgres-backup-objectstore.mcl" as backup
 import "./catalog.mcl" as catalog
-import "./postgres.mcl" as appPostgres
 
 param cluster: String
 
@@ -34,55 +31,6 @@ let objects =
               username: database.owner
               password: "{{ .password }}"
 
-emit resource "postgresql.cnpg.io/v1/Cluster":
-  metadata:
-    annotations:
-      "argocd.argoproj.io/sync-options": "Prune=confirm,Delete=confirm"
-    name: appPostgres.clusterName
-    namespace: namespace
-  spec:
-    affinity: backup.affinity
-    instances: 3
-    imageCatalogRef: backup.imageCatalog
-    postgresql:
-      extensions:
-        - name: "postgis"
-      parameters:
-        max_connections: "200"
-    storage:
-      size: "10Gi"
-      storageClass: "piraeus-local-ssd"
-    superuserSecret:
-      name: "postgres-superuser-password-e616d3"
-    enableSuperuserAccess: true
-    bootstrap:
-      recovery:
-        source: backup.source
-        database: "app"
-        owner: "app"
-    managed:
-      roles:
-        for database in catalog.databases:
-          name: database.owner
-          ensure: "present"
-          login: true
-          superuser: false
-          inRoles: []
-          passwordSecret:
-            name: database.passwordName
-    resources:
-      requests:
-        cpu: "20m"
-        memory: "150Mi"
-    externalClusters:
-      - backup.recovery(appPostgres.clusterName)
-    plugins:
-      - backup.archiver(appPostgres.clusterName)
-
-emit biscuit.credentials(biscuit.buckets.postgres, namespace)
-
-emit backup.objectStore(biscuit.buckets.postgres, namespace)
-
 emit each objects
 
 emit resource "external-secrets.io/v1/ExternalSecret":
@@ -107,5 +55,44 @@ emit resource "external-secrets.io/v1/ExternalSecret":
           key: "postgres_passwords"
           property: "postgres"
         secretKey: "password"
+
+emit resource "monitoring.coreos.com/v1/PodMonitor":
+  metadata:
+    name: "cnpg-cluster-instances"
+    namespace: namespace
+    labels:
+      app: "postgresql-default"
+      "app.kubernetes.io/name": "postgresql-default"
+  spec:
+    podMetricsEndpoints:
+      - interval: "30s"
+        path: "/metrics"
+        port: "metrics"
+    selector:
+      matchLabels:
+        "cnpg.io/cluster": "postgresql-default"
+        "cnpg.io/podRole": "instance"
+
+emit resource "v1/Service":
+  metadata:
+    name: "postgresql-default-rw-expose"
+    namespace: namespace
+    annotations:
+      "lbipam.cilium.io/ips": "192.168.12.141"
+    labels:
+      "cnpg.io/cluster": "postgresql-default"
+  spec:
+    ports:
+      - name: "postgres"
+        port: 5432
+        protocol: "TCP"
+        targetPort: 5432
+    selector:
+      "cnpg.io/cluster": "postgresql-default"
+      "cnpg.io/instanceRole": "primary"
+    type: "LoadBalancer"
+
+include "./resources.mcl" with:
+  namespace: namespace
 
 validate value cluster using fleet.target

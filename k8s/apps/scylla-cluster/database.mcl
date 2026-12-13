@@ -1,0 +1,35 @@
+import "std:json" as json
+import "../../components/biscuit.mcl" as biscuit
+import text "./_configs/scylla.yaml" as configConfigsScyllaYaml
+
+param namespace: String
+
+let config =
+  s3:
+    provider: "Other"
+    endpoint: biscuit.endpoint
+    region: biscuit.region
+    force_path_style: "true"
+    env_auth: "false"
+    access_key_id: "{{ .access_key }}"
+    secret_access_key: "{{ .secret_key }}"
+
+fn agentSecret(namespace: String) -> Map<String, Any>:
+  biscuit.credentials(biscuit.buckets.scylla, namespace) with:
+    spec:
+      target:
+        template:
+          data:
+            "biscuit-ca.crt": "{{ .ca_cert }}"
+            "scylla-manager-agent.yaml": json.encode(config)
+
+emit agentSecret(namespace)
+
+emit resource "v1/ConfigMap":
+  metadata:
+    name: "scylla-config-f2b364"
+    namespace: namespace
+    labels: {}
+  immutable: true
+  data:
+    "scylla.yaml": configConfigsScyllaYaml

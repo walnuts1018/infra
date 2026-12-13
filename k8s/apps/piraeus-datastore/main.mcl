@@ -3,6 +3,7 @@ import "std:manifest" as manifest
 import "../../cluster.mcl" as fleet
 import "../../components/storage.mcl" as retention
 import "./storage.mcl" as storage
+import text "./_configs/thin-pool-metrics.sh" as thinPoolMetrics
 
 param cluster: String
 
@@ -111,12 +112,53 @@ let satellites = resource "piraeus.io/v1/LinstorSatelliteConfiguration":
     internalTLS: internalTLS
     podTemplate:
       spec:
+        containers:
+          # Only inside the existing storage satellite. Device-mapper ioctls
+          # require block-device access; the exporter gets only the textfile.
+          - name: "thin-pool-metrics"
+            image: "quay.io/piraeusdatastore/piraeus-server:v1.35.3@sha256:3afe7714b5a926cf40174d0336ebb1fb5805279d85fdaa0b5a82276c34560e94"
+            command:
+              - "/bin/sh"
+              - "-c"
+              - thinPoolMetrics
+            resources:
+              requests:
+                cpu: "5m"
+                memory: "32Mi"
+              limits:
+                memory: "128Mi"
+            securityContext:
+              privileged: true
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                  - "ALL"
+                add:
+                  - "SYS_ADMIN"
+            volumeMounts:
+              - name: "dev"
+                mountPath: "/dev"
+                readOnly: true
+              - name: "thin-pool-run"
+                mountPath: "/run"
+              - name: "thin-pool-run"
+                mountPath: "/var/run/secrets/kubernetes.io/serviceaccount"
+                readOnly: true
+              - name: "thin-pool-metrics"
+                mountPath: "/metrics"
         initContainers:
           - name: "drbd-shutdown-guard"
             "$patch": "delete"
           - name: "drbd-module-loader"
             "$patch": "delete"
         volumes:
+          - name: "thin-pool-run"
+            emptyDir:
+              medium: "Memory"
+          - name: "thin-pool-metrics"
+            hostPath:
+              path: "/var/metrics/piraeus"
+              type: "DirectoryOrCreate"
           - name: "run-systemd-system"
             "$patch": "delete"
           - name: "run-drbd-shutdown-guard"

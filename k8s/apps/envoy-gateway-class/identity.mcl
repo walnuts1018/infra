@@ -19,6 +19,19 @@ emit resource "cert-manager.io/v1/Certificate":
 
 emit resource "cert-manager.io/v1/Certificate":
   metadata:
+    name: "direct-ipv6"
+    namespace: namespace
+  spec:
+    dnsNames:
+      - "ipv6.walnuts.dev"
+    issuerRef:
+      group: "cert-manager.io"
+      kind: "ClusterIssuer"
+      name: "letsencrypt-prod"
+    secretName: "direct-ipv6-cert"
+
+emit resource "cert-manager.io/v1/Certificate":
+  metadata:
     name: "envoy-gateway-internal"
     namespace: namespace
   spec:

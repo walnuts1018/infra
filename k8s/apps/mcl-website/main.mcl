@@ -114,6 +114,71 @@ emit resource "gateway.networking.k8s.io/v1/HTTPRoute":
               type: "PathPrefix"
               value: "/"
 
+emit resource "gateway.networking.k8s.io/v1/HTTPRoute":
+  metadata:
+    name: "direct-ipv6"
+    namespace: namespace
+    annotations:
+      "walnuts.dev/direct-ipv6": "true"
+      "external-dns-direct.alpha.kubernetes.io/ttl": "60"
+      "external-dns-direct.alpha.kubernetes.io/cloudflare-proxied": "false"
+  spec:
+    hostnames:
+      - "ipv6.walnuts.dev"
+    parentRefs:
+      - name: "direct-ipv6"
+        namespace: "envoy-gateway-system"
+        sectionName: "https"
+    rules:
+      - backendRefs:
+          - kind: "Service"
+            name: ref(service).metadata.name
+            port: 8080
+
+emit resource "gateway.networking.k8s.io/v1/HTTPRoute":
+  metadata:
+    name: "direct-ipv6-redirect"
+    namespace: namespace
+  spec:
+    hostnames:
+      - "ipv6.walnuts.dev"
+    parentRefs:
+      - name: "direct-ipv6"
+        namespace: "envoy-gateway-system"
+        sectionName: "http"
+    rules:
+      - filters:
+          - type: "RequestRedirect"
+            requestRedirect:
+              scheme: "https"
+              port: 443
+              statusCode: 301
+
+emit resource "networking.k8s.io/v1/NetworkPolicy":
+  metadata:
+    name: "mcl-website-ingress"
+    namespace: namespace
+  spec:
+    ingress:
+      - from:
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "envoy-gateway-system"
+            podSelector:
+              matchLabels:
+                "app.kubernetes.io/component": "proxy"
+                "app.kubernetes.io/managed-by": "envoy-gateway"
+                "app.kubernetes.io/name": "envoy"
+        ports:
+          - port: 8080
+            protocol: "TCP"
+    podSelector:
+      matchLabels:
+        app: "mcl-website"
+        "app.kubernetes.io/name": "mcl-website"
+    policyTypes:
+      - "Ingress"
+
 emit service
 
 validate value cluster using fleet.target

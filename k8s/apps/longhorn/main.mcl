@@ -122,6 +122,20 @@ emit storageClass("longhorn-local-encrypted", encryptedLocalParameters, "Retain"
 
 emit storageClass("longhorn-single-encrypted", encryptedBaseParameters, "Retain")
 
+emit resource "longhorn.io/v1beta2/RecurringJob":
+  metadata:
+    name: "snapshot"
+    namespace: namespace
+  spec:
+    concurrency: 1
+    cron: "30 16 * * ?"
+    groups:
+      - "biscuit"
+    name: "snapshot"
+    parameters: {}
+    retain: 2
+    task: "snapshot"
+
 emit ingress(
   namespace,
   "longhorn-manager-metrics-ingress",

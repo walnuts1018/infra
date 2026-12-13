@@ -77,8 +77,13 @@ emit resource "cilium.io/v2/CiliumNetworkPolicy":
               - port: "443"
                 protocol: "TCP"
     endpointSelector:
+      matchExpressions:
+        - key: "k8s:app.kubernetes.io/instance"
+          operator: "In"
+          values:
+            - "external-dns-cloudflare"
+            - "external-dns-direct"
       matchLabels:
-        "k8s:app.kubernetes.io/instance": "external-dns-cloudflare"
         "k8s:app.kubernetes.io/name": "external-dns"
 
 emit resource "external-secrets.io/v1/ExternalSecret":

@@ -2,6 +2,7 @@ import "std:helm" as helm
 import "std:manifest" as manifest
 import "../../cluster.mcl" as fleet
 import "../../components/storage.mcl" as retention
+import "./storage-alerts.mcl" as storageAlerts
 
 param cluster: String
 
@@ -12,10 +13,14 @@ let chart =
   chart: "grafana"
   version: "14.9.0"
 
+let baseValues: Map<String, Any> = manifest.loadOne("./values.yaml")
+
 let options = fleet.helmOptions(fleet.clusters[cluster]) with:
   releaseName: "grafana"
   namespace: namespace
-  values: manifest.loadOne("./values.yaml")
+  values: baseValues with:
+    alerting:
+      "backup-rules.yaml": storageAlerts.rules
 
 emit each retention.protect(helm.render(chart, options))
 

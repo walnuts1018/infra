@@ -1,7 +1,10 @@
 import "std:helm" as helm
+import "std:list" as lists
 import "std:manifest" as manifest
 import "../../cluster.mcl" as fleet
+import "../../components/biscuit.mcl" as biscuit
 import "../../components/storage.mcl" as retention
+import text "./_configs/snapshot.sh" as script
 
 param cluster: String
 
@@ -17,6 +20,56 @@ let options = fleet.helmOptions(fleet.clusters[cluster]) with:
   namespace: namespace
   values: manifest.loadOne("./values.yaml")
 
+let bucket = biscuit.buckets.qdrant
+
+let name = "biscuit-qdrant-backup"
+
+let work =
+  name: "snapshots"
+  mountPath: "/work"
+
+fn snapshots(action: String) -> Map<String, Any>:
+  name: action
+  image: "docker.io/alpine/k8s:1.34.3@sha256:f7dbea27672a55bc2b7dd17cdec2d7a03664a7abef9852cbb8be845d9e70c308"
+  command:
+    - "/bin/sh"
+    - "-c"
+    - script
+    - "snapshot"
+    - action
+  securityContext: biscuit.restricted
+  resources: biscuit.transferResources
+  volumeMounts:
+    - work
+
+fn transfer(action: String) -> Map<String, Any>:
+  let comparison =
+    if action == "check":
+      - "--one-way"
+      - "--download"
+    else:
+      - "--checksum"
+  let args =
+    - action
+    - "/work/data"
+    - "biscuit:" + bucket + "/current"
+    - "--ca-cert=/etc/biscuit/ca.crt"
+    - "--config=/dev/null"
+    - "--transfers=2"
+  let readOnlyWork = work with:
+    readOnly: true
+  name: action
+  image: biscuit.rcloneImage
+  command:
+    - "rclone"
+  args: lists.concat(args, comparison)
+  env: biscuit.destination(bucket)
+  securityContext: biscuit.restricted
+  resources: biscuit.transferResources
+  volumeMounts:
+    - biscuit.caMount
+    - readOnlyWork
+
 let rendered = helm.render(chart, options)
 
 let workloads = rendered with:
@@ -28,12 +81,56 @@ let workloads = rendered with:
 
 emit each retention.protect(workloads)
 
+emit biscuit.rcloneSecret(bucket, namespace)
+
+emit resource "batch/v1/CronJob":
+  metadata:
+    name: name
+    namespace: namespace
+  spec:
+    schedule: "15 15 * * *"
+    timeZone: "Etc/UTC"
+    concurrencyPolicy: "Forbid"
+    failedJobsHistoryLimit: 2
+    successfulJobsHistoryLimit: 1
+    startingDeadlineSeconds: 3600
+    jobTemplate:
+      spec:
+        backoffLimit: 0
+        activeDeadlineSeconds: 14400
+        template:
+          metadata:
+            labels:
+              "app.kubernetes.io/name": name
+          spec:
+            automountServiceAccountToken: false
+            restartPolicy: "Never"
+            securityContext: biscuit.transferSecurity
+            initContainers:
+              - snapshots("export")
+              - transfer("copy")
+              - transfer("check")
+            containers:
+              - snapshots("cleanup")
+            volumes:
+              - biscuit.caVolume(bucket)
+              - name: "snapshots"
+                emptyDir:
+                  sizeLimit: "12Gi"
+
 emit resource "networking.k8s.io/v1/NetworkPolicy":
   metadata:
     name: "qdrant-ingress"
     namespace: namespace
   spec:
     ingress:
+      - from:
+          - podSelector:
+              matchLabels:
+                "app.kubernetes.io/name": "biscuit-qdrant-backup"
+        ports:
+          - port: 6333
+            protocol: "TCP"
       - from:
           - namespaceSelector:
               matchLabels:
