@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/gosnmp/gosnmp"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
@@ -45,28 +46,34 @@ func TestPoolLifecycle(t *testing.T) {
 	ctx := context.Background()
 	a := preferred("2001:db8:1:f0::1/64")
 	b := preferred("2001:db8:2:f0::1/64")
+	key := client.ObjectKey{Name: poolName}
+	if changed, active, err := reconcile(ctx, c, nil); err != nil || changed || active {
+		t.Fatalf("initial absence: changed %v, active %v, error %v", changed, active, err)
+	}
+	if err := c.Get(ctx, key, newPool()); !apierrors.IsNotFound(err) {
+		t.Fatalf("expected no pool before the first prefix, got %v", err)
+	}
 	for _, tc := range []struct {
 		rows            []address
 		changed, active bool
 		want            netip.Addr
 	}{
-		{nil, false, false, netip.Addr{}},
 		{[]address{a}, true, true, gateway(a)},
 		{[]address{a, b}, false, true, gateway(a)},
 		{[]address{b}, true, true, gateway(b)},
-		{nil, true, false, gateway(b)},
-		{[]address{a, b}, false, false, gateway(b)},
+		{nil, true, false, netip.Addr{}},
+		{nil, false, false, netip.Addr{}},
+		{[]address{a, b}, false, false, netip.Addr{}},
 		{[]address{b}, true, true, gateway(b)},
+		{[]address{{b.prefix, false}}, true, false, netip.Addr{}},
+		{[]address{a}, true, true, gateway(a)},
 	} {
 		changed, active, err := reconcile(ctx, c, tc.rows)
 		if err != nil || changed != tc.changed || active != tc.active {
 			t.Fatalf("reconcile: changed %v, active %v, error %v; want %v", changed, active, err, tc)
 		}
 		p := newPool()
-		if err := c.Get(ctx, client.ObjectKey{Name: poolName}, p); err != nil {
-			if !tc.want.IsValid() {
-				continue
-			}
+		if err := c.Get(ctx, key, p); err != nil {
 			t.Fatal(err)
 		}
 		got, err := installed(p)
@@ -77,6 +84,35 @@ func TestPoolLifecycle(t *testing.T) {
 		if err != nil || stopped == tc.active {
 			t.Fatalf("disabled %v, error %v", stopped, err)
 		}
+	}
+}
+
+func TestWithdrawLegacyDisabledPool(t *testing.T) {
+	c := fake.NewClientBuilder().Build()
+	ctx := context.Background()
+	a := preferred("2001:db8:1:f0::1/64")
+	if _, _, err := reconcile(ctx, c, []address{a}); err != nil {
+		t.Fatal(err)
+	}
+	p := newPool()
+	key := client.ObjectKey{Name: poolName}
+	if err := c.Get(ctx, key, p); err != nil {
+		t.Fatal(err)
+	}
+	if err := unstructured.SetNestedField(p.Object, true, "spec", "disabled"); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.Update(ctx, p); err != nil {
+		t.Fatal(err)
+	}
+	if changed, active, err := reconcile(ctx, c, nil); err != nil || !changed || active {
+		t.Fatalf("legacy withdrawal: changed %v, active %v, error %v", changed, active, err)
+	}
+	if err := c.Get(ctx, key, p); err != nil {
+		t.Fatal(err)
+	}
+	if blocks, ok, err := unstructured.NestedSlice(p.Object, "spec", "blocks"); err != nil || !ok || len(blocks) != 0 {
+		t.Fatalf("expected an empty block list, got %v, error %v", blocks, err)
 	}
 }
 

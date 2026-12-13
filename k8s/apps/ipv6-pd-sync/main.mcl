@@ -33,8 +33,8 @@ emit resource "admissionregistration.k8s.io/v1/ValidatingAdmissionPolicy":
         message: "PD sync owns only the public-ipv6 pool."
       - expression: "has(object.spec.serviceSelector) && has(object.spec.serviceSelector.matchLabels) && object.spec.serviceSelector.matchLabels == {'walnuts.dev/public-ipv6':'true'} && (!has(object.spec.serviceSelector.matchExpressions) || size(object.spec.serviceSelector.matchExpressions) == 0)"
         message: "Only the dedicated direct IPv6 gateway is eligible."
-      - expression: "size(object.spec.blocks) == 1 && has(object.spec.blocks[0].cidr) && !has(object.spec.blocks[0].start) && !has(object.spec.blocks[0].stop) && isCIDR(object.spec.blocks[0].cidr) && cidr('2000::/3').containsCIDR(cidr(object.spec.blocks[0].cidr)) && object.spec.blocks[0].cidr.endsWith('f0::443/128')"
-        message: "One global /128 in the delegated gateway slot is required."
+      - expression: "has(object.spec.blocks) && (object.spec.disabled ? request.operation == 'UPDATE' && size(object.spec.blocks) == 0 : size(object.spec.blocks) == 1 && has(object.spec.blocks[0].cidr) && !has(object.spec.blocks[0].start) && !has(object.spec.blocks[0].stop) && isCIDR(object.spec.blocks[0].cidr) && cidr('2000::/3').containsCIDR(cidr(object.spec.blocks[0].cidr)) && object.spec.blocks[0].cidr.endsWith('f0::443/128'))"
+        message: "Use one delegated gateway /128, or clear the blocks when disabling the pool."
 
 emit resource "admissionregistration.k8s.io/v1/ValidatingAdmissionPolicyBinding":
   metadata:
@@ -175,7 +175,7 @@ emit resource "apps/v1/Deployment":
             type: "RuntimeDefault"
         containers:
           - name: "controller"
-            image: "ghcr.io/walnuts1018/infra/ipv6-pd-sync:v1.0.1@sha256:c98b227662350359e96c91f89ccb1036ba7eeaf74c1cc2f34e3a5ad90e635ef2"
+            image: "ghcr.io/walnuts1018/infra/ipv6-pd-sync:v1.0.13@sha256:b9332f86942221b9b182c2d0b1394923b3656cbbc6eee07168fcd657243c13d9"
             args:
               - "controller"
             envFrom:
