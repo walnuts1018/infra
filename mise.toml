@@ -27,6 +27,18 @@ linux-arm64 = { asset_pattern = "argocd-agentctl-linux-arm64" }
 macos-x64 = { asset_pattern = "argocd-agentctl-darwin-amd64" }
 macos-arm64 = { asset_pattern = "argocd-agentctl-darwin-arm64" }
 
+[tools."github:manifest-configuration-language/mcl"]
+version = "0.6.2"
+rename_exe = "mcl"
+
+[tools."github:manifest-configuration-language/mcl".platforms]
+linux-x64 = { asset_pattern = "mcl_{{ version }}_linux_amd64.tar.gz" }
+linux-arm64 = { asset_pattern = "mcl_{{ version }}_linux_arm64.tar.gz" }
+macos-x64 = { asset_pattern = "mcl_{{ version }}_darwin_amd64.tar.gz" }
+macos-arm64 = { asset_pattern = "mcl_{{ version }}_darwin_arm64.tar.gz" }
+windows-x64 = { asset_pattern = "mcl_{{ version }}_windows_amd64.zip", rename_exe = "mcl.exe" }
+windows-arm64 = { asset_pattern = "mcl_{{ version }}_windows_arm64.zip", rename_exe = "mcl.exe" }
+
 [env]
 _.file = { path = ".env", redact = true }
 
@@ -112,6 +124,14 @@ rm -rf -- network/.generated
 mv -- "$stage" network/.generated
 stage=""
 '''
+
+[tasks."update:bootstrap"]
+description = "Update MCL management chart locks"
+run = "mcl update --operation create k8s/bootstrap"
+
+[tasks."fetch:bootstrap"]
+description = "Fetch locked MCL management charts"
+run = "mcl fetch --locked k8s/bootstrap"
 
 [tasks."agent:certificates"]
 description = "Distribute cert-manager-issued spoke TLS certificates and update resource-proxy credentials"
