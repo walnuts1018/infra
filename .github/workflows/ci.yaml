@@ -30,7 +30,7 @@ jobs:
 
       - uses: jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c # v5.2.6
         with:
-          install_args: --locked github:manifest-configuration-language/mcl kubeconform trivy jactionlint opentofu helm kubectl talosctl
+          install_args: --locked github:manifest-configuration-language/mcl kubeconform trivy jactionlint opentofu helm kubectl talosctl yq jq
 
       - parallel:
           - name: Check MCL format
@@ -105,7 +105,9 @@ jobs:
           done
 
       - name: Generate snapshots
-        run: mise run snapshot
+        run: |
+          mise run snapshot
+          mise run snapshot:bootstrap
 
       - name: Validate application manifests
         run: kubeconform -ignore-missing-schemas -strict -summary k8s/snapshots
@@ -154,14 +156,15 @@ jobs:
       - name: Prepare snapshot branch content
         run: |
           git switch -C snapshot
-          rm -rf k8s/apps k8s/managed k8s/namespaces
+          rm -rf k8s/apps k8s/managed k8s/namespaces k8s/bootstrap-manifests
           mv k8s/snapshots/{apps,managed,namespaces} k8s/
+          mv k8s/snapshots/bootstrap k8s/bootstrap-manifests
 
       - uses: stefanzweifel/git-auto-commit-action@d0b01107b5db882071f96de5dd4b54961ea93f4c # v7.2.1
         with:
           branch: snapshot
           commit_message: snapshot
-          file_pattern: "k8s/apps k8s/managed k8s/namespaces"
+          file_pattern: "k8s/apps k8s/managed k8s/namespaces k8s/bootstrap-manifests"
           add_options: --all
           push_options: --force
           skip_fetch: true
@@ -204,6 +207,9 @@ jobs:
             cp -R snapshot-base/k8s/helm /tmp/manifests/
           else
             cp -R snapshot-base/k8s/{managed,namespaces} /tmp/manifests/
+          fi
+          if [ -d snapshot-base/k8s/bootstrap-manifests ]; then
+            cp -R snapshot-base/k8s/bootstrap-manifests /tmp/manifests/bootstrap
           fi
           git diff --no-index --no-color --no-renames /tmp/manifests k8s/snapshots > /tmp/snapshot.diff || test "$?" = 1
           {
@@ -277,6 +283,9 @@ jobs:
             cp -R snapshot-base/k8s/helm "$work/base/manifests/"
           else
             cp -R snapshot-base/k8s/{managed,namespaces} "$work/base/manifests/"
+          fi
+          if [ -d snapshot-base/k8s/bootstrap-manifests ]; then
+            cp -R snapshot-base/k8s/bootstrap-manifests "$work/base/manifests/bootstrap"
           fi
           cp -R k8s/snapshots/. "$work/head/manifests/"
           for f in snapshot-base/trivy.yaml snapshot-base/.trivyignore.yaml; do
