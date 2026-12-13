@@ -1,7 +1,7 @@
 {
   description = "berry management cluster";
 
-  inputs.nixpkgs.url = "github:NixOS/nixpkgs/ff8c1669a92f2e940794464130164ea73ed8c9a6";
+  inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
 
   outputs = { self, nixpkgs }: {
     nixosConfigurations.cheese = nixpkgs.lib.nixosSystem {

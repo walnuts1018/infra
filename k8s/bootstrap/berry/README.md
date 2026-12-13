@@ -9,11 +9,10 @@ cheese上のNixOSとK3sを宣言的に管理する。berryのApplication Control
 ```sh
 git clone https://github.com/walnuts1018/infra /root/infra
 cd /root/infra/nix/berry
-nix --extra-experimental-features 'nix-command flakes' flake lock
-nixos-rebuild switch --flake .#cheese
+nixos-rebuild switch --no-update-lock-file --flake .#cheese
 ```
 
-NixOSの設定とK3sは`nix/berry`で管理する。K3sのパッチバージョンはnixpkgsのロックされたrevisionで決まる。更新はGitの変更を取得して`nixos-rebuild switch --flake .#cheese`を実行する。単一ノードのため無人OS更新は行わない。NixOSのロールバックはK3sのデータストアを巻き戻さないため、K3s更新前はデータストアとserver tokenをクラスター外に暗号化して保存する。
+NixOSの設定とK3sは`nix/berry`で管理する。K3sのパッチバージョンはnixpkgsのflake.lockで決まる。Renovateのlock file maintenanceで更新する。更新はGitの変更を取得して`nixos-rebuild switch --flake .#cheese`を実行する。単一ノードのため無人OS更新は行わない。NixOSのロールバックはK3sのデータストアを巻き戻さないため、K3s更新前はデータストアとserver tokenをクラスター外に暗号化して保存する。
 
 管理用kubeconfigをSSH経由で取得し、serverを`https://192.168.0.14:6443`、context名をberryに設定する。
 
@@ -40,6 +39,6 @@ Principalの接続先は192.168.0.14:30443。ルーターでWANからのアク�
 kubectl --context berry -n argocd port-forward svc/argocd-server 8443:443
 ```
 
-初期パスワードはArgo CDの標準手順で変更する。リポジトリの認証情報は必要なクラスターにのみ登録する。既存のkurumiのArgo CDは移行完了まで変更しない。
+初期パスワードはArgo CDの標準手順で変更する。復旧用のローカル管理者を維持し、通常利用するOIDCを構成しても無効化しない。リポジトリの認証情報は必要なクラスターにのみ登録する。既存のkurumiのArgo CDは移行完了まで変更しない。
 
 通常の更新はberry-rootと子ApplicationがGitから自動同期する。Helmfileは初回構築・障害復旧専用とし、通常運用で同じリソースを二重管理しない。GitOpsから復旧できない場合は同じGit revisionのHelmfileで復旧し、root Applicationの同期を再開する。Agentクラスターのcluster Secretのskip-reconcile注釈と、Application/AppProject/Repository Secretのargocd-agent=trueラベルを確認する。
