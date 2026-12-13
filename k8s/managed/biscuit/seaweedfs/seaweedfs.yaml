@@ -1,0 +1,188 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: seaweedfs-filer
+data:
+  filer.toml: |
+    [leveldb2]
+    enabled = true
+    dir = "/meta/filer"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: seaweedfs
+  labels:
+    walnuts.dev/biscuit-backup: "true"
+  annotations:
+    lbipam.cilium.io/ips: 192.168.16.10
+spec:
+  type: LoadBalancer
+  ipFamilyPolicy: SingleStack
+  ipFamilies: [IPv4]
+  allocateLoadBalancerNodePorts: false
+  externalTrafficPolicy: Local
+  selector:
+    app.kubernetes.io/name: seaweedfs
+  ports:
+    - name: https
+      port: 443
+      targetPort: s3
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: seaweedfs
+spec:
+  serviceName: seaweedfs
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: seaweedfs
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: seaweedfs
+    spec:
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 60
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: seaweedfs
+          image: &weed chrislusf/seaweedfs:4.48_large_disk_full@sha256:ecda8f2983f513d64b21af6d45931228ea1ca4254747883f6ba10ef2d2385097
+          env:
+            - name: S3_BUCKET
+              valueFrom:
+                secretKeyRef:
+                  name: seaweedfs-s3
+                  key: buckets
+            - name: WEED_S3_SSE_KEK
+              valueFrom:
+                secretKeyRef:
+                  name: seaweedfs-s3
+                  key: sse-kek
+            - name: WEED_S3_SSE_KEK_PASSPHRASE
+              valueFrom:
+                secretKeyRef:
+                  name: seaweedfs-s3
+                  key: sse-passphrase
+          args:
+            - mini
+            - -ip=127.0.0.1
+            - -ip.bind=0.0.0.0
+            - -dir=/data
+            - -master.telemetry=false
+            - -master.dir=/meta/master
+            - -master.defaultReplication=000
+            - -master.volumeSizeLimitMB=1024
+            - -volume.index=leveldb
+            - -volume.dir.idx=/meta/index
+            - -volume.max=860
+            - -s3.config=/etc/seaweedfs/s3/config.json
+            - -s3.iam=false
+            - -s3.iam.readOnly=true
+            - -s3.allowDeleteBucketNotEmpty=false
+            - -s3.autoCreateBucket=false
+            - -s3.port=8333
+            - -s3.cert.file=/etc/seaweedfs/s3/tls.crt
+            - -s3.key.file=/etc/seaweedfs/s3/tls.key
+            - -s3.port.iceberg=0
+            - -s3.port.lance=0
+            - -webdav=false
+            - -admin.ui=false
+            - -admin.dataDir=/meta/admin
+          ports:
+            - name: s3
+              containerPort: 8333
+          startupProbe:
+            httpGet:
+              scheme: HTTPS
+              port: s3
+              path: /readyz
+            timeoutSeconds: 3
+            periodSeconds: 5
+            failureThreshold: 120
+          readinessProbe:
+            httpGet:
+              scheme: HTTPS
+              port: s3
+              path: /readyz
+            timeoutSeconds: 3
+            periodSeconds: 10
+          securityContext: &restricted
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          resources:
+            requests:
+              cpu: 100m
+              memory: 512Mi
+            limits:
+              memory: 3Gi
+          volumeMounts:
+            - name: meta
+              mountPath: /meta
+            - name: data
+              mountPath: /data
+            - name: filer
+              mountPath: /etc/seaweedfs/filer.toml
+              subPath: filer.toml
+              readOnly: true
+            - name: s3
+              mountPath: /etc/seaweedfs/s3
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+      initContainers:
+        - name: check-local-volumes
+          image: *weed
+          securityContext: *restricted
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              awk '
+                $4 == "/" && / - xfs / && $5 == "/meta" { meta = $3 }
+                $4 == "/" && / - xfs / && $5 == "/data" { data = $3 }
+                END { exit !(meta && data && meta != data) }
+              ' /proc/self/mountinfo
+              mkdir -p /meta/master /meta/index /meta/filer /meta/admin
+          volumeMounts:
+            - name: meta
+              mountPath: /meta
+            - name: data
+              mountPath: /data
+              readOnly: true
+      volumes:
+        - name: meta
+          persistentVolumeClaim:
+            claimName: seaweedfs-meta
+        - name: data
+          persistentVolumeClaim:
+            claimName: seaweedfs-data
+        - name: filer
+          configMap:
+            name: seaweedfs-filer
+        - name: s3
+          secret:
+            secretName: seaweedfs-s3
+            defaultMode: 0440
+            items:
+              - key: config.json
+                path: config.json
+              - key: tls.crt
+                path: tls.crt
+              - key: tls.key
+                path: tls.key
+        - name: tmp
+          emptyDir:
+            sizeLimit: 256Mi

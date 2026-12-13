@@ -1,0 +1,26 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: biscuit-seaweedfs
+  namespace: argocd
+  labels:
+    argocd-agent: "true"
+spec:
+  project: biscuit
+  destination:
+    name: biscuit
+    namespace: seaweedfs
+  source:
+    repoURL: https://github.com/walnuts1018/infra
+    targetRevision: main
+    path: k8s/managed/biscuit/seaweedfs
+    plugin:
+      name: mcl
+  syncPolicy:
+    automated:
+      selfHeal: true
+      prune: true
+    syncOptions:
+      - ServerSideApply=true
+      - CreateNamespace=true
+      - FailOnSharedResource=true
