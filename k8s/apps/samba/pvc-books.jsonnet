@@ -2,6 +2,10 @@
   apiVersion: 'v1',
   kind: 'PersistentVolumeClaim',
   metadata: {
+    labels: {
+      'recurring-job.longhorn.io/source': 'enabled',
+      'recurring-job-group.longhorn.io/biscuit': 'enabled',
+    },
     name: 'books',
   },
   spec: {

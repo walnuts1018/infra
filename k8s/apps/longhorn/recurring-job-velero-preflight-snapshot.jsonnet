@@ -10,7 +10,7 @@
   spec: {
     concurrency: 1,
     cron: '30 16 * * ?',
-    groups: ['default'],
+    groups: ['biscuit'],
     name: 'snapshot',
     parameters: {},
     retain: 2,

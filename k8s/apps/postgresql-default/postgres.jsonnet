@@ -39,22 +39,7 @@ local app = import 'app.json5';
         database: 'app',
         owner: 'app',
       },
-      // recovery: {
-      //   source: 'seaweedfs-backup',
-      // },
     },
-    // externalClusters: [
-    //   {
-    //     name: 'seaweedfs-backup',
-    //     plugin: {
-    //       name: 'barman-cloud.cloudnative-pg.io',
-    //       parameters: {
-    //         barmanObjectName: 'seaweedfs-store',
-    //         serverName: 'postgresql-default2',
-    //       },
-    //     },
-    //   },
-    // ],
     managed: {
       roles: [{
         name: database.user_name,
@@ -82,16 +67,5 @@ local app = import 'app.json5';
         },
       },
     ],
-    projectedVolumeTemplate: {
-      sources: [
-        {
-          serviceAccountToken: {
-            audience: 'sts.seaweedfs.com',
-            expirationSeconds: 86400,
-            path: 'sts.seaweedfs.com/serviceaccount/token',
-          },
-        },
-      ],
-    },
   },
 }
