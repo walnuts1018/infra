@@ -37,7 +37,7 @@ local workerRetryStrategy = {
   backoff: {
     duration: '10s',
     factor: 2,
-    maxDuration: '30m',
+    maxDuration: '2h',
   },
 };
 local serviceEnv = [
@@ -536,7 +536,7 @@ local anyLookRejected = std.join(' || ', [
             { name: 'unit-count' },
           ],
         },
-        parallelism: 12,
+        parallelism: 8,
         dag: {
           tasks: [
             {
@@ -873,7 +873,7 @@ local anyLookRejected = std.join(' || ', [
             for i in std.range(1, 4)
           ],
         },
-        parallelism: 12,
+        parallelism: 8,
         dag: {
           tasks: evaluationLookTasks,
         },
