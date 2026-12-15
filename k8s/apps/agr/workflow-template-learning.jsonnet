@@ -1205,7 +1205,7 @@ local anyLookRejected = std.join(' || ', [
           command: [
             '/app/.venv/bin/agr-verify-deployment',
           ],
-          env: s3Env('agr-verify', 'agr-verify', [
+          env: s3Env('agr-verify', 'agr-verify', serviceEnv + [
             { name: 'AGR_TRAINING_IMAGE_REFERENCE', value: trainingImage },
             { name: 'AGR_WORKFLOW_GENERATION_ID', value: '{{inputs.parameters.generation-id}}' },
             { name: 'AGR_WORKFLOW_PLAN_URI', value: '{{inputs.parameters.plan-uri}}' },
@@ -1225,7 +1225,11 @@ local anyLookRejected = std.join(' || ', [
             },
           },
           securityContext: stagePod.securityContext,
-          volumeMounts: stagePod.volumeMounts,
+          volumeMounts: stagePod.volumeMounts + [{
+            name: 'verifier-api-token',
+            mountPath: '/var/run/secrets/kubernetes.io/serviceaccount',
+            readOnly: true,
+          }],
         },
         inputs: {
           parameters: [
@@ -1236,7 +1240,16 @@ local anyLookRejected = std.join(' || ', [
         name: 'verify',
         podSpecPatch: podSpecPatch,
         serviceAccountName: 'agr-verify',
-        volumes: stagePod.volumes('1Gi'),
+        volumes: stagePod.volumes('1Gi') + [{
+          name: 'verifier-api-token',
+          projected: {
+            sources: [
+              { serviceAccountToken: { expirationSeconds: 3600, path: 'token' } },
+              { configMap: { name: 'kube-root-ca.crt', items: [{ key: 'ca.crt', path: 'ca.crt' }] } },
+              { downwardAPI: { items: [{ path: 'namespace', fieldRef: { fieldPath: 'metadata.namespace' } }] } },
+            ],
+          },
+        }],
       },
       {
         name: 'finalize',
