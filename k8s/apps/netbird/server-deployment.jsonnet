@@ -24,7 +24,7 @@ local app = import 'app.json5';
         automountServiceAccountToken: false,
         containers: [{
           name: 'netbird-server',
-          image: 'netbirdio/netbird-server:0.85.0@sha256:6f387047683150c81cdff0800a1490faf8aa304ba014f1940515e0445baf346a',
+          image: 'netbirdio/netbird-server:0.85.1@sha256:8d678300c3fce70c627a86e44b3878bfc1ed491be21cc2cfb397aaae231fb6d8',
           args: [
             '--config',
             '/etc/netbird/config.yaml',
