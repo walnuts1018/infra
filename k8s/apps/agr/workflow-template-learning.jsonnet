@@ -28,7 +28,6 @@ local trainPodSpecPatch = std.manifestJsonEx(basePodSpecPatch {
 }, '', '', ':');
 local stagePod = import '_workflow_templates/stage-pod.libsonnet';
 local trainingImage = 'ghcr.io/walnuts1018/agr-training:0.1.115@sha256:c8de07da32a2fa4717726720ad8c65646a27e5e99f2a182412b6fedf2877491c';
-local trainingImageRef = 'ghcr.io/walnuts1018/agr-training:0.1.115@sha256:c8de07da32a2fa4717726720ad8c65646a27e5e99f2a182412b6fedf2877491c';
 local workerImage = 'ghcr.io/walnuts1018/agr-worker:0.1.115@sha256:750c466f54c1b5b7b317188a72f68bbc026323637396951bead364e21c2b52dc';
 local workerRetryStrategy = {
   limit: '5',
@@ -171,7 +170,7 @@ local anyLookRejected = std.join(' || ', [
     ],
     onExit: 'finalize',
     podGC: {
-      strategy: 'OnWorkflowCompletion',
+      strategy: 'OnPodSuccess',
     },
     podMetadata: {
       labels: {
@@ -407,7 +406,8 @@ local anyLookRejected = std.join(' || ', [
           command: ['/app/.venv/bin/agr-create-attempt'],
           args: ['--argo-output-dir', '/tmp/create-attempt-output'],
           env: s3Env('agr-planner', 'agr-planner', serviceEnv + [
-            { name: 'AGR_TRAINING_IMAGE_REFERENCE', value: trainingImageRef },
+            { name: 'ARGO_WORKFLOW_NAME', value: '{{workflow.name}}' },
+            { name: 'AGR_TRAINING_IMAGE_REFERENCE', value: trainingImage },
             { name: 'AGR_WORKFLOW_TRIGGER', value: '{{inputs.parameters.trigger}}' },
             { name: 'AGR_WORKFLOW_RETRY_GENERATION_ID', value: '{{inputs.parameters.retry-generation-id}}' },
           ]),
@@ -504,7 +504,8 @@ local anyLookRejected = std.join(' || ', [
           command: ['/app/.venv/bin/agr-plan'],
           args: ['--argo-output-dir', '/tmp/plan-output'],
           env: s3Env('agr-planner', 'agr-planner', serviceEnv + [
-            { name: 'AGR_TRAINING_IMAGE_REFERENCE', value: trainingImageRef },
+            { name: 'ARGO_WORKFLOW_NAME', value: '{{workflow.name}}' },
+            { name: 'AGR_TRAINING_IMAGE_REFERENCE', value: trainingImage },
             { name: 'AGR_WORKFLOW_GENERATION_ID', value: '{{inputs.parameters.generation-id}}' },
           ]),
           image: trainingImage,
@@ -575,6 +576,7 @@ local anyLookRejected = std.join(' || ', [
         container: {
           image: workerImage,
           command: ['worker'],
+          terminationMessagePolicy: 'FallbackToLogsOnError',
           args: [
             'work-unit',
             '--generation-id',
@@ -633,7 +635,7 @@ local anyLookRejected = std.join(' || ', [
             '{{inputs.parameters.unit-count}}',
           ],
           env: s3Env('agr-dataset', 'agr-dataset', [
-            { name: 'AGR_TRAINING_IMAGE_REFERENCE', value: trainingImageRef },
+            { name: 'AGR_TRAINING_IMAGE_REFERENCE', value: trainingImage },
             { name: 'AGR_WORKFLOW_GENERATION_ID', value: '{{inputs.parameters.generation-id}}' },
             { name: 'AGR_WORKFLOW_PLAN_URI', value: '{{inputs.parameters.plan-uri}}' },
             { name: 'AGR_WORKFLOW_PLAN_SHA256', value: '{{inputs.parameters.plan-sha256}}' },
@@ -672,7 +674,7 @@ local anyLookRejected = std.join(' || ', [
           env: s3Env('agr-dataset', 'agr-dataset', serviceEnv + [
             { name: 'OMP_NUM_THREADS', value: '1' },
             { name: 'MKL_NUM_THREADS', value: '1' },
-            { name: 'AGR_TRAINING_IMAGE_REFERENCE', value: trainingImageRef },
+            { name: 'AGR_TRAINING_IMAGE_REFERENCE', value: trainingImage },
             { name: 'AGR_WORKFLOW_GENERATION_ID', value: '{{inputs.parameters.generation-id}}' },
             { name: 'AGR_WORKFLOW_PLAN_URI', value: '{{inputs.parameters.plan-uri}}' },
             { name: 'AGR_WORKFLOW_PLAN_SHA256', value: '{{inputs.parameters.plan-sha256}}' },
@@ -730,7 +732,7 @@ local anyLookRejected = std.join(' || ', [
             { name: 'OPENBLAS_NUM_THREADS', value: '4' },
             { name: 'TORCH_NUM_THREADS', value: '4' },
             { name: 'MALLOC_ARENA_MAX', value: '2' },
-            { name: 'AGR_TRAINING_IMAGE_REFERENCE', value: trainingImageRef },
+            { name: 'AGR_TRAINING_IMAGE_REFERENCE', value: trainingImage },
             { name: 'AGR_WORKFLOW_GENERATION_ID', value: '{{inputs.parameters.generation-id}}' },
             { name: 'AGR_WORKFLOW_PLAN_URI', value: '{{inputs.parameters.plan-uri}}' },
             { name: 'AGR_WORKFLOW_INPUT_URI', value: '{{inputs.parameters.dataset-uri}}' },
@@ -824,7 +826,7 @@ local anyLookRejected = std.join(' || ', [
           command: ['/app/.venv/bin/agr-validate'],
           args: ['--argo-output-dir', '/tmp/validate-output'],
           env: s3Env('agr-validator', 'agr-validator', serviceEnv + [
-            { name: 'AGR_TRAINING_IMAGE_REFERENCE', value: trainingImageRef },
+            { name: 'AGR_TRAINING_IMAGE_REFERENCE', value: trainingImage },
             { name: 'AGR_WORKFLOW_GENERATION_ID', value: '{{inputs.parameters.generation-id}}' },
             { name: 'AGR_WORKFLOW_PLAN_URI', value: '{{inputs.parameters.plan-uri}}' },
           ]),
@@ -897,6 +899,7 @@ local anyLookRejected = std.join(' || ', [
         container: {
           image: workerImage,
           command: ['worker'],
+          terminationMessagePolicy: 'FallbackToLogsOnError',
           args: [
             'work-unit',
             '--generation-id',
@@ -969,7 +972,7 @@ local anyLookRejected = std.join(' || ', [
             '/tmp/verify-output',
           ],
           env: s3Env('agr-evaluator', 'agr-evaluator', [
-            { name: 'AGR_TRAINING_IMAGE_REFERENCE', value: trainingImageRef },
+            { name: 'AGR_TRAINING_IMAGE_REFERENCE', value: trainingImage },
             { name: 'AGR_WORKFLOW_GENERATION_ID', value: '{{inputs.parameters.generation-id}}' },
             { name: 'AGR_WORKFLOW_PLAN_URI', value: '{{inputs.parameters.plan-uri}}' },
             { name: 'AGR_WORKFLOW_PLAN_SHA256', value: '{{inputs.parameters.plan-sha256}}' },
@@ -1004,7 +1007,7 @@ local anyLookRejected = std.join(' || ', [
           command: ['/app/.venv/bin/agr-aggregate-evaluation'],
           args: ['--argo-output-dir', '/tmp/aggregate-output'],
           env: s3Env('agr-evaluator', 'agr-evaluator', serviceEnv + [
-            { name: 'AGR_TRAINING_IMAGE_REFERENCE', value: trainingImageRef },
+            { name: 'AGR_TRAINING_IMAGE_REFERENCE', value: trainingImage },
             { name: 'AGR_WORKFLOW_GENERATION_ID', value: '{{inputs.parameters.generation-id}}' },
             { name: 'AGR_WORKFLOW_PLAN_URI', value: '{{inputs.parameters.plan-uri}}' },
             { name: 'AGR_WORKFLOW_PLAN_SHA256', value: '{{inputs.parameters.plan-sha256}}' },
@@ -1054,7 +1057,7 @@ local anyLookRejected = std.join(' || ', [
           command: ['/app/.venv/bin/agr-decide-promotion'],
           args: ['--argo-output-dir', '/tmp/decision-output'],
           env: s3Env('agr-evaluator', 'agr-evaluator', serviceEnv + [
-            { name: 'AGR_TRAINING_IMAGE_REFERENCE', value: trainingImageRef },
+            { name: 'AGR_TRAINING_IMAGE_REFERENCE', value: trainingImage },
             { name: 'AGR_WORKFLOW_GENERATION_ID', value: '{{inputs.parameters.generation-id}}' },
             { name: 'AGR_WORKFLOW_PLAN_URI', value: '{{inputs.parameters.plan-uri}}' },
             { name: 'AGR_EVALUATION_REPORT_URI', value: '{{inputs.parameters.report-uri}}' },
@@ -1121,7 +1124,7 @@ local anyLookRejected = std.join(' || ', [
             '/tmp/rejection-output',
           ],
           env: s3Env('agr-evaluator', 'agr-evaluator', serviceEnv + [
-            { name: 'AGR_TRAINING_IMAGE_REFERENCE', value: trainingImageRef },
+            { name: 'AGR_TRAINING_IMAGE_REFERENCE', value: trainingImage },
             { name: 'AGR_WORKFLOW_GENERATION_ID', value: '{{inputs.parameters.generation-id}}' },
             { name: 'AGR_WORKFLOW_PLAN_URI', value: '{{inputs.parameters.plan-uri}}' },
             { name: 'AGR_WORKFLOW_PLAN_SHA256', value: '{{inputs.parameters.plan-sha256}}' },
@@ -1161,7 +1164,7 @@ local anyLookRejected = std.join(' || ', [
             '/app/.venv/bin/agr-publish',
           ],
           env: s3Env('agr-promoter', 'agr-promoter', serviceEnv + [
-            { name: 'AGR_TRAINING_IMAGE_REFERENCE', value: trainingImageRef },
+            { name: 'AGR_TRAINING_IMAGE_REFERENCE', value: trainingImage },
             { name: 'AGR_EVALUATION_REPORT_URI', value: '{{inputs.parameters.report-uri}}' },
             { name: 'AGR_WORKFLOW_GENERATION_ID', value: '{{inputs.parameters.generation-id}}' },
             { name: 'AGR_WORKFLOW_PLAN_URI', value: '{{inputs.parameters.plan-uri}}' },
@@ -1203,7 +1206,7 @@ local anyLookRejected = std.join(' || ', [
             '/app/.venv/bin/agr-verify-deployment',
           ],
           env: s3Env('agr-verify', 'agr-verify', [
-            { name: 'AGR_TRAINING_IMAGE_REFERENCE', value: trainingImageRef },
+            { name: 'AGR_TRAINING_IMAGE_REFERENCE', value: trainingImage },
             { name: 'AGR_WORKFLOW_GENERATION_ID', value: '{{inputs.parameters.generation-id}}' },
             { name: 'AGR_WORKFLOW_PLAN_URI', value: '{{inputs.parameters.plan-uri}}' },
             { name: 'AGR_SERVER_SERVICE_HEALTH_URL', value: 'http://agr-server.agr.svc.cluster.local:8081' },
@@ -1237,6 +1240,14 @@ local anyLookRejected = std.join(' || ', [
       },
       {
         name: 'finalize',
+        retryStrategy: {
+          limit: '3',
+          retryPolicy: 'Always',
+          backoff: {
+            duration: '10s',
+            factor: 2,
+          },
+        },
         podSpecPatch: podSpecPatch,
         container: {
           command: ['/app/.venv/bin/agr-finalize'],
