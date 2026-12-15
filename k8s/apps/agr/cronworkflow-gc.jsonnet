@@ -30,8 +30,8 @@ local image = 'ghcr.io/walnuts1018/agr-training:0.1.119@sha256:df66f6de6b67d5adf
       podGC: { strategy: 'OnWorkflowCompletion' },
       podMetadata: {
         labels: {
-          app: 'agr-learning',
-          'app.kubernetes.io/name': 'agr-learning',
+          app: 'agr-workflow',
+          'app.kubernetes.io/name': 'agr-workflow',
         },
       },
       ttlStrategy: { secondsAfterCompletion: 604800 },
