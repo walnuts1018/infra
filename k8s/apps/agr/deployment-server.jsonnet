@@ -34,7 +34,7 @@ local sa = import 'service-account-app.jsonnet';
         containers: [
           std.mergePatch((import '../../components/container.libsonnet') {
             name: 'app-service',
-            image: 'ghcr.io/walnuts1018/agr-server:0.1.120@sha256:f2814d3519fec013d4694d9584f2f8c15cfdc80accf8181960d5fac9f97180e3',
+            image: 'ghcr.io/walnuts1018/agr-server:0.1.121@sha256:c5678a11d3efb2811402fd32ba80544dbfbaf42b6642d4ca9296feabe17dba77',
             imagePullPolicy: 'IfNotPresent',
             ports: [
               { name: 'grpc-web', containerPort: 8080, protocol: 'TCP' },
