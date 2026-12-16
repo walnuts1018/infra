@@ -44,7 +44,7 @@ local image = 'ghcr.io/walnuts1018/agr-training:0.1.121@sha256:7d92253d7c4d1d025
           args: ['--retention-days', '15'],
           env: stagePod.s3Env('agr-gc', 'agr-gc', [
             { name: 'AWS_ENDPOINT_URL_S3', value: 'http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333' },
-            { name: 'AWS_ENDPOINT_URL_STS', value: 'http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333' },
+            { name: 'AWS_ENDPOINT_URL_STS', value: 'https://seaweedfs.local.walnuts.dev' },
             { name: 'AWS_ROLE_ARN', value: 'arn:aws:iam::role/agr-gc' },
             { name: 'AWS_WEB_IDENTITY_TOKEN_FILE', value: '/var/run/secrets/sts.seaweedfs.com/serviceaccount/token' },
             { name: 'AWS_REGION', value: 'us-east-1' },
