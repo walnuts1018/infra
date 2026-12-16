@@ -35,7 +35,7 @@ local componentAffinity(component) = {
     },
     discovery: {},
     helper: {
-      image: 'alpine:3.24.3@sha256:1b7232cda4ca3dc20b5d1247bdc9bfb631f2661d15d323bdd6fccc035ed1a9e7',
+      image: 'alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e',
     },
     pd: {
       baseImage: 'pingcap/pd',
