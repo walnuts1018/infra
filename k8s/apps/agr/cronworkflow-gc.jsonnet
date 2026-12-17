@@ -61,7 +61,7 @@ local image = 'ghcr.io/walnuts1018/agr-training:0.1.127@sha256:faa7c663fc64eee46
             },
           ]),
           resources: {
-            requests: { cpu: '100m', memory: '256Mi', 'ephemeral-storage': '128Mi' },
+            requests: { cpu: '250m', memory: '640Mi', 'ephemeral-storage': '128Mi' },
             limits: { cpu: '500m', memory: '1Gi', 'ephemeral-storage': '1Gi' },
           },
           securityContext: stagePod.securityContext,

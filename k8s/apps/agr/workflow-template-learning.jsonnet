@@ -63,27 +63,39 @@ local s3Env(role, controllerId, extra=[]) =
     { name: 'WORKER_CONTROLLER_ID', value: controllerId },
     { name: 'AGR_WORKFLOW_UID', value: '{{workflow.uid}}' },
   ] + extra);
-local workerResources = {
+local rolloutResources = {
   requests: {
-    cpu: '1',
-    memory: '2Gi',
+    cpu: '650m',
+    memory: '1280Mi',
     'ephemeral-storage': '512Mi',
   },
   limits: {
-    cpu: '1500m',
-    memory: '4Gi',
+    cpu: '1750m',
+    memory: '1792Mi',
+    'ephemeral-storage': '3Gi',
+  },
+};
+local evaluationResources = {
+  requests: {
+    cpu: '1',
+    memory: '1088Mi',
+    'ephemeral-storage': '512Mi',
+  },
+  limits: {
+    cpu: '1800m',
+    memory: '1408Mi',
     'ephemeral-storage': '3Gi',
   },
 };
 local verifyResources = {
   requests: {
-    cpu: '100m',
-    memory: '256Mi',
+    cpu: '500m',
+    memory: '768Mi',
     'ephemeral-storage': '128Mi',
   },
   limits: {
-    cpu: '500m',
-    memory: '1Gi',
+    cpu: '750m',
+    memory: '1024Mi',
     'ephemeral-storage': '1Gi',
   },
 };
@@ -423,12 +435,12 @@ local anyLookRejected = std.join(' || ', [
             limits: {
               cpu: '500m',
               'ephemeral-storage': '1Gi',
-              memory: '1Gi',
+              memory: '256Mi',
             },
             requests: {
               cpu: '100m',
               'ephemeral-storage': '128Mi',
-              memory: '1Gi',
+              memory: '128Mi',
             },
           },
           securityContext: stagePod.securityContext,
@@ -520,12 +532,12 @@ local anyLookRejected = std.join(' || ', [
             limits: {
               cpu: '1',
               'ephemeral-storage': '1Gi',
-              memory: '4Gi',
+              memory: '2304Mi',
             },
             requests: {
-              cpu: '200m',
+              cpu: '600m',
               'ephemeral-storage': '128Mi',
-              memory: '1Gi',
+              memory: '1600Mi',
             },
           },
           securityContext: stagePod.securityContext,
@@ -604,7 +616,7 @@ local anyLookRejected = std.join(' || ', [
             { name: 'WORKER_S3_ENDPOINT', value: 'http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333' },
             { name: 'OMP_NUM_THREADS', value: '1' },
           ]),
-          resources: workerResources,
+          resources: rolloutResources,
           securityContext: stagePod.securityContext,
           volumeMounts: stagePod.volumeMounts,
         },
@@ -688,14 +700,14 @@ local anyLookRejected = std.join(' || ', [
           ]),
           resources: {
             limits: {
-              cpu: '500m',
+              cpu: '750m',
               'ephemeral-storage': '4Gi',
-              memory: '1Gi',
+              memory: '800Mi',
             },
             requests: {
-              cpu: '100m',
+              cpu: '500m',
               'ephemeral-storage': '512Mi',
-              memory: '256Mi',
+              memory: '608Mi',
             },
           },
           securityContext: stagePod.securityContext,
@@ -750,14 +762,14 @@ local anyLookRejected = std.join(' || ', [
           ]),
           resources: {
             limits: {
-              cpu: '4',
+              cpu: '5900m',
               'ephemeral-storage': '10Gi',
-              memory: '16Gi',
+              memory: '3584Mi',
             },
             requests: {
-              cpu: '4',
+              cpu: '1400m',
               'ephemeral-storage': '2Gi',
-              memory: '8Gi',
+              memory: '2688Mi',
             },
           },
           securityContext: stagePod.securityContext,
@@ -840,14 +852,14 @@ local anyLookRejected = std.join(' || ', [
           image: trainingImage,
           resources: {
             limits: {
-              cpu: '1',
+              cpu: '2',
               'ephemeral-storage': '2Gi',
-              memory: '4Gi',
+              memory: '3Gi',
             },
             requests: {
-              cpu: '250m',
+              cpu: '500m',
               'ephemeral-storage': '512Mi',
-              memory: '512Mi',
+              memory: '1Gi',
             },
           },
           securityContext: stagePod.securityContext,
@@ -928,7 +940,7 @@ local anyLookRejected = std.join(' || ', [
             { name: 'WORKER_S3_ENDPOINT', value: 'http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333' },
             { name: 'OMP_NUM_THREADS', value: '1' },
           ]),
-          resources: workerResources,
+          resources: evaluationResources,
           securityContext: stagePod.securityContext,
           volumeMounts: stagePod.volumeMounts,
         },
@@ -1025,7 +1037,7 @@ local anyLookRejected = std.join(' || ', [
             limits: {
               cpu: '1',
               'ephemeral-storage': '2Gi',
-              memory: '4Gi',
+              memory: '1Gi',
             },
             requests: {
               cpu: '250m',
@@ -1072,9 +1084,9 @@ local anyLookRejected = std.join(' || ', [
           image: trainingImage,
           resources: {
             limits: {
-              cpu: '1',
+              cpu: '500m',
               'ephemeral-storage': '1Gi',
-              memory: '2Gi',
+              memory: '256Mi',
             },
             requests: {
               cpu: '100m',
@@ -1143,14 +1155,14 @@ local anyLookRejected = std.join(' || ', [
           image: trainingImage,
           resources: {
             limits: {
-              cpu: '1',
+              cpu: '1450m',
               'ephemeral-storage': '2Gi',
-              memory: '4Gi',
+              memory: '800Mi',
             },
             requests: {
-              cpu: '250m',
+              cpu: '900m',
               'ephemeral-storage': '512Mi',
-              memory: '512Mi',
+              memory: '640Mi',
             },
           },
           securityContext: stagePod.securityContext,
@@ -1179,14 +1191,14 @@ local anyLookRejected = std.join(' || ', [
           image: trainingImage,
           resources: {
             limits: {
-              cpu: '1',
+              cpu: '500m',
               'ephemeral-storage': '2Gi',
-              memory: '4Gi',
+              memory: '256Mi',
             },
             requests: {
-              cpu: '250m',
+              cpu: '100m',
               'ephemeral-storage': '512Mi',
-              memory: '512Mi',
+              memory: '128Mi',
             },
           },
           securityContext: stagePod.securityContext,
@@ -1223,12 +1235,12 @@ local anyLookRejected = std.join(' || ', [
             limits: {
               cpu: '500m',
               'ephemeral-storage': '1Gi',
-              memory: '1Gi',
+              memory: '256Mi',
             },
             requests: {
               cpu: '100m',
               'ephemeral-storage': '128Mi',
-              memory: '256Mi',
+              memory: '128Mi',
             },
           },
           securityContext: stagePod.securityContext,
@@ -1290,14 +1302,14 @@ local anyLookRejected = std.join(' || ', [
           image: trainingImage,
           resources: {
             limits: {
-              cpu: '1',
+              cpu: '100m',
               'ephemeral-storage': '1Gi',
-              memory: '2Gi',
+              memory: '64Mi',
             },
             requests: {
-              cpu: '100m',
+              cpu: '10m',
               'ephemeral-storage': '128Mi',
-              memory: '128Mi',
+              memory: '32Mi',
             },
           },
           securityContext: stagePod.securityContext,

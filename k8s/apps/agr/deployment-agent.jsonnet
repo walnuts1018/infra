@@ -61,8 +61,8 @@ local sa = import 'service-account-app.jsonnet';
               { name: 'OTEL_EXPORTER_OTLP_ENDPOINT', value: 'http://default-collector.opentelemetry-collector.svc.cluster.local:4318' },
             ],
             resources: {
-              requests: { cpu: '1', memory: '1Gi' },
-              limits: { cpu: '2', memory: '2Gi' },
+              requests: { cpu: '10m', memory: '96Mi' },
+              limits: { cpu: '50m', memory: '160Mi' },
             },
             startupProbe: {
               httpGet: { path: '/livez', port: 'health' },

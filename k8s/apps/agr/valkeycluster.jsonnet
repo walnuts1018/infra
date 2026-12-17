@@ -29,13 +29,13 @@ local valkeyCredential = import 'external-secret-valkey.jsonnet';
     exporter: {
       enabled: true,
       resources: {
-        requests: { cpu: '5m', memory: '32Mi' },
-        limits: { cpu: '100m', memory: '64Mi' },
+        requests: { cpu: '5m', memory: '16Mi' },
+        limits: { cpu: '20m', memory: '32Mi' },
       },
     },
     resources: {
-      requests: { cpu: '5m', memory: '32Mi' },
-      limits: { cpu: '1', memory: '1Gi' },
+      requests: { cpu: '10m', memory: '32Mi' },
+      limits: { cpu: '50m', memory: '128Mi' },
     },
   },
 }
