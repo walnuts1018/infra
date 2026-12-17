@@ -39,7 +39,7 @@ local app = import 'app.json5';
             ],
             resources: {
               requests: { cpu: '10m', memory: '160Mi' },
-              limits: { cpu: '50m', memory: '224Mi' },
+              limits: { cpu: '500m', memory: '256Mi' },
             },
             livenessProbe: {
               httpGet: { path: '/', port: 'http' },
