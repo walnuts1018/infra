@@ -10,7 +10,7 @@ local app = import 'app.json5';
     },
   },
   spec: {
-    schedules: ['*/5 * * * *'],
+    schedules: ['0 * * * *'],
     timezone: 'Asia/Tokyo',
     concurrencyPolicy: 'Forbid',
     startingDeadlineSeconds: 120,
