@@ -73,7 +73,7 @@ local awsIdentity(stack) = {
 };
 local installTofu = {
   name: 'install-tofu',
-  image: 'ghcr.io/opentofu/opentofu:1.13.1@sha256:1df996fca13806a20d5a3d3ad54acdcf76bcb1aa4ac30b5ba169b9e4cecdbcc8',
+  image: 'ghcr.io/opentofu/opentofu:1.13.12@sha256:3e0947935fed2fbb8c996e9b299634bb38975b210d53b0bacc7a31dd3db5dd73',
   command: ['/bin/sh', '-c'],
   args: ['version="$(tofu version | head -n 1 | cut -d " " -f 2 | cut -c 2-)"; mkdir -p "/runner/bin/OpenTofu/$version" && cp /usr/local/bin/tofu "/runner/bin/OpenTofu/$version/tofu"'],
   volumeMounts: [{ name: 'tofu-bin', mountPath: '/runner/bin' }],
