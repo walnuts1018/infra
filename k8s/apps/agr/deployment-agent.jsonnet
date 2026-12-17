@@ -62,7 +62,7 @@ local sa = import 'service-account-app.jsonnet';
             ],
             resources: {
               requests: { cpu: '10m', memory: '96Mi' },
-              limits: { cpu: '50m', memory: '160Mi' },
+              limits: { cpu: '50m', memory: '256Mi' },
             },
             startupProbe: {
               httpGet: { path: '/livez', port: 'health' },

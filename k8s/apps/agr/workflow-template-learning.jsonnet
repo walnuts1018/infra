@@ -71,7 +71,7 @@ local rolloutResources = {
   },
   limits: {
     cpu: '1750m',
-    memory: '1792Mi',
+    memory: '2560Mi',
     'ephemeral-storage': '3Gi',
   },
 };
@@ -82,8 +82,8 @@ local evaluationResources = {
     'ephemeral-storage': '512Mi',
   },
   limits: {
-    cpu: '1800m',
-    memory: '1408Mi',
+    cpu: '2',
+    memory: '2176Mi',
     'ephemeral-storage': '3Gi',
   },
 };
@@ -94,8 +94,8 @@ local verifyResources = {
     'ephemeral-storage': '128Mi',
   },
   limits: {
-    cpu: '750m',
-    memory: '1024Mi',
+    cpu: '1',
+    memory: '1536Mi',
     'ephemeral-storage': '1Gi',
   },
 };
@@ -530,9 +530,9 @@ local anyLookRejected = std.join(' || ', [
           image: trainingImage,
           resources: {
             limits: {
-              cpu: '1',
+              cpu: '1200m',
               'ephemeral-storage': '1Gi',
-              memory: '2304Mi',
+              memory: '3200Mi',
             },
             requests: {
               cpu: '600m',
@@ -700,9 +700,9 @@ local anyLookRejected = std.join(' || ', [
           ]),
           resources: {
             limits: {
-              cpu: '750m',
+              cpu: '1',
               'ephemeral-storage': '4Gi',
-              memory: '800Mi',
+              memory: '1216Mi',
             },
             requests: {
               cpu: '500m',
@@ -764,7 +764,7 @@ local anyLookRejected = std.join(' || ', [
             limits: {
               cpu: '5900m',
               'ephemeral-storage': '10Gi',
-              memory: '3584Mi',
+              memory: '5376Mi',
             },
             requests: {
               cpu: '1400m',
@@ -1155,9 +1155,9 @@ local anyLookRejected = std.join(' || ', [
           image: trainingImage,
           resources: {
             limits: {
-              cpu: '1450m',
+              cpu: '1800m',
               'ephemeral-storage': '2Gi',
-              memory: '800Mi',
+              memory: '1280Mi',
             },
             requests: {
               cpu: '900m',
@@ -1304,7 +1304,7 @@ local anyLookRejected = std.join(' || ', [
             limits: {
               cpu: '100m',
               'ephemeral-storage': '1Gi',
-              memory: '256Mi',
+              memory: '128Mi',
             },
             requests: {
               cpu: '10m',

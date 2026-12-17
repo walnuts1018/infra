@@ -30,7 +30,7 @@ local valkeyCredential = import 'external-secret-valkey.jsonnet';
       enabled: true,
       resources: {
         requests: { cpu: '5m', memory: '16Mi' },
-        limits: { cpu: '20m', memory: '32Mi' },
+        limits: { cpu: '20m', memory: '64Mi' },
       },
     },
     resources: {
