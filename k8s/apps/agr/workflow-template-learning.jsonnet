@@ -127,13 +127,13 @@ local evaluationLookTasks = std.flattenArrays([
         ],
       },
     } + (if i == 1 then {} else {
-      // 先行lookで棄却済みなら当該lookのunitは実行されず完了markerも無い。
-      // それでも検証を走らせると存在しないmarkerで失敗するため、unitと同じ条件で止める。
-      when: std.join(' && ', [
-        '{{tasks.verify-look-' + j + '.outputs.parameters.rejected}} == false'
-        for j in std.range(1, i - 1)
-      ]),
-    }),
+           // 先行lookで棄却済みなら当該lookのunitは実行されず完了markerも無い。
+           // それでも検証を走らせると存在しないmarkerで失敗するため、unitと同じ条件で止める。
+           when: std.join(' && ', [
+             '{{tasks.verify-look-' + j + '.outputs.parameters.rejected}} == false'
+             for j in std.range(1, i - 1)
+           ]),
+         }),
   ]
   for i in std.range(1, 4)
 ]);
