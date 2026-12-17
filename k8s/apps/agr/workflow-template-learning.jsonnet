@@ -27,8 +27,8 @@ local trainPodSpecPatch = std.manifestJsonEx(basePodSpecPatch {
   },
 }, '', '', ':');
 local stagePod = import '_workflow_templates/stage-pod.libsonnet';
-local trainingImage = 'ghcr.io/walnuts1018/agr-training:0.1.121@sha256:7d92253d7c4d1d0256df4377e9e4d505c1a2b03d7976acc5c57a4642c2c8659b';
-local workerImage = 'ghcr.io/walnuts1018/agr-worker:0.1.121@sha256:782ba03f7c947fd2c08e223a97e59f141f1396765d636bff39117efd3708abc0';
+local trainingImage = 'ghcr.io/walnuts1018/agr-training:0.1.122@sha256:bc1951c90c23b80e27abfc75e3dd994db8815c6b0b8a7411e713456ba0c823d8';
+local workerImage = 'ghcr.io/walnuts1018/agr-worker:0.1.122@sha256:250218427c0251e309124b7c6bac23c47a623a491a88c9aae7f61595c1680145';
 local workerRetryStrategy = {
   limit: '5',
   retryPolicy: 'Always',
