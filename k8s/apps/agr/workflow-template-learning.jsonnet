@@ -435,12 +435,12 @@ local anyLookRejected = std.join(' || ', [
             limits: {
               cpu: '500m',
               'ephemeral-storage': '1Gi',
-              memory: '256Mi',
+              memory: '512Mi',
             },
             requests: {
               cpu: '100m',
               'ephemeral-storage': '128Mi',
-              memory: '128Mi',
+              memory: '256Mi',
             },
           },
           securityContext: stagePod.securityContext,
@@ -1304,12 +1304,12 @@ local anyLookRejected = std.join(' || ', [
             limits: {
               cpu: '100m',
               'ephemeral-storage': '1Gi',
-              memory: '64Mi',
+              memory: '256Mi',
             },
             requests: {
               cpu: '10m',
               'ephemeral-storage': '128Mi',
-              memory: '32Mi',
+              memory: '64Mi',
             },
           },
           securityContext: stagePod.securityContext,
