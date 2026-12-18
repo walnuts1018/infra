@@ -80,6 +80,8 @@ local installTofu = {
   resources: { requests: { cpu: '10m', memory: '32Mi' }, limits: { memory: '128Mi' } },
   securityContext: { allowPrivilegeEscalation: false, capabilities: { drop: ['ALL'] } },
 };
+local tofuImageRef = std.split(std.split(installTofu.image, '@')[0], ':');
+local tofuVersion = tofuImageRef[std.length(tofuImageRef) - 1];
 [
   {
     apiVersion: apiVersion,
@@ -92,7 +94,7 @@ local installTofu = {
     spec: {
       repository: { url: 'https://github.com/walnuts1018/infra.git' },
       terraform: { enabled: false },
-      opentofu: { enabled: true, version: '1.13.1' },
+      opentofu: { enabled: true, version: tofuVersion },
       remediationStrategy: {
         autoApply: std.member(autoApplyStacks, stack),
         applyWithoutPlanArtifact: false,
