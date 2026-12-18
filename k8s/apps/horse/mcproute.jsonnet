@@ -6,7 +6,8 @@ local settings = import '../mcp-authplane/settings.libsonnet';
 local horseApp = import './app.json5';
 local backend = import './mcp-backend.jsonnet';
 local registration = import './mcp-registration.libsonnet';
-local readTools = [
+local allowedTools = [
+  'pair_horse_account',
   'get_household_context',
   'search_purchases',
   'get_purchase',
@@ -40,7 +41,7 @@ if !registration.publishRoute then [] else
         group: 'gateway.envoyproxy.io',
         kind: 'Backend',
         path: registration.path,
-        toolSelector: { include: readTools },
+        toolSelector: { include: allowedTools },
         forwardHeaders: [{ name: registration.identityHeaders[claim] } for claim in std.objectFields(registration.identityHeaders)],
       }],
       securityPolicy: {
