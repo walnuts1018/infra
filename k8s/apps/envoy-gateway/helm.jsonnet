@@ -1,11 +1,14 @@
 local helm = import '../../components/helm.libsonnet';
 local app = import 'app.json5';
+local router = import '../agent-router/app.json5';
+local extensionManager = import '../agent-router/extension-manager.libsonnet';
 function() (helm) {
   name: app.name,
   namespace: app.namespace,
   ociChartURL: 'docker.io/envoyproxy/gateway-helm',
   targetRevision: '1.10.1',
   valuesObject: std.mergePatch(
-    std.parseYaml(importstr 'values.yaml'), {}
+    std.parseYaml(importstr 'values.yaml'),
+    if std.objectHas(router.clusters, 'kurumi') then { config: { envoyGateway: { extensionManager: extensionManager } } } else {}
   ),
 }
