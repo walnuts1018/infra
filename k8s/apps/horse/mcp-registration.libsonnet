@@ -5,4 +5,5 @@
   path: '/mcp',
   uri: 'https://' + self.host + self.path,
   readScopes: ['horse:read'],
+  privateScopes: ['horse:link'],
 }
