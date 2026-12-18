@@ -4,7 +4,7 @@ container {
         prefix "192.168.20.0/29"
     }
     name netbird {
-        image "docker.io/netbirdio/netbird:0.85.1@sha256:bcdc996fb0435aecc41f9cd25862424e899ede8842b9d71ea85b89e35796a74c"
+        image "docker.io/netbirdio/netbird:0.85.2@sha256:51e03e12652d24976bdb6655fc5acb9434700d8db109a54d6cdd3c7d7ae217c2"
         capability "net-admin"
         capability "net-raw"
         device tun {
