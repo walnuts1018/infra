@@ -764,7 +764,7 @@ local anyLookRejected = std.join(' || ', [
           command: ['/bin/sh', '-c'],
           args: [
             |||
-              /app/.venv/bin/agr-build-teacher --dataset-manifest-uri {{inputs.parameters.dataset-uri}}/manifest.json --output {{inputs.parameters.dataset-uri}}/teacher.json --plan-uri {{inputs.parameters.plan-uri}} --argo-output-dir /tmp/teacher-output || true
+              /app/.venv/bin/agr-build-teacher --dataset-manifest-uri {{inputs.parameters.dataset-uri}} --plan-uri {{inputs.parameters.plan-uri}} --argo-output-dir /tmp/teacher-output || true
             |||,
           ],
           env: s3Env('agr-dataset', 'agr-dataset', serviceEnv + [
