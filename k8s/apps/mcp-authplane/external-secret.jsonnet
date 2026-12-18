@@ -26,7 +26,7 @@ local runtimeSecret(name) = {
   template_data: {
     'session-secret': '{{ index . "session-secret" }}',
     'admin-api-key': '{{ index . "admin-api-key" }}',
-    'master-key': '{{ index . "master-key" }}',
+    'aes-master-key': '{{ index . "master-key" }}',
     'oidc-client-id': '{{ index . "oidc-client-id" }}',
     'oidc-client-secret': '{{ index . "oidc-client-secret" }}',
     dsn: 'postgresql://%s:{{ index . "database-password" }}@%s:5432/%s?sslmode=require' % [settings.databaseName, settings.databaseHost, settings.databaseName],

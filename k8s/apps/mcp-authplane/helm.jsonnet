@@ -14,7 +14,10 @@ function() (helm) {
   targetRevision: '0.4.5',
   valuesObject: {
     fullnameOverride: app.name,
-    secrets: { existingSecret: settings.secretName },
+    secrets: {
+      existingSecret: settings.secretName,
+      dataEncryption: { existingSecret: settings.secretName },
+    },
     externalDatabase: {
       existingSecret: settings.secretName,
       existingSecretKey: 'dsn',
@@ -43,7 +46,6 @@ function() (helm) {
       resources: registrations.mintResources,
     },
     extraEnv: [
-      secretEnv('MCP_AUTHPLANE_MASTER_KEY', 'master-key'),
       secretEnv('AUTHPLANE_OIDC_CLIENT_ID', 'oidc-client-id'),
       secretEnv('AUTHPLANE_OIDC_CLIENT_SECRET', 'oidc-client-secret'),
     ],
