@@ -269,7 +269,7 @@ local anyLookRejected = std.join(' || ', [
             {
               name: 'teacher',
               template: 'teacher',
-              depends: 'dataset.Succeeded',
+              dependencies: ['dataset'],
               continueOn: { failed: true },
               arguments: {
                 parameters: [
@@ -282,7 +282,7 @@ local anyLookRejected = std.join(' || ', [
             {
               name: 'train',
               template: 'train',
-              depends: 'teacher.Succeeded || teacher.Failed',
+              dependencies: ['teacher'],
               arguments: {
                 parameters: [
                   { name: 'generation-id', value: '{{tasks.plan.outputs.parameters.generation-id}}' },
