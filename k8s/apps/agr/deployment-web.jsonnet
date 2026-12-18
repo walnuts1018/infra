@@ -38,8 +38,8 @@ local app = import 'app.json5';
               { name: 'NEXT_TELEMETRY_DISABLED', value: '1' },
             ],
             resources: {
-              requests: { cpu: '50m', memory: '256Mi' },
-              limits: { cpu: '1', memory: '1Gi' },
+              requests: { cpu: '10m', memory: '160Mi' },
+              limits: { cpu: '500m', memory: '512Mi' },
             },
             livenessProbe: {
               httpGet: { path: '/', port: 'http' },

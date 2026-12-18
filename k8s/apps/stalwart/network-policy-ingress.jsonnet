@@ -23,13 +23,6 @@ local app = import 'app.json5';
           { protocol: 'TCP', port: 993 },
         ],
       },
-      {
-        from: [{
-          namespaceSelector: { matchLabels: { 'kubernetes.io/metadata.name': 'horse' } },
-          podSelector: { matchLabels: { app: 'horse-api' } },
-        }],
-        ports: [{ protocol: 'TCP', port: 993 }],
-      },
     ],
   },
 }

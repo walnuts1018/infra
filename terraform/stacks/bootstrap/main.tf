@@ -30,6 +30,10 @@ terraform {
       source  = "1Password/onepassword"
       version = "3.4.0"
     }
+    random = {
+      source  = "hashicorp/random"
+      version = "3.9.1"
+    }
     aws = {
       source  = "registry.opentofu.org/hashicorp/aws"
       version = "6.69.1"

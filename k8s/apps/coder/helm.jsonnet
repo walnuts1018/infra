@@ -4,6 +4,6 @@ local app = import 'app.json5';
   namespace: app.namespace,
   chart: 'coder',
   repoURL: 'https://helm.coder.com/v2',
-  targetRevision: '2.39.5',
+  targetRevision: '2.40.2',
   values: (importstr 'values.yaml'),
 }

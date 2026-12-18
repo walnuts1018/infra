@@ -1,7 +1,7 @@
 local stagePod = import '_workflow_templates/stage-pod.libsonnet';
 local app = import 'app.json5';
 local podSpecPatch = std.manifestJsonEx(import '_workflow_templates/pod-spec-patch.libsonnet', '', '', ':');
-local image = 'ghcr.io/walnuts1018/agr-training:0.1.127@sha256:faa7c663fc64eee460f4a7cf2ef74320cc9de88a4a4d0b5c2e3350b4a22fb6e9';
+local image = 'ghcr.io/walnuts1018/agr-training:0.1.132@sha256:0ad855b8cb9b8cc52e070986f6213d1d226bbebe0871170480ded5535f3187af';
 {
   apiVersion: 'argoproj.io/v1alpha1',
   kind: 'CronWorkflow',
@@ -61,8 +61,8 @@ local image = 'ghcr.io/walnuts1018/agr-training:0.1.127@sha256:faa7c663fc64eee46
             },
           ]),
           resources: {
-            requests: { cpu: '100m', memory: '256Mi', 'ephemeral-storage': '128Mi' },
-            limits: { cpu: '500m', memory: '1Gi', 'ephemeral-storage': '1Gi' },
+            requests: { cpu: '250m', memory: '640Mi', 'ephemeral-storage': '128Mi' },
+            limits: { cpu: '500m', memory: '1280Mi', 'ephemeral-storage': '1Gi' },
           },
           securityContext: stagePod.securityContext,
           volumeMounts: stagePod.volumeMounts,
