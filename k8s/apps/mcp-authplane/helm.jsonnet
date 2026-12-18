@@ -34,6 +34,7 @@ function() (helm) {
       cimd: { enabled: std.length(registrations.mintResources) > 0 },
       oauth: { require_scope: true, default_client_scope: std.join(' ', registrations.readScopes) },
       client_credentials: { enabled: false },
+      dpop: { enabled: false },
       token_exchange: { enabled: false },
       xaa: { enabled: false },
       oidc: {
