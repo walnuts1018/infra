@@ -267,14 +267,29 @@ local anyLookRejected = std.join(' || ', [
               },
             },
             {
-              name: 'train',
-              template: 'train',
+              name: 'teacher',
+              template: 'teacher',
               depends: 'dataset.Succeeded',
+              continueOn: { failed: true },
               arguments: {
                 parameters: [
                   { name: 'generation-id', value: '{{tasks.plan.outputs.parameters.generation-id}}' },
                   { name: 'plan-uri', value: '{{tasks.plan.outputs.parameters.plan-uri}}' },
                   { name: 'dataset-uri', value: '{{tasks.dataset.outputs.parameters.dataset-uri}}' },
+                ],
+              },
+            },
+            {
+              name: 'train',
+              template: 'train',
+              depends: 'teacher.Succeeded || teacher.Failed',
+              arguments: {
+                parameters: [
+                  { name: 'generation-id', value: '{{tasks.plan.outputs.parameters.generation-id}}' },
+                  { name: 'plan-uri', value: '{{tasks.plan.outputs.parameters.plan-uri}}' },
+                  { name: 'dataset-uri', value: '{{tasks.dataset.outputs.parameters.dataset-uri}}' },
+                  { name: 'teacher-uri', value: '{{tasks.teacher.outputs.parameters.teacher-uri}}' },
+                  { name: 'teacher-sha256', value: '{{tasks.teacher.outputs.parameters.teacher-sha256}}' },
                   { name: 'learner-artifact-uri', value: '{{tasks.plan.outputs.parameters.learner-artifact-uri}}' },
                   { name: 'learner-sha256', value: '{{tasks.plan.outputs.parameters.learner-sha256}}' },
                 ],
@@ -715,12 +730,77 @@ local anyLookRejected = std.join(' || ', [
         },
       },
       {
+        name: 'teacher',
+        inputs: {
+          parameters: [
+            { name: 'generation-id' },
+            { name: 'plan-uri' },
+            { name: 'dataset-uri' },
+          ],
+        },
+        outputs: {
+          parameters: [
+            {
+              name: 'teacher-uri',
+              valueFrom: {
+                path: '/tmp/teacher-output/teacher-uri',
+                default: '',
+              },
+            },
+            {
+              name: 'teacher-sha256',
+              valueFrom: {
+                path: '/tmp/teacher-output/teacher-sha256',
+                default: '',
+              },
+            },
+          ],
+        },
+        podSpecPatch: podSpecPatch,
+        serviceAccountName: 'agr-dataset',
+        volumes: stagePod.volumes('1Gi'),
+        container: {
+          image: trainingImage,
+          command: ['/app/.venv/bin/agr-build-teacher'],
+          args: [
+            '--input',
+            's3://agr-ai/worker-runs/rollout/{{inputs.parameters.generation-id}}',
+            '--output',
+            '{{inputs.parameters.dataset-uri}}/teacher.json',
+            '--plan-uri',
+            '{{inputs.parameters.plan-uri}}',
+            '--argo-output-dir',
+            '/tmp/teacher-output',
+          ],
+          env: s3Env('agr-dataset', 'agr-dataset', serviceEnv + [
+            { name: 'AGR_WORKFLOW_GENERATION_ID', value: '{{inputs.parameters.generation-id}}' },
+            { name: 'AGR_WORKFLOW_PLAN_URI', value: '{{inputs.parameters.plan-uri}}' },
+          ]),
+          resources: {
+            limits: {
+              cpu: '1',
+              'ephemeral-storage': '1Gi',
+              memory: '1216Mi',
+            },
+            requests: {
+              cpu: '200m',
+              'ephemeral-storage': '256Mi',
+              memory: '608Mi',
+            },
+          },
+          securityContext: stagePod.securityContext,
+          volumeMounts: stagePod.volumeMounts,
+        },
+      },
+      {
         name: 'train',
         inputs: {
           parameters: [
             { name: 'generation-id' },
             { name: 'plan-uri' },
             { name: 'dataset-uri' },
+            { name: 'teacher-uri' },
+            { name: 'teacher-sha256' },
             { name: 'learner-artifact-uri' },
             { name: 'learner-sha256' },
           ],
@@ -742,6 +822,10 @@ local anyLookRejected = std.join(' || ', [
             "{{=inputs.parameters['learner-sha256'] == '' ? 'heuristic-v1' : 'shared-policy-v3'}}",
             '--behavior-policy-artifact-sha256',
             '{{inputs.parameters.learner-sha256}}',
+            '--teacher-artifact-uri',
+            '{{inputs.parameters.teacher-uri}}',
+            '--teacher-artifact-sha256',
+            '{{inputs.parameters.teacher-sha256}}',
             '--argo-output-dir',
             '/tmp/train-output',
           ],
