@@ -28,5 +28,4 @@ local gen = function(namespace)
     },
   };
 
-local authplane = import '../apps/mcp-authplane/app.json5';
-std.map(gen, (import 'namespaces.json5') + (if std.objectHas(authplane.clusters, 'kurumi') then [authplane.namespace] else []))
+std.map(gen, import 'namespaces.json5')

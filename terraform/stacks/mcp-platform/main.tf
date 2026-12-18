@@ -1,25 +1,24 @@
 locals {
-  runtime_secrets = toset([
-    "mcp-authplane-session-secret",
-    "mcp-authplane-admin-api-key",
-    "mcp-authplane-master-key",
-    "mcp-authplane-database-password",
-    "agent-router-session-seed",
-    "agent-router-file-id-seed",
-  ])
+  pomerium_random_secrets = toset(["shared-secret", "cookie-secret", "database-password"])
 }
 
-ephemeral "random_bytes" "runtime" {
-  for_each = local.runtime_secrets
+ephemeral "random_bytes" "pomerium" {
+  for_each = local.pomerium_random_secrets
   length   = 32
 }
 
-resource "onepassword_item" "runtime" {
-  for_each            = local.runtime_secrets
+ephemeral "tls_private_key" "pomerium_signing" {
+  algorithm   = "ECDSA"
+  ecdsa_curve = "P256"
+}
+
+resource "onepassword_item" "pomerium_runtime" {
+  for_each = setunion(local.pomerium_random_secrets, toset(["signing-key"]))
+
   vault               = var.onepassword_vault
-  title               = "terraform-runtime-${each.key}"
+  title               = "terraform-runtime-pomerium-${each.key}"
   category            = "password"
-  password_wo         = ephemeral.random_bytes.runtime[each.key].hex
+  password_wo         = each.key == "signing-key" ? base64encode(ephemeral.tls_private_key.pomerium_signing.private_key_pem) : each.key == "database-password" ? ephemeral.random_bytes.pomerium[each.key].hex : ephemeral.random_bytes.pomerium[each.key].base64
   password_wo_version = 1
 
   lifecycle {
@@ -27,59 +26,44 @@ resource "onepassword_item" "runtime" {
   }
 }
 
-resource "zitadel_project" "mcp_authorization" {
-  org_id                 = local.zitadel_org_id
-  name                   = "MCP Authorization"
-  project_role_check     = true
-  project_role_assertion = false
-}
-
-resource "zitadel_project_role" "mcp_user" {
-  org_id       = local.zitadel_org_id
-  project_id   = zitadel_project.mcp_authorization.id
-  role_key     = "mcp-user"
-  display_name = "MCP User"
-}
-
-resource "zitadel_user_grant" "walnuts_mcp_user" {
-  org_id     = local.zitadel_org_id
-  project_id = zitadel_project.mcp_authorization.id
-  user_id    = local.zitadel_human_user_ids.walnuts
-  role_keys  = [zitadel_project_role.mcp_user.role_key]
-}
-
-resource "zitadel_application_oidc" "authplane" {
-  org_id     = local.zitadel_org_id
-  project_id = zitadel_project.mcp_authorization.id
-  name       = "MCP Authorization"
-
-  redirect_uris               = ["https://mcp-auth.walnuts.dev/oidc/callback"]
-  response_types              = ["OIDC_RESPONSE_TYPE_CODE"]
-  grant_types                 = ["OIDC_GRANT_TYPE_AUTHORIZATION_CODE"]
-  app_type                    = "OIDC_APP_TYPE_WEB"
-  auth_method_type            = "OIDC_AUTH_METHOD_TYPE_BASIC"
-  version                     = "OIDC_VERSION_1_0"
-  access_token_type           = "OIDC_TOKEN_TYPE_JWT"
-  id_token_userinfo_assertion = true
-
-  login_version {
-    login_v2 {
-      base_uri = "https://auth.walnuts.dev/ui/v2/login"
-    }
+removed {
+  from = onepassword_item.runtime
+  lifecycle {
+    destroy = false
   }
 }
 
-resource "onepassword_item" "authplane_oidc" {
-  vault    = var.onepassword_vault
-  title    = "terraform-oidc-mcp-authplane"
-  category = "login"
+removed {
+  from = onepassword_item.authplane_oidc
+  lifecycle {
+    destroy = false
+  }
+}
 
-  section_map = {
-    terraform = {
-      field_map = {
-        "client-id"     = { type = "STRING", value = zitadel_application_oidc.authplane.client_id }
-        "client-secret" = { type = "CONCEALED", value = zitadel_application_oidc.authplane.client_secret }
-      }
-    }
+removed {
+  from = zitadel_application_oidc.authplane
+  lifecycle {
+    destroy = false
+  }
+}
+
+removed {
+  from = zitadel_user_grant.walnuts_mcp_user
+  lifecycle {
+    destroy = false
+  }
+}
+
+removed {
+  from = zitadel_project_role.mcp_user
+  lifecycle {
+    destroy = false
+  }
+}
+
+removed {
+  from = zitadel_project.mcp_authorization
+  lifecycle {
+    destroy = false
   }
 }
