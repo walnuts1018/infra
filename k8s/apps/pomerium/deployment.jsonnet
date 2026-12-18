@@ -26,7 +26,7 @@ local settings = import './settings.libsonnet';
         },
         containers: [{
           name: app.name,
-          image: 'docker.io/pomerium/pomerium:v0.34.4',
+          image: 'docker.io/pomerium/pomerium:v0.34.4@sha256:640d7a664424f34827b88309800043fa2cb16c3c5839ced7cb30a55ce2bf01b7',
           args: ['--config', '/pomerium/config.yaml'],
           ports: [{ name: 'http', containerPort: settings.port }],
           envFrom: [{ secretRef: { name: settings.secretName } }],
