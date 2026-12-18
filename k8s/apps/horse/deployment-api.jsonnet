@@ -4,7 +4,6 @@ local app = import 'app.json5';
 local name = app.name + '-api';
 local externalSecret = import 'external-secret.jsonnet';
 local mcp = import 'mcp-registration.libsonnet';
-local authplane = import '../mcp-authplane/settings.libsonnet';
 local s3Credentials = (import '../../components/seaweedfs-s3-credentials.libsonnet')('horse');
 {
   apiVersion: 'apps/v1',
@@ -129,7 +128,6 @@ local s3Credentials = (import '../../components/seaweedfs-s3-credentials.libsonn
               },
             ] + (if mcp.publishRoute then [
                    { name: 'MCP_GATEWAY_PORT', value: std.toString(mcp.backendPort) },
-                   { name: 'MCP_GATEWAY_ISSUER', value: authplane.issuer },
                    { name: 'MCP_GATEWAY_HOST', value: mcp.backendHost },
                  ] else []),
             livenessProbe: {
