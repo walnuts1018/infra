@@ -4,6 +4,6 @@ local app = import 'app.json5';
   namespace: app.namespace,
   chart: 'victoria-metrics-agent',
   repoURL: 'https://victoriametrics.github.io/helm-charts/',
-  targetRevision: '0.52.0',
+  targetRevision: '0.54.0',
   values: (importstr 'values.yaml'),
 }
