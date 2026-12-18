@@ -1,5 +1,7 @@
 local labels = import '../../components/labels.libsonnet';
 local networkPolicy = import '../../components/network-policy.libsonnet';
+local pomerium = import '../pomerium/app.json5';
+local mcp = import './mcp-registration.libsonnet';
 local app = import 'app.json5';
 local name = app.name + '-api';
 {
@@ -21,7 +23,13 @@ local name = app.name + '-api';
         from: [{ podSelector: { matchLabels: labels(app.name + '-web') } }],
         ports: [{ protocol: 'TCP', port: 8080 }],
       },
-    ],
+    ] + (if mcp.publishRoute then [{
+           from: [{
+             namespaceSelector: { matchLabels: { 'kubernetes.io/metadata.name': pomerium.namespace } },
+             podSelector: { matchLabels: labels(pomerium.name) },
+           }],
+           ports: [{ protocol: 'TCP', port: mcp.backendPort }],
+         }] else []),
     egress: [
       {
         to: [networkPolicy.kubeDns],
@@ -60,6 +68,9 @@ local name = app.name + '-api';
         to: networkPolicy.publicInternet,
         ports: [{ protocol: 'TCP', port: 443 }],
       },
-    ],
+    ] + (if mcp.publishRoute then [{
+           to: [networkPolicy.envoyGatewayProxy],
+           ports: [{ protocol: 'TCP', port: 10443 }],
+         }] else []),
   },
 }
