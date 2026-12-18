@@ -42,7 +42,7 @@ local s3Credentials = (import '../../components/seaweedfs-s3-credentials.libsonn
         initContainers: [
           container {
             name: 'migrate',
-            image: 'ghcr.io/walnuts1018/horse:v0.0.1120@sha256:11590aecb566cc51142d5e3fe05e579218d6e279acffa4a7e97080e10ce3706a',
+            image: 'ghcr.io/walnuts1018/horse:v0.0.1701@sha256:122caf3c58bdd219c04729fc4a2bf1e4a6a65ccdef8fdbe827fb2e68b4d25614',
             imagePullPolicy: 'IfNotPresent',
             securityContext: {
               allowPrivilegeEscalation: false,
@@ -71,7 +71,7 @@ local s3Credentials = (import '../../components/seaweedfs-s3-credentials.libsonn
         containers: [
           container {
             name: 'api',
-            image: 'ghcr.io/walnuts1018/horse:v0.0.1120@sha256:11590aecb566cc51142d5e3fe05e579218d6e279acffa4a7e97080e10ce3706a',
+            image: 'ghcr.io/walnuts1018/horse:v0.0.1701@sha256:122caf3c58bdd219c04729fc4a2bf1e4a6a65ccdef8fdbe827fb2e68b4d25614',
             imagePullPolicy: 'IfNotPresent',
             command: ['/app/api'],
             securityContext: {
@@ -95,7 +95,6 @@ local s3Credentials = (import '../../components/seaweedfs-s3-credentials.libsonn
               { name: 'PUBLIC_ORIGIN', value: 'https://horse.walnuts.dev' },
               { name: 'OIDC_ISSUER_URL', value: 'https://auth.walnuts.dev' },
               { name: 'OIDC_REDIRECT_URL', value: 'https://horse.walnuts.dev/auth/callback' },
-              { name: 'OCR_URL', value: 'http://horse-ocr.horse.svc.cluster.local:8000' },
               { name: 'OTEL_EXPORTER_OTLP_ENDPOINT', value: 'http://default-collector.opentelemetry-collector.svc.cluster.local:4318' },
               { name: 'OTEL_EXPORTER_OTLP_INSECURE', value: 'true' },
               { name: 'SSL_CERT_FILE', value: '/etc/ssl/certs/trust-bundle.pem' },
@@ -120,10 +119,6 @@ local s3Credentials = (import '../../components/seaweedfs-s3-credentials.libsonn
               {
                 name: 'S3_SECRET_ACCESS_KEY',
                 valueFrom: { secretKeyRef: { name: s3Credentials.secretName, key: s3Credentials.secretKeyField } },
-              },
-              {
-                name: 'RABBITMQ_URL',
-                valueFrom: { secretKeyRef: { name: externalSecret.spec.target.name, key: 'RABBITMQ_URL' } },
               },
               {
                 name: 'EMAIL_BODY_ENCRYPTION_KEYS',

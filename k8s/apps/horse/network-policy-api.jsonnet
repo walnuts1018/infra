@@ -53,29 +53,6 @@ local name = app.name + '-api';
         ports: [{ protocol: 'TCP', port: 8333 }],
       },
       {
-        to: [{
-          namespaceSelector: { matchLabels: { 'kubernetes.io/metadata.name': 'rabbitmq' } },
-          podSelector: {
-            matchLabels: {
-              'app.kubernetes.io/component': 'rabbitmq',
-              'app.kubernetes.io/name': 'default',
-            },
-          },
-        }],
-        ports: [{ protocol: 'TCP', port: 5672 }],
-      },
-      {
-        to: [{ podSelector: { matchLabels: labels(app.name + '-ocr') } }],
-        ports: [{ protocol: 'TCP', port: 8000 }],
-      },
-      {
-        to: [{
-          namespaceSelector: { matchLabels: { 'kubernetes.io/metadata.name': 'stalwart' } },
-          podSelector: { matchLabels: { app: 'stalwart' } },
-        }],
-        ports: [{ protocol: 'TCP', port: 993 }],
-      },
-      {
         to: [networkPolicy.otelDefaultCollector],
         ports: [{ protocol: 'TCP', port: 4318 }],
       },

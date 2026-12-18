@@ -1,3 +1,4 @@
+local authplane = import '../mcp-authplane/app.json5';
 [
   {
     db_name: 'horse',
@@ -133,4 +134,11 @@
     db_name: 'gha_cache_server',
     user_name: 'gha_cache_server',
   },
-]
+] + (if std.objectHas(authplane.clusters, 'kurumi') then [
+       {
+         db_name: 'mcp_authplane',
+         user_name: 'mcp_authplane',
+         secret_source_key: 'terraform-runtime-mcp-authplane-database-password',
+         secret_source_property: 'password',
+       },
+     ] else [])

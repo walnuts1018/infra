@@ -1,14 +1,14 @@
 local stacks = import '../../../terraform/stack-names.json';
 local store = 'onepassword-terraform-runner';
 local namespace(stack) = 'terraform-runner-' + stack;
-local onepasswordProviderStacks = ['apps', 'aws-sso', 'cloudflare', 'horse', 'minio-biscuit', 'netbird', 'seaweedfs', 'stalwart', 'zitadel'];
+local onepasswordProviderStacks = ['apps', 'aws-sso', 'cloudflare', 'horse', 'mcp-platform', 'minio-biscuit', 'netbird', 'seaweedfs', 'stalwart', 'zitadel'];
 local variables(stack) =
   ['state_passphrase'] +
   (if stack == 'zitadel' then ['zitadel_google_idp_client_secret'] else []);
 local remoteVariables(stack) = [
   {
     secretKey: variable,
-    remoteRef: { key: 'terraform-' + stack, property: variable },
+    remoteRef: { key: 'terraform-' + stack, property: if stack == 'mcp-platform' then 'password' else variable },
   }
   for variable in variables(stack)
 ];

@@ -86,7 +86,7 @@ local piccaS3ClientNames = [
               {
                 key: 'app.kubernetes.io/name',
                 operator: 'In',
-                values: ['horse-api', 'horse-worker'],
+                values: ['horse-api'],
               },
             ],
           }),
