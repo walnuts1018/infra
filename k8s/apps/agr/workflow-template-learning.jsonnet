@@ -269,8 +269,7 @@ local anyLookRejected = std.join(' || ', [
             {
               name: 'teacher',
               template: 'teacher',
-              dependencies: ['dataset'],
-              continueOn: { failed: true },
+              depends: 'dataset.Succeeded',
               arguments: {
                 parameters: [
                   { name: 'generation-id', value: '{{tasks.plan.outputs.parameters.generation-id}}' },
@@ -282,7 +281,7 @@ local anyLookRejected = std.join(' || ', [
             {
               name: 'train',
               template: 'train',
-              dependencies: ['teacher'],
+              depends: 'teacher.Succeeded',
               arguments: {
                 parameters: [
                   { name: 'generation-id', value: '{{tasks.plan.outputs.parameters.generation-id}}' },
@@ -761,16 +760,12 @@ local anyLookRejected = std.join(' || ', [
         volumes: stagePod.volumes('1Gi'),
         container: {
           image: trainingImage,
-          command: ['/app/.venv/bin/agr-build-teacher'],
+          // 任意の教師なので、生成できなくても通常学習を止めない。失敗はログと空の出力parameterに残る。
+          command: ['/bin/sh', '-c'],
           args: [
-            '--input',
-            's3://agr-ai/worker-runs/rollout/{{inputs.parameters.generation-id}}',
-            '--output',
-            '{{inputs.parameters.dataset-uri}}/teacher.json',
-            '--plan-uri',
-            '{{inputs.parameters.plan-uri}}',
-            '--argo-output-dir',
-            '/tmp/teacher-output',
+            |||
+              /app/.venv/bin/agr-build-teacher --input s3://agr-ai/worker-runs/rollout/{{inputs.parameters.generation-id}} --output {{inputs.parameters.dataset-uri}}/teacher.json --plan-uri {{inputs.parameters.plan-uri}} --argo-output-dir /tmp/teacher-output || true
+            |||,
           ],
           env: s3Env('agr-dataset', 'agr-dataset', serviceEnv + [
             { name: 'AGR_WORKFLOW_GENERATION_ID', value: '{{inputs.parameters.generation-id}}' },
