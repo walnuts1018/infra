@@ -1,5 +1,11 @@
 [
   {
+    db_name: 'mcp_authplane',
+    user_name: 'mcp_authplane',
+    secret_source_key: 'terraform-runtime-mcp-authplane-database-password',
+    secret_source_property: 'password',
+  },
+  {
     db_name: 'horse',
     user_name: 'horse',
     secret_source_key: 'terraform-external-secrets',

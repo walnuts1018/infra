@@ -1,13 +1,13 @@
 local stacks = import '../../../terraform/stack-names.json';
 local autoApplyStacks = ['apps', 'aws-sso', 'cloudflare', 'google-cloud', 'horse', 'minio-biscuit', 'netbird', 'seaweedfs', 'stalwart', 'zitadel'];
-local enabledStacks = autoApplyStacks;
+local enabledStacks = autoApplyStacks + ['mcp-platform'];
 local triggers(stack) =
   ['../../../k8s/apps/burrito'] +
   (if stack == 'apps' then ['../../modules/zitadel-oidc-app'] else []) +
   (if std.member(['google-cloud', 'horse'], stack) then ['../../google-common-services.json'] else []) +
   (if stack == 'seaweedfs' then ['../../../k8s/apps/seaweedfs-default/_configs/desired-state.json'] else []) +
-  (if std.member(['apps', 'aws-sso', 'horse', 'minio-biscuit', 'netbird', 'stalwart', 'zitadel'], stack) then ['../../zitadel-users.json'] else []);
-local onepasswordProviderStacks = ['apps', 'aws-sso', 'cloudflare', 'horse', 'minio-biscuit', 'netbird', 'seaweedfs', 'stalwart', 'zitadel'];
+  (if std.member(['apps', 'aws-sso', 'horse', 'mcp-platform', 'minio-biscuit', 'netbird', 'stalwart', 'zitadel'], stack) then ['../../zitadel-users.json'] else []);
+local onepasswordProviderStacks = ['apps', 'aws-sso', 'cloudflare', 'horse', 'mcp-platform', 'minio-biscuit', 'netbird', 'seaweedfs', 'stalwart', 'zitadel'];
 local apiVersion = 'config.terraform.padok.cloud/v1alpha1';
 local namespace(stack) = 'terraform-runner-' + stack;
 local activeStacks = [stack for stack in stacks if std.member(enabledStacks, stack)];
