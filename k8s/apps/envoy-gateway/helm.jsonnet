@@ -1,7 +1,7 @@
 local helm = import '../../components/helm.libsonnet';
-local app = import 'app.json5';
 local router = import '../agent-router/app.json5';
 local extensionManager = import '../agent-router/extension-manager.libsonnet';
+local app = import 'app.json5';
 function() (helm) {
   name: app.name,
   namespace: app.namespace,

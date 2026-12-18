@@ -127,19 +127,19 @@ local s3Credentials = (import '../../components/seaweedfs-s3-credentials.libsonn
                 valueFrom: { secretKeyRef: { name: externalSecret.spec.target.name, key: 'EMAIL_BODY_ENCRYPTION_KEYS' } },
               },
             ] + (if mcp.publishRoute then [
-              { name: 'MCP_OAUTH_ISSUER_URL', value: authplane.issuer },
-              { name: 'MCP_OAUTH_JWKS_URL', value: authplane.jwksURI },
-              { name: 'MCP_PUBLIC_ORIGIN', value: mcp.origin },
-              { name: 'MCP_BACKEND_HOST', value: mcp.backendHost },
-              {
-                name: 'MCP_LINK_CLIENT_ID',
-                valueFrom: { secretKeyRef: { name: mcp.linkSecretName, key: 'client-id' } },
-              },
-              {
-                name: 'MCP_LINK_CLIENT_SECRET',
-                valueFrom: { secretKeyRef: { name: mcp.linkSecretName, key: 'client-secret' } },
-              },
-            ] else []),
+                   { name: 'MCP_OAUTH_ISSUER_URL', value: authplane.issuer },
+                   { name: 'MCP_OAUTH_JWKS_URL', value: authplane.jwksURI },
+                   { name: 'MCP_PUBLIC_ORIGIN', value: mcp.origin },
+                   { name: 'MCP_BACKEND_HOST', value: mcp.backendHost },
+                   {
+                     name: 'MCP_LINK_CLIENT_ID',
+                     valueFrom: { secretKeyRef: { name: mcp.linkSecretName, key: 'client-id' } },
+                   },
+                   {
+                     name: 'MCP_LINK_CLIENT_SECRET',
+                     valueFrom: { secretKeyRef: { name: mcp.linkSecretName, key: 'client-secret' } },
+                   },
+                 ] else []),
             livenessProbe: {
               httpGet: { path: '/healthz', port: 'http' },
               periodSeconds: 10,
