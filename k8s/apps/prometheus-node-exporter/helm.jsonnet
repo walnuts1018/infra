@@ -4,6 +4,6 @@ local app = import 'app.json5';
   namespace: app.namespace,
   chart: 'prometheus-node-exporter',
   repoURL: 'https://prometheus-community.github.io/helm-charts',
-  targetRevision: '5.2.0',
+  targetRevision: '6.0.1',
   values: (importstr 'values.yaml'),
 }
