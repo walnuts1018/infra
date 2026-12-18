@@ -16,7 +16,7 @@ local app = import 'app.json5';
       spec: {
         containers: [{
           name: 'dashboard',
-          image: 'netbirdio/dashboard:v2.101.0@sha256:4ffc76afda0c0d8cf4de9cea50a293b4760e139d59c43f8a8080920eea307bd1',
+          image: 'netbirdio/dashboard:v2.103.1@sha256:ce099074c41c54e79bb60f46f34f711c588cabf42f8b56b3e10b5e8f38826319',
           env: [
             {
               name: 'NETBIRD_MGMT_API_ENDPOINT',

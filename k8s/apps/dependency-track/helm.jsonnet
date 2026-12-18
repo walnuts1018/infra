@@ -3,7 +3,7 @@ local app = import 'app.json5';
   name: app.name,
   namespace: app.namespace,
   ociChartURL: 'ghcr.io/dependencytrack/helm-charts/dependency-track',
-  targetRevision: '2.11.0',
+  targetRevision: '2.12.0',
   values: (importstr 'values.yaml'),
 } + {
   metadata+: {

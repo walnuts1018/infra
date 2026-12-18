@@ -28,7 +28,7 @@ local app = import 'app.json5';
         containers: [
           std.mergePatch((import '../../components/container.libsonnet') {
             name: 'web',
-            image: 'ghcr.io/walnuts1018/agr-web:0.1.120@sha256:115a4896e4b30bb47e652ed73725655461bf14aa5d5fe808405decdaf5ed7574',
+            image: 'ghcr.io/walnuts1018/agr-web:0.1.127@sha256:c77a8ff44986660767c319eb03c9cb72345295d22f76afff138b44d96217cd46',
             imagePullPolicy: 'IfNotPresent',
             ports: [
               { name: 'http', containerPort: 3000, protocol: 'TCP' },
@@ -38,8 +38,8 @@ local app = import 'app.json5';
               { name: 'NEXT_TELEMETRY_DISABLED', value: '1' },
             ],
             resources: {
-              requests: { cpu: '50m', memory: '256Mi' },
-              limits: { cpu: '1', memory: '1Gi' },
+              requests: { cpu: '10m', memory: '160Mi' },
+              limits: { cpu: '500m', memory: '512Mi' },
             },
             livenessProbe: {
               httpGet: { path: '/', port: 'http' },

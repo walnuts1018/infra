@@ -36,7 +36,7 @@ local secretName = (import 'external-secret.jsonnet').spec.target.name;
         containers: [
           {
             name: 'prober',
-            image: 'ghcr.io/servercontainers/samba:a3.24.4-s4.23.8-r0@sha256:c14d1a0e7da2fd038fdcc39eb4c42c6995f73f0966c206a4116aca4fae89c49a',
+            image: 'ghcr.io/servercontainers/samba:a3.25.1-s4.23.14-r0@sha256:796bf849bc282a88fae49fd9a7afa4333d67d83e6583a011dd9f44898c494576',
             imagePullPolicy: 'IfNotPresent',
             command: ['/bin/sh', '/config/probe.sh'],
             ports: [

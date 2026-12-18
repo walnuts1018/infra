@@ -27,8 +27,8 @@ local trainPodSpecPatch = std.manifestJsonEx(basePodSpecPatch {
   },
 }, '', '', ':');
 local stagePod = import '_workflow_templates/stage-pod.libsonnet';
-local trainingImage = 'ghcr.io/walnuts1018/agr-training:0.1.120@sha256:79025694ca10dd0bad85515e6909da3df3a453556259151e8866c18729dda374';
-local workerImage = 'ghcr.io/walnuts1018/agr-worker:0.1.120@sha256:43146b1736fbb9aecc7bcd339e4db141328ad644cb3e1c196953fd3668660342';
+local trainingImage = 'ghcr.io/walnuts1018/agr-training:0.1.132@sha256:0ad855b8cb9b8cc52e070986f6213d1d226bbebe0871170480ded5535f3187af';
+local workerImage = 'ghcr.io/walnuts1018/agr-worker:0.1.132@sha256:e800abdb8287a6f02f8156a8df5367bd83b18e1f96dab80df2e00ca612d74514';
 local workerRetryStrategy = {
   limit: '5',
   retryPolicy: 'Always',
@@ -63,27 +63,39 @@ local s3Env(role, controllerId, extra=[]) =
     { name: 'WORKER_CONTROLLER_ID', value: controllerId },
     { name: 'AGR_WORKFLOW_UID', value: '{{workflow.uid}}' },
   ] + extra);
-local workerResources = {
+local rolloutResources = {
   requests: {
-    cpu: '1',
-    memory: '2Gi',
+    cpu: '650m',
+    memory: '1280Mi',
     'ephemeral-storage': '512Mi',
   },
   limits: {
-    cpu: '1500m',
-    memory: '4Gi',
+    cpu: '1750m',
+    memory: '2560Mi',
+    'ephemeral-storage': '3Gi',
+  },
+};
+local evaluationResources = {
+  requests: {
+    cpu: '1',
+    memory: '1088Mi',
+    'ephemeral-storage': '512Mi',
+  },
+  limits: {
+    cpu: '2',
+    memory: '2176Mi',
     'ephemeral-storage': '3Gi',
   },
 };
 local verifyResources = {
   requests: {
-    cpu: '100m',
-    memory: '256Mi',
+    cpu: '500m',
+    memory: '768Mi',
     'ephemeral-storage': '128Mi',
   },
   limits: {
-    cpu: '500m',
-    memory: '1Gi',
+    cpu: '1',
+    memory: '1536Mi',
     'ephemeral-storage': '1Gi',
   },
 };
@@ -126,7 +138,14 @@ local evaluationLookTasks = std.flattenArrays([
           { name: 'unit-count', value: '{{inputs.parameters.look-' + i + '-unit-count}}' },
         ],
       },
-    },
+    } + (if i == 1 then {} else {
+           // 先行lookで棄却済みなら当該lookのunitは実行されず完了markerも無い。
+           // それでも検証を走らせると存在しないmarkerで失敗するため、unitと同じ条件で止める。
+           when: std.join(' && ', [
+             '{{tasks.verify-look-' + j + '.outputs.parameters.rejected}} == false'
+             for j in std.range(1, i - 1)
+           ]),
+         }),
   ]
   for i in std.range(1, 4)
 ]);
@@ -248,14 +267,28 @@ local anyLookRejected = std.join(' || ', [
               },
             },
             {
-              name: 'train',
-              template: 'train',
+              name: 'teacher',
+              template: 'teacher',
               depends: 'dataset.Succeeded',
               arguments: {
                 parameters: [
                   { name: 'generation-id', value: '{{tasks.plan.outputs.parameters.generation-id}}' },
                   { name: 'plan-uri', value: '{{tasks.plan.outputs.parameters.plan-uri}}' },
                   { name: 'dataset-uri', value: '{{tasks.dataset.outputs.parameters.dataset-uri}}' },
+                ],
+              },
+            },
+            {
+              name: 'train',
+              template: 'train',
+              depends: 'teacher.Succeeded',
+              arguments: {
+                parameters: [
+                  { name: 'generation-id', value: '{{tasks.plan.outputs.parameters.generation-id}}' },
+                  { name: 'plan-uri', value: '{{tasks.plan.outputs.parameters.plan-uri}}' },
+                  { name: 'dataset-uri', value: '{{tasks.dataset.outputs.parameters.dataset-uri}}' },
+                  { name: 'teacher-uri', value: '{{tasks.teacher.outputs.parameters.teacher-uri}}' },
+                  { name: 'teacher-sha256', value: '{{tasks.teacher.outputs.parameters.teacher-sha256}}' },
                   { name: 'learner-artifact-uri', value: '{{tasks.plan.outputs.parameters.learner-artifact-uri}}' },
                   { name: 'learner-sha256', value: '{{tasks.plan.outputs.parameters.learner-sha256}}' },
                 ],
@@ -416,12 +449,12 @@ local anyLookRejected = std.join(' || ', [
             limits: {
               cpu: '500m',
               'ephemeral-storage': '1Gi',
-              memory: '1Gi',
+              memory: '512Mi',
             },
             requests: {
               cpu: '100m',
               'ephemeral-storage': '128Mi',
-              memory: '1Gi',
+              memory: '256Mi',
             },
           },
           securityContext: stagePod.securityContext,
@@ -511,14 +544,14 @@ local anyLookRejected = std.join(' || ', [
           image: trainingImage,
           resources: {
             limits: {
-              cpu: '1',
+              cpu: '1200m',
               'ephemeral-storage': '1Gi',
-              memory: '4Gi',
+              memory: '3200Mi',
             },
             requests: {
-              cpu: '200m',
+              cpu: '600m',
               'ephemeral-storage': '128Mi',
-              memory: '1Gi',
+              memory: '1600Mi',
             },
           },
           securityContext: stagePod.securityContext,
@@ -597,7 +630,7 @@ local anyLookRejected = std.join(' || ', [
             { name: 'WORKER_S3_ENDPOINT', value: 'http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333' },
             { name: 'OMP_NUM_THREADS', value: '1' },
           ]),
-          resources: workerResources,
+          resources: rolloutResources,
           securityContext: stagePod.securityContext,
           volumeMounts: stagePod.volumeMounts,
         },
@@ -681,14 +714,73 @@ local anyLookRejected = std.join(' || ', [
           ]),
           resources: {
             limits: {
-              cpu: '500m',
+              cpu: '1',
               'ephemeral-storage': '4Gi',
-              memory: '1Gi',
+              memory: '1216Mi',
             },
             requests: {
-              cpu: '100m',
+              cpu: '500m',
               'ephemeral-storage': '512Mi',
-              memory: '256Mi',
+              memory: '608Mi',
+            },
+          },
+          securityContext: stagePod.securityContext,
+          volumeMounts: stagePod.volumeMounts,
+        },
+      },
+      {
+        name: 'teacher',
+        inputs: {
+          parameters: [
+            { name: 'generation-id' },
+            { name: 'plan-uri' },
+            { name: 'dataset-uri' },
+          ],
+        },
+        outputs: {
+          parameters: [
+            {
+              name: 'teacher-uri',
+              valueFrom: {
+                path: '/tmp/teacher-output/teacher-uri',
+                default: '',
+              },
+            },
+            {
+              name: 'teacher-sha256',
+              valueFrom: {
+                path: '/tmp/teacher-output/teacher-sha256',
+                default: '',
+              },
+            },
+          ],
+        },
+        podSpecPatch: podSpecPatch,
+        serviceAccountName: 'agr-dataset',
+        volumes: stagePod.volumes('1Gi'),
+        container: {
+          image: trainingImage,
+          // 任意の教師なので、生成できなくても通常学習を止めない。失敗はログと空の出力parameterに残る。
+          command: ['/bin/sh', '-c'],
+          args: [
+            |||
+              /app/.venv/bin/agr-build-teacher --dataset-manifest-uri {{inputs.parameters.dataset-uri}} --plan-uri {{inputs.parameters.plan-uri}} --argo-output-dir /tmp/teacher-output || true
+            |||,
+          ],
+          env: s3Env('agr-dataset', 'agr-dataset', serviceEnv + [
+            { name: 'AGR_WORKFLOW_GENERATION_ID', value: '{{inputs.parameters.generation-id}}' },
+            { name: 'AGR_WORKFLOW_PLAN_URI', value: '{{inputs.parameters.plan-uri}}' },
+          ]),
+          resources: {
+            limits: {
+              cpu: '1',
+              'ephemeral-storage': '1Gi',
+              memory: '1216Mi',
+            },
+            requests: {
+              cpu: '200m',
+              'ephemeral-storage': '256Mi',
+              memory: '608Mi',
             },
           },
           securityContext: stagePod.securityContext,
@@ -702,6 +794,8 @@ local anyLookRejected = std.join(' || ', [
             { name: 'generation-id' },
             { name: 'plan-uri' },
             { name: 'dataset-uri' },
+            { name: 'teacher-uri' },
+            { name: 'teacher-sha256' },
             { name: 'learner-artifact-uri' },
             { name: 'learner-sha256' },
           ],
@@ -723,6 +817,10 @@ local anyLookRejected = std.join(' || ', [
             "{{=inputs.parameters['learner-sha256'] == '' ? 'heuristic-v1' : 'shared-policy-v3'}}",
             '--behavior-policy-artifact-sha256',
             '{{inputs.parameters.learner-sha256}}',
+            '--teacher-artifact-uri',
+            '{{inputs.parameters.teacher-uri}}',
+            '--teacher-artifact-sha256',
+            '{{inputs.parameters.teacher-sha256}}',
             '--argo-output-dir',
             '/tmp/train-output',
           ],
@@ -743,14 +841,14 @@ local anyLookRejected = std.join(' || ', [
           ]),
           resources: {
             limits: {
-              cpu: '4',
+              cpu: '5900m',
               'ephemeral-storage': '10Gi',
-              memory: '16Gi',
+              memory: '5376Mi',
             },
             requests: {
-              cpu: '4',
+              cpu: '1400m',
               'ephemeral-storage': '2Gi',
-              memory: '8Gi',
+              memory: '2688Mi',
             },
           },
           securityContext: stagePod.securityContext,
@@ -833,14 +931,14 @@ local anyLookRejected = std.join(' || ', [
           image: trainingImage,
           resources: {
             limits: {
-              cpu: '1',
+              cpu: '2',
               'ephemeral-storage': '2Gi',
-              memory: '4Gi',
+              memory: '3Gi',
             },
             requests: {
-              cpu: '250m',
+              cpu: '500m',
               'ephemeral-storage': '512Mi',
-              memory: '512Mi',
+              memory: '1Gi',
             },
           },
           securityContext: stagePod.securityContext,
@@ -921,7 +1019,7 @@ local anyLookRejected = std.join(' || ', [
             { name: 'WORKER_S3_ENDPOINT', value: 'http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333' },
             { name: 'OMP_NUM_THREADS', value: '1' },
           ]),
-          resources: workerResources,
+          resources: evaluationResources,
           securityContext: stagePod.securityContext,
           volumeMounts: stagePod.volumeMounts,
         },
@@ -1018,7 +1116,7 @@ local anyLookRejected = std.join(' || ', [
             limits: {
               cpu: '1',
               'ephemeral-storage': '2Gi',
-              memory: '4Gi',
+              memory: '1Gi',
             },
             requests: {
               cpu: '250m',
@@ -1065,9 +1163,9 @@ local anyLookRejected = std.join(' || ', [
           image: trainingImage,
           resources: {
             limits: {
-              cpu: '1',
+              cpu: '500m',
               'ephemeral-storage': '1Gi',
-              memory: '2Gi',
+              memory: '256Mi',
             },
             requests: {
               cpu: '100m',
@@ -1136,14 +1234,14 @@ local anyLookRejected = std.join(' || ', [
           image: trainingImage,
           resources: {
             limits: {
-              cpu: '1',
+              cpu: '1800m',
               'ephemeral-storage': '2Gi',
-              memory: '4Gi',
+              memory: '1280Mi',
             },
             requests: {
-              cpu: '250m',
+              cpu: '900m',
               'ephemeral-storage': '512Mi',
-              memory: '512Mi',
+              memory: '640Mi',
             },
           },
           securityContext: stagePod.securityContext,
@@ -1172,14 +1270,14 @@ local anyLookRejected = std.join(' || ', [
           image: trainingImage,
           resources: {
             limits: {
-              cpu: '1',
+              cpu: '500m',
               'ephemeral-storage': '2Gi',
-              memory: '4Gi',
+              memory: '256Mi',
             },
             requests: {
-              cpu: '250m',
+              cpu: '100m',
               'ephemeral-storage': '512Mi',
-              memory: '512Mi',
+              memory: '128Mi',
             },
           },
           securityContext: stagePod.securityContext,
@@ -1216,12 +1314,12 @@ local anyLookRejected = std.join(' || ', [
             limits: {
               cpu: '500m',
               'ephemeral-storage': '1Gi',
-              memory: '1Gi',
+              memory: '256Mi',
             },
             requests: {
               cpu: '100m',
               'ephemeral-storage': '128Mi',
-              memory: '256Mi',
+              memory: '128Mi',
             },
           },
           securityContext: stagePod.securityContext,
@@ -1283,12 +1381,12 @@ local anyLookRejected = std.join(' || ', [
           image: trainingImage,
           resources: {
             limits: {
-              cpu: '1',
+              cpu: '100m',
               'ephemeral-storage': '1Gi',
-              memory: '2Gi',
+              memory: '512Mi',
             },
             requests: {
-              cpu: '100m',
+              cpu: '10m',
               'ephemeral-storage': '128Mi',
               memory: '128Mi',
             },

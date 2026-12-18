@@ -34,7 +34,7 @@ local sa = import 'service-account-app.jsonnet';
         containers: [
           std.mergePatch((import '../../components/container.libsonnet') {
             name: 'app-agent',
-            image: 'ghcr.io/walnuts1018/agr-server:0.1.120@sha256:f2814d3519fec013d4694d9584f2f8c15cfdc80accf8181960d5fac9f97180e3',
+            image: 'ghcr.io/walnuts1018/agr-server:0.1.132@sha256:6d669657f81a0070b818310d2264e247e0d9df6914292e6a83bb93c6e8b72366',
             imagePullPolicy: 'IfNotPresent',
             command: ['/usr/local/bin/agr-agent'],
             ports: [
@@ -61,8 +61,8 @@ local sa = import 'service-account-app.jsonnet';
               { name: 'OTEL_EXPORTER_OTLP_ENDPOINT', value: 'http://default-collector.opentelemetry-collector.svc.cluster.local:4318' },
             ],
             resources: {
-              requests: { cpu: '1', memory: '1Gi' },
-              limits: { cpu: '2', memory: '2Gi' },
+              requests: { cpu: '10m', memory: '96Mi' },
+              limits: { cpu: '50m', memory: '256Mi' },
             },
             startupProbe: {
               httpGet: { path: '/livez', port: 'health' },

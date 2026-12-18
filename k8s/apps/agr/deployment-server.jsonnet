@@ -34,7 +34,7 @@ local sa = import 'service-account-app.jsonnet';
         containers: [
           std.mergePatch((import '../../components/container.libsonnet') {
             name: 'app-service',
-            image: 'ghcr.io/walnuts1018/agr-server:0.1.120@sha256:f2814d3519fec013d4694d9584f2f8c15cfdc80accf8181960d5fac9f97180e3',
+            image: 'ghcr.io/walnuts1018/agr-server:0.1.132@sha256:6d669657f81a0070b818310d2264e247e0d9df6914292e6a83bb93c6e8b72366',
             imagePullPolicy: 'IfNotPresent',
             ports: [
               { name: 'grpc-web', containerPort: 8080, protocol: 'TCP' },
@@ -65,8 +65,8 @@ local sa = import 'service-account-app.jsonnet';
               { name: 'OTEL_EXPORTER_OTLP_ENDPOINT', value: 'http://default-collector.opentelemetry-collector.svc.cluster.local:4318' },
             ],
             resources: {
-              requests: { cpu: '500m', memory: '1Gi' },
-              limits: { cpu: '4', memory: '4Gi' },
+              requests: { cpu: '50m', memory: '384Mi' },
+              limits: { cpu: '200m', memory: '2Gi' },
             },
             startupProbe: {
               httpGet: { path: '/livez', port: 'health' },
