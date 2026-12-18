@@ -1,4 +1,4 @@
-local service = import './api-service.jsonnet';
+local app = import './app.json5';
 {
   publishRoute: false,
   slug: 'horse',
@@ -7,9 +7,14 @@ local service = import './api-service.jsonnet';
   path: '/mcp',
   origin: 'https://' + self.host,
   uri: self.origin + self.path,
-  backendHost: '%s.%s.svc.cluster.local' % [service.metadata.name, service.metadata.namespace],
-  backendPort: service.spec.ports[0].port,
-  linkSecretName: 'horse-mcp-account-link',
+  backendServiceName: app.name + '-mcp',
+  backendHost: '%s.%s.svc.cluster.local' % [self.backendServiceName, app.namespace],
+  backendPort: 8081,
+  identityHeaders: {
+    iss: 'x-horse-mcp-issuer',
+    sub: 'x-horse-mcp-subject',
+    client_id: 'x-horse-mcp-client',
+    scope: 'x-horse-mcp-scope',
+  },
   readScopes: ['horse:read'],
-  privateScopes: ['horse:link'],
 }

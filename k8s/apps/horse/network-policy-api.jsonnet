@@ -1,6 +1,7 @@
 local labels = import '../../components/labels.libsonnet';
 local networkPolicy = import '../../components/network-policy.libsonnet';
 local app = import 'app.json5';
+local mcp = import 'mcp-registration.libsonnet';
 local name = app.name + '-api';
 {
   apiVersion: 'networking.k8s.io/v1',
@@ -21,7 +22,10 @@ local name = app.name + '-api';
         from: [{ podSelector: { matchLabels: labels(app.name + '-web') } }],
         ports: [{ protocol: 'TCP', port: 8080 }],
       },
-    ],
+    ] + (if mcp.publishRoute then [{
+           from: [networkPolicy.envoyGatewayProxy],
+           ports: [{ protocol: 'TCP', port: mcp.backendPort }],
+         }] else []),
     egress: [
       {
         to: [networkPolicy.kubeDns],

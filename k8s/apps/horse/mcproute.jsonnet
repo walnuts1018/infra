@@ -41,7 +41,7 @@ if !registration.publishRoute then [] else
         kind: 'Backend',
         path: registration.path,
         toolSelector: { include: readTools },
-        forwardHeaders: [{ name: 'Authorization' }],
+        forwardHeaders: [{ name: registration.identityHeaders[claim] } for claim in std.objectFields(registration.identityHeaders)],
       }],
       securityPolicy: {
         authorization: {
@@ -55,9 +55,8 @@ if !registration.publishRoute then [] else
           issuer: settings.issuer,
           audiences: [registration.uri],
           claimToHeaders: [
-            { claim: 'iss', header: 'x-horse-mcp-issuer' },
-            { claim: 'sub', header: 'x-horse-mcp-subject' },
-            { claim: 'client_id', header: 'x-horse-mcp-client' },
+            { claim: claim, header: registration.identityHeaders[claim] }
+            for claim in std.objectFields(registration.identityHeaders)
           ],
           protectedResourceMetadata: {
             resource: registration.uri,
