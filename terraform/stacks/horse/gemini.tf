@@ -57,7 +57,7 @@ resource "google_apikeys_key" "gemini_free" {
     }
   }
 
-  deletion_policy = "PREVENT"
+  deletion_policy = "DELETE"
 
   depends_on = [
     google_project_service.gemini_free_api,
@@ -76,7 +76,7 @@ resource "google_apikeys_key" "gemini_paid" {
     }
   }
 
-  deletion_policy = "PREVENT"
+  deletion_policy = "DELETE"
 
   depends_on = [
     google_project_service.gemini_paid_api,
@@ -96,7 +96,7 @@ resource "google_apikeys_key" "gemini_free_rotated" {
     }
   }
 
-  deletion_policy = "PREVENT"
+  deletion_policy = "DELETE"
 
   depends_on = [
     google_project_service.gemini_free_api,
@@ -115,7 +115,7 @@ resource "google_apikeys_key" "gemini_paid_rotated" {
     }
   }
 
-  deletion_policy = "PREVENT"
+  deletion_policy = "DELETE"
 
   depends_on = [
     google_project_service.gemini_paid_api,
