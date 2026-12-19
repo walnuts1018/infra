@@ -73,6 +73,16 @@ emit resource "cilium.io/v2/CiliumBGPClusterConfig":
             peerConfigRef:
               name: "vanilla-v6"
 
+emit resource "cilium.io/v2/CiliumBGPNodeConfigOverride":
+  metadata:
+    name: "eclair"
+  spec:
+    bgpInstances:
+      - name: "server-vlan"
+        peers:
+          - name: "vanilla-v6"
+            localAddress: "fd7e:bc2d:5f4a:100::15"
+
 emit resource "cilium.io/v2/CiliumClusterwideNetworkPolicy":
   metadata:
     name: "talos-host-ingress"
