@@ -1,7 +1,7 @@
 schedule: "*/5 * * * *"
 
 deschedulerPolicy:
-  # 1回の実行でevectできるのは、1Nodeあたり3Podまでとする
+  # 1回の実行でevictできるのは、1Nodeあたり3Podまでとする
   maxNoOfPodsToEvictPerNode: 3
   metricsProviders:
   - source: KubernetesMetrics
@@ -71,26 +71,6 @@ deschedulerPolicy:
       args:
         podRestartThreshold: 100
         includingInitContainers: true
-    - name: PodLifeTime
-      args:
-        maxPodLifeTimeSeconds: 86400
-        includingInitContainers: true
-        states:
-        - Succeeded
-        - Failed
-        - Unknown
-        - Completed
-        - Error
-        - Evicted
-        - CrashLoopBackOff
-        - ImagePullBackOff
-        - ErrImagePull
-        - CreateContainerConfigError
-        - CreateContainerError
-        - InvalidImageName
-        - OOMKilled
-        - ContainerCannotRun
-        - StartError
 
   - name: actual-usage
     plugins:
@@ -134,3 +114,33 @@ deschedulerPolicy:
         targetThresholds:
           cpu: 90
           memory: 90
+
+  - name: cleanup-failed-pods
+    plugins:
+      deschedule:
+        enabled:
+        - PodLifeTime
+    pluginConfig:
+    - name: DefaultEvictor
+      args:
+        # 終了済みPodの削除目的なので他ノードへの収容チェックは不要
+        nodeFit: false
+        podProtections:
+          defaultDisabled:
+          - PodsWithLocalStorage
+          - FailedBarePods
+    - name: PodLifeTime
+      args:
+        includingInitContainers: true
+        states:
+        - Succeeded
+        - Completed
+        - Failed
+        - Unknown
+        - Error
+        - OOMKilled
+        - Evicted
+        conditions:
+        - type: Ready
+          status: "False"
+          minTimeSinceLastTransitionSeconds: 21600 # 6h
