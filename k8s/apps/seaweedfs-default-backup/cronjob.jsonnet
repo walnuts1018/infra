@@ -57,7 +57,7 @@ local sa = import 'sa.jsonnet';
                   { name: 'AWS_ROLE_SESSION_NAME', value: app.name },
                   { name: 'AWS_WEB_IDENTITY_TOKEN_FILE', value: '/var/run/secrets/sts.seaweedfs.com/serviceaccount/token' },
                   { name: 'AWS_REGION', value: 'us-east-1' },
-                  { name: 'AWS_ENDPOINT_URL_STS', value: 'http://seaweedfs-default-filer.seaweedfs.svc.cluster.local:8333' },
+                  { name: 'AWS_ENDPOINT_URL_STS', value: 'http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333' },
                   {
                     name: 'RCLONE_CONFIG_BISCUIT_ACCESS_KEY_ID',
                     valueFrom: { secretKeyRef: { name: biscuitSecret, key: 'access_key' } },

@@ -23,7 +23,7 @@ local rcloneConf = |||
   provider = SeaweedFS
   env_auth = true
   region = us-east-1
-  endpoint = http://seaweedfs-default-filer.seaweedfs.svc.cluster.local:8333
+  endpoint = http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333
 
   [biscuit]
   type = s3
