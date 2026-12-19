@@ -20,7 +20,7 @@ overrides:
       - local-blocks
 
 ingester:
-  replicas: 1
+  replicas: 0
   resources:
     requests:
       cpu: 5m
@@ -68,8 +68,8 @@ ingester:
     replication_factor: 1
 
 metricsGenerator:
-  enabled: true
-  replicas: 1
+  enabled: false
+  replicas: 0
   resources:
     requests:
       cpu: 20m
@@ -95,9 +95,9 @@ metricsGenerator:
           path: token
 
 distributor:
-  replicas: 2
+  replicas: 0
   autoscaling:
-    enabled: true
+    enabled: false
     minReplicas: 1
     maxReplicas: 3
     targetCPUUtilizationPercentage: 100
@@ -123,13 +123,13 @@ distributor:
           path: token
 
 compactor:
-  replicas: 1
+  replicas: 0
   autoscaling:
-    enabled: true
+    enabled: false
     minReplicas: 1
     maxReplicas: 3
     hpa:
-      enabled: true
+      enabled: false
       targetCPUUtilizationPercentage: 100
       targetMemoryUtilizationPercentage: null
   resources:
@@ -169,9 +169,9 @@ compactor:
     failureThreshold: 3
 
 querier:
-  replicas: 1
+  replicas: 0
   autoscaling:
-    enabled: true
+    enabled: false
     minReplicas: 1
     maxReplicas: 3
     targetCPUUtilizationPercentage: 100
@@ -197,7 +197,7 @@ querier:
           path: token
 
 queryFrontend:
-  replicas: 1
+  replicas: 0
   livenessProbe:
     tcpSocket:
       port: http-metrics
@@ -212,7 +212,7 @@ queryFrontend:
     periodSeconds: 10
     timeoutSeconds: 5
   autoscaling:
-    enabled: true
+    enabled: false
     minReplicas: 1
     maxReplicas: 3
     targetCPUUtilizationPercentage: 100
@@ -276,10 +276,10 @@ metaMonitoring:
     enabled: true
 
 gateway:
-  enabled: true
-  replicas: 1
+  enabled: false
+  replicas: 0
   autoscaling:
-    enabled: true
+    enabled: false
     minReplicas: 1
     maxReplicas: 3
     targetCPUUtilizationPercentage: 100
