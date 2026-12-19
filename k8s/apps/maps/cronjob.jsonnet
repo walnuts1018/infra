@@ -33,7 +33,7 @@ local updaterSa = import 'updater-sa.jsonnet';
             initContainers: [
               (container) {
                 name: 'rclone-sync',
-                image: 'ghcr.io/rclone/rclone:1.75.2@sha256:2687085f718d3c628f7fdfb77c52a1d344332aed543110bb88088f2c70d43eb5',
+                image: 'ghcr.io/rclone/rclone:1.76.1@sha256:62dae32d3bf7a5d665b6bdb184ae8a154f94a4ef3481de0172d9f25768166134',
                 command: ['rclone'],
                 args: [
                   '--config=/config/rclone.conf',
