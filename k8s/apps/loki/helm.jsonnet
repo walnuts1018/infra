@@ -3,6 +3,6 @@ local app = import 'app.json5';
   name: app.name,
   namespace: app.namespace,
   ociChartURL: 'ghcr.io/grafana-community/helm-charts/loki',
-  targetRevision: '22.5.0',
+  targetRevision: '22.6.0',
   values: (importstr 'values.yaml'),
 }
