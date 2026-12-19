@@ -445,8 +445,9 @@ let b2BackupCronJob = resource "batch/v1/CronJob":
                   - "--config=/config/rclone.conf"
                   - "--ca-cert=/etc/ssl/certs/ca-certificates.crt"
                   - "--ca-cert=/etc/ssl/biscuit/ca.crt"
-                  - "--transfers=4"
-                  - "--checkers=8"
+                  - "--transfers=2"
+                  - "--checkers=4"
+                  - "--max-backlog=1000"
                   - "--retries=5"
                   - "--low-level-retries=20"
                   - "--stats=1m"
@@ -457,9 +458,9 @@ let b2BackupCronJob = resource "batch/v1/CronJob":
                 resources:
                   requests:
                     cpu: "50m"
-                    memory: "128Mi"
+                    memory: "256Mi"
                   limits:
-                    memory: "1Gi"
+                    memory: "2Gi"
                 volumeMounts:
                   - name: "rclone-config"
                     mountPath: "/config"
