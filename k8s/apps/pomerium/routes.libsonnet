@@ -7,6 +7,7 @@ local horse = import '../horse/mcp-registration.libsonnet';
   maxRequestBytes: 64 * 1024,
   allowedTools: [
     'apply_purchase_correction_proposals',
+    'attach_purchase_evidence',
     'cancel_transfer',
     'confirm_purchases',
     'correct_purchase_timestamps',
