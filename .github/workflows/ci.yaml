@@ -28,7 +28,7 @@ jobs:
 
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
-          install_args: --locked go go-jsonnet kubeconform trivy jactionlint opentofu helm kubectl talosctl yq jq github:manifest-configuration-language/mcl
+          install_args: --locked go go-jsonnet kubeconform trivy packslip:github.com/jdx/arbitre opentofu helm kubectl talosctl yq jq github:manifest-configuration-language/mcl
 
       - parallel:
           - name: Check Jsonnet format
@@ -258,8 +258,8 @@ jobs:
           set -euo pipefail
           work=/tmp/sarif-work
           mkdir -p "$work/base/manifests" "$work/head/manifests"
-          cp -r snapshot-base/k8s/apps snapshot-base/k8s/helm "$work/base/manifests/"
-          cp -r k8s/snapshots/apps k8s/snapshots/helm "$work/head/manifests/"
+          cp -R snapshot-base/k8s/apps snapshot-base/k8s/helm "$work/base/manifests/"
+          cp -R k8s/snapshots/apps k8s/snapshots/helm "$work/head/manifests/"
           for f in snapshot-base/trivy.yaml snapshot-base/.trivyignore.yaml; do
             [ -f "$f" ] || { echo "::error::ベースブランチのTrivyポリシーファイルが存在しません: $f"; exit 1; }
           done
