@@ -44,7 +44,7 @@ local s3Credentials = (import '../../components/seaweedfs-s3-credentials.libsonn
         initContainers: [
           container {
             name: 'migrate',
-            image: 'ghcr.io/walnuts1018/horse:v0.0.1897@sha256:b3d173bc62c8620f70d77687a967293a9766f8f1cd22ceb0365ed289da28c8b7',
+            image: 'ghcr.io/walnuts1018/horse:v0.0.1898@sha256:66eefce1de5de5b58f02b433567697bc26d1f6b9bc6271bb6d4a34fe441fd30b',
             imagePullPolicy: 'IfNotPresent',
             securityContext: {
               allowPrivilegeEscalation: false,
@@ -73,7 +73,7 @@ local s3Credentials = (import '../../components/seaweedfs-s3-credentials.libsonn
         containers: [
           container {
             name: 'api',
-            image: 'ghcr.io/walnuts1018/horse:v0.0.1897@sha256:b3d173bc62c8620f70d77687a967293a9766f8f1cd22ceb0365ed289da28c8b7',
+            image: 'ghcr.io/walnuts1018/horse:v0.0.1898@sha256:66eefce1de5de5b58f02b433567697bc26d1f6b9bc6271bb6d4a34fe441fd30b',
             imagePullPolicy: 'IfNotPresent',
             command: ['/app/api'],
             securityContext: {
