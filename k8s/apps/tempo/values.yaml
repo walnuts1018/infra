@@ -198,6 +198,19 @@ querier:
 
 queryFrontend:
   replicas: 1
+  livenessProbe:
+    tcpSocket:
+      port: http-metrics
+    initialDelaySeconds: 60
+    periodSeconds: 10
+    timeoutSeconds: 5
+  readinessProbe:
+    httpGet:
+      path: /ready
+      port: http-metrics
+    initialDelaySeconds: 30
+    periodSeconds: 10
+    timeoutSeconds: 5
   autoscaling:
     enabled: true
     minReplicas: 1
