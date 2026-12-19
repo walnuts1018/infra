@@ -1,0 +1,21 @@
+export let chart =
+  repository: "https://kubernetes-sigs.github.io/metrics-server/"
+  chart: "metrics-server"
+  version: "3.14.0"
+
+export let values =
+  args:
+    - "--kubelet-insecure-tls"
+    - "--kubelet-preferred-address-types=InternalIP"
+  containerPort: 10251
+  hostNetwork:
+    enabled: true
+  tolerations:
+    - operator: "Exists"
+  resources:
+    requests:
+      cpu: "5m"
+      memory: "62Mi"
+    limits:
+      cpu: "100m"
+      memory: "256Mi"

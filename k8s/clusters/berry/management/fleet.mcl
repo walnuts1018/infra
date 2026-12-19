@@ -275,3 +275,57 @@ emit resource "argoproj.io/v1alpha1/Application":
       syncOptions:
         - "ServerSideApply=true"
         - "FailOnSharedResource=true"
+
+emit resource "argoproj.io/v1alpha1/Application":
+  metadata:
+    name: "berry-metrics-server"
+    namespace: "argocd"
+  spec:
+    project: "default"
+    destination:
+      server: "https://kubernetes.default.svc"
+      namespace: "kube-system"
+    source:
+      repoURL: "https://github.com/walnuts1018/infra"
+      targetRevision: "main"
+      path: "k8s/clusters/berry/metrics-server"
+      plugin:
+        name: "mcl"
+        parameters:
+          - name: "cluster"
+            string: "berry"
+    syncPolicy:
+      automated:
+        selfHeal: true
+        prune: true
+      syncOptions:
+        - "ServerSideApply=true"
+        - "FailOnSharedResource=true"
+
+emit resource "argoproj.io/v1alpha1/Application":
+  metadata:
+    name: "biscuit-metrics-server"
+    namespace: "argocd"
+    labels:
+      "argocd-agent": "true"
+  spec:
+    project: "biscuit"
+    destination:
+      name: "biscuit"
+      namespace: "kube-system"
+    source:
+      repoURL: "https://github.com/walnuts1018/infra"
+      targetRevision: "main"
+      path: "k8s/clusters/biscuit/metrics-server"
+      plugin:
+        name: "mcl"
+        parameters:
+          - name: "cluster"
+            string: "biscuit"
+    syncPolicy:
+      automated:
+        selfHeal: true
+        prune: true
+      syncOptions:
+        - "ServerSideApply=true"
+        - "FailOnSharedResource=true"
