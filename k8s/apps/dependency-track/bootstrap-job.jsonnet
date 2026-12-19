@@ -1,11 +1,12 @@
 local app = import 'app.json5';
 local script = importstr '_scripts/bootstrap.py';
+local image = 'python:3.15.3-alpine@sha256:13776e2caf0d34b5e76aedb7cec8682d4912b694e2cfda15ec7391124c1d211b';
 
 {
   apiVersion: 'batch/v1',
   kind: 'Job',
   metadata: {
-    name: app.name + '-bootstrap-' + std.md5(script)[0:10],
+    name: app.name + '-bootstrap-' + std.md5(script + image)[0:10],
     namespace: app.namespace,
     annotations: {
       'argocd.argoproj.io/sync-wave': '1',
@@ -30,7 +31,7 @@ local script = importstr '_scripts/bootstrap.py';
         },
         containers: [{
           name: 'bootstrap',
-          image: 'python:3.15.3-alpine@sha256:13776e2caf0d34b5e76aedb7cec8682d4912b694e2cfda15ec7391124c1d211b',
+          image: image,
           command: ['python', '-B', '/scripts/bootstrap.py'],
           env: [
             {
