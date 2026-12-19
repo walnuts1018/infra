@@ -1,3 +1,5 @@
+import "std:helm" as helm
+import "../../../cluster.mcl" as fleet
 import "../../../components/otel-collector.mcl" as otel
 
 param cluster: String
@@ -9,4 +11,10 @@ let cm = resource "v1/ConfigMap":
   data:
     "config.yaml": otel.configPrefix + cluster + otel.configSuffix
 
+let ksmOptions = fleet.helmOptions(fleet.clusters[cluster]) with:
+  releaseName: "kube-state-metrics"
+  namespace: "opentelemetry-collector"
+  values: otel.kubeStateMetricsValues
+
+emit each helm.render(otel.kubeStateMetricsChart, ksmOptions)
 emit each [otel.sa, otel.role, otel.binding, cm, otel.ds]

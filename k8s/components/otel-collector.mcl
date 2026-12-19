@@ -37,6 +37,14 @@ let configPrefixLines =
   - "      - volume"
   - "  k8s_cluster:"
   - "    collection_interval: 30s"
+  - "  prometheus:"
+  - "    config:"
+  - "      scrape_configs:"
+  - "        - job_name: kube-state-metrics"
+  - "          scrape_interval: 30s"
+  - "          static_configs:"
+  - "            - targets:"
+  - "                - kube-state-metrics.opentelemetry-collector.svc.cluster.local:8080"
   - "processors:"
   - "  memory_limiter:"
   - "    check_interval: 5s"
@@ -98,6 +106,7 @@ let configSuffixLines =
   - "        - host_metrics"
   - "        - kubelet_stats"
   - "        - k8s_cluster"
+  - "        - prometheus"
   - "      processors:"
   - "        - memory_limiter"
   - "        - k8s_attributes"
@@ -109,6 +118,27 @@ let configSuffixLines =
 
 export let configPrefix = text.join(configPrefixLines, "\n")
 export let configSuffix = text.join(configSuffixLines, "\n")
+
+export let kubeStateMetricsChart =
+  repository: "https://prometheus-community.github.io/helm-charts"
+  chart: "kube-state-metrics"
+  version: "8.6.0"
+
+export let kubeStateMetricsValues =
+  replicas: 1
+  resources:
+    requests:
+      cpu: "10m"
+      memory: "32Mi"
+    limits:
+      memory: "128Mi"
+  tolerations:
+    - operator: "Exists"
+  selfMonitor:
+    enabled: false
+  prometheus:
+    monitor:
+      enabled: false
 
 export let sa = resource "v1/ServiceAccount":
   metadata:
