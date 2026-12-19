@@ -95,7 +95,8 @@ local s3Credentials = (import '../../components/seaweedfs-s3-credentials.libsonn
             env: [
               { name: 'PORT', value: '8080' },
               { name: 'AUTO_MIGRATE', value: 'false' },
-              { name: 'PUBLIC_ORIGIN', value: 'https://horse.walnuts.dev' },
+              { name: 'PUBLIC_ORIGIN', value: mcp.origin },
+              { name: 'FRONTEND_ORIGIN', value: mcp.origin },
               { name: 'OIDC_ISSUER_URL', value: 'https://auth.walnuts.dev' },
               { name: 'OIDC_ADDITIONAL_AUDIENCES', value: '394746205243965482' },
               { name: 'OIDC_REDIRECT_URL', value: 'https://horse.walnuts.dev/auth/callback' },
