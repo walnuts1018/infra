@@ -30,7 +30,7 @@ local externalSecret = import 'external-secret.jsonnet';
         initContainers: [
           (container) {
             name: 'misskey-init',
-            image: 'misskey/misskey:2026.10.1@sha256:7c476425a5db59291e88a1a2d0a65e6aa688db4008a7a9a62e9ca97e0dc828c4',
+            image: 'misskey/misskey:2026.12.0@sha256:b8ab7fe234c70c4f43db6c615e296a1cea388fb050430dd7cb980f2793f87db6',
             imagePullPolicy: 'IfNotPresent',
             command: [
               'pnpm',
@@ -67,7 +67,7 @@ local externalSecret = import 'external-secret.jsonnet';
                 restartPolicy: 'RestartContainer',
               },
             ],
-            image: 'misskey/misskey:2026.10.1@sha256:7c476425a5db59291e88a1a2d0a65e6aa688db4008a7a9a62e9ca97e0dc828c4',
+            image: 'misskey/misskey:2026.12.0@sha256:b8ab7fe234c70c4f43db6c615e296a1cea388fb050430dd7cb980f2793f87db6',
             imagePullPolicy: 'IfNotPresent',
             ports: [
               {
