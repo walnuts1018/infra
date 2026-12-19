@@ -1,6 +1,6 @@
 function(app)
-  local configmapScylladbCa = (import 'configmap-ca.libsonnet')(app);
   local scyllaClientCertExternalSecret = (import 'client-cert-external-secret.libsonnet')(app);
+  local scyllaServingCaExternalSecret = (import 'serving-ca-external-secret.libsonnet')(app);
   {
     env: [
       {
@@ -19,11 +19,11 @@ function(app)
     volumes: [
       {
         name: 'scylla-db-ca-cert',
-        configMap: {
-          name: configmapScylladbCa.metadata.name,
+        secret: {
+          secretName: scyllaServingCaExternalSecret.spec.target.name,
           items: [
             {
-              key: 'ca.crt',
+              key: 'tls.crt',
               path: 'ca.crt',
             },
           ],

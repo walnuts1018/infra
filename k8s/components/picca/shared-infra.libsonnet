@@ -12,7 +12,6 @@ function(app, useSuffix=true)
     imgproxySecret: (import '_internal/imgproxy/external-secret.libsonnet')(app, useSuffix),
 
     configmapPlans: (import '_internal/common/plans/configmap.libsonnet')(app, useSuffix),
-    configmapScylladbCa: (import '_internal/scylla/configmap-ca.libsonnet')(app, useSuffix),
     networkpolicy: (import '_internal/networkpolicy.libsonnet')(app),
     valkeyCluster: (import '_internal/valkey/cluster.libsonnet')(app, valkeySecret.spec.target.name),
     httprouteMain: (import '_internal/httproute/main.libsonnet')(app),
@@ -21,6 +20,7 @@ function(app, useSuffix=true)
     scyllaClientCertSa: (import '_internal/scylla/client-cert-sa.libsonnet')(app),
     scyllaClientCertStore: (import '_internal/scylla/client-cert-store.libsonnet')(app),
     scyllaClientCertExternalSecret: (import '_internal/scylla/client-cert-external-secret.libsonnet')(app),
+    scyllaServingCaExternalSecret: (import '_internal/scylla/serving-ca-external-secret.libsonnet')(app),
     scyllaClientCertRbac: (import '_internal/scylla/client-cert-rbac.libsonnet')(app),
     rabbitmqCredentialsSecret: (import '_internal/rabbitmq/credentials-secret.libsonnet')(app),
     rabbitmqVhost: (import '_internal/rabbitmq/vhost.libsonnet')(app),
