@@ -35,7 +35,7 @@ local launcherConfig = import 'launcher-configmap.jsonnet';
         containers: [
           {
             name: 'webtop',
-            image: 'debian:13.8-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0',
+            image: 'debian:13.8-slim@sha256:353279db7fe205451ab3aaf24621c31ce51c344b72fc8a1e9e8003dc03833747',
             imagePullPolicy: 'IfNotPresent',
             command: ['/bin/bash', '/launcher/runtime-launcher.sh'],
             env: [
