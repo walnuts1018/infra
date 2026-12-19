@@ -20,6 +20,10 @@ local app = import 'app.json5';
         from: [{ podSelector: { matchLabels: labels(app.name + '-server') } }],
         ports: [{ protocol: 'TCP', port: 8080 }],
       },
+      {
+        from: [{ podSelector: { matchLabels: labels(app.name + '-workflow') } }],
+        ports: [{ protocol: 'TCP', port: 8081 }],
+      },
     ],
     egress: [
       {

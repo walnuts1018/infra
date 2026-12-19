@@ -1308,6 +1308,7 @@ local anyLookRejected = std.join(' || ', [
             { name: 'AGR_WORKFLOW_GENERATION_ID', value: '{{inputs.parameters.generation-id}}' },
             { name: 'AGR_WORKFLOW_PLAN_URI', value: '{{inputs.parameters.plan-uri}}' },
             { name: 'AGR_SERVER_SERVICE_HEALTH_URL', value: 'http://agr-server.agr.svc.cluster.local:8081' },
+            { name: 'AGR_AGENT_SERVICE_HEALTH_URL', value: 'http://agr-agent.agr.svc.cluster.local:8081' },
           ]),
           image: trainingImage,
           resources: {
