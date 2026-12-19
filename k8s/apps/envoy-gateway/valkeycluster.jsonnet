@@ -15,6 +15,15 @@ local app = import 'app.json5';
   spec: {
     shards: 1,
     replicas: 0,
+    acl: {
+      users: [
+        {
+          name: 'default',
+          password: { type: 'Any' },
+          permissions: '+@all ~* &*',
+        },
+      ],
+    },
     scheduling: {
       affinity: storage.avoidSlowNodeAffinity,
     },
