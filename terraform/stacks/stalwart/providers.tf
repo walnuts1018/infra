@@ -6,7 +6,7 @@ terraform {
     }
     cloudflare = {
       source  = "cloudflare/cloudflare"
-      version = "5.28.0"
+      version = "5.30.0"
     }
     onepassword = {
       source  = "1Password/onepassword"
