@@ -5,5 +5,5 @@ local app = import 'app.json5';
 
   chart: 'prometheus-operator-crds',
   repoURL: 'https://prometheus-community.github.io/helm-charts',
-  targetRevision: '33.0.2',
+  targetRevision: '34.0.0',
 }
