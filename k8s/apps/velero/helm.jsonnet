@@ -6,7 +6,7 @@ local secret = (import 'external-secret.jsonnet').spec.target.name;
   namespace: app.namespace,
   chart: 'velero',
   repoURL: 'https://vmware-tanzu.github.io/helm-charts',
-  targetRevision: '12.2.2',
+  targetRevision: '12.2.6',
   valuesObject: std.mergePatch(
     std.parseYaml(importstr 'values.yaml'), {
       configuration: {
