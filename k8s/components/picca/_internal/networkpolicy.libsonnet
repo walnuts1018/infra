@@ -45,6 +45,7 @@ function(app)
     'apiserver',
     'download-worker',
     'image-processing-worker',
+    'index-commit-worker',
     'library-notify-worker',
     'stack-timeline-worker',
     'video-processing-worker',
@@ -255,6 +256,7 @@ function(app)
     policy('index-commit-worker', [
       otelRule,
       postgresRule,
+      valkeyRule,
       rabbitmqRule,
       seaweedfsRule,
       qdrantRule,
