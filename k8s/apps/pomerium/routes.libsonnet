@@ -6,6 +6,7 @@ local horse = import '../horse/mcp-registration.libsonnet';
   enabled: horse.publishRoute,
   maxRequestBytes: 64 * 1024,
   allowedTools: [
+    'cancel_transfer',
     'confirm_purchases',
     'create_purchase',
     'create_purchase_draft',
@@ -28,7 +29,9 @@ local horse = import '../horse/mcp-registration.libsonnet';
     'reject_purchases',
     'search_items',
     'search_purchases',
+    'search_transfers',
     'unlink_observation',
     'update_purchase',
+    'update_transfer',
   ],
 }]
