@@ -14,6 +14,15 @@ local app = import 'app.json5';
   spec: {
     shards: 1,
     replicas: 2,
+    acl: {
+      users: [
+        {
+          name: 'default',
+          password: { type: 'Any' },
+          permissions: '+@all ~* &*',
+        },
+      ],
+    },
     resources: {
       requests: {
         cpu: '5m',
