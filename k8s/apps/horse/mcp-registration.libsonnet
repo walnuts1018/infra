@@ -1,6 +1,6 @@
 local app = import './app.json5';
 {
-  publishRoute: false,
+  publishRoute: true,
   host: 'horse.walnuts.dev',
   path: '/mcp',
   origin: 'https://' + self.host,
