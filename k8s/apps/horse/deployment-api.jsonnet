@@ -44,7 +44,7 @@ local s3Credentials = (import '../../components/seaweedfs-s3-credentials.libsonn
         initContainers: [
           container {
             name: 'migrate',
-            image: 'ghcr.io/walnuts1018/horse:v0.0.1815@sha256:1887e5738544ed542375af6f90cc32142245a172a4ccf51ff105fcea52bee725',
+            image: 'ghcr.io/walnuts1018/horse:v0.0.1897@sha256:b3d173bc62c8620f70d77687a967293a9766f8f1cd22ceb0365ed289da28c8b7',
             imagePullPolicy: 'IfNotPresent',
             securityContext: {
               allowPrivilegeEscalation: false,
@@ -73,7 +73,7 @@ local s3Credentials = (import '../../components/seaweedfs-s3-credentials.libsonn
         containers: [
           container {
             name: 'api',
-            image: 'ghcr.io/walnuts1018/horse:v0.0.1815@sha256:1887e5738544ed542375af6f90cc32142245a172a4ccf51ff105fcea52bee725',
+            image: 'ghcr.io/walnuts1018/horse:v0.0.1897@sha256:b3d173bc62c8620f70d77687a967293a9766f8f1cd22ceb0365ed289da28c8b7',
             imagePullPolicy: 'IfNotPresent',
             command: ['/app/api'],
             securityContext: {
@@ -130,9 +130,11 @@ local s3Credentials = (import '../../components/seaweedfs-s3-credentials.libsonn
             ] + (if mcp.publishRoute then [
                    { name: 'MCP_GATEWAY_PORT', value: std.toString(mcp.backendPort) },
                    { name: 'MCP_GATEWAY_HOST', value: mcp.backendHost },
-                   { name: 'MCP_POMERIUM_ISSUER', value: mcp.origin + '/' },
-                   { name: 'MCP_POMERIUM_AUDIENCE', value: mcp.host },
-                   { name: 'MCP_POMERIUM_JWKS_URL', value: pomerium.jwksURL },
+                   { name: 'MCP_JWT_HEADER', value: 'x-pomerium-jwt-assertion' },
+                   { name: 'MCP_JWT_USER_ID_CLAIM', value: 'horse_zitadel_subject' },
+                   { name: 'MCP_JWT_ISSUER', value: mcp.origin + '/' },
+                   { name: 'MCP_JWT_AUDIENCE', value: mcp.host },
+                   { name: 'MCP_JWT_JWKS_URL', value: pomerium.jwksURL },
                  ] else []),
             livenessProbe: {
               httpGet: { path: '/healthz', port: 'http' },
