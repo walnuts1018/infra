@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 
-# NetavarkがNetBirdの送信元を変換すると、berryとbiscuitの管理ポートが接続を拒否するため、対象ポートへの通信にはNetBirdコンテナのアドレスを維持する。
+# 送信元NATで接続元がルーターのIPに変わると、クラスター側の管理ポートとS3の送信元制限が接続を拒否する。対象の通信はNetavarkより先に送信元アドレスを確定する。
 /usr/sbin/nft -f - <<'NFT'
 destroy table ip cluster_management_nat
 table ip cluster_management_nat {
@@ -9,6 +9,9 @@ table ip cluster_management_nat {
     type nat hook postrouting priority srcnat - 1; policy accept;
     iifname "pod-netbird" oifname "eth0.100" ip saddr 192.168.20.2 ip daddr 192.168.0.14 tcp dport { 22, 6443 } counter snat to 192.168.20.2
     iifname "pod-netbird" oifname "eth0.100" ip saddr 192.168.20.2 ip daddr 192.168.0.15 tcp dport { 50000, 6443 } counter snat to 192.168.20.2
+    iifname "eth0.100" oifname "eth0.100" ip saddr { 192.168.0.19, 192.168.0.25, 192.168.0.26, 192.168.0.101 } ip daddr 192.168.16.10 tcp dport { 443, 9443 } counter snat to ip saddr
+    iifname "eth0.200" oifname "eth0.100" ip saddr { 192.168.100.4, 192.168.100.6, 192.168.100.7 } ip daddr 192.168.16.10 tcp dport 443 counter snat to ip saddr
+    iifname "pod-netbird" oifname "eth0.100" ip saddr 192.168.20.2 ip daddr 192.168.16.10 tcp dport 443 counter snat to 192.168.20.2
   }
 }
 NFT
