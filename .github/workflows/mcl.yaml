@@ -1,0 +1,102 @@
+name: MCL
+on:
+  pull_request:
+    paths: &inputs
+      - k8s/**
+      - mise.toml
+      - mise.lock
+      - .github/workflows/mcl.yaml
+      - .github/check-mcl-applications.sh
+      - .github/workflows/ci.yaml
+      - .github/workflows/berry-nix.yaml
+      - renovate.json5
+      - nix/berry/**
+      - terraform/modules/talos/**
+      - terraform/stacks/talos-*/**
+  push:
+    branches: [main]
+    paths: *inputs
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mcl-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  project:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 180
+    env:
+      MCL_CACHE_MAX_BYTES: "4294967296"
+      GOMEMLIMIT: 5GiB
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - uses: jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c
+        with:
+          install_args: --locked github:manifest-configuration-language/mcl trivy yq jq
+
+      - name: Verify CLI and Argo CD plugin compatibility
+        id: cmp
+        run: |
+          set -euo pipefail
+          version=$(mcl version | awk '{print $2}')
+          image=$(yq -er '."argo-cd".repoServer.extraContainers[] | select(.name == "mcl").image' k8s/bootstrap/charts/argocd/values.yaml)
+          [[ "$image" =~ ^ghcr\.io/manifest-configuration-language/argocd-plugin:v[0-9]+\.[0-9]+\.[0-9]+@sha256:[a-f0-9]{64}$ ]]
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+          docker run --rm --network none --read-only --cap-drop ALL --entrypoint /usr/local/bin/mcl-argocd "$image" version --json |
+            jq -e --arg version "${version#v}" '(.sdkVersion | ltrimstr("v")) == $version and .lockFormat == 5'
+
+      - name: Validate cluster versions
+        run: |
+          set -euo pipefail
+          for site in berry; do
+            version=$(yq -p=toml -er ".project.kubernetes_versions.$site" k8s/mcl.toml)
+            actual=$(sed -n "/^  $site:$/,/^  [a-z]*:$/s/^    kubernetesVersion: \"\(.*\)\"$/\1/p" k8s/cluster.mcl)
+            test "$version" = "$actual"
+            if [[ "$site" != berry ]]; then
+              grep -Eq "^[[:space:]]*kubernetes_version[[:space:]]*=[[:space:]]*\"$version\"$" "terraform/stacks/talos-$site/main.tf"
+            fi
+          done
+
+      - run: mise run fetch:k8s
+      - run: mise run fmt:mcl:check
+      - run: mcl check --all --jobs 2
+        working-directory: k8s
+      - run: mcl lint --all --jobs 2
+        working-directory: k8s
+      - run: mcl render --all --output-dir snapshots/ --jobs 2
+        working-directory: k8s
+
+      - name: Expand fleet ApplicationSets and generate critical applications with the pinned CMP
+        env:
+          MCL_IMAGE: ${{ steps.cmp.outputs.image }}
+        run: >-
+          bash .github/check-mcl-applications.sh
+          berry-argocd
+
+      - name: Scan rendered resources
+        run: trivy config --exit-code 0 --format table --quiet k8s/snapshots
+
+      - name: Check out comparison base
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: comparison-base
+          persist-credentials: false
+
+      - name: Summarize redacted manifest changes
+        if: github.event_name == 'pull_request'
+        run: |
+          set -euo pipefail
+          if [[ -f comparison-base/k8s/mcl.toml ]] && grep -q '^\[project\]' comparison-base/k8s/mcl.toml; then
+            mcl diff --all --from comparison-base/k8s --to k8s --jobs 2 > "$RUNNER_TEMP/changes.txt"
+            printf '### Kubernetes changes\n\n' >> "$GITHUB_STEP_SUMMARY"
+            head -c 800000 "$RUNNER_TEMP/changes.txt" | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY"
+          fi

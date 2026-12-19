@@ -1,0 +1,83 @@
+[project]
+kind = "kubernetes"
+
+[project.kubernetes_versions]
+berry = "v1.35.10"
+
+[[project.entries]]
+glob = "clusters/berry/bootstrap/main.mcl"
+variant = "berry"
+group = "bootstrap"
+namespace = "argocd"
+[project.entries.parameters]
+cluster = "berry"
+
+[[project.entries]]
+glob = "clusters/berry/namespaces/main.mcl"
+variant = "berry"
+group = "steady"
+[project.entries.parameters]
+cluster = "berry"
+
+[[project.entries]]
+glob = "clusters/berry/management/main.mcl"
+variant = "berry"
+group = "steady"
+namespace = "argocd"
+[project.entries.parameters]
+cluster = "berry"
+
+[[project.entries]]
+glob = "clusters/berry/resources/main.mcl"
+variant = "berry"
+group = "steady"
+namespace = "argocd"
+[project.entries.parameters]
+cluster = "berry"
+
+[[project.entries]]
+glob = "clusters/berry/argocd/main.mcl"
+variant = "berry"
+group = "steady"
+namespace = "argocd"
+[project.entries.parameters]
+cluster = "berry"
+
+[[project.entries]]
+glob = "clusters/berry/principal/main.mcl"
+variant = "berry"
+group = "steady"
+namespace = "argocd"
+[project.entries.parameters]
+cluster = "berry"
+
+[[project.entries]]
+glob = "clusters/berry/reloader/main.mcl"
+variant = "berry"
+group = "steady"
+namespace = "argocd"
+[project.entries.parameters]
+cluster = "berry"
+
+[[project.entries]]
+glob = "clusters/berry/cert-manager/main.mcl"
+variant = "berry"
+group = "steady"
+namespace = "cert-manager"
+[project.entries.parameters]
+cluster = "berry"
+
+[[validation.rules]]
+module = "policies/security.mcl"
+rule = "security"
+scope = "entry"
+
+[[validation.rules]]
+module = "policies/storage.mcl"
+rule = "storage"
+scope = "entry"
+
+[[validation.rules]]
+module = "policies/ownership.mcl"
+rule = "ownership"
+scope = "variant"

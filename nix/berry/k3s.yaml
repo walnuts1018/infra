@@ -1,0 +1,23 @@
+node-name: cheese
+node-ip: "192.168.0.14,fd7e:bc2d:5f4a:100::14"
+cluster-cidr: "10.246.0.0/16,fd7e:bc2d:5f4a:3100::/56"
+service-cidr: "10.113.0.0/16,fd7e:bc2d:5f4a:3200::/112"
+cluster-dns: 10.113.0.10
+flannel-ipv6-masq: true
+flannel-iface: eth0
+kube-proxy-arg:
+  - nodeport-addresses=192.168.0.14/32,fd7e:bc2d:5f4a:100::14/128
+tls-san:
+  - 192.168.0.14
+  - fd7e:bc2d:5f4a:100::14
+  - cheese
+secrets-encryption: true
+write-kubeconfig-mode: "0600"
+disable:
+  - traefik
+  - servicelb
+  - metrics-server
+  - local-storage
+kubelet-arg:
+  - "system-reserved=cpu=300m,memory=512Mi"
+  - "kube-reserved=cpu=200m,memory=256Mi"

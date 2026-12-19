@@ -1,0 +1,36 @@
+argo-cd:
+  repoServer:
+    volumes:
+      - name: mcl-tmp
+        emptyDir:
+          sizeLimit: 4Gi
+    extraContainers:
+      - name: mcl
+        image: ghcr.io/manifest-configuration-language/argocd-plugin:v0.4.0@sha256:45cfdd70dbc4eca12f4200b79a8df0fe66ece294c77231e21dd3f3d49fc1a6f7
+        imagePullPolicy: IfNotPresent
+        command: ["/var/run/argocd/argocd-cmp-server"]
+        resources:
+          requests: {cpu: 50m, memory: 128Mi}
+          limits: {memory: 1Gi}
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 999
+          runAsGroup: 999
+          readOnlyRootFilesystem: true
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: [ALL]
+          seccompProfile:
+            type: RuntimeDefault
+        volumeMounts:
+          - name: var-files
+            mountPath: /var/run/argocd
+          - name: plugins
+            mountPath: /home/argocd/cmp-server/plugins
+          - name: mcl-tmp
+            mountPath: /tmp
+        env:
+          - name: ARGOCD_EXEC_TIMEOUT
+            value: 10m
+          - name: MCL_CACHE_DIRECTORY
+            value: /tmp/mcl-cache
