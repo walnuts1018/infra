@@ -41,7 +41,7 @@ local peerHost(ordinal) =
         containers: [
           std.mergePatch((import '../../components/container.libsonnet'), {
             name: 'etcd',
-            image: 'quay.io/coreos/etcd:v3.7.3@sha256:8d1b6c24f08e12ed7623d1df421832b3cafabe221aa6b658b97288d07807582f',
+            image: 'quay.io/coreos/etcd:v3.7.5@sha256:9d4c55d4ff7ba40f5571860249f505982eedbc35e8e652bc3e986d6e2cb09275',
             command: [
               '/usr/local/bin/etcd',
             ],
