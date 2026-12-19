@@ -99,26 +99,6 @@ import {
 }
 
 import {
-  to = zitadel_project.dependency_track
-  id = "400307343964766398:${local.zitadel_org_id}"
-}
-
-import {
-  to = zitadel_project_role.dependency_track_user
-  id = "400307343964766398:dependency-track-user:${local.zitadel_org_id}"
-}
-
-import {
-  to = zitadel_user_grant.walnuts_dependency_track
-  id = "400307344971399358:237477703714865517:${local.zitadel_org_id}"
-}
-
-import {
-  to = zitadel_application_oidc.dependency_track
-  id = "400307344635855765:400307343964766398:${local.zitadel_org_id}"
-}
-
-import {
   to = zitadel_project.httpdump
   id = "341715548272329202:${local.zitadel_org_id}"
 }

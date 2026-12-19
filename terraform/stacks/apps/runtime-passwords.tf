@@ -7,8 +7,6 @@ locals {
     "argo-workflows-database-password"         = { version = 1 }
     "beast-database-password"                  = { version = 1 }
     "coder-database-password"                  = { version = 1 }
-    "dependency-track-admin-password"          = { version = 1 }
-    "dependency-track-database-password"       = { version = 1 }
     "mcl-playground-database-password"         = { version = 1 }
     "penpot-database-password"                 = { version = 1 }
     "penpot-redis-password"                    = { version = 1 }

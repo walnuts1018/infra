@@ -124,12 +124,6 @@
     secret_source_property: 'password',
   },
   {
-    db_name: 'dependency_track',
-    user_name: 'dependency_track',
-    secret_source_key: 'terraform-runtime-dependency-track-database-password',
-    secret_source_property: 'password',
-  },
-  {
     db_name: 'gha_cache_server',
     user_name: 'gha_cache_server',
   },
