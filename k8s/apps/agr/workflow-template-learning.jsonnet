@@ -757,7 +757,7 @@ local anyLookRejected = std.join(' || ', [
         },
         podSpecPatch: podSpecPatch,
         serviceAccountName: 'agr-dataset',
-        volumes: stagePod.volumes('1Gi'),
+        volumes: stagePod.volumes('2Gi'),
         container: {
           image: trainingImage,
           // 任意の教師なので、生成できなくても通常学習を止めない。失敗はログと空の出力parameterに残る。
@@ -774,13 +774,13 @@ local anyLookRejected = std.join(' || ', [
           resources: {
             limits: {
               cpu: '1',
-              'ephemeral-storage': '1Gi',
-              memory: '1216Mi',
+              'ephemeral-storage': '2Gi',
+              memory: '4Gi',
             },
             requests: {
               cpu: '200m',
               'ephemeral-storage': '256Mi',
-              memory: '608Mi',
+              memory: '1Gi',
             },
           },
           securityContext: stagePod.securityContext,
