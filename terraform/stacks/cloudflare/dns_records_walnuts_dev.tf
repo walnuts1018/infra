@@ -65,3 +65,12 @@ resource "cloudflare_dns_record" "google_site_verification_walnuts_dev" {
   type    = "TXT"
   zone_id = cloudflare_zone.walnuts_dev.id
 }
+
+resource "cloudflare_dns_record" "apex_walnuts_dev" {
+  content = "111.100.165.117"
+  name    = "walnuts.dev"
+  proxied = true
+  ttl     = 1
+  type    = "A"
+  zone_id = cloudflare_zone.walnuts_dev.id
+}

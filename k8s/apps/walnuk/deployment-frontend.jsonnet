@@ -35,7 +35,7 @@ local app = import 'app.json5';
                 restartPolicy: 'RestartContainer',
               },
             ],
-            image: 'ghcr.io/walnuts1018/walnuk-frontend:v0.0.178@sha256:73c277dee5f87a2f643d78010c67064f7c449077334713b7e24bcf3d7211aa91',
+            image: 'ghcr.io/walnuts1018/walnuk-frontend:v0.0.179@sha256:61f2b62982b26ab96ebdbea11f5e90a06cb2b04d13dbd983f1113deb19fdd142',
             imagePullPolicy: 'IfNotPresent',
             ports: [
               {

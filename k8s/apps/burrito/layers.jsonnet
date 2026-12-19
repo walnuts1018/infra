@@ -1,13 +1,13 @@
 local stacks = import '../../../terraform/stack-names.json';
 local autoApplyStacks = ['apps', 'aws-sso', 'cloudflare', 'google-cloud', 'horse', 'minio-biscuit', 'netbird', 'seaweedfs', 'stalwart', 'zitadel'];
-local enabledStacks = autoApplyStacks;
+local enabledStacks = autoApplyStacks + ['mcp-platform'];
 local triggers(stack) =
   ['../../../k8s/apps/burrito'] +
   (if stack == 'apps' then ['../../modules/zitadel-oidc-app'] else []) +
   (if std.member(['google-cloud', 'horse'], stack) then ['../../google-common-services.json'] else []) +
   (if stack == 'seaweedfs' then ['../../../k8s/apps/seaweedfs-default/_configs/desired-state.json'] else []) +
-  (if std.member(['apps', 'aws-sso', 'horse', 'minio-biscuit', 'netbird', 'stalwart', 'zitadel'], stack) then ['../../zitadel-users.json'] else []);
-local onepasswordProviderStacks = ['apps', 'aws-sso', 'cloudflare', 'horse', 'minio-biscuit', 'netbird', 'seaweedfs', 'stalwart', 'zitadel'];
+  (if std.member(['apps', 'aws-sso', 'horse', 'mcp-platform', 'minio-biscuit', 'netbird', 'stalwart', 'zitadel'], stack) then ['../../zitadel-users.json'] else []);
+local onepasswordProviderStacks = ['apps', 'aws-sso', 'cloudflare', 'horse', 'mcp-platform', 'minio-biscuit', 'netbird', 'seaweedfs', 'stalwart', 'zitadel'];
 local apiVersion = 'config.terraform.padok.cloud/v1alpha1';
 local namespace(stack) = 'terraform-runner-' + stack;
 local activeStacks = [stack for stack in stacks if std.member(enabledStacks, stack)];
@@ -73,13 +73,15 @@ local awsIdentity(stack) = {
 };
 local installTofu = {
   name: 'install-tofu',
-  image: 'ghcr.io/opentofu/opentofu:1.13.1',
+  image: 'ghcr.io/opentofu/opentofu:1.13.12@sha256:3e0947935fed2fbb8c996e9b299634bb38975b210d53b0bacc7a31dd3db5dd73',
   command: ['/bin/sh', '-c'],
   args: ['version="$(tofu version | head -n 1 | cut -d " " -f 2 | cut -c 2-)"; mkdir -p "/runner/bin/OpenTofu/$version" && cp /usr/local/bin/tofu "/runner/bin/OpenTofu/$version/tofu"'],
   volumeMounts: [{ name: 'tofu-bin', mountPath: '/runner/bin' }],
   resources: { requests: { cpu: '10m', memory: '32Mi' }, limits: { memory: '128Mi' } },
   securityContext: { allowPrivilegeEscalation: false, capabilities: { drop: ['ALL'] } },
 };
+local tofuImageRef = std.split(std.split(installTofu.image, '@')[0], ':');
+local tofuVersion = tofuImageRef[std.length(tofuImageRef) - 1];
 [
   {
     apiVersion: apiVersion,
@@ -92,7 +94,7 @@ local installTofu = {
     spec: {
       repository: { url: 'https://github.com/walnuts1018/infra.git' },
       terraform: { enabled: false },
-      opentofu: { enabled: true, version: '1.13.1' },
+      opentofu: { enabled: true, version: tofuVersion },
       remediationStrategy: {
         autoApply: std.member(autoApplyStacks, stack),
         applyWithoutPlanArtifact: false,

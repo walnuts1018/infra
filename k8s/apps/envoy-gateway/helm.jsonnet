@@ -5,7 +5,5 @@ function() (helm) {
   namespace: app.namespace,
   ociChartURL: 'docker.io/envoyproxy/gateway-helm',
   targetRevision: '1.10.1',
-  valuesObject: std.mergePatch(
-    std.parseYaml(importstr 'values.yaml'), {}
-  ),
+  valuesObject: std.parseYaml(importstr 'values.yaml'),
 }

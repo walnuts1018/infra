@@ -133,4 +133,10 @@
     db_name: 'gha_cache_server',
     user_name: 'gha_cache_server',
   },
+  {
+    db_name: 'pomerium',
+    user_name: 'pomerium',
+    secret_source_key: 'terraform-runtime-pomerium-database-password',
+    secret_source_property: 'password',
+  },
 ]

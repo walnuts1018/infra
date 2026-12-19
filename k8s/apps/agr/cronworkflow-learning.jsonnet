@@ -10,11 +10,11 @@ local app = import 'app.json5';
     },
   },
   spec: {
-    schedules: ['*/5 * * * *'],
+    schedules: ['0 * * * *'],
     timezone: 'Asia/Tokyo',
     concurrencyPolicy: 'Forbid',
     startingDeadlineSeconds: 120,
-    suspend: true,
+    suspend: false,
     successfulJobsHistoryLimit: 3,
     failedJobsHistoryLimit: 10,
     workflowSpec: {
