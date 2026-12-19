@@ -4,7 +4,7 @@ go 1.27.3
 
 require (
 	github.com/gosnmp/gosnmp v1.47.0
-	github.com/prometheus/client_golang v1.24.0
+	github.com/prometheus/client_golang v1.25.0
 	github.com/vishvananda/netlink v1.3.1
 	golang.org/x/sys v0.47.0
 	k8s.io/apimachinery v0.37.2
