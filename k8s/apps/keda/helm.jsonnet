@@ -4,7 +4,7 @@ local app = import 'app.json5';
   namespace: app.namespace,
   chart: 'keda',
   repoURL: 'https://kedacore.github.io/charts',
-  targetRevision: '2.21.0',
+  targetRevision: '2.21.2',
   valuesObject: std.mergePatch(
     std.parseYaml(importstr 'values.yaml'), {
       clusterName: 'kurumi',

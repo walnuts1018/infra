@@ -33,7 +33,7 @@ local s3Credentials = (import 's3-config.libsonnet').forIdentity('mcl_playground
         initContainers: [
           {
             name: 'migrate',
-            image: 'ghcr.io/manifest-configuration-language/website-api:main@sha256:eed071c1d2e9df5f5ddfa9a9cb5213693713a6325970577e945e8c77bc1ec4d1',
+            image: 'ghcr.io/manifest-configuration-language/website-api:main@sha256:6f65003d6cccb16cb11fbb0d39a3c9587ffa9c6cb2edea23f669c411d02eddb5',
             imagePullPolicy: 'IfNotPresent',
             command: ['node', 'src/api/migrate.js'],
             env: [
@@ -61,7 +61,7 @@ local s3Credentials = (import 's3-config.libsonnet').forIdentity('mcl_playground
         containers: [
           {
             name: 'api',
-            image: 'ghcr.io/manifest-configuration-language/website-api:main@sha256:eed071c1d2e9df5f5ddfa9a9cb5213693713a6325970577e945e8c77bc1ec4d1',
+            image: 'ghcr.io/manifest-configuration-language/website-api:main@sha256:6f65003d6cccb16cb11fbb0d39a3c9587ffa9c6cb2edea23f669c411d02eddb5',
             imagePullPolicy: 'IfNotPresent',
             ports: [
               {

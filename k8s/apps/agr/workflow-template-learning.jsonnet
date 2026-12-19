@@ -27,9 +27,8 @@ local trainPodSpecPatch = std.manifestJsonEx(basePodSpecPatch {
   },
 }, '', '', ':');
 local stagePod = import '_workflow_templates/stage-pod.libsonnet';
-local trainingImage = 'ghcr.io/walnuts1018/agr-training:0.1.111@sha256:fae4551c94cc60a68cd45a77ea35a2a46413d786d6966313e088f808f4adcad4';
-local trainingImageRef = 'ghcr.io/walnuts1018/agr-training:0.1.111@sha256:fae4551c94cc60a68cd45a77ea35a2a46413d786d6966313e088f808f4adcad4';
-local workerImage = 'ghcr.io/walnuts1018/agr-worker:0.1.111@sha256:e502867c965fd471ea74ad2ef2ff6b6146688cb549f84ac7034b5be366632dbb';
+local trainingImage = 'ghcr.io/walnuts1018/agr-training:0.1.134@sha256:25716484a9b7f907464beaef49fae97d0c7b45638e1fb2fa277f61041bd4b42c';
+local workerImage = 'ghcr.io/walnuts1018/agr-worker:0.1.134@sha256:e76d4efb483d3d6f4e65569980fbd9738c7880be2f0c0fb27faf6ce3df3380ff';
 local workerRetryStrategy = {
   limit: '5',
   retryPolicy: 'Always',
@@ -37,7 +36,7 @@ local workerRetryStrategy = {
   backoff: {
     duration: '10s',
     factor: 2,
-    maxDuration: '30m',
+    maxDuration: '2h',
   },
 };
 local serviceEnv = [
@@ -64,27 +63,39 @@ local s3Env(role, controllerId, extra=[]) =
     { name: 'WORKER_CONTROLLER_ID', value: controllerId },
     { name: 'AGR_WORKFLOW_UID', value: '{{workflow.uid}}' },
   ] + extra);
-local workerResources = {
+local rolloutResources = {
   requests: {
-    cpu: '1',
-    memory: '2Gi',
+    cpu: '650m',
+    memory: '1280Mi',
     'ephemeral-storage': '512Mi',
   },
   limits: {
-    cpu: '1500m',
-    memory: '4Gi',
+    cpu: '1750m',
+    memory: '2560Mi',
+    'ephemeral-storage': '3Gi',
+  },
+};
+local evaluationResources = {
+  requests: {
+    cpu: '1',
+    memory: '1088Mi',
+    'ephemeral-storage': '512Mi',
+  },
+  limits: {
+    cpu: '2',
+    memory: '2176Mi',
     'ephemeral-storage': '3Gi',
   },
 };
 local verifyResources = {
   requests: {
-    cpu: '100m',
-    memory: '256Mi',
+    cpu: '500m',
+    memory: '768Mi',
     'ephemeral-storage': '128Mi',
   },
   limits: {
-    cpu: '500m',
-    memory: '1Gi',
+    cpu: '1',
+    memory: '1536Mi',
     'ephemeral-storage': '1Gi',
   },
 };
@@ -127,7 +138,14 @@ local evaluationLookTasks = std.flattenArrays([
           { name: 'unit-count', value: '{{inputs.parameters.look-' + i + '-unit-count}}' },
         ],
       },
-    },
+    } + (if i == 1 then {} else {
+           // 先行lookで棄却済みなら当該lookのunitは実行されず完了markerも無い。
+           // それでも検証を走らせると存在しないmarkerで失敗するため、unitと同じ条件で止める。
+           when: std.join(' && ', [
+             '{{tasks.verify-look-' + j + '.outputs.parameters.rejected}} == false'
+             for j in std.range(1, i - 1)
+           ]),
+         }),
   ]
   for i in std.range(1, 4)
 ]);
@@ -171,7 +189,7 @@ local anyLookRejected = std.join(' || ', [
     ],
     onExit: 'finalize',
     podGC: {
-      strategy: 'OnWorkflowCompletion',
+      strategy: 'OnPodSuccess',
     },
     podMetadata: {
       labels: {
@@ -249,14 +267,28 @@ local anyLookRejected = std.join(' || ', [
               },
             },
             {
-              name: 'train',
-              template: 'train',
+              name: 'teacher',
+              template: 'teacher',
               depends: 'dataset.Succeeded',
               arguments: {
                 parameters: [
                   { name: 'generation-id', value: '{{tasks.plan.outputs.parameters.generation-id}}' },
                   { name: 'plan-uri', value: '{{tasks.plan.outputs.parameters.plan-uri}}' },
                   { name: 'dataset-uri', value: '{{tasks.dataset.outputs.parameters.dataset-uri}}' },
+                ],
+              },
+            },
+            {
+              name: 'train',
+              template: 'train',
+              depends: 'teacher.Succeeded',
+              arguments: {
+                parameters: [
+                  { name: 'generation-id', value: '{{tasks.plan.outputs.parameters.generation-id}}' },
+                  { name: 'plan-uri', value: '{{tasks.plan.outputs.parameters.plan-uri}}' },
+                  { name: 'dataset-uri', value: '{{tasks.dataset.outputs.parameters.dataset-uri}}' },
+                  { name: 'teacher-uri', value: '{{tasks.teacher.outputs.parameters.teacher-uri}}' },
+                  { name: 'teacher-sha256', value: '{{tasks.teacher.outputs.parameters.teacher-sha256}}' },
                   { name: 'learner-artifact-uri', value: '{{tasks.plan.outputs.parameters.learner-artifact-uri}}' },
                   { name: 'learner-sha256', value: '{{tasks.plan.outputs.parameters.learner-sha256}}' },
                 ],
@@ -407,7 +439,8 @@ local anyLookRejected = std.join(' || ', [
           command: ['/app/.venv/bin/agr-create-attempt'],
           args: ['--argo-output-dir', '/tmp/create-attempt-output'],
           env: s3Env('agr-planner', 'agr-planner', serviceEnv + [
-            { name: 'AGR_TRAINING_IMAGE_REFERENCE', value: trainingImageRef },
+            { name: 'ARGO_WORKFLOW_NAME', value: '{{workflow.name}}' },
+            { name: 'AGR_TRAINING_IMAGE_REFERENCE', value: trainingImage },
             { name: 'AGR_WORKFLOW_TRIGGER', value: '{{inputs.parameters.trigger}}' },
             { name: 'AGR_WORKFLOW_RETRY_GENERATION_ID', value: '{{inputs.parameters.retry-generation-id}}' },
           ]),
@@ -416,12 +449,12 @@ local anyLookRejected = std.join(' || ', [
             limits: {
               cpu: '500m',
               'ephemeral-storage': '1Gi',
-              memory: '1Gi',
+              memory: '512Mi',
             },
             requests: {
               cpu: '100m',
               'ephemeral-storage': '128Mi',
-              memory: '1Gi',
+              memory: '256Mi',
             },
           },
           securityContext: stagePod.securityContext,
@@ -504,20 +537,21 @@ local anyLookRejected = std.join(' || ', [
           command: ['/app/.venv/bin/agr-plan'],
           args: ['--argo-output-dir', '/tmp/plan-output'],
           env: s3Env('agr-planner', 'agr-planner', serviceEnv + [
-            { name: 'AGR_TRAINING_IMAGE_REFERENCE', value: trainingImageRef },
+            { name: 'ARGO_WORKFLOW_NAME', value: '{{workflow.name}}' },
+            { name: 'AGR_TRAINING_IMAGE_REFERENCE', value: trainingImage },
             { name: 'AGR_WORKFLOW_GENERATION_ID', value: '{{inputs.parameters.generation-id}}' },
           ]),
           image: trainingImage,
           resources: {
             limits: {
-              cpu: '1',
+              cpu: '1200m',
               'ephemeral-storage': '1Gi',
-              memory: '4Gi',
+              memory: '3200Mi',
             },
             requests: {
-              cpu: '200m',
+              cpu: '600m',
               'ephemeral-storage': '128Mi',
-              memory: '1Gi',
+              memory: '1600Mi',
             },
           },
           securityContext: stagePod.securityContext,
@@ -536,7 +570,7 @@ local anyLookRejected = std.join(' || ', [
             { name: 'unit-count' },
           ],
         },
-        parallelism: 12,
+        parallelism: 8,
         dag: {
           tasks: [
             {
@@ -575,6 +609,7 @@ local anyLookRejected = std.join(' || ', [
         container: {
           image: workerImage,
           command: ['worker'],
+          terminationMessagePolicy: 'FallbackToLogsOnError',
           args: [
             'work-unit',
             '--generation-id',
@@ -595,7 +630,7 @@ local anyLookRejected = std.join(' || ', [
             { name: 'WORKER_S3_ENDPOINT', value: 'http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333' },
             { name: 'OMP_NUM_THREADS', value: '1' },
           ]),
-          resources: workerResources,
+          resources: rolloutResources,
           securityContext: stagePod.securityContext,
           volumeMounts: stagePod.volumeMounts,
         },
@@ -633,7 +668,7 @@ local anyLookRejected = std.join(' || ', [
             '{{inputs.parameters.unit-count}}',
           ],
           env: s3Env('agr-dataset', 'agr-dataset', [
-            { name: 'AGR_TRAINING_IMAGE_REFERENCE', value: trainingImageRef },
+            { name: 'AGR_TRAINING_IMAGE_REFERENCE', value: trainingImage },
             { name: 'AGR_WORKFLOW_GENERATION_ID', value: '{{inputs.parameters.generation-id}}' },
             { name: 'AGR_WORKFLOW_PLAN_URI', value: '{{inputs.parameters.plan-uri}}' },
             { name: 'AGR_WORKFLOW_PLAN_SHA256', value: '{{inputs.parameters.plan-sha256}}' },
@@ -672,21 +707,80 @@ local anyLookRejected = std.join(' || ', [
           env: s3Env('agr-dataset', 'agr-dataset', serviceEnv + [
             { name: 'OMP_NUM_THREADS', value: '1' },
             { name: 'MKL_NUM_THREADS', value: '1' },
-            { name: 'AGR_TRAINING_IMAGE_REFERENCE', value: trainingImageRef },
+            { name: 'AGR_TRAINING_IMAGE_REFERENCE', value: trainingImage },
             { name: 'AGR_WORKFLOW_GENERATION_ID', value: '{{inputs.parameters.generation-id}}' },
             { name: 'AGR_WORKFLOW_PLAN_URI', value: '{{inputs.parameters.plan-uri}}' },
             { name: 'AGR_WORKFLOW_PLAN_SHA256', value: '{{inputs.parameters.plan-sha256}}' },
           ]),
           resources: {
             limits: {
-              cpu: '500m',
+              cpu: '1',
               'ephemeral-storage': '4Gi',
-              memory: '1Gi',
+              memory: '1216Mi',
             },
             requests: {
-              cpu: '100m',
+              cpu: '500m',
               'ephemeral-storage': '512Mi',
-              memory: '256Mi',
+              memory: '608Mi',
+            },
+          },
+          securityContext: stagePod.securityContext,
+          volumeMounts: stagePod.volumeMounts,
+        },
+      },
+      {
+        name: 'teacher',
+        inputs: {
+          parameters: [
+            { name: 'generation-id' },
+            { name: 'plan-uri' },
+            { name: 'dataset-uri' },
+          ],
+        },
+        outputs: {
+          parameters: [
+            {
+              name: 'teacher-uri',
+              valueFrom: {
+                path: '/tmp/teacher-output/teacher-uri',
+                default: '',
+              },
+            },
+            {
+              name: 'teacher-sha256',
+              valueFrom: {
+                path: '/tmp/teacher-output/teacher-sha256',
+                default: '',
+              },
+            },
+          ],
+        },
+        podSpecPatch: podSpecPatch,
+        serviceAccountName: 'agr-dataset',
+        volumes: stagePod.volumes('1Gi'),
+        container: {
+          image: trainingImage,
+          // 任意の教師なので、生成できなくても通常学習を止めない。失敗はログと空の出力parameterに残る。
+          command: ['/bin/sh', '-c'],
+          args: [
+            |||
+              /app/.venv/bin/agr-build-teacher --dataset-manifest-uri {{inputs.parameters.dataset-uri}} --plan-uri {{inputs.parameters.plan-uri}} --argo-output-dir /tmp/teacher-output || true
+            |||,
+          ],
+          env: s3Env('agr-dataset', 'agr-dataset', serviceEnv + [
+            { name: 'AGR_WORKFLOW_GENERATION_ID', value: '{{inputs.parameters.generation-id}}' },
+            { name: 'AGR_WORKFLOW_PLAN_URI', value: '{{inputs.parameters.plan-uri}}' },
+          ]),
+          resources: {
+            limits: {
+              cpu: '1',
+              'ephemeral-storage': '1Gi',
+              memory: '1216Mi',
+            },
+            requests: {
+              cpu: '200m',
+              'ephemeral-storage': '256Mi',
+              memory: '608Mi',
             },
           },
           securityContext: stagePod.securityContext,
@@ -700,6 +794,8 @@ local anyLookRejected = std.join(' || ', [
             { name: 'generation-id' },
             { name: 'plan-uri' },
             { name: 'dataset-uri' },
+            { name: 'teacher-uri' },
+            { name: 'teacher-sha256' },
             { name: 'learner-artifact-uri' },
             { name: 'learner-sha256' },
           ],
@@ -721,6 +817,10 @@ local anyLookRejected = std.join(' || ', [
             "{{=inputs.parameters['learner-sha256'] == '' ? 'heuristic-v1' : 'shared-policy-v3'}}",
             '--behavior-policy-artifact-sha256',
             '{{inputs.parameters.learner-sha256}}',
+            '--teacher-artifact-uri',
+            '{{inputs.parameters.teacher-uri}}',
+            '--teacher-artifact-sha256',
+            '{{inputs.parameters.teacher-sha256}}',
             '--argo-output-dir',
             '/tmp/train-output',
           ],
@@ -730,7 +830,7 @@ local anyLookRejected = std.join(' || ', [
             { name: 'OPENBLAS_NUM_THREADS', value: '4' },
             { name: 'TORCH_NUM_THREADS', value: '4' },
             { name: 'MALLOC_ARENA_MAX', value: '2' },
-            { name: 'AGR_TRAINING_IMAGE_REFERENCE', value: trainingImageRef },
+            { name: 'AGR_TRAINING_IMAGE_REFERENCE', value: trainingImage },
             { name: 'AGR_WORKFLOW_GENERATION_ID', value: '{{inputs.parameters.generation-id}}' },
             { name: 'AGR_WORKFLOW_PLAN_URI', value: '{{inputs.parameters.plan-uri}}' },
             { name: 'AGR_WORKFLOW_INPUT_URI', value: '{{inputs.parameters.dataset-uri}}' },
@@ -741,14 +841,14 @@ local anyLookRejected = std.join(' || ', [
           ]),
           resources: {
             limits: {
-              cpu: '4',
+              cpu: '5900m',
               'ephemeral-storage': '10Gi',
-              memory: '16Gi',
+              memory: '5376Mi',
             },
             requests: {
-              cpu: '4',
+              cpu: '1400m',
               'ephemeral-storage': '2Gi',
-              memory: '8Gi',
+              memory: '2688Mi',
             },
           },
           securityContext: stagePod.securityContext,
@@ -824,21 +924,21 @@ local anyLookRejected = std.join(' || ', [
           command: ['/app/.venv/bin/agr-validate'],
           args: ['--argo-output-dir', '/tmp/validate-output'],
           env: s3Env('agr-validator', 'agr-validator', serviceEnv + [
-            { name: 'AGR_TRAINING_IMAGE_REFERENCE', value: trainingImageRef },
+            { name: 'AGR_TRAINING_IMAGE_REFERENCE', value: trainingImage },
             { name: 'AGR_WORKFLOW_GENERATION_ID', value: '{{inputs.parameters.generation-id}}' },
             { name: 'AGR_WORKFLOW_PLAN_URI', value: '{{inputs.parameters.plan-uri}}' },
           ]),
           image: trainingImage,
           resources: {
             limits: {
-              cpu: '1',
+              cpu: '2',
               'ephemeral-storage': '2Gi',
-              memory: '4Gi',
+              memory: '3Gi',
             },
             requests: {
-              cpu: '250m',
+              cpu: '500m',
               'ephemeral-storage': '512Mi',
-              memory: '512Mi',
+              memory: '1Gi',
             },
           },
           securityContext: stagePod.securityContext,
@@ -873,7 +973,7 @@ local anyLookRejected = std.join(' || ', [
             for i in std.range(1, 4)
           ],
         },
-        parallelism: 12,
+        parallelism: 8,
         dag: {
           tasks: evaluationLookTasks,
         },
@@ -897,6 +997,7 @@ local anyLookRejected = std.join(' || ', [
         container: {
           image: workerImage,
           command: ['worker'],
+          terminationMessagePolicy: 'FallbackToLogsOnError',
           args: [
             'work-unit',
             '--generation-id',
@@ -918,7 +1019,7 @@ local anyLookRejected = std.join(' || ', [
             { name: 'WORKER_S3_ENDPOINT', value: 'http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333' },
             { name: 'OMP_NUM_THREADS', value: '1' },
           ]),
-          resources: workerResources,
+          resources: evaluationResources,
           securityContext: stagePod.securityContext,
           volumeMounts: stagePod.volumeMounts,
         },
@@ -969,7 +1070,7 @@ local anyLookRejected = std.join(' || ', [
             '/tmp/verify-output',
           ],
           env: s3Env('agr-evaluator', 'agr-evaluator', [
-            { name: 'AGR_TRAINING_IMAGE_REFERENCE', value: trainingImageRef },
+            { name: 'AGR_TRAINING_IMAGE_REFERENCE', value: trainingImage },
             { name: 'AGR_WORKFLOW_GENERATION_ID', value: '{{inputs.parameters.generation-id}}' },
             { name: 'AGR_WORKFLOW_PLAN_URI', value: '{{inputs.parameters.plan-uri}}' },
             { name: 'AGR_WORKFLOW_PLAN_SHA256', value: '{{inputs.parameters.plan-sha256}}' },
@@ -1004,7 +1105,7 @@ local anyLookRejected = std.join(' || ', [
           command: ['/app/.venv/bin/agr-aggregate-evaluation'],
           args: ['--argo-output-dir', '/tmp/aggregate-output'],
           env: s3Env('agr-evaluator', 'agr-evaluator', serviceEnv + [
-            { name: 'AGR_TRAINING_IMAGE_REFERENCE', value: trainingImageRef },
+            { name: 'AGR_TRAINING_IMAGE_REFERENCE', value: trainingImage },
             { name: 'AGR_WORKFLOW_GENERATION_ID', value: '{{inputs.parameters.generation-id}}' },
             { name: 'AGR_WORKFLOW_PLAN_URI', value: '{{inputs.parameters.plan-uri}}' },
             { name: 'AGR_WORKFLOW_PLAN_SHA256', value: '{{inputs.parameters.plan-sha256}}' },
@@ -1015,7 +1116,7 @@ local anyLookRejected = std.join(' || ', [
             limits: {
               cpu: '1',
               'ephemeral-storage': '2Gi',
-              memory: '4Gi',
+              memory: '1Gi',
             },
             requests: {
               cpu: '250m',
@@ -1054,7 +1155,7 @@ local anyLookRejected = std.join(' || ', [
           command: ['/app/.venv/bin/agr-decide-promotion'],
           args: ['--argo-output-dir', '/tmp/decision-output'],
           env: s3Env('agr-evaluator', 'agr-evaluator', serviceEnv + [
-            { name: 'AGR_TRAINING_IMAGE_REFERENCE', value: trainingImageRef },
+            { name: 'AGR_TRAINING_IMAGE_REFERENCE', value: trainingImage },
             { name: 'AGR_WORKFLOW_GENERATION_ID', value: '{{inputs.parameters.generation-id}}' },
             { name: 'AGR_WORKFLOW_PLAN_URI', value: '{{inputs.parameters.plan-uri}}' },
             { name: 'AGR_EVALUATION_REPORT_URI', value: '{{inputs.parameters.report-uri}}' },
@@ -1062,9 +1163,9 @@ local anyLookRejected = std.join(' || ', [
           image: trainingImage,
           resources: {
             limits: {
-              cpu: '1',
+              cpu: '500m',
               'ephemeral-storage': '1Gi',
-              memory: '2Gi',
+              memory: '256Mi',
             },
             requests: {
               cpu: '100m',
@@ -1121,7 +1222,7 @@ local anyLookRejected = std.join(' || ', [
             '/tmp/rejection-output',
           ],
           env: s3Env('agr-evaluator', 'agr-evaluator', serviceEnv + [
-            { name: 'AGR_TRAINING_IMAGE_REFERENCE', value: trainingImageRef },
+            { name: 'AGR_TRAINING_IMAGE_REFERENCE', value: trainingImage },
             { name: 'AGR_WORKFLOW_GENERATION_ID', value: '{{inputs.parameters.generation-id}}' },
             { name: 'AGR_WORKFLOW_PLAN_URI', value: '{{inputs.parameters.plan-uri}}' },
             { name: 'AGR_WORKFLOW_PLAN_SHA256', value: '{{inputs.parameters.plan-sha256}}' },
@@ -1133,14 +1234,14 @@ local anyLookRejected = std.join(' || ', [
           image: trainingImage,
           resources: {
             limits: {
-              cpu: '1',
+              cpu: '1800m',
               'ephemeral-storage': '2Gi',
-              memory: '4Gi',
+              memory: '1280Mi',
             },
             requests: {
-              cpu: '250m',
+              cpu: '900m',
               'ephemeral-storage': '512Mi',
-              memory: '512Mi',
+              memory: '640Mi',
             },
           },
           securityContext: stagePod.securityContext,
@@ -1161,7 +1262,7 @@ local anyLookRejected = std.join(' || ', [
             '/app/.venv/bin/agr-publish',
           ],
           env: s3Env('agr-promoter', 'agr-promoter', serviceEnv + [
-            { name: 'AGR_TRAINING_IMAGE_REFERENCE', value: trainingImageRef },
+            { name: 'AGR_TRAINING_IMAGE_REFERENCE', value: trainingImage },
             { name: 'AGR_EVALUATION_REPORT_URI', value: '{{inputs.parameters.report-uri}}' },
             { name: 'AGR_WORKFLOW_GENERATION_ID', value: '{{inputs.parameters.generation-id}}' },
             { name: 'AGR_WORKFLOW_PLAN_URI', value: '{{inputs.parameters.plan-uri}}' },
@@ -1169,14 +1270,14 @@ local anyLookRejected = std.join(' || ', [
           image: trainingImage,
           resources: {
             limits: {
-              cpu: '1',
+              cpu: '500m',
               'ephemeral-storage': '2Gi',
-              memory: '4Gi',
+              memory: '256Mi',
             },
             requests: {
-              cpu: '250m',
+              cpu: '100m',
               'ephemeral-storage': '512Mi',
-              memory: '512Mi',
+              memory: '128Mi',
             },
           },
           securityContext: stagePod.securityContext,
@@ -1202,8 +1303,8 @@ local anyLookRejected = std.join(' || ', [
           command: [
             '/app/.venv/bin/agr-verify-deployment',
           ],
-          env: s3Env('agr-verify', 'agr-verify', [
-            { name: 'AGR_TRAINING_IMAGE_REFERENCE', value: trainingImageRef },
+          env: s3Env('agr-verify', 'agr-verify', serviceEnv + [
+            { name: 'AGR_TRAINING_IMAGE_REFERENCE', value: trainingImage },
             { name: 'AGR_WORKFLOW_GENERATION_ID', value: '{{inputs.parameters.generation-id}}' },
             { name: 'AGR_WORKFLOW_PLAN_URI', value: '{{inputs.parameters.plan-uri}}' },
             { name: 'AGR_SERVER_SERVICE_HEALTH_URL', value: 'http://agr-server.agr.svc.cluster.local:8081' },
@@ -1213,16 +1314,20 @@ local anyLookRejected = std.join(' || ', [
             limits: {
               cpu: '500m',
               'ephemeral-storage': '1Gi',
-              memory: '1Gi',
+              memory: '256Mi',
             },
             requests: {
               cpu: '100m',
               'ephemeral-storage': '128Mi',
-              memory: '256Mi',
+              memory: '128Mi',
             },
           },
           securityContext: stagePod.securityContext,
-          volumeMounts: stagePod.volumeMounts,
+          volumeMounts: stagePod.volumeMounts + [{
+            name: 'verifier-api-token',
+            mountPath: '/var/run/secrets/kubernetes.io/serviceaccount',
+            readOnly: true,
+          }],
         },
         inputs: {
           parameters: [
@@ -1233,10 +1338,27 @@ local anyLookRejected = std.join(' || ', [
         name: 'verify',
         podSpecPatch: podSpecPatch,
         serviceAccountName: 'agr-verify',
-        volumes: stagePod.volumes('1Gi'),
+        volumes: stagePod.volumes('1Gi') + [{
+          name: 'verifier-api-token',
+          projected: {
+            sources: [
+              { serviceAccountToken: { expirationSeconds: 3600, path: 'token' } },
+              { configMap: { name: 'kube-root-ca.crt', items: [{ key: 'ca.crt', path: 'ca.crt' }] } },
+              { downwardAPI: { items: [{ path: 'namespace', fieldRef: { fieldPath: 'metadata.namespace' } }] } },
+            ],
+          },
+        }],
       },
       {
         name: 'finalize',
+        retryStrategy: {
+          limit: '3',
+          retryPolicy: 'Always',
+          backoff: {
+            duration: '10s',
+            factor: 2,
+          },
+        },
         podSpecPatch: podSpecPatch,
         container: {
           command: ['/app/.venv/bin/agr-finalize'],
@@ -1259,12 +1381,12 @@ local anyLookRejected = std.join(' || ', [
           image: trainingImage,
           resources: {
             limits: {
-              cpu: '1',
+              cpu: '100m',
               'ephemeral-storage': '1Gi',
-              memory: '2Gi',
+              memory: '512Mi',
             },
             requests: {
-              cpu: '100m',
+              cpu: '10m',
               'ephemeral-storage': '128Mi',
               memory: '128Mi',
             },

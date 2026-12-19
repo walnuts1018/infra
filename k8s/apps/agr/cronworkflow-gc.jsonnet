@@ -1,7 +1,7 @@
 local stagePod = import '_workflow_templates/stage-pod.libsonnet';
 local app = import 'app.json5';
 local podSpecPatch = std.manifestJsonEx(import '_workflow_templates/pod-spec-patch.libsonnet', '', '', ':');
-local image = 'ghcr.io/walnuts1018/agr-training:0.1.111@sha256:fae4551c94cc60a68cd45a77ea35a2a46413d786d6966313e088f808f4adcad4';
+local image = 'ghcr.io/walnuts1018/agr-training:0.1.134@sha256:25716484a9b7f907464beaef49fae97d0c7b45638e1fb2fa277f61041bd4b42c';
 {
   apiVersion: 'argoproj.io/v1alpha1',
   kind: 'CronWorkflow',
@@ -30,8 +30,8 @@ local image = 'ghcr.io/walnuts1018/agr-training:0.1.111@sha256:fae4551c94cc60a68
       podGC: { strategy: 'OnWorkflowCompletion' },
       podMetadata: {
         labels: {
-          app: 'agr-learning',
-          'app.kubernetes.io/name': 'agr-learning',
+          app: 'agr-workflow',
+          'app.kubernetes.io/name': 'agr-workflow',
         },
       },
       ttlStrategy: { secondsAfterCompletion: 604800 },
@@ -61,8 +61,8 @@ local image = 'ghcr.io/walnuts1018/agr-training:0.1.111@sha256:fae4551c94cc60a68
             },
           ]),
           resources: {
-            requests: { cpu: '100m', memory: '256Mi', 'ephemeral-storage': '128Mi' },
-            limits: { cpu: '500m', memory: '1Gi', 'ephemeral-storage': '1Gi' },
+            requests: { cpu: '250m', memory: '640Mi', 'ephemeral-storage': '128Mi' },
+            limits: { cpu: '500m', memory: '1280Mi', 'ephemeral-storage': '1Gi' },
           },
           securityContext: stagePod.securityContext,
           volumeMounts: stagePod.volumeMounts,
