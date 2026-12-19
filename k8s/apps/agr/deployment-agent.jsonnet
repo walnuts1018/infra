@@ -34,7 +34,7 @@ local sa = import 'service-account-app.jsonnet';
         containers: [
           std.mergePatch((import '../../components/container.libsonnet') {
             name: 'app-agent',
-            image: 'ghcr.io/walnuts1018/agr-server:0.1.112@sha256:4a4601e5a0b836e4a5e2cd392a5d6fa49b87acfb91c9109740ce54e905831290',
+            image: 'ghcr.io/walnuts1018/agr-server:0.1.134@sha256:a6804c2d8f9c7a6129664189c9fc06f4172d118e5f6d9ba605944baabe6a2452',
             imagePullPolicy: 'IfNotPresent',
             command: ['/usr/local/bin/agr-agent'],
             ports: [
@@ -50,6 +50,7 @@ local sa = import 'service-account-app.jsonnet';
               { name: 'AGENT_HEALTH_ADDR', value: '0.0.0.0:8081' },
               { name: 'AGR_LEARNING_JOB_IDENTITIES', value: 'agr-planner,agr-actor,agr-dataset,agr-trainer,agr-validator,agr-evaluator,agr-verify' },
               { name: 'AGR_POLICY_MODEL_S3_URI', value: 's3://agr-ai/worker-runs/models/active.json' },
+              { name: 'AGR_ANALYSIS_REQUESTS_PER_MINUTE', value: '6000' },
               { name: 'WORKER_S3_BUCKET', value: 'agr-ai' },
               { name: 'AWS_ENDPOINT_URL_S3', value: 'http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333' },
               { name: 'AWS_ENDPOINT_URL_STS', value: 'https://seaweedfs.local.walnuts.dev' },
@@ -60,8 +61,8 @@ local sa = import 'service-account-app.jsonnet';
               { name: 'OTEL_EXPORTER_OTLP_ENDPOINT', value: 'http://default-collector.opentelemetry-collector.svc.cluster.local:4318' },
             ],
             resources: {
-              requests: { cpu: '1', memory: '1Gi' },
-              limits: { cpu: '2', memory: '2Gi' },
+              requests: { cpu: '10m', memory: '96Mi' },
+              limits: { cpu: '50m', memory: '256Mi' },
             },
             startupProbe: {
               httpGet: { path: '/livez', port: 'health' },

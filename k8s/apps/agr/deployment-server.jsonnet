@@ -34,7 +34,7 @@ local sa = import 'service-account-app.jsonnet';
         containers: [
           std.mergePatch((import '../../components/container.libsonnet') {
             name: 'app-service',
-            image: 'ghcr.io/walnuts1018/agr-server:0.1.112@sha256:4a4601e5a0b836e4a5e2cd392a5d6fa49b87acfb91c9109740ce54e905831290',
+            image: 'ghcr.io/walnuts1018/agr-server:0.1.134@sha256:a6804c2d8f9c7a6129664189c9fc06f4172d118e5f6d9ba605944baabe6a2452',
             imagePullPolicy: 'IfNotPresent',
             ports: [
               { name: 'grpc-web', containerPort: 8080, protocol: 'TCP' },
@@ -53,6 +53,7 @@ local sa = import 'service-account-app.jsonnet';
               { name: 'AGR_AGENT_ENDPOINT', value: 'http://' + app.name + '-agent.' + app.namespace + '.svc.cluster.local:8080' },
               { name: 'AGR_AGENT_GATEWAY_TOKEN', valueFrom: { secretKeyRef: { name: database.spec.target.name, key: 'SERVICE_GATEWAY_TOKEN' } } },
               { name: 'AGR_POLICY_MODEL_S3_URI', value: 's3://agr-ai/worker-runs/models/active.json' },
+              { name: 'AGR_ANALYSIS_REQUESTS_PER_MINUTE', value: '6000' },
               { name: 'WORKER_S3_BUCKET', value: 'agr-ai' },
               { name: 'AWS_ENDPOINT_URL_S3', value: 'http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333' },
               { name: 'AWS_ENDPOINT_URL_STS', value: 'https://seaweedfs.local.walnuts.dev' },
@@ -64,8 +65,8 @@ local sa = import 'service-account-app.jsonnet';
               { name: 'OTEL_EXPORTER_OTLP_ENDPOINT', value: 'http://default-collector.opentelemetry-collector.svc.cluster.local:4318' },
             ],
             resources: {
-              requests: { cpu: '500m', memory: '1Gi' },
-              limits: { cpu: '4', memory: '4Gi' },
+              requests: { cpu: '50m', memory: '384Mi' },
+              limits: { cpu: '200m', memory: '2Gi' },
             },
             startupProbe: {
               httpGet: { path: '/livez', port: 'health' },

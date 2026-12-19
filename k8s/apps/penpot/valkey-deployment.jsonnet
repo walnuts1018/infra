@@ -39,7 +39,7 @@ local valkeyLabels = (import '../../components/labels.libsonnet')(app.name + '-v
         containers: [
           {
             name: 'valkey',
-            image: 'valkey/valkey:9.1.3@sha256:3add1a336a920ea54770a001ab6feb3da5fceea96a40373a3a2cd469b815f0b7',
+            image: 'valkey/valkey:9.2.2@sha256:1789cb9924bde095461d6d1f4543deefa5929aaff7808a86f4b8f0f275a60b91',
             imagePullPolicy: 'IfNotPresent',
             command: ['valkey-server'],
             args: [

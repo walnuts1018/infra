@@ -3,6 +3,8 @@ local labels = import '../../components/labels.libsonnet';
 local app = import 'app.json5';
 local name = app.name + '-api';
 local externalSecret = import 'external-secret.jsonnet';
+local mcp = import 'mcp-registration.libsonnet';
+local pomerium = import '../pomerium/settings.libsonnet';
 local s3Credentials = (import '../../components/seaweedfs-s3-credentials.libsonnet')('horse');
 {
   apiVersion: 'apps/v1',
@@ -42,7 +44,7 @@ local s3Credentials = (import '../../components/seaweedfs-s3-credentials.libsonn
         initContainers: [
           container {
             name: 'migrate',
-            image: 'ghcr.io/walnuts1018/horse:v0.0.1120@sha256:11590aecb566cc51142d5e3fe05e579218d6e279acffa4a7e97080e10ce3706a',
+            image: 'ghcr.io/walnuts1018/horse:v0.0.1898@sha256:66eefce1de5de5b58f02b433567697bc26d1f6b9bc6271bb6d4a34fe441fd30b',
             imagePullPolicy: 'IfNotPresent',
             securityContext: {
               allowPrivilegeEscalation: false,
@@ -71,7 +73,7 @@ local s3Credentials = (import '../../components/seaweedfs-s3-credentials.libsonn
         containers: [
           container {
             name: 'api',
-            image: 'ghcr.io/walnuts1018/horse:v0.0.1120@sha256:11590aecb566cc51142d5e3fe05e579218d6e279acffa4a7e97080e10ce3706a',
+            image: 'ghcr.io/walnuts1018/horse:v0.0.1898@sha256:66eefce1de5de5b58f02b433567697bc26d1f6b9bc6271bb6d4a34fe441fd30b',
             imagePullPolicy: 'IfNotPresent',
             command: ['/app/api'],
             securityContext: {
@@ -79,7 +81,8 @@ local s3Credentials = (import '../../components/seaweedfs-s3-credentials.libsonn
               capabilities: { drop: ['ALL'] },
               readOnlyRootFilesystem: true,
             },
-            ports: [{ name: 'http', containerPort: 8080 }],
+            ports: [{ name: 'http', containerPort: 8080 }] +
+                   (if mcp.publishRoute then [{ name: 'mcp', containerPort: mcp.backendPort }] else []),
             volumeMounts: [
               { name: 'tmp', mountPath: '/tmp' },
               {
@@ -92,10 +95,11 @@ local s3Credentials = (import '../../components/seaweedfs-s3-credentials.libsonn
             env: [
               { name: 'PORT', value: '8080' },
               { name: 'AUTO_MIGRATE', value: 'false' },
-              { name: 'PUBLIC_ORIGIN', value: 'https://horse.walnuts.dev' },
+              { name: 'PUBLIC_ORIGIN', value: mcp.origin },
+              { name: 'FRONTEND_ORIGIN', value: mcp.origin },
               { name: 'OIDC_ISSUER_URL', value: 'https://auth.walnuts.dev' },
+              { name: 'OIDC_ADDITIONAL_AUDIENCES', value: '394746205243965482' },
               { name: 'OIDC_REDIRECT_URL', value: 'https://horse.walnuts.dev/auth/callback' },
-              { name: 'OCR_URL', value: 'http://horse-ocr.horse.svc.cluster.local:8000' },
               { name: 'OTEL_EXPORTER_OTLP_ENDPOINT', value: 'http://default-collector.opentelemetry-collector.svc.cluster.local:4318' },
               { name: 'OTEL_EXPORTER_OTLP_INSECURE', value: 'true' },
               { name: 'SSL_CERT_FILE', value: '/etc/ssl/certs/trust-bundle.pem' },
@@ -122,14 +126,18 @@ local s3Credentials = (import '../../components/seaweedfs-s3-credentials.libsonn
                 valueFrom: { secretKeyRef: { name: s3Credentials.secretName, key: s3Credentials.secretKeyField } },
               },
               {
-                name: 'RABBITMQ_URL',
-                valueFrom: { secretKeyRef: { name: externalSecret.spec.target.name, key: 'RABBITMQ_URL' } },
-              },
-              {
                 name: 'EMAIL_BODY_ENCRYPTION_KEYS',
                 valueFrom: { secretKeyRef: { name: externalSecret.spec.target.name, key: 'EMAIL_BODY_ENCRYPTION_KEYS' } },
               },
-            ],
+            ] + (if mcp.publishRoute then [
+                   { name: 'MCP_GATEWAY_PORT', value: std.toString(mcp.backendPort) },
+                   { name: 'MCP_GATEWAY_HOST', value: mcp.backendHost },
+                   { name: 'MCP_JWT_HEADER', value: 'x-pomerium-jwt-assertion' },
+                   { name: 'MCP_JWT_USER_ID_CLAIM', value: 'horse_zitadel_subject' },
+                   { name: 'MCP_JWT_ISSUER', value: mcp.origin + '/' },
+                   { name: 'MCP_JWT_AUDIENCE', value: mcp.host },
+                   { name: 'MCP_JWT_JWKS_URL', value: pomerium.jwksURL },
+                 ] else []),
             livenessProbe: {
               httpGet: { path: '/healthz', port: 'http' },
               periodSeconds: 10,

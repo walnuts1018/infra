@@ -30,7 +30,7 @@ local workloadLabels = {
         containers: [
           {
             name: 'blackbox-exporter',
-            image: 'quay.io/prometheus/blackbox-exporter:v0.29.1@sha256:66eae352a79e6f677aeddd8c25a9bdb017586dc5fbd230f22329213d891f94bd',
+            image: 'quay.io/prometheus/blackbox-exporter:v0.30.0@sha256:c08ac4a5a4d9f8b915690eefbb317e826ab86f44f2a81e0115a7d49acf36cbc8',
             args: ['--config.file=/etc/blackbox/blackbox.yml'],
             ports: [
               {

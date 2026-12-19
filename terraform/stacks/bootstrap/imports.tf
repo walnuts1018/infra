@@ -57,13 +57,13 @@ import {
 }
 
 import {
-  for_each = local.stacks
+  for_each = local.existing_state_profile_arns
   to       = aws_iam_role.state[each.key]
   id       = "infra-state-${each.key}"
 }
 
 import {
-  for_each = local.stacks
+  for_each = local.existing_state_profile_arns
   to       = aws_iam_role_policy.state[each.key]
   id       = "infra-state-${each.key}:state"
 }
