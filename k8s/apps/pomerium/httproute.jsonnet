@@ -38,6 +38,7 @@ local match(kind, value) = { path: { type: kind, value: value } };
         match('Exact', '/.well-known/oauth-authorization-server'),
         match('PathPrefix', '/.pomerium/mcp'),
         match('Exact', '/.pomerium/callback'),
+        match('Exact', '/.pomerium/callback/'),
       ],
       backendRefs: [backend],
     },
