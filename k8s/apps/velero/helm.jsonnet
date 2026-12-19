@@ -1,5 +1,6 @@
+local biscuit = import '../../components/biscuit.libsonnet';
 local app = import 'app.json5';
-local externalSecret = import 'external-secret.jsonnet';
+local secret = (import 'external-secret.jsonnet').spec.target.name;
 (import '../../components/helm.libsonnet') {
   name: app.name,
   namespace: app.namespace,
@@ -11,36 +12,20 @@ local externalSecret = import 'external-secret.jsonnet';
       configuration: {
         backupStorageLocation: [
           {
-            name: 'minio-biscuit',
+            name: 'biscuit',
             default: true,
             provider: 'aws',
-            bucket: 'velero-backup',
+            bucket: biscuit.buckets.velero,
+            caCertRef: { name: secret, key: 'ca.crt' },
             config: {
-              s3Url: 'https://minio-biscuit.local.walnuts.dev',
-              region: 'ap-northeast-1',
+              s3Url: biscuit.endpoint,
+              region: biscuit.region,
               s3ForcePathStyle: 'true',
             },
-            credential: {
-              name: externalSecret.spec.target.name,
-              key: 'credentials',
-            },
+            credential: { name: secret, key: 'credentials' },
           },
         ],
-        volumeSnapshotLocation: [
-          {
-            name: 'minio-biscuit',
-            provider: 'aws',
-            config: {
-              s3Url: 'https://minio-biscuit.local.walnuts.dev',
-              region: 'ap-northeast-1',
-              s3ForcePathStyle: 'true',
-            },
-            credential: {
-              name: externalSecret.spec.target.name,
-              key: 'credentials',
-            },
-          },
-        ],
+        volumeSnapshotLocation: [],
       },
     }
   ),
