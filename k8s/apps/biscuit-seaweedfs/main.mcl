@@ -1,6 +1,7 @@
 import "../../cluster.mcl" as fleet
 import "../../components/security.mcl" as security
 import "std:manifest" as manifest
+import "std:string" as text
 
 param cluster: String
 
@@ -166,7 +167,7 @@ let workload = resource "apps/v1/StatefulSet":
             type: "RuntimeDefault"
         containers:
           - name: "seaweedfs"
-            image: "chrislusf/seaweedfs:4.48_large_disk_full@sha256:ecda8f2983f513d64b21af6d45931228ea1ca4254747883f6ba10ef2d2385097"
+            image: "chrislusf/seaweedfs:4.58_large_disk_full@sha256:b698df6da9128d8a9f7bef21b4fd23b326ee3e5d5858356fa8e728d21bb42991"
             env:
               - name: "S3_BUCKET"
                 valueFrom:
@@ -283,7 +284,7 @@ let workload = resource "apps/v1/StatefulSet":
                 readOnly: true
         initContainers:
           - name: "check-local-volumes"
-            image: "chrislusf/seaweedfs:4.48_large_disk_full@sha256:ecda8f2983f513d64b21af6d45931228ea1ca4254747883f6ba10ef2d2385097"
+            image: "chrislusf/seaweedfs:4.58_large_disk_full@sha256:b698df6da9128d8a9f7bef21b4fd23b326ee3e5d5858356fa8e728d21bb42991"
             securityContext: security.restrictedContainer
             command:
               - "/bin/sh"
@@ -357,10 +358,130 @@ let ingress = resource "networking.k8s.io/v1/NetworkPolicy":
         ports:
           - protocol: "TCP"
             port: 8333
+      - from:
+          - podSelector:
+              matchLabels:
+                "app.kubernetes.io/name": "seaweedfs-b2-backup"
+        ports:
+          - protocol: "TCP"
+            port: 8333
       - from: kurumiSources
         ports:
           - protocol: "TCP"
             port: 9443
+
+let rcloneConfigLines =
+  - "[biscuit]"
+  - "type = s3"
+  - "provider = SeaweedFS"
+  - "region = us-east-1"
+  - "endpoint = https://192.168.16.10:443"
+  - "force_path_style = true"
+  - "no_check_bucket = true"
+  - "upload_cutoff = 16M"
+  - ""
+  - "[biscuit_all]"
+  - "type = combine"
+  - "upstreams = kurumi-archive=biscuit:kurumi-archive longhorn-backup=biscuit:longhorn-backup misskey-backup=biscuit:misskey-backup postgres-default-backup=biscuit:postgres-default-backup qdrant-backup=biscuit:qdrant-backup scylla-backup=biscuit:scylla-backup seaweedfs-backup=biscuit:seaweedfs-backup velero-backup=biscuit:velero-backup"
+  - ""
+  - "[b2]"
+  - "type = b2"
+  - "hard_delete = true"
+  - ""
+  - "[b2crypt]"
+  - "type = crypt"
+  - "remote = b2:walnuts-minio-biscuit-backup-81f18e5"
+  - "filename_encryption = off"
+  - "directory_name_encryption = false"
+
+let b2BackupConfig = resource "v1/ConfigMap":
+  metadata:
+    name: "seaweedfs-b2-backup-rclone"
+    namespace: namespace
+  data:
+    "rclone.conf": text.join(rcloneConfigLines, "\n")
+
+let b2BackupCronJob = resource "batch/v1/CronJob":
+  metadata:
+    name: "seaweedfs-b2-backup"
+    namespace: namespace
+    labels:
+      "app.kubernetes.io/name": "seaweedfs-b2-backup"
+  spec:
+    schedule: "0 5 * * *"
+    timeZone: "Asia/Tokyo"
+    concurrencyPolicy: "Forbid"
+    startingDeadlineSeconds: 21600
+    successfulJobsHistoryLimit: 3
+    failedJobsHistoryLimit: 3
+    jobTemplate:
+      spec:
+        backoffLimit: 2
+        activeDeadlineSeconds: 43200
+        template:
+          metadata:
+            labels:
+              "app.kubernetes.io/name": "seaweedfs-b2-backup"
+          spec:
+            automountServiceAccountToken: false
+            restartPolicy: "Never"
+            securityContext:
+              runAsNonRoot: true
+              runAsUser: 65532
+              runAsGroup: 65532
+              fsGroup: 65532
+              seccompProfile:
+                type: "RuntimeDefault"
+            containers:
+              - name: "rclone-b2-sync"
+                image: "ghcr.io/rclone/rclone:1.76.1@sha256:62dae32d3bf7a5d665b6bdb184ae8a154f94a4ef3481de0172d9f25768166134"
+                securityContext: security.restrictedContainer
+                command:
+                  - "rclone"
+                args:
+                  - "sync"
+                  - "biscuit_all:"
+                  - "b2crypt:"
+                  - "--config=/config/rclone.conf"
+                  - "--ca-cert=/etc/ssl/biscuit/ca.crt"
+                  - "--fast-list"
+                  - "--transfers=4"
+                  - "--checkers=8"
+                  - "--retries=5"
+                  - "--low-level-retries=20"
+                  - "--stats=1m"
+                  - "-v"
+                envFrom:
+                  - secretRef:
+                      name: "seaweedfs-b2-backup"
+                resources:
+                  requests:
+                    cpu: "50m"
+                    memory: "128Mi"
+                  limits:
+                    memory: "1Gi"
+                volumeMounts:
+                  - name: "rclone-config"
+                    mountPath: "/config"
+                    readOnly: true
+                  - name: "biscuit-ca"
+                    mountPath: "/etc/ssl/biscuit"
+                    readOnly: true
+                  - name: "tmp"
+                    mountPath: "/tmp"
+            volumes:
+              - name: "rclone-config"
+                configMap:
+                  name: ref(b2BackupConfig).metadata.name
+              - name: "biscuit-ca"
+                secret:
+                  secretName: "seaweedfs-b2-backup"
+                  items:
+                    - key: "ca.crt"
+                      path: "ca.crt"
+              - name: "tmp"
+                emptyDir:
+                  sizeLimit: "256Mi"
 
 emit storageClass
 emit metaVolume
@@ -371,5 +492,7 @@ emit config
 emit service
 emit workload
 emit ingress
+emit b2BackupConfig
+emit b2BackupCronJob
 
 validate value cluster using fleet.target
