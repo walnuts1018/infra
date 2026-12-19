@@ -11,7 +11,7 @@ local appname = app.name + '-ui';
     labels: labels(appname),
   },
   spec: {
-    replicas: 1,
+    replicas: 0,
     selector: {
       matchLabels: labels(appname),
     },

@@ -14,7 +14,7 @@ local appname = app.name + '-api';
     labels: labels(appname),
   },
   spec: {
-    replicas: 1,
+    replicas: 0,
     selector: {
       matchLabels: labels(appname),
     },
