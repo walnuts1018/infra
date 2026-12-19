@@ -30,22 +30,7 @@ local app = import 'app.json5';
           name: (import 'postgres-password.jsonnet').spec.target.name,
         },
       },
-      // recovery: {
-      //   source: 'seaweedfs-backup',
-      // },
     },
-    // externalClusters: [
-    //   {
-    //     name: 'seaweedfs-backup',
-    //     plugin: {
-    //       name: 'barman-cloud.cloudnative-pg.io',
-    //       parameters: {
-    //         barmanObjectName: 'seaweedfs-store',
-    //         serverName: app.name + '-postgresql-backup2',
-    //       },
-    //     },
-    //   },
-    // ],
     resources: {
       requests: {
         cpu: '12m',
@@ -65,16 +50,5 @@ local app = import 'app.json5';
         },
       },
     ],
-    projectedVolumeTemplate: {
-      sources: [
-        {
-          serviceAccountToken: {
-            audience: 'sts.seaweedfs.com',
-            expirationSeconds: 86400,
-            path: 'sts.seaweedfs.com/serviceaccount/token',
-          },
-        },
-      ],
-    },
   },
 }

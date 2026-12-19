@@ -3,6 +3,7 @@
   kind: 'VolumeSnapshotClass',
   metadata: {
     name: 'longhorn',
+    labels: { 'velero.io/csi-volumesnapshot-class': 'true' },
     annotations: {
       'snapshot.storage.kubernetes.io/is-default-class': 'true',  // TODO: 複数Classができたらどうにかしたくなるだろう
     },

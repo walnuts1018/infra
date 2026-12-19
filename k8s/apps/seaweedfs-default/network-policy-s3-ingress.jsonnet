@@ -70,8 +70,6 @@ local piccaS3ClientNames = [
               'app.kubernetes.io/name': 'mcl-playground-api-backup',
             },
           }),
-          peer('beast', { matchLabels: { 'app.kubernetes.io/name': 'backend' } }),
-          peer('beast', { matchLabels: { 'app.kubernetes.io/name': 'encoder' } }),
           peer('agr', {
             matchExpressions: [
               {
@@ -106,6 +104,7 @@ local piccaS3ClientNames = [
           }),
           peer('terraform', { matchLabels: { 'app.kubernetes.io/name': 'burrito-datastore' } }),
           peer('stalwart', { matchLabels: { 'app.kubernetes.io/name': 'stalwart' } }),
+          peer('seaweedfs', { matchLabels: { 'app.kubernetes.io/name': 'seaweedfs-default-backup' } }),
         ],
         ports: [{ protocol: 'TCP', port: 8333 }],
       },

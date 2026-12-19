@@ -97,14 +97,6 @@
       }
     },
     {
-      "name": "beast",
-      "publicRead": [],
-      "placement": {
-        "diskType": "ssd",
-        "replication": "001"
-      }
-    },
-    {
       "name": "ipu",
       "publicRead": [],
       "placement": {
@@ -334,29 +326,6 @@
           ],
           "buckets": [
             "maps"
-          ]
-        }
-      ]
-    },
-    {
-      "name": "beast",
-      "secretTarget": {
-        "namespace": "beast",
-        "secretName": "beast-s3-credentials",
-        "accessKeyField": "AWS_ACCESS_KEY_ID",
-        "secretKeyField": "AWS_SECRET_ACCESS_KEY"
-      },
-      "permissions": [
-        {
-          "effect": "Allow",
-          "actions": [
-            "Read",
-            "Write",
-            "List",
-            "Tagging"
-          ],
-          "buckets": [
-            "beast"
           ]
         }
       ]
@@ -604,6 +573,11 @@
             "claim": "sub",
             "value": "system:serviceaccount:terraform:burrito-datastore",
             "role": "burrito-datastore"
+          },
+          {
+            "claim": "sub",
+            "value": "system:serviceaccount:seaweedfs:seaweedfs-default-backup",
+            "role": "seaweedfs-default-backup"
           }
         ]
       }
@@ -1319,6 +1293,33 @@
             ]
           }
         ]
+      },
+      {
+        "name": "seaweedfs-default-backup",
+        "statements": [
+          {
+            "effect": "Allow",
+            "actions": [
+              "s3:Get*",
+              "s3:List*"
+            ],
+            "buckets": [
+              "agr-ai",
+              "burrito",
+              "horse",
+              "ipu",
+              "mcl-playground",
+              "misskey",
+              "netbox-media",
+              "netbox-scripts",
+              "oekaki-dengon-game",
+              "penpot",
+              "picca",
+              "stalwart",
+              "visual-regression-tracker"
+            ]
+          }
+        ]
       }
     ],
     "roles": [
@@ -1477,6 +1478,13 @@
         "subjectPatterns": [
           "system:serviceaccount:terraform:burrito-datastore"
         ]
+      },
+      {
+        "name": "seaweedfs-default-backup",
+        "policies": [
+          "seaweedfs-default-backup"
+        ],
+        "provider": "k8s"
       }
     ]
   }
