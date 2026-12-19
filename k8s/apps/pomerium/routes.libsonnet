@@ -24,6 +24,7 @@ local horse = import '../horse/mcp-registration.libsonnet';
     'manage_burden_defaults',
     'manage_categories',
     'manage_payment_hints',
+    'prepare_receipt_upload',
     'preview_purchase_review',
     'register_evidence',
     'register_observations',
