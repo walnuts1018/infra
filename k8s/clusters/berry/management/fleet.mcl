@@ -221,3 +221,57 @@ emit resource "argoproj.io/v1alpha1/Application":
       syncOptions:
         - "ServerSideApply=true"
         - "FailOnSharedResource=true"
+
+emit resource "argoproj.io/v1alpha1/Application":
+  metadata:
+    name: "berry-otel-collector"
+    namespace: "argocd"
+  spec:
+    project: "default"
+    destination:
+      server: "https://kubernetes.default.svc"
+      namespace: "opentelemetry-collector"
+    source:
+      repoURL: "https://github.com/walnuts1018/infra"
+      targetRevision: "main"
+      path: "k8s/clusters/berry/otel-collector"
+      plugin:
+        name: "mcl"
+        parameters:
+          - name: "cluster"
+            string: "berry"
+    syncPolicy:
+      automated:
+        selfHeal: true
+        prune: true
+      syncOptions:
+        - "ServerSideApply=true"
+        - "FailOnSharedResource=true"
+
+emit resource "argoproj.io/v1alpha1/Application":
+  metadata:
+    name: "biscuit-otel-collector"
+    namespace: "argocd"
+    labels:
+      "argocd-agent": "true"
+  spec:
+    project: "biscuit"
+    destination:
+      name: "biscuit"
+      namespace: "opentelemetry-collector"
+    source:
+      repoURL: "https://github.com/walnuts1018/infra"
+      targetRevision: "main"
+      path: "k8s/clusters/biscuit/otel-collector"
+      plugin:
+        name: "mcl"
+        parameters:
+          - name: "cluster"
+            string: "biscuit"
+    syncPolicy:
+      automated:
+        selfHeal: true
+        prune: true
+      syncOptions:
+        - "ServerSideApply=true"
+        - "FailOnSharedResource=true"

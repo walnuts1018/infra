@@ -197,6 +197,13 @@ function(
             },
           },
         },
+        'otlp/remote': {
+          protocols: {
+            http: {
+              endpoint: '0.0.0.0:4319',
+            },
+          },
+        },
       },
       connectors: {
         span_metrics: {
@@ -296,6 +303,28 @@ function(
             ],
             exporters: [
               'otlp_http/mackerel',
+            ],
+          },
+          'metrics/remote': {
+            receivers: [
+              'otlp/remote',
+            ],
+            processors: [
+              'memory_limiter',
+            ],
+            exporters: [
+              'prometheus_remote_write/victoriametrics',
+            ],
+          },
+          'logs/remote': {
+            receivers: [
+              'otlp/remote',
+            ],
+            processors: [
+              'memory_limiter',
+            ],
+            exporters: [
+              'otlp_http/loki',
             ],
           },
         },

@@ -1,0 +1,12 @@
+import "../../../components/otel-collector.mcl" as otel
+
+param cluster: String
+
+let cm = resource "v1/ConfigMap":
+  metadata:
+    name: "otel-collector-config"
+    namespace: "opentelemetry-collector"
+  data:
+    "config.yaml": otel.configPrefix + cluster + otel.configSuffix
+
+emit each [otel.sa, otel.role, otel.binding, cm, otel.ds]

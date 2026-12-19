@@ -1,0 +1,235 @@
+import "std:string" as text
+
+let ns = "opentelemetry-collector"
+let name = "otel-collector"
+let configName = "otel-collector-config"
+let image = "ghcr.io/open-telemetry/opentelemetry-collector-releases/opentelemetry-collector-contrib:0.167.0@sha256:f563e1c93442c64c14b6922c9ec92ef611b74af509987e17014e685d64f2b8d0"
+
+let configPrefixLines =
+  - "receivers:"
+  - "  file_log:"
+  - "    include_file_path: true"
+  - "    include:"
+  - "      - /var/log/pods/*/*/*.log"
+  - "    operators:"
+  - "      - id: container-parser"
+  - "        type: container"
+  - "  host_metrics:"
+  - "    collection_interval: 30s"
+  - "    root_path: /hostfs"
+  - "    scrapers:"
+  - "      cpu: {}"
+  - "      memory: {}"
+  - "      filesystem: {}"
+  - "      disk: {}"
+  - "      network: {}"
+  - "      load: {}"
+  - "      system: {}"
+  - "  kubelet_stats:"
+  - "    collection_interval: 30s"
+  - "    auth_type: serviceAccount"
+  - "    endpoint: \"https://${env:K8S_NODE_IP}:10250\""
+  - "    insecure_skip_verify: true"
+  - "    metric_groups:"
+  - "      - node"
+  - "      - pod"
+  - "      - container"
+  - "      - volume"
+  - "  k8s_cluster:"
+  - "    collection_interval: 30s"
+  - "processors:"
+  - "  memory_limiter:"
+  - "    check_interval: 5s"
+  - "    limit_mib: 192"
+  - "    spike_limit_percentage: 20"
+  - "  k8s_attributes:"
+  - "    auth_type: serviceAccount"
+  - "    filter:"
+  - "      node_from_env_var: K8S_NODE_NAME"
+  - "    extract:"
+  - "      metadata:"
+  - "        - k8s.namespace.name"
+  - "        - k8s.pod.name"
+  - "        - k8s.pod.uid"
+  - "        - k8s.deployment.name"
+  - "        - k8s.daemonset.name"
+  - "        - k8s.statefulset.name"
+  - "        - k8s.node.name"
+  - "        - k8s.cluster.uid"
+  - "  resource/cluster_name:"
+  - "    attributes:"
+  - "      - key: k8s.cluster.name"
+  - "        action: upsert"
+  - "        value: "
+
+let configSuffixLines =
+  - ""
+  - "  batch:"
+  - "    send_batch_size: 1024"
+  - "    timeout: 10s"
+  - "exporters:"
+  - "  otlp_http/kurumi:"
+  - "    endpoint: https://otlp.local.walnuts.dev"
+  - "    compression: gzip"
+  - "    timeout: 15s"
+  - "    retry_on_failure:"
+  - "      enabled: true"
+  - "      initial_interval: 5s"
+  - "      max_interval: 60s"
+  - "      max_elapsed_time: 300s"
+  - "    sending_queue:"
+  - "      enabled: true"
+  - "      num_consumers: 2"
+  - "      queue_size: 500"
+  - "service:"
+  - "  pipelines:"
+  - "    logs:"
+  - "      receivers:"
+  - "        - file_log"
+  - "      processors:"
+  - "        - memory_limiter"
+  - "        - k8s_attributes"
+  - "        - resource/cluster_name"
+  - "        - batch"
+  - "      exporters:"
+  - "        - otlp_http/kurumi"
+  - "    metrics:"
+  - "      receivers:"
+  - "        - host_metrics"
+  - "        - kubelet_stats"
+  - "        - k8s_cluster"
+  - "      processors:"
+  - "        - memory_limiter"
+  - "        - k8s_attributes"
+  - "        - resource/cluster_name"
+  - "        - batch"
+  - "      exporters:"
+  - "        - otlp_http/kurumi"
+  - ""
+
+export let configPrefix = text.join(configPrefixLines, "\n")
+export let configSuffix = text.join(configSuffixLines, "\n")
+
+export let sa = resource "v1/ServiceAccount":
+  metadata:
+    name: name
+    namespace: ns
+
+export let role = resource "rbac.authorization.k8s.io/v1/ClusterRole":
+  metadata:
+    name: name
+  rules:
+    - apiGroups:
+        - ""
+      resources:
+        - "nodes"
+        - "nodes/stats"
+        - "nodes/proxy"
+        - "pods"
+        - "namespaces"
+        - "replicationcontrollers"
+        - "events"
+        - "resourcequotas"
+      verbs:
+        - "get"
+        - "list"
+        - "watch"
+    - apiGroups:
+        - "apps"
+      resources:
+        - "replicasets"
+        - "deployments"
+        - "daemonsets"
+        - "statefulsets"
+      verbs:
+        - "get"
+        - "list"
+        - "watch"
+    - apiGroups:
+        - "batch"
+      resources:
+        - "jobs"
+        - "cronjobs"
+      verbs:
+        - "get"
+        - "list"
+        - "watch"
+    - apiGroups:
+        - "autoscaling"
+      resources:
+        - "horizontalpodautoscalers"
+      verbs:
+        - "get"
+        - "list"
+        - "watch"
+
+export let binding = resource "rbac.authorization.k8s.io/v1/ClusterRoleBinding":
+  metadata:
+    name: name
+  roleRef:
+    apiGroup: "rbac.authorization.k8s.io"
+    kind: "ClusterRole"
+    name: name
+  subjects:
+    - kind: "ServiceAccount"
+      name: name
+      namespace: ns
+
+export let ds = resource "apps/v1/DaemonSet":
+  metadata:
+    name: name
+    namespace: ns
+    labels:
+      "app.kubernetes.io/name": name
+  spec:
+    selector:
+      matchLabels:
+        "app.kubernetes.io/name": name
+    template:
+      metadata:
+        labels:
+          "app.kubernetes.io/name": name
+      spec:
+        serviceAccountName: name
+        tolerations:
+          - operator: "Exists"
+        containers:
+          - name: "otel-collector"
+            image: image
+            args:
+              - "--config=/conf/config.yaml"
+            env:
+              - name: "K8S_NODE_NAME"
+                valueFrom:
+                  fieldRef:
+                    fieldPath: "spec.nodeName"
+              - name: "K8S_NODE_IP"
+                valueFrom:
+                  fieldRef:
+                    fieldPath: "status.hostIP"
+            resources:
+              requests:
+                cpu: "20m"
+                memory: "64Mi"
+              limits:
+                memory: "256Mi"
+            volumeMounts:
+              - name: "config"
+                mountPath: "/conf"
+                readOnly: true
+              - name: "varlogpods"
+                mountPath: "/var/log/pods"
+                readOnly: true
+              - name: "hostfs"
+                mountPath: "/hostfs"
+                readOnly: true
+        volumes:
+          - name: "config"
+            configMap:
+              name: configName
+          - name: "varlogpods"
+            hostPath:
+              path: "/var/log/pods"
+          - name: "hostfs"
+            hostPath:
+              path: "/"
