@@ -26,7 +26,7 @@ local appname = app.name + '-setup';
         containers: [
           {
             name: 'setup',
-            image: 'scylladb/scylla:2026.3.2@sha256:27d6871286b28c2e47f5db8d4400735a7cba8a699426bb308566327bd8946fa1',
+            image: 'scylladb/scylla:2026.4.2@sha256:500bee6112c49bac6d5cd23b56bbd9edc6a9f389c3f41b8910563c8565876be5',
             command: ['/bin/bash'],
             args: [
               '-c',
