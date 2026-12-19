@@ -4,14 +4,6 @@ terraform {
       source  = "1Password/onepassword"
       version = "3.4.0"
     }
-    random = {
-      source  = "hashicorp/random"
-      version = "3.9.1"
-    }
-    tls = {
-      source  = "hashicorp/tls"
-      version = "4.4.1"
-    }
     zitadel = {
       source  = "zitadel/zitadel"
       version = "3.8.8"
