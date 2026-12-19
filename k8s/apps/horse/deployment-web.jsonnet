@@ -21,7 +21,7 @@ local name = app.name + '-web';
         containers: [
           container {
             name: 'web',
-            image: 'ghcr.io/walnuts1018/horse-web:v0.0.1965@sha256:07d833fdac7359a83deaf0f474e6179a6d8385efdcbb3cbb8d421f1b60e324af',
+            image: 'ghcr.io/walnuts1018/horse-web:v0.0.1966@sha256:b7b657ab8383cea8aba54a16b59d0dfc2fffce491e5e5bd94cfb4dce1b6f2e36',
             imagePullPolicy: 'IfNotPresent',
             ports: [{ name: 'http', containerPort: 3000 }],
             env: [
