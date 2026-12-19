@@ -89,6 +89,24 @@ local s3Credentials = (import '../../components/seaweedfs-s3-credentials.libsonn
                   },
                 },
               },
+              {
+                name: 'STALWART_SES_SMTP_USERNAME',
+                valueFrom: {
+                  secretKeyRef: {
+                    name: (import 'external-secret.jsonnet').spec.target.name,
+                    key: 'ses_smtp_username',
+                  },
+                },
+              },
+              {
+                name: 'STALWART_SES_SMTP_PASSWORD',
+                valueFrom: {
+                  secretKeyRef: {
+                    name: (import 'external-secret.jsonnet').spec.target.name,
+                    key: 'ses_smtp_password',
+                  },
+                },
+              },
             ],
             ports: [
               {
