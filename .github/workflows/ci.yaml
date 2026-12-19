@@ -56,7 +56,8 @@ jobs:
             talosctl validate --config /dev/stdin --mode metal --strict
 
       - name: Generate snapshots
-        run: mise run snapshot:legacy
+        run: |
+          mise run snapshot:legacy
 
       - name: Validate application manifests
         run: kubeconform -ignore-missing-schemas -strict -summary k8s/snapshots/apps
