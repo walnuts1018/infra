@@ -1,0 +1,19 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  labels:
+    app: seaweedfs-default-s3-local
+    app.kubernetes.io/name: seaweedfs-default-s3-local
+  name: seaweedfs-default-s3-local
+  namespace: seaweedfs
+spec:
+  hostnames:
+    - visual-regression-tracker.seaweedfs.local.walnuts.dev
+  parentRefs:
+    - name: envoy-gateway-internal
+      namespace: envoy-gateway-system
+  rules:
+    - backendRefs:
+        - kind: Service
+          name: seaweedfs-default-s3
+          port: 8333

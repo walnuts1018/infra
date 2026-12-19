@@ -1,0 +1,41 @@
+apiVersion: v1
+data:
+  filters.txt: |
+    + /agr-ai/**
+    + /burrito/**
+    + /horse/**
+    + /ipu/**
+    + /mcl-playground/**
+    + /misskey/**
+    + /netbox-media/**
+    + /netbox-scripts/**
+    + /oekaki-dengon-game/**
+    + /penpot/**
+    + /picca/**
+    + /stalwart/**
+    + /visual-regression-tracker/**
+    - *
+  rclone.conf: |
+    [kurumi]
+    type = s3
+    provider = SeaweedFS
+    env_auth = true
+    region = us-east-1
+    endpoint = http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333
+
+    [biscuit]
+    type = s3
+    provider = SeaweedFS
+    region = us-east-1
+    endpoint = https://192.168.16.10:443
+    force_path_style = true
+    no_check_bucket = true
+    upload_cutoff = 16M
+immutable: true
+kind: ConfigMap
+metadata:
+  labels:
+    app: seaweedfs-default-backup
+    app.kubernetes.io/name: seaweedfs-default-backup
+  name: seaweedfs-default-backup-rclone-858635
+  namespace: seaweedfs

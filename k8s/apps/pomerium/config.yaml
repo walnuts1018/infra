@@ -1,0 +1,80 @@
+apiVersion: v1
+data:
+  config.yaml: |-
+    "address": ":8080"
+    "authenticate_service_url": "https://mcp-auth.walnuts.dev"
+    "cookie_name": "pomerium_mcp"
+    "databroker_storage_type": "postgres"
+    "idp_provider": "oidc"
+    "idp_provider_url": "https://auth.walnuts.dev"
+    "idp_scopes":
+    - "openid"
+    - "profile"
+    - "email"
+    - "offline_access"
+    "insecure_server": true
+    "jwt_claims_headers":
+      "X-Pomerium-Claim-Horse-Zitadel-Subject": "horse_zitadel_subject"
+    "jwt_issuer_format": "uri"
+    "mcp_allowed_client_id_domains":
+    - "chatgpt.com"
+    - "gemini.google.com"
+    - "openai.com"
+    "routes":
+    - "from": "https://horse.walnuts.dev"
+      "mcp":
+        "server":
+          "max_request_bytes": 65536
+      "pass_identity_headers": true
+      "path": "/mcp"
+      "policy":
+        "allow":
+          "and":
+          - "authenticated_user": true
+        "deny":
+          "or":
+          - "mcp_tool":
+              "not_in":
+              - "cancel_transfer"
+              - "confirm_purchases"
+              - "create_purchase"
+              - "create_purchase_draft"
+              - "create_transfer"
+              - "delete_pending_purchases"
+              - "find_duplicate_candidates"
+              - "get_evidence_memos"
+              - "get_household_context"
+              - "get_purchase"
+              - "get_settlement"
+              - "ignore_observation"
+              - "link_observation"
+              - "list_pending_reviews"
+              - "list_unmatched_observations"
+              - "manage_burden_defaults"
+              - "manage_categories"
+              - "manage_payment_hints"
+              - "prepare_receipt_upload"
+              - "preview_purchase_review"
+              - "register_evidence"
+              - "register_observations"
+              - "reject_purchases"
+              - "search_items"
+              - "search_purchases"
+              - "search_transfers"
+              - "unlink_observation"
+              - "update_evidence_memos"
+              - "update_purchase"
+              - "update_transfer"
+      "preserve_host_header": true
+      "remove_request_headers":
+      - "Authorization"
+      - "Cookie"
+      "to": "http://horse-mcp.horse.svc.cluster.local:8081"
+    "runtime_flags":
+      "mcp_dynamic_client_registration": true
+    "services": "all"
+    "xff_num_trusted_hops": 1
+kind: ConfigMap
+metadata:
+  name: pomerium
+  namespace: pomerium

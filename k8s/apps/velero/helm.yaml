@@ -1,0 +1,90 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+  name: velero-helm
+  namespace: argocd
+spec:
+  destination:
+    namespace: velero
+    server: https://kubernetes.default.svc
+  project: default
+  source:
+    chart: velero
+    helm:
+      releaseName: velero
+      valuesObject:
+        configuration:
+          backupStorageLocation:
+            - bucket: velero-backup
+              caCertRef:
+                key: ca.crt
+                name: biscuit-velero-backup
+              config:
+                region: us-east-1
+                s3ForcePathStyle: "true"
+                s3Url: https://192.168.16.10:443
+              credential:
+                key: credentials
+                name: biscuit-velero-backup
+              default: true
+              name: biscuit
+              provider: aws
+          features: EnableCSI
+          volumeSnapshotLocation: []
+        credentials:
+          useSecret: false
+        deployNodeAgent: false
+        initContainers:
+          - image: velero/velero-plugin-for-aws:v1.15.0
+            name: velero-plugin-for-aws
+            volumeMounts:
+              - mountPath: /target
+                name: plugins
+        metrics:
+          enabled: true
+          nodeAgentPodMonitor:
+            autodetect: false
+            enabled: false
+          prometheusRule:
+            autodetect: false
+            enabled: false
+          serviceMonitor:
+            autodetect: false
+            enabled: true
+        resources:
+          limits:
+            cpu: "2"
+            memory: 2Gi
+          requests:
+            cpu: 10m
+            memory: 128Mi
+        schedules:
+          biscuit:
+            schedule: 10 17 * * *
+            template:
+              csiSnapshotTimeout: 6h
+              defaultVolumesToFsBackup: false
+              excludedNamespaceScopedResources:
+                - secrets
+              excludedNamespaces:
+                - tempo
+                - monitoring
+                - logging
+              itemOperationTimeout: 12h
+              resourcePolicy:
+                kind: ConfigMap
+                name: longhorn-snapshots
+              snapshotVolumes: false
+              storageLocation: biscuit
+              ttl: 336h
+    repoURL: https://vmware-tanzu.github.io/helm-charts
+    targetRevision: 12.2.6
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true
+      - FailOnSharedResource=true

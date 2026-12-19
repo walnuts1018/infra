@@ -1,0 +1,30 @@
+apiVersion: barmancloud.cnpg.io/v1
+kind: ObjectStore
+metadata:
+  name: biscuit-store
+  namespace: databases
+spec:
+  configuration:
+    data:
+      compression: bzip2
+    destinationPath: s3://postgres-default-backup/
+    endpointCA:
+      key: ca_cert
+      name: biscuit-postgres-default-backup
+    endpointURL: https://192.168.16.10:443
+    s3Credentials:
+      accessKeyId:
+        key: access_key
+        name: biscuit-postgres-default-backup
+      secretAccessKey:
+        key: secret_key
+        name: biscuit-postgres-default-backup
+    wal:
+      compression: xz
+  instanceSidecarConfiguration:
+    env:
+      - name: AWS_REGION
+        value: us-east-1
+      - name: AWS_DEFAULT_REGION
+        value: us-east-1
+  retentionPolicy: 7d

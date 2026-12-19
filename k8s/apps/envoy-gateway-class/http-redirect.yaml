@@ -1,0 +1,47 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  annotations:
+    external-dns-cloudflare.alpha.kubernetes.io/controller: ignore
+    external-dns-local.alpha.kubernetes.io/controller: ignore
+  name: envoy-gateway-http-redirect
+  namespace: envoy-gateway-system
+spec:
+  parentRefs:
+    - name: envoy-gateway
+      sectionName: http
+    - name: envoy-gateway
+      sectionName: http-apex
+    - name: envoy-gateway
+      sectionName: http-seaweedfs
+    - name: envoy-gateway
+      sectionName: http-waln-uk
+    - name: envoy-gateway
+      sectionName: http-waln-uk-wildcard
+  rules:
+    - filters:
+        - requestRedirect:
+            scheme: https
+            statusCode: 301
+          type: RequestRedirect
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  annotations:
+    external-dns-cloudflare.alpha.kubernetes.io/controller: ignore
+    external-dns-local.alpha.kubernetes.io/controller: ignore
+  name: envoy-gateway-internal-http-redirect
+  namespace: envoy-gateway-system
+spec:
+  parentRefs:
+    - name: envoy-gateway-internal
+      sectionName: http
+    - name: envoy-gateway-internal
+      sectionName: http-seaweedfs
+  rules:
+    - filters:
+        - requestRedirect:
+            scheme: https
+            statusCode: 301
+          type: RequestRedirect

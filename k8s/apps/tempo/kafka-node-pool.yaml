@@ -1,0 +1,54 @@
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaNodePool
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+  labels:
+    app: tempo-kafka
+    app.kubernetes.io/name: tempo-kafka
+    strimzi.io/cluster: tempo-kafka
+  name: tempo-kafka-controllers
+  namespace: tempo
+spec:
+  replicas: 3
+  resources:
+    limits:
+      memory: 1Gi
+    requests:
+      cpu: 100m
+      memory: 512Mi
+  roles:
+    - controller
+  storage:
+    class: longhorn
+    deleteClaim: false
+    kraftMetadata: shared
+    size: 2Gi
+    type: persistent-claim
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaNodePool
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+  labels:
+    app: tempo-kafka
+    app.kubernetes.io/name: tempo-kafka
+    strimzi.io/cluster: tempo-kafka
+  name: tempo-kafka-brokers
+  namespace: tempo
+spec:
+  replicas: 3
+  resources:
+    limits:
+      memory: 4Gi
+    requests:
+      cpu: 500m
+      memory: 2Gi
+  roles:
+    - broker
+  storage:
+    class: longhorn
+    deleteClaim: false
+    size: 20Gi
+    type: persistent-claim

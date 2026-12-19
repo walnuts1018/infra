@@ -1,0 +1,78 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    reloader.stakater.com/auto: "true"
+  labels:
+    app: pomerium
+    app.kubernetes.io/name: pomerium
+  name: pomerium
+  namespace: pomerium
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: pomerium
+      app.kubernetes.io/name: pomerium
+  template:
+    metadata:
+      labels:
+        app: pomerium
+        app.kubernetes.io/name: pomerium
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - args:
+            - --config
+            - /pomerium/config.yaml
+          envFrom:
+            - secretRef:
+                name: pomerium-config
+          image: docker.io/pomerium/pomerium:v0.34.4@sha256:640d7a664424f34827b88309800043fa2cb16c3c5839ced7cb30a55ce2bf01b7
+          name: pomerium
+          ports:
+            - containerPort: 8080
+              name: http
+          readinessProbe:
+            httpGet:
+              path: /ping
+              port: http
+            periodSeconds: 5
+          resources:
+            limits:
+              memory: 512Mi
+            requests:
+              cpu: 50m
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          startupProbe:
+            failureThreshold: 45
+            httpGet:
+              path: /ping
+              port: http
+            periodSeconds: 2
+          volumeMounts:
+            - mountPath: /pomerium
+              name: config
+              readOnly: true
+            - mountPath: /tmp
+              name: tmp
+      securityContext:
+        fsGroup: 65532
+        runAsGroup: 65532
+        runAsNonRoot: true
+        runAsUser: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      volumes:
+        - configMap:
+            name: pomerium
+          name: config
+        - emptyDir:
+            sizeLimit: 128Mi
+          name: tmp
