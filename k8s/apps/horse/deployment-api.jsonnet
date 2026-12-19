@@ -97,6 +97,7 @@ local s3Credentials = (import '../../components/seaweedfs-s3-credentials.libsonn
               { name: 'AUTO_MIGRATE', value: 'false' },
               { name: 'PUBLIC_ORIGIN', value: 'https://horse.walnuts.dev' },
               { name: 'OIDC_ISSUER_URL', value: 'https://auth.walnuts.dev' },
+              { name: 'OIDC_ADDITIONAL_AUDIENCES', value: '394746205243965482' },
               { name: 'OIDC_REDIRECT_URL', value: 'https://horse.walnuts.dev/auth/callback' },
               { name: 'OTEL_EXPORTER_OTLP_ENDPOINT', value: 'http://default-collector.opentelemetry-collector.svc.cluster.local:4318' },
               { name: 'OTEL_EXPORTER_OTLP_INSECURE', value: 'true' },
