@@ -41,6 +41,7 @@ local app = import 'app.json5';
         matches: [
           { path: { type: 'PathPrefix', value: '/auth' } },
           { path: { type: 'PathPrefix', value: '/purchases' } },
+          { path: { type: 'PathPrefix', value: '/transfers' } },
         ],
         timeouts: { request: '60s', backendRequest: '55s' },
         backendRefs: [{ kind: 'Service', name: app.name + '-api', port: 8080 }],
