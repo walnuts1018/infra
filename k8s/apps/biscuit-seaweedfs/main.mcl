@@ -183,6 +183,8 @@ let workload = resource "apps/v1/StatefulSet":
                   secretKeyRef:
                     name: "seaweedfs-s3"
                     key: "sse-passphrase"
+              - name: "GOMEMLIMIT"
+                value: "4GiB"
             args:
               - "mini"
               - "-ip=127.0.0.1"
@@ -232,7 +234,7 @@ let workload = resource "apps/v1/StatefulSet":
                 cpu: "100m"
                 memory: "512Mi"
               limits:
-                memory: "3Gi"
+                memory: "5Gi"
             volumeMounts:
               - name: "meta"
                 mountPath: "/meta"
