@@ -5,11 +5,15 @@ set -eu
 /usr/sbin/nft -f - <<'NFT'
 destroy table ip cluster_management_nat
 table ip cluster_management_nat {
+  chain prerouting {
+    type filter hook prerouting priority raw; policy accept;
+    # biscuitから同じVLANの接続元へ応答が直接戻るため、vanillaが観測する片方向のS3通信は接続追跡の対象から外す。
+    iifname "eth0.100" ip saddr { 192.168.0.19, 192.168.0.25, 192.168.0.26, 192.168.0.101 } ip daddr 192.168.16.10 tcp dport { 443, 9443 } counter notrack
+  }
   chain postrouting {
     type nat hook postrouting priority srcnat - 1; policy accept;
     iifname "pod-netbird" oifname "eth0.100" ip saddr 192.168.20.2 ip daddr 192.168.0.14 tcp dport { 22, 6443 } counter snat to 192.168.20.2
     iifname "pod-netbird" oifname "eth0.100" ip saddr 192.168.20.2 ip daddr 192.168.0.15 tcp dport { 50000, 6443 } counter snat to 192.168.20.2
-    iifname "eth0.100" oifname "eth0.100" ip saddr { 192.168.0.19, 192.168.0.25, 192.168.0.26, 192.168.0.101 } ip daddr 192.168.16.10 tcp dport { 443, 9443 } counter snat to ip saddr
     iifname "eth0.200" oifname "eth0.100" ip saddr { 192.168.100.4, 192.168.100.6, 192.168.100.7 } ip daddr 192.168.16.10 tcp dport 443 counter snat to ip saddr
     iifname "pod-netbird" oifname "eth0.100" ip saddr 192.168.20.2 ip daddr 192.168.16.10 tcp dport 443 counter snat to 192.168.20.2
   }
