@@ -3,6 +3,7 @@ local labels = import '../../components/labels.libsonnet';
 local app = import 'app.json5';
 local externalSecret = import 'external-secret.jsonnet';
 local appname = app.name + '-migration';
+local migrationImage = 'docker.io/visualregressiontracker/migration:6.0.0@sha256:0937916aeef93c408027a8b89d84f1f4829a458f7f96507b4d3914c2eec0896c';
 local env = [
   {
     name: 'DATABASE_URL',
@@ -40,7 +41,7 @@ local env = [
   apiVersion: 'batch/v1',
   kind: 'Job',
   metadata: {
-    name: appname + '-' + std.md5(std.toString(env))[0:10],
+    name: appname + '-' + std.md5(std.toString({ env: env, image: migrationImage }))[0:10],
     namespace: app.namespace,
     labels: labels(appname),
   },
@@ -54,7 +55,7 @@ local env = [
         containers: [
           (container) {
             name: 'migration',
-            image: 'docker.io/visualregressiontracker/migration:5.4.0@sha256:184f9ccdc2294944f071f0ff2cbc57baae6bfde0401d106c1829fcf718493769',
+            image: migrationImage,
             imagePullPolicy: 'IfNotPresent',
             env: env,
           } + {
