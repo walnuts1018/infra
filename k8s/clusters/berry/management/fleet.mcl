@@ -138,3 +138,86 @@ emit resource "argoproj.io/v1alpha1/Application":
       syncOptions:
         - "ServerSideApply=true"
         - "FailOnSharedResource=true"
+
+emit resource "argoproj.io/v1alpha1/Application":
+  metadata:
+    name: "biscuit-namespaces"
+    namespace: "argocd"
+    labels:
+      "argocd-agent": "true"
+  spec:
+    project: "biscuit"
+    destination:
+      name: "biscuit"
+    source:
+      repoURL: "https://github.com/walnuts1018/infra"
+      targetRevision: "main"
+      path: "k8s/clusters/biscuit/namespaces"
+      plugin:
+        name: "mcl"
+        parameters:
+          - name: "cluster"
+            string: "biscuit"
+    syncPolicy:
+      automated:
+        selfHeal: true
+        prune: true
+      syncOptions:
+        - "ServerSideApply=true"
+        - "FailOnSharedResource=true"
+
+emit resource "argoproj.io/v1alpha1/Application":
+  metadata:
+    name: "biscuit-cilium"
+    namespace: "argocd"
+    labels:
+      "argocd-agent": "true"
+  spec:
+    project: "biscuit"
+    destination:
+      name: "biscuit"
+      namespace: "cilium-system"
+    source:
+      repoURL: "https://github.com/walnuts1018/infra"
+      targetRevision: "main"
+      path: "k8s/clusters/biscuit/cilium"
+      plugin:
+        name: "mcl"
+        parameters:
+          - name: "cluster"
+            string: "biscuit"
+    syncPolicy:
+      automated:
+        selfHeal: true
+        prune: true
+      syncOptions:
+        - "ServerSideApply=true"
+        - "FailOnSharedResource=true"
+
+emit resource "argoproj.io/v1alpha1/Application":
+  metadata:
+    name: "biscuit-csr-approver"
+    namespace: "argocd"
+    labels:
+      "argocd-agent": "true"
+  spec:
+    project: "biscuit"
+    destination:
+      name: "biscuit"
+      namespace: "kube-system"
+    source:
+      repoURL: "https://github.com/walnuts1018/infra"
+      targetRevision: "main"
+      path: "k8s/clusters/biscuit/csr-approver"
+      plugin:
+        name: "mcl"
+        parameters:
+          - name: "cluster"
+            string: "biscuit"
+    syncPolicy:
+      automated:
+        selfHeal: true
+        prune: true
+      syncOptions:
+        - "ServerSideApply=true"
+        - "FailOnSharedResource=true"

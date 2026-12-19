@@ -1,0 +1,140 @@
+apiVersion: v1alpha1
+kind: KubeFlannelCNIConfig
+$patch: delete
+---
+apiVersion: v1alpha1
+kind: KubeProxyConfig
+enabled: false
+---
+apiVersion: v1alpha1
+kind: KubePrismConfig
+port: 7445
+---
+apiVersion: v1alpha1
+kind: KubeNodeConfig
+taints:
+  $patch: delete
+---
+apiVersion: v1alpha1
+kind: VolumeConfig
+name: ETCD
+provisioning:
+  diskSelector:
+    match: system_disk
+  minSize: 8GiB
+  maxSize: 8GiB
+---
+apiVersion: v1alpha1
+kind: VolumeConfig
+name: CRI
+provisioning:
+  diskSelector:
+    match: system_disk
+  minSize: 48GiB
+  maxSize: 48GiB
+---
+apiVersion: v1alpha1
+kind: VolumeConfig
+name: EPHEMERAL
+provisioning:
+  diskSelector:
+    match: system_disk
+  minSize: 32GiB
+  maxSize: 32GiB
+---
+apiVersion: v1alpha1
+kind: UserVolumeConfig
+name: seaweedfs-meta
+volumeType: partition
+provisioning:
+  diskSelector:
+    match: '!disk.readonly && disk.wwid == "t10.ATA     ADATA SU650                             38F8079715D100008282" && disk.size == 240057409536u'
+  minSize: 80GiB
+  grow: true
+filesystem:
+  type: xfs
+---
+apiVersion: v1alpha1
+kind: UserVolumeConfig
+name: seaweedfs-data
+volumeType: disk
+provisioning:
+  diskSelector:
+    match: '!disk.readonly && disk.wwid == "naa.50014ee2118ad24b" && disk.size == 1000204886016u'
+filesystem:
+  type: xfs
+---
+apiVersion: v1alpha1
+kind: NetworkDefaultActionConfig
+ingress: block
+---
+apiVersion: v1alpha1
+kind: NetworkRuleConfig
+name: management
+portSelector:
+  ports:
+    - 50000
+  protocol: tcp
+ingress:
+  - subnet: 192.168.100.4/32
+  - subnet: 192.168.100.6/32
+  - subnet: 192.168.100.7/32
+  - subnet: 192.168.20.2/32
+  - subnet: 192.168.0.15/32
+  - subnet: fd7e:bc2d:5f4a:100::15/128
+---
+apiVersion: v1alpha1
+kind: NetworkRuleConfig
+name: kubernetes-api
+portSelector:
+  ports:
+    - 6443
+  protocol: tcp
+ingress:
+  - subnet: 192.168.100.4/32
+  - subnet: 192.168.100.6/32
+  - subnet: 192.168.100.7/32
+  - subnet: 192.168.20.2/32
+  - subnet: 192.168.0.15/32
+  - subnet: fd7e:bc2d:5f4a:100::15/128
+  - subnet: 10.245.0.0/16
+  - subnet: fd7e:bc2d:5f4a:2100::/56
+---
+apiVersion: v1alpha1
+kind: NetworkRuleConfig
+name: bgp
+portSelector:
+  ports:
+    - 179
+  protocol: tcp
+ingress:
+  - subnet: 192.168.0.1/32
+  - subnet: fd7e:bc2d:5f4a:100::1/128
+---
+apiVersion: v1alpha1
+kind: ResolverConfig
+hostDNS:
+  forwardKubeDNSToHost: false
+nameservers:
+  - address: 192.168.0.1
+  - address: fd7e:bc2d:5f4a:100::1
+---
+apiVersion: v1alpha1
+kind: NetworkRuleConfig
+name: dhcp
+portSelector:
+  ports:
+    - 68
+  protocol: udp
+ingress:
+  - subnet: 192.168.0.1/32
+---
+apiVersion: v1alpha1
+kind: NetworkRuleConfig
+name: node-control
+portSelector:
+  protocol: tcp
+  ports: [2379-2380, 50001, 10250]
+ingress:
+  - subnet: 192.168.0.15/32
+  - subnet: fd7e:bc2d:5f4a:100::15/128

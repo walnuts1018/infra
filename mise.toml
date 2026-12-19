@@ -4,6 +4,7 @@ dyff = "1.12.0"
 kubeconform = "0.8.0"
 helm = "4.3.3"
 opentofu = "1.13.12"
+talosctl = "1.14.8"
 go-jsonnet = "0.22.0"
 jsonnet-bundler = "0.6.0"
 coder = "2.40.2"
@@ -159,7 +160,7 @@ stage=""
 '''
 
 [tasks."agent:certificates"]
-description = "Distribute cert-manager-issued spoke TLS certificates and update resource-proxy credentials"
+description = "Synchronize agent credentials and register the cluster on first use"
 shell = "bash -c"
 usage = 'arg "<site>" { choices "biscuit" "kurumi"; }'
 run = '''
@@ -182,6 +183,10 @@ test -z "$existing" || test "$existing" = "$ca"
 hub get secret argocd-agent-ca -o json | jq -e '{apiVersion,kind,type,data:{"ca.crt":.data["ca.crt"]},metadata:{name:"argocd-agent-ca",namespace:"argocd"}}' | apply
 copy "$site-client-tls" argocd-agent-client-tls
 copy "$site-redis-tls" argocd-redis-tls
+redis=$(k get secret argocd-redis --ignore-not-found -o name)
+if [ -z "$redis" ]; then
+  openssl rand -hex 32 | tr -d '\n' | k create secret generic argocd-redis --from-file=auth=/dev/stdin
+fi
 if [ "$site" = kurumi ]; then
   hub get secret berry-ui-issuer -o json | jq -e '{apiVersion:"v1",kind:"ConfigMap",metadata:{name:"berry-argocd-ca",namespace:"argocd"},data:{"ca.crt":(.data["tls.crt"]|@base64d)}}' | apply
 fi
@@ -196,6 +201,8 @@ if [ -n "$registration" ]; then
       select($config.tlsClientConfig.caData == $ca) |
       {data:{config:($config | .tlsClientConfig.certData=$tls.data["tls.crt"] | .tlsClientConfig.keyData=$tls.data["tls.key"] | tojson | @base64)}}' |
     hub patch secret "cluster-$site" --type=merge --patch-file=/dev/stdin
+else
+  argocd-agentctl agent create "$site" --principal-context berry --principal-namespace argocd --tls-from-secret "$site-resource-tls" --ca-from-secret argocd-agent-ca
 fi
 # A retry may see fresh Secrets but old processes. Neither Deployment exists at bootstrap.
 for name in argocd-redis argocd-agent-agent; do

@@ -55,7 +55,7 @@ jobs:
       - name: Validate cluster versions
         run: |
           set -euo pipefail
-          for site in berry; do
+          for site in berry biscuit; do
             version=$(yq -p=toml -er ".project.kubernetes_versions.$site" k8s/mcl.toml)
             actual=$(sed -n "/^  $site:$/,/^  [a-z]*:$/s/^    kubernetesVersion: \"\(.*\)\"$/\1/p" k8s/cluster.mcl)
             test "$version" = "$actual"
@@ -79,6 +79,7 @@ jobs:
         run: >-
           bash .github/check-mcl-applications.sh
           berry-argocd
+          biscuit-agent biscuit-cilium biscuit-network
 
       - name: Scan rendered resources
         run: trivy config --exit-code 0 --format table --quiet k8s/snapshots

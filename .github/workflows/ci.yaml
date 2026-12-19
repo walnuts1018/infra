@@ -17,7 +17,7 @@ jobs:
   quality:
     name: Quality checks
     runs-on: ubuntu-26.04
-    timeout-minutes: 30
+    timeout-minutes: 60
     permissions:
       contents: read
     steps:
@@ -28,7 +28,7 @@ jobs:
 
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
-          install_args: go go-jsonnet kubeconform trivy jactionlint opentofu helm kubectl
+          install_args: --locked go go-jsonnet kubeconform trivy jactionlint opentofu helm kubectl talosctl yq jq github:manifest-configuration-language/mcl
 
       - parallel:
           - name: Check Jsonnet format
@@ -45,6 +45,15 @@ jobs:
             tofu -chdir="$1" init -backend=false -input=false -lockfile=readonly
             tofu -chdir="$1" validate
           ' _
+
+      - name: Validate Talos bootstrap
+        run: |
+          set -euo pipefail
+          jq -e 'all(.[]; startswith("talos-") | not)' terraform/stack-names.json
+          tofu fmt -check -recursive terraform/modules/talos
+          talosctl gen config biscuit https://192.0.2.1:6443 --output-types controlplane --output - \
+            --config-patch-control-plane @terraform/stacks/talos-biscuit/patches/eclair.yaml |
+            talosctl validate --config /dev/stdin --mode metal --strict
 
       - name: Generate snapshots
         run: mise run snapshot:legacy
