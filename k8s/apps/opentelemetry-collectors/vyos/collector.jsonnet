@@ -82,7 +82,7 @@ function(
       },
       exporters: {
         'otlp_grpc/tempo': {
-          endpoint: 'tempo-gateway.tempo.svc.cluster.local:4317',
+          endpoint: 'tempo-v4-gateway.tempo.svc.cluster.local:4317',
           tls: {
             insecure: true,
           },
