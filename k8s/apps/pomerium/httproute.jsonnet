@@ -14,10 +14,12 @@ local route(name, host, rules) = {
   },
 };
 local match(kind, value) = { path: { type: kind, value: value } };
-(if std.length(routes) > 0 then [route(app.name + '-auth', settings.authHost, [{
-   matches: [match('PathPrefix', '/')],
-   backendRefs: [backend],
- }])] else []) + [
+[
+  route(app.name + '-auth', settings.authHost, [{
+    matches: [match('PathPrefix', '/')],
+    backendRefs: [backend],
+  }]),
+] + [
   route(app.name + '-' + std.strReplace(mcp.host, '.', '-'), mcp.host, [
     {
       matches: [match('Exact', mcp.path)],
