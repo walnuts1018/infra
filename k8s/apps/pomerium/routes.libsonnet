@@ -4,6 +4,7 @@ local horse = import '../horse/mcp-registration.libsonnet';
   path: horse.path,
   backend: 'http://%s:%d' % [horse.backendHost, horse.backendPort],
   enabled: horse.publishRoute,
+  maxRequestBytes: 64 * 1024,
   allowedTools: [
     'create_purchase',
     'create_purchase_draft',

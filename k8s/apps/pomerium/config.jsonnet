@@ -26,7 +26,9 @@ local settings = import './settings.libsonnet';
           from: 'https://' + route.host,
           to: route.backend,
           path: route.path,
-          mcp: { server: {} },
+          mcp: {
+            server: if std.objectHas(route, 'maxRequestBytes') then { max_request_bytes: route.maxRequestBytes } else {},
+          },
           pass_identity_headers: true,
           preserve_host_header: true,
           remove_request_headers: ['Authorization', 'Cookie'],
