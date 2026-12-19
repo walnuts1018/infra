@@ -1,4 +1,7 @@
 argo-cd:
+  configs:
+    params:
+      reposerver.plugin.tar.exclusions: "terraform/**;scripts/**;network/**;nix/**;static/**;images/**;.mise/**;.github/**;.vscode/**;*.jsonnet;*.libsonnet"
   repoServer:
     volumes:
       - name: mcl-tmp
@@ -6,12 +9,12 @@ argo-cd:
           sizeLimit: 4Gi
     extraContainers:
       - name: mcl
-        image: ghcr.io/manifest-configuration-language/argocd-plugin:v0.4.0@sha256:45cfdd70dbc4eca12f4200b79a8df0fe66ece294c77231e21dd3f3d49fc1a6f7
+        image: ghcr.io/manifest-configuration-language/argocd-plugin:v0.4.1@sha256:57f3b0def6dc0568c2c160ad2e1dfd29806b9ad854d0c1a5dc0454c355a4d7ab
         imagePullPolicy: IfNotPresent
         command: ["/var/run/argocd/argocd-cmp-server"]
         resources:
           requests: {cpu: 50m, memory: 128Mi}
-          limits: {memory: 1Gi}
+          limits: {cpu: 1000m, memory: 1Gi}
         securityContext:
           runAsNonRoot: true
           runAsUser: 999
@@ -34,3 +37,5 @@ argo-cd:
             value: 10m
           - name: MCL_CACHE_DIRECTORY
             value: /tmp/mcl-cache
+          - name: GOMAXPROCS
+            value: "1"
