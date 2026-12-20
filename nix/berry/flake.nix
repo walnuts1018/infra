@@ -7,10 +7,13 @@
     nixosConfigurations.cheese = nixpkgs.lib.nixosSystem {
       system = "aarch64-linux";
       modules = [
-        "${nixpkgs}/nixos/modules/installer/sd-card/sd-image-aarch64.nix"
         ./configuration.nix
       ];
     };
-    packages.aarch64-linux.sdImage = self.nixosConfigurations.cheese.config.system.build.sdImage;
+    packages.aarch64-linux.sdImage = (self.nixosConfigurations.cheese.extendModules {
+      modules = [
+        "${nixpkgs}/nixos/modules/installer/sd-card/sd-image-aarch64.nix"
+      ];
+    }).config.system.build.sdImage;
   };
 }

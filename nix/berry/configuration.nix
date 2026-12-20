@@ -18,15 +18,26 @@
       tables.berry = {
         family = "inet";
         content = ''
+          set spoke_nodes_v4 {
+            type ipv4_addr
+            elements = { 192.168.0.15, 192.168.0.19, 192.168.0.25, 192.168.0.26, 192.168.0.101 }
+          }
+          set kurumi_nodes_v4 {
+            type ipv4_addr
+            elements = { 192.168.0.19, 192.168.0.25, 192.168.0.26, 192.168.0.101 }
+          }
+          set kurumi_nodes_v6 {
+            type ipv6_addr
+            elements = { fd7e:bc2d:5f4a:100::19, fd7e:bc2d:5f4a:100::25, fd7e:bc2d:5f4a:100::26, fd7e:bc2d:5f4a:100::101 }
+          }
           chain before_dnat {
             type filter hook prerouting priority -110; policy accept;
             iifname "eth0" meta nfproto ipv6 tcp dport { 22, 6443, 30443, 30444 } drop
-            iifname "eth0" tcp dport 30443 ip saddr != { 192.168.0.15, 192.168.0.19, 192.168.0.25, 192.168.0.26, 192.168.0.101 } drop
-            iifname "eth0" tcp dport 30444 ip saddr != { 192.168.0.19, 192.168.0.25, 192.168.0.26, 192.168.0.101 } drop
-            iifname "eth0" tcp dport 30445 ip daddr != 192.168.0.14 drop
-            iifname "eth0" tcp dport 30445 ip saddr != { 192.168.0.19, 192.168.0.25, 192.168.0.26, 192.168.0.101 } drop
+            iifname "eth0" tcp dport { 30443, 30444, 30445 } ip daddr != 192.168.0.14 drop
+            iifname "eth0" tcp dport 30443 ip saddr != @spoke_nodes_v4 drop
+            iifname "eth0" tcp dport { 30444, 30445 } ip saddr != @kurumi_nodes_v4 drop
             iifname "eth0" tcp dport 30445 ip6 daddr != fd7e:bc2d:5f4a:100::14 drop
-            iifname "eth0" tcp dport 30445 ip6 saddr != { fd7e:bc2d:5f4a:100::19, fd7e:bc2d:5f4a:100::25, fd7e:bc2d:5f4a:100::26, fd7e:bc2d:5f4a:100::101 } drop
+            iifname "eth0" tcp dport 30445 ip6 saddr != @kurumi_nodes_v6 drop
           }
         '';
       };
