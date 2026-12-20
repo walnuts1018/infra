@@ -1,19 +1,20 @@
 local biscuit = import '../../components/biscuit.libsonnet';
 local app = import 'app.json5';
 
-local backupBuckets = [
-  'burrito',
-  'horse',
-  'ipu',
-  'mcl-playground',
-  'misskey',
-  'netbox-media',
-  'netbox-scripts',
-  'oekaki-dengon-game',
-  'penpot',
-  'picca',
-  'stalwart',
-  'visual-regression-tracker',
+local backupPaths = [
+  'agr-ai/worker-runs/models/**',
+  'burrito/**',
+  'horse/**',
+  'ipu/**',
+  'mcl-playground/**',
+  'misskey/**',
+  'netbox-media/**',
+  'netbox-scripts/**',
+  'oekaki-dengon-game/**',
+  'penpot/**',
+  'picca/**',
+  'stalwart/**',
+  'visual-regression-tracker/**',
 ];
 
 local rcloneConf = |||
@@ -34,13 +35,7 @@ local rcloneConf = |||
   upload_cutoff = 16M
 ||| % [biscuit.region, biscuit.endpoint];
 
-local backupPaths = [
-  'agr-ai/worker-runs/models/**',
-];
-
-local filtersTxt = std.lines(
-  ['+ /' + p for p in backupPaths] + ['+ /' + b + '/**' for b in backupBuckets] + ['- *']
-);
+local filtersTxt = std.lines(['+ /' + path for path in backupPaths] + ['- *']);
 
 (import '../../components/configmap.libsonnet') {
   name: app.name + '-rclone',
