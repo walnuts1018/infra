@@ -18,7 +18,7 @@ local trainPodSpecPatch = std.manifestJsonEx(basePodSpecPatch {
   },
 }, '', '', ':');
 local stagePod = import '_workflow_templates/stage-pod.libsonnet';
-local trainingImage = 'ghcr.io/walnuts1018/agr-training:0.1.139@sha256:5ee010a0289e5e434cf1b081038ace9c6c40e552e4b9507719bae61d7ee04dd3';
+local trainingImage = 'ghcr.io/walnuts1018/agr-training:0.1.140@sha256:09ea67fe1fc972a53a4417206987820e6663b79df469ff70c7a9e37b5d9e8552';
 local workerImage = 'ghcr.io/walnuts1018/agr-worker:0.1.139@sha256:320e38df8cabc64785e3ee748adc6295856e6bfa9df71f6b7bf9d66ac477b99e';
 local workerRetryStrategy = {
   limit: '5',
@@ -169,6 +169,14 @@ local anyLookRejected = std.join(' || ', [
         {
           name: 'retry-generation-id',
           value: '',
+        },
+        {
+          name: 'distillation-only',
+          value: '',
+        },
+        {
+          name: 'train-epochs',
+          value: '20',
         },
       ],
     },
@@ -817,6 +825,9 @@ local anyLookRejected = std.join(' || ', [
             '{{inputs.parameters.teacher-uri}}',
             '--teacher-artifact-sha256',
             '{{inputs.parameters.teacher-sha256}}',
+            "{{=workflow.parameters['distillation-only'] == 'true' ? '--distillation-only' : '--no-distillation-only'}}",
+            '--epochs',
+            '{{workflow.parameters.train-epochs}}',
             '--argo-output-dir',
             '/tmp/train-output',
           ],
