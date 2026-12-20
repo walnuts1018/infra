@@ -8,16 +8,7 @@ local trainPodSpecPatch = std.manifestJsonEx(basePodSpecPatch {
           weight: 100,
           preference: {
             matchExpressions: [
-              // i7-1165G7を最優先
-              { key: 'feature.node.kubernetes.io/cpu-cpuid.AVX512F', operator: 'In', values: ['true'] },
-            ],
-          },
-        },
-        {
-          weight: 50,
-          preference: {
-            matchExpressions: [
-              // 次点でAVX-VNNI対応を優先
+              // lemon(16GiB, control-plane)のメモリ枯渇によるNodeNotReadyを防ぐため、メモリに余裕のあるAVX-VNNI対応ノード(cake/hotate)を優先する
               { key: 'feature.node.kubernetes.io/cpu-cpuid.AVXVNNI', operator: 'In', values: ['true'] },
             ],
           },
