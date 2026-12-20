@@ -5,6 +5,6 @@ local app = import 'app.json5';
 
   chart: 'tempo-distributed',
   repoURL: 'https://grafana-community.github.io/helm-charts',
-  targetRevision: '4.6.2',
+  targetRevision: '4.6.3',
   values: (importstr 'values.yaml'),
 }
