@@ -51,6 +51,7 @@ jobs:
           set -euo pipefail
           jq -e 'all(.[]; startswith("talos-") | not)' terraform/stack-names.json
           tofu fmt -check -recursive terraform/modules/talos
+          tofu fmt -check -recursive terraform/stacks/talos-biscuit
           talosctl gen config biscuit https://192.0.2.1:6443 --output-types controlplane --output - \
             --config-patch-control-plane @terraform/stacks/talos-biscuit/patches/eclair.yaml |
             talosctl validate --config /dev/stdin --mode metal --strict

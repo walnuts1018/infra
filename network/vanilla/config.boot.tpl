@@ -1738,11 +1738,17 @@ protocols {
                 }
             }
         }
-        listen {
-            limit "32"
-            range 192.168.0.0/24 {
-                peer-group "CILIUM"
-            }
+        neighbor 192.168.0.19 {
+            peer-group "CILIUM"
+        }
+        neighbor 192.168.0.25 {
+            peer-group "CILIUM"
+        }
+        neighbor 192.168.0.26 {
+            peer-group "CILIUM"
+        }
+        neighbor 192.168.0.101 {
+            peer-group "CILIUM"
         }
         neighbor fd7e:bc2d:5f4a:100::15 {
             peer-group "BISCUIT-V6"
@@ -1762,6 +1768,7 @@ protocols {
         peer-group BISCUIT-V6 {
             address-family {
                 ipv6-unicast {
+                    maximum-prefix "64"
                     route-map {
                         export "CILIUM-OUT"
                         import "BISCUIT-V6-IN"
@@ -1775,6 +1782,7 @@ protocols {
         peer-group KURUMI-V6 {
             address-family {
                 ipv6-unicast {
+                    maximum-prefix "64"
                     route-map {
                         export "CILIUM-OUT"
                         import "KURUMI-V6-IN"
@@ -1817,6 +1825,7 @@ protocols {
         peer-group CILIUM {
             address-family {
                 ipv4-unicast {
+                    maximum-prefix "64"
                     route-map {
                         export "CILIUM-OUT"
                         import "CILIUM-IN"
@@ -1829,7 +1838,7 @@ protocols {
         system-as "65001"
         timers {
             holdtime "9"
-            keepalive "4"
+            keepalive "3"
         }
     }
     static {

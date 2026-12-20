@@ -23,16 +23,6 @@ module "talos" {
   }
 }
 
-output "talosconfig" {
-  value     = module.talos.talosconfig
-  sensitive = true
-}
-
 output "boot_iso_urls" {
   value = module.talos.boot_iso_urls
-}
-
-output "machine_configurations" {
-  value     = module.talos.machine_configurations
-  sensitive = true
 }

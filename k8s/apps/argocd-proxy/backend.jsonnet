@@ -11,7 +11,7 @@ local app = import 'app.json5';
       {
         ip: {
           address: '192.168.0.14',
-          port: 30080,
+          port: 30444,
         },
       },
     ],

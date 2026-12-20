@@ -114,7 +114,7 @@ resource "onepassword_item" "recovery" {
               ID                             = "retain-previous-versions"
               Filter                         = { Prefix = "" }
               Status                         = "Enabled"
-              NoncurrentVersionExpiration    = { NoncurrentDays = 7 }
+              NoncurrentVersionExpiration    = { NoncurrentDays = 1 }
               AbortIncompleteMultipartUpload = { DaysAfterInitiation = 7 }
             },
             {
