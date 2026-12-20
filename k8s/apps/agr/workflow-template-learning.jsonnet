@@ -1405,8 +1405,7 @@ local anyLookRejected = std.join(' || ', [
       },
     ],
     ttlStrategy: {
-      secondsAfterSuccess: 86400,
-      secondsAfterFailure: 172800,
+      secondsAfterCompletion: 604800,
     },
   },
 }
