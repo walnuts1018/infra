@@ -52,6 +52,11 @@ local horse = import '../horse/mcp-registration.libsonnet';
     'reopen_purchases',
     'get_document',
     'list_documents',
+    'rename_household',
+    'prepare_document_download',
+    'prepare_household_export',
+    'preview_document_deletion',
+    'delete_document',
     'update_transfer',
   ],
 }]
