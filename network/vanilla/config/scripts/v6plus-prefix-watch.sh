@@ -104,13 +104,6 @@ apply_tunnel_config() (
         exit 1
     fi
 
-    if /bin/cli-shell-api existsActive policy prefix-list6 PUBLIC-IPV6 rule 10; then
-        delete policy prefix-list6 PUBLIC-IPV6 rule 10 || {
-            discard >/dev/null 2>&1 || true
-            exit 1
-        }
-    fi
-
     if ! commit; then
         logger -t "$TAG" "commit failed"
         discard >/dev/null 2>&1 || true

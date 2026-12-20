@@ -66,6 +66,6 @@ kubectl --context berry -n argocd get applications
 - 管理用設定ファイルは所有者のみ読める場所に移動・保管し、不要な一時コピーを残さない。以後は通常の `tofu plan` / `tofu apply`。初回以外は `-exclude` 不要。1台の停止中はサービスも止まるため、バックアップ中に OS を更新しない。
 - 合格条件: `biscuit` のみ eclair 1台 Ready、認証付き API は本人の管理端末のみから到達、Pod から CoreDNS と API が利用可能。SSD は ETCD 8 GiB、CRI 48 GiB、EPHEMERAL 32 GiB、残りに 80 GiB 以上の metadata、別 HDD に data。両方の XFS mount を確認。Kubelet は Talos 標準の /var/mnt 伝播を使用。Cilium Host Firewall は監査手順を踏み、コンソールから復旧可能な状態でラベルを付けてください。
 - 問題時は新規同期を止め、原因を確認してから同期を再開。証明書エラーで別 CA を作らないこと。再構築が必要でも HDD とメタデータ領域を初期化せず、暗号化 state・既存 Talos の認証情報を使用。旧 kurumi の経路とデータを切り替えない。
-- ローカル検証: Talos v1.14.8 の metal strict validation、OpenTofu 1.13.1 の fmt と readonly init、Cilium chart 1.20.5 render、Argo CD MCL Plugin v0.3.0 で cilium.io/v2 の 5 リソースを公式 CRD と照合し generate と inputs を実行。ネットワーク制約のため 5 つの CRD は HTTPS で別途取得し SHA-256 で照合。OpenTofu の実 provider 起動はこの環境の Unix socket 制約で不可のため CI で validate を必須とします。実機の起動・経路・資格情報は未検証です。
-
-# SeaweedFS
+- OptiPlex 790のUEFIファームウェアは`HD(1)`(`sda1`)のみ起動対象として認識する制約があるため、OSディスクのブートパーティション構成とWWIDを変更しないこと。
+- Talosの`NetworkDefaultActionConfig`(`ingress: block`)とCiliumの`CiliumClusterwideNetworkPolicy/talos-host-ingress`は同じ許可ポート集合を維持すること。Hubble有効時はpeerポートTCP `4244`を双方で許可する。
+- ローカル検証: `talosctl validate --mode metal --strict`、`tofu fmt -check -recursive terraform/modules/talos`、`mise run fmt:mcl:check`をCIで実行する。

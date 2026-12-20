@@ -23,7 +23,8 @@ fn unpinned(container: Map<String, Any>) -> Bool:
 fn podImages(spec: Map<String, Any>) -> Bool:
   let regular: List<Map<String, Any>> = spec?.containers ?? []
   let initial: List<Map<String, Any>> = spec?.initContainers ?? []
-  let containers = lists.concat(regular, initial)
+  let ephemeral: List<Map<String, Any>> = spec?.ephemeralContainers ?? []
+  let containers = lists.concat(lists.concat(regular, initial), ephemeral)
   len(lists.filter(containers, unpinned)) > 0
 
 fn implicitLatest(item: Map<String, Any>) -> Bool:
