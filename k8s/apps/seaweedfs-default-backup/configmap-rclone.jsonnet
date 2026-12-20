@@ -2,7 +2,6 @@ local biscuit = import '../../components/biscuit.libsonnet';
 local app = import 'app.json5';
 
 local backupBuckets = [
-  'agr-ai',
   'burrito',
   'horse',
   'ipu',
@@ -35,7 +34,13 @@ local rcloneConf = |||
   upload_cutoff = 16M
 ||| % [biscuit.region, biscuit.endpoint];
 
-local filtersTxt = std.lines(['+ /' + b + '/**' for b in backupBuckets] + ['- *']);
+local backupPaths = [
+  'agr-ai/worker-runs/models/**',
+];
+
+local filtersTxt = std.lines(
+  ['+ /' + p for p in backupPaths] + ['+ /' + b + '/**' for b in backupBuckets] + ['- *']
+);
 
 (import '../../components/configmap.libsonnet') {
   name: app.name + '-rclone',
