@@ -72,6 +72,7 @@ local horse = import '../horse/mcp-registration.libsonnet';
     'rename_household_member',
     'revoke_household_invitation',
     'withdraw_purchase_correction_proposal',
+    'update_document_metadata',
     'update_transfer',
   ],
 }]
