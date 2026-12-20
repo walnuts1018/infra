@@ -165,5 +165,15 @@ emit resource "cilium.io/v2/CiliumClusterwideNetworkPolicy":
           - ports:
               - port: "10250"
                 protocol: "TCP"
+      - fromEndpoints:
+          - matchExpressions:
+              - key: "k8s:io.kubernetes.pod.namespace"
+                operator: "In"
+                values:
+                  - "cilium-system"
+        toPorts:
+          - ports:
+              - port: "4244"
+                protocol: "TCP"
 
 validate value cluster using fleet.target
