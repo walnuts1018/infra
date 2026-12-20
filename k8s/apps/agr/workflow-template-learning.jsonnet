@@ -1,22 +1,21 @@
 local basePodSpecPatch = import '_workflow_templates/pod-spec-patch.libsonnet';
-local podSpecPatch = std.manifestJsonEx(basePodSpecPatch, '', '', ':');
-local trainPodSpecPatch = std.manifestJsonEx(basePodSpecPatch {
-  affinity: {
-    nodeAffinity: {
-      preferredDuringSchedulingIgnoredDuringExecution: [
-        {
-          weight: 100,
-          preference: {
-            matchExpressions: [
-              // lemon(16GiB, control-plane)のメモリ枯渇によるNodeNotReadyを防ぐため、メモリに余裕のあるAVX-VNNI対応ノード(cake/hotate)を優先する
-              { key: 'feature.node.kubernetes.io/cpu-cpuid.AVXVNNI', operator: 'In', values: ['true'] },
-            ],
-          },
+local stageAffinity = {
+  nodeAffinity: {
+    preferredDuringSchedulingIgnoredDuringExecution: [
+      {
+        weight: 100,
+        preference: {
+          matchExpressions: [
+            // lemon(16GiB, control-plane)のメモリ枯渇によるNodeNotReadyを防ぐため、メモリに余裕のあるAVX-VNNI対応ノード(cake/hotate)を優先する
+            { key: 'feature.node.kubernetes.io/cpu-cpuid.AVXVNNI', operator: 'In', values: ['true'] },
+          ],
         },
-      ],
-    },
+      },
+    ],
   },
-}, '', '', ':');
+};
+local podSpecPatch = std.manifestJsonEx(basePodSpecPatch { affinity: stageAffinity }, '', '', ':');
+local trainPodSpecPatch = std.manifestJsonEx(basePodSpecPatch { affinity: stageAffinity }, '', '', ':');
 local stagePod = import '_workflow_templates/stage-pod.libsonnet';
 local trainingImage = 'ghcr.io/walnuts1018/agr-training:0.1.142@sha256:632745b13d9927b36e2d70959de2f054feef98b6b42bef4240ded914f0758acc';
 local workerImage = 'ghcr.io/walnuts1018/agr-worker:0.1.142@sha256:a0dc93edae55b0331d8cc6de31e073dbadd4d883393c002d2fcda423f5540911';
