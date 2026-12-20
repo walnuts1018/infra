@@ -789,6 +789,11 @@ local anyLookRejected = std.join(' || ', [
       },
       {
         name: 'train',
+        retryStrategy: {
+          limit: '4',
+          retryPolicy: 'OnError',
+          backoff: { duration: '2m', factor: '2', maxDuration: '10m' },
+        },
         inputs: {
           parameters: [
             { name: 'generation-id' },
