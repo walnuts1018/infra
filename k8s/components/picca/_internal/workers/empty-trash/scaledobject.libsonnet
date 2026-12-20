@@ -3,7 +3,15 @@ function(app)
   {
     apiVersion: 'keda.sh/v1alpha1',
     kind: 'ScaledObject',
-    metadata: { name: worker.metadata.name, namespace: app.namespace },
+    metadata: {
+      name: worker.metadata.name,
+      namespace: app.namespace,
+      // picca.empty-trashキューが存在せず、v0.0.95イメージもmanifest unknownで起動できないため停止する
+      annotations: {
+        'autoscaling.keda.sh/paused': 'true',
+        'autoscaling.keda.sh/paused-replicas': '0',
+      },
+    },
     spec: {
       pollingInterval: 5,
       minReplicaCount: 0,

@@ -2,6 +2,7 @@ local labels = import '../../components/labels.libsonnet';
 local app = import 'app.json5';
 local externalSecret = import 'external-secret.jsonnet';
 local scyllaClientCertExternalSecret = import 'scylla-client-cert-external-secret.jsonnet';
+local scyllaServingCaExternalSecret = import 'scylla-serving-ca-external-secret.jsonnet';
 {
   apiVersion: 'apps/v1',
   kind: 'Deployment',
@@ -140,11 +141,11 @@ local scyllaClientCertExternalSecret = import 'scylla-client-cert-external-secre
           },
           {
             name: 'scylla-db-ca-cert',
-            configMap: {
-              name: (import 'configmap-scylladb-ca.jsonnet').metadata.name,
+            secret: {
+              secretName: scyllaServingCaExternalSecret.spec.target.name,
               items: [
                 {
-                  key: 'ca.crt',
+                  key: 'tls.crt',
                   path: 'ca.crt',
                 },
               ],

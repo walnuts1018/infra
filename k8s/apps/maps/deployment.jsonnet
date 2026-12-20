@@ -82,7 +82,7 @@ local readSecretName = (import '../../components/seaweedfs-s3-credentials.libson
         containers: [
           (import '../../components/container.libsonnet') {
             name: 'versatiles',
-            image: 'docker.io/versatiles/versatiles:v5.18.1@sha256:bc5437c97412008d0989edd152bf2eb67570fc8edea7ec29ec354bcf984567e5',
+            image: 'docker.io/versatiles/versatiles:v5.19.0@sha256:9e1605c7245747d76aa48b8e4b40e98d1198c93443c3dd49e65c24fae96dad1f',
             imagePullPolicy: 'IfNotPresent',
             args: ['serve', '--config', '/config/config.yaml'],
             securityContext+: {

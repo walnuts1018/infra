@@ -27,8 +27,8 @@ local trainPodSpecPatch = std.manifestJsonEx(basePodSpecPatch {
   },
 }, '', '', ':');
 local stagePod = import '_workflow_templates/stage-pod.libsonnet';
-local trainingImage = 'ghcr.io/walnuts1018/agr-training:0.1.134@sha256:25716484a9b7f907464beaef49fae97d0c7b45638e1fb2fa277f61041bd4b42c';
-local workerImage = 'ghcr.io/walnuts1018/agr-worker:0.1.134@sha256:e76d4efb483d3d6f4e65569980fbd9738c7880be2f0c0fb27faf6ce3df3380ff';
+local trainingImage = 'ghcr.io/walnuts1018/agr-training:0.1.137@sha256:b4e41c6b2848e7eb41d2f40aa534e3429cff289076a26d8f32dcac9a241a053d';
+local workerImage = 'ghcr.io/walnuts1018/agr-worker:0.1.137@sha256:4d932c7b11a74b5b7da135ebd68d7a9c4beeb26dbfa3043ffe3275bd64468db2';
 local workerRetryStrategy = {
   limit: '5',
   retryPolicy: 'Always',
@@ -757,7 +757,7 @@ local anyLookRejected = std.join(' || ', [
         },
         podSpecPatch: podSpecPatch,
         serviceAccountName: 'agr-dataset',
-        volumes: stagePod.volumes('1Gi'),
+        volumes: stagePod.volumes('2Gi'),
         container: {
           image: trainingImage,
           // 任意の教師なので、生成できなくても通常学習を止めない。失敗はログと空の出力parameterに残る。
@@ -774,13 +774,13 @@ local anyLookRejected = std.join(' || ', [
           resources: {
             limits: {
               cpu: '1',
-              'ephemeral-storage': '1Gi',
-              memory: '1216Mi',
+              'ephemeral-storage': '2Gi',
+              memory: '4Gi',
             },
             requests: {
               cpu: '200m',
               'ephemeral-storage': '256Mi',
-              memory: '608Mi',
+              memory: '1Gi',
             },
           },
           securityContext: stagePod.securityContext,
@@ -789,6 +789,11 @@ local anyLookRejected = std.join(' || ', [
       },
       {
         name: 'train',
+        retryStrategy: {
+          limit: '4',
+          retryPolicy: 'OnError',
+          backoff: { duration: '2m', factor: '2', maxDuration: '10m' },
+        },
         inputs: {
           parameters: [
             { name: 'generation-id' },
@@ -1308,6 +1313,7 @@ local anyLookRejected = std.join(' || ', [
             { name: 'AGR_WORKFLOW_GENERATION_ID', value: '{{inputs.parameters.generation-id}}' },
             { name: 'AGR_WORKFLOW_PLAN_URI', value: '{{inputs.parameters.plan-uri}}' },
             { name: 'AGR_SERVER_SERVICE_HEALTH_URL', value: 'http://agr-server.agr.svc.cluster.local:8081' },
+            { name: 'AGR_AGENT_SERVICE_HEALTH_URL', value: 'http://agr-agent.agr.svc.cluster.local:8081' },
           ]),
           image: trainingImage,
           resources: {

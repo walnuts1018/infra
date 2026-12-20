@@ -390,7 +390,7 @@ let rcloneConfigLines =
   - ""
   - "[b2crypt]"
   - "type = crypt"
-  - "remote = b2:walnuts-minio-biscuit-backup-81f18e5"
+  - "remote = b2:walnuts-biscuit-seaweedfs-backup-81f18e5"
   - "filename_encryption = off"
   - "directory_name_encryption = false"
 
@@ -445,9 +445,11 @@ let b2BackupCronJob = resource "batch/v1/CronJob":
                   - "--config=/config/rclone.conf"
                   - "--ca-cert=/etc/ssl/certs/ca-certificates.crt"
                   - "--ca-cert=/etc/ssl/biscuit/ca.crt"
-                  - "--fast-list"
-                  - "--transfers=4"
-                  - "--checkers=8"
+                  - "--transfers=1"
+                  - "--checkers=2"
+                  - "--max-backlog=100"
+                  - "--b2-upload-concurrency=1"
+                  - "--b2-chunk-size=32M"
                   - "--retries=5"
                   - "--low-level-retries=20"
                   - "--stats=1m"
@@ -458,7 +460,7 @@ let b2BackupCronJob = resource "batch/v1/CronJob":
                 resources:
                   requests:
                     cpu: "50m"
-                    memory: "128Mi"
+                    memory: "256Mi"
                   limits:
                     memory: "1Gi"
                 volumeMounts:

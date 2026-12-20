@@ -12,7 +12,10 @@ function(app)
         {
           apiGroups: [''],
           resources: ['secrets'],
-          resourceNames: ['scylla-cluster-local-client-ca'],
+          resourceNames: [
+            'scylla-cluster-local-client-ca',
+            'scylla-cluster-local-serving-ca',
+          ],
           verbs: ['get'],
         },
       ],
