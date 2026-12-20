@@ -131,6 +131,7 @@ export let kubeStateMetricsValues =
       cpu: "10m"
       memory: "32Mi"
     limits:
+      cpu: "100m"
       memory: "128Mi"
   tolerations:
     - operator: "Exists"
@@ -154,7 +155,6 @@ export let role = resource "rbac.authorization.k8s.io/v1/ClusterRole":
       resources:
         - "nodes"
         - "nodes/stats"
-        - "nodes/proxy"
         - "pods"
         - "services"
         - "namespaces"
@@ -245,7 +245,16 @@ export let ds = resource "apps/v1/DaemonSet":
                 cpu: "20m"
                 memory: "64Mi"
               limits:
+                cpu: "200m"
                 memory: "256Mi"
+            securityContext:
+              readOnlyRootFilesystem: true
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop:
+                  - "ALL"
+              seccompProfile:
+                type: "RuntimeDefault"
             volumeMounts:
               - name: "config"
                 mountPath: "/conf"

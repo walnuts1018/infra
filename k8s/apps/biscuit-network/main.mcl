@@ -33,6 +33,9 @@ emit resource "cilium.io/v2/CiliumBGPPeerConfig":
   metadata:
     name: "vanilla"
   spec:
+    timers:
+      holdTimeSeconds: 9
+      keepAliveTimeSeconds: 3
     families:
       - afi: "ipv4"
         safi: "unicast"
@@ -44,6 +47,9 @@ emit resource "cilium.io/v2/CiliumBGPPeerConfig":
   metadata:
     name: "vanilla-v6"
   spec:
+    timers:
+      holdTimeSeconds: 9
+      keepAliveTimeSeconds: 3
     families:
       - afi: "ipv6"
         safi: "unicast"
@@ -143,9 +149,21 @@ emit resource "cilium.io/v2/CiliumClusterwideNetworkPolicy":
                   - "kube-system"
                   - "cilium-system"
                   - "argocd"
+                  - "opentelemetry-collector"
         toPorts:
           - ports:
               - port: "6443"
+                protocol: "TCP"
+      - fromEndpoints:
+          - matchExpressions:
+              - key: "k8s:io.kubernetes.pod.namespace"
+                operator: "In"
+                values:
+                  - "kube-system"
+                  - "opentelemetry-collector"
+        toPorts:
+          - ports:
+              - port: "10250"
                 protocol: "TCP"
 
 validate value cluster using fleet.target
