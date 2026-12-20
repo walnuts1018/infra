@@ -48,6 +48,8 @@ local horse = import '../horse/mcp-registration.libsonnet';
     'update_evidence_memos',
     'update_purchase',
     'update_purchase_memo',
+    'list_reopenable_purchases',
+    'reopen_purchases',
     'update_transfer',
   ],
 }]
