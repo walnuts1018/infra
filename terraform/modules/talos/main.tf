@@ -13,8 +13,9 @@ locals {
   })
   reservations = {
     for name, node in local.inventory : name => (
-      node.role == "controlplane" && length(local.control_planes) > 1 ?
-      { cpu = "300m", memory = "512Mi" } : { cpu = "200m", memory = "256Mi" }
+      node.role == "controlplane" ?
+      { cpu = "250m", memory = "512Mi", "ephemeral-storage" = "1Gi" } :
+      { cpu = "200m", memory = "256Mi", "ephemeral-storage" = "1Gi" }
     )
   }
   control_planes = { for name, node in local.inventory : name => node.address if node.role == "controlplane" }
@@ -125,9 +126,18 @@ data "talos_machine_configuration" "node" {
       apiVersion = "v1alpha1"
       kind       = "KubeletConfig"
       config = {
-        serverTLSBootstrap = true
-        systemReserved     = local.reservations[each.key]
-        kubeReserved       = local.reservations[each.key]
+        serverTLSBootstrap          = true
+        systemReserved              = local.reservations[each.key]
+        kubeReserved                = local.reservations[each.key]
+        imageGCHighThresholdPercent = 80
+        imageGCLowThresholdPercent  = 70
+        containerLogMaxSize         = "10Mi"
+        containerLogMaxFiles        = 3
+        evictionHard = {
+          "memory.available"  = "512Mi"
+          "nodefs.available"  = "10%"
+          "imagefs.available" = "10%"
+        }
       }
     }),
     ], each.value.role == "controlplane" ? [

@@ -18,4 +18,12 @@ table ip cluster_management_nat {
     iifname "pod-netbird" oifname "eth0.100" ip saddr 192.168.20.2 ip daddr 192.168.16.10 tcp dport 443 counter snat to 192.168.20.2
   }
 }
+destroy table ip6 cluster_management_nat
+table ip6 cluster_management_nat {
+  chain prerouting {
+    type filter hook prerouting priority raw; policy accept;
+    # biscuitから同じVLANの接続元へ応答が直接戻るため、vanillaが観測する片方向のIPv6 S3通信は接続追跡の対象から外す。
+    iifname "eth0.100" ip6 saddr { fd7e:bc2d:5f4a:100::19, fd7e:bc2d:5f4a:100::25, fd7e:bc2d:5f4a:100::26, fd7e:bc2d:5f4a:100::101 } ip6 daddr fd7e:bc2d:5f4a:2300::10 tcp dport { 443, 9443 } counter notrack
+  }
+}
 NFT

@@ -16,6 +16,14 @@ variable "talos_version" {
 
 variable "config_version" {
   type = string
+  validation {
+    condition = (
+      can(regex("^v[0-9]+\\.[0-9]+\\.[0-9]+$", var.talos_version)) &&
+      can(regex("^v[0-9]+\\.[0-9]+\\.[0-9]+$", var.config_version)) &&
+      join(".", slice(split(".", var.talos_version), 0, 2)) == join(".", slice(split(".", var.config_version), 0, 2))
+    )
+    error_message = "talos_version and config_version must share the same major.minor version."
+  }
 }
 
 variable "kubernetes_version" {
