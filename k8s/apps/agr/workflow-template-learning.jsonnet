@@ -892,6 +892,11 @@ local anyLookRejected = std.join(' || ', [
       },
       {
         name: 'validate',
+        retryStrategy: {
+          limit: '3',
+          retryPolicy: 'OnError',
+          backoff: { duration: '1m', factor: 2 },
+        },
         inputs: {
           parameters: [
             { name: 'generation-id' },
