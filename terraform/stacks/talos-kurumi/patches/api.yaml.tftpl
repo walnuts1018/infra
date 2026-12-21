@@ -1,0 +1,42 @@
+version: v1alpha1
+cluster:
+  etcd:
+    extraArgs:
+      listen-metrics-urls: http://127.0.0.1:2381
+    advertisedSubnets:
+      - 192.168.0.0/24
+---
+apiVersion: v1alpha1
+kind: DummyLinkConfig
+name: bgp-api
+up: true
+addresses:
+  - address: ${peer}/32
+---
+apiVersion: v1alpha1
+kind: EtcFileConfig
+name: kube-vip.conf
+mode: 0o644
+contents: |
+  apiVersion: v1
+  kind: Config
+  clusters:
+    - name: local
+      cluster:
+        server: https://127.0.0.1:6443
+        certificate-authority: /etc/kubernetes/pki/ca.crt
+  contexts:
+    - name: local
+      context:
+        cluster: local
+        user: anonymous
+  current-context: local
+  users:
+    - name: anonymous
+      user: {}
+---
+apiVersion: v1alpha1
+kind: KubeStaticPodConfig
+name: kube-vip
+pod:
+  ${indent(2, pod)}

@@ -1,0 +1,215 @@
+import "std:helm" as helm
+import "std:manifest" as manifest
+import "../../cluster.mcl" as fleet
+import "../../components/storage.mcl" as retention
+import "./storage.mcl" as storage
+
+param cluster: String
+
+let namespace = manifest.loadOne("./app.json").namespace
+
+let chart = "oci://ghcr.io/piraeusdatastore/piraeus-operator/piraeus"
+
+let chartVersion = "2.12.1"
+
+let options = fleet.helmOptions(fleet.clusters[cluster]) with:
+  version: chartVersion
+  releaseName: "piraeus-datastore"
+  namespace: namespace
+  values:
+    installCRDs: true
+    operator:
+      options:
+        clusterApiKubeconfig: "<none>"
+    tls:
+      autogenerate: false
+      certManagerIssuerRef: storage.issuer("webhook")
+
+fn metadata(name: String, wave: String) -> Map<String, Any>:
+  name: name
+  annotations:
+    "argocd.argoproj.io/sync-wave": wave
+    "argocd.argoproj.io/sync-options": "Prune=confirm,Delete=confirm"
+
+fn namespaced(name: String, wave: String, namespace: String) -> Map<String, Any>:
+  metadata(name, wave) with:
+    namespace: namespace
+
+fn ca(namespace: String, purpose: String) -> List<Map<String, Any>>:
+  let name = storage.issuer(purpose).name
+  - resource "cert-manager.io/v1/Certificate":
+    metadata: namespaced(name, "-2", namespace)
+    spec:
+      commonName: name
+      secretName: name
+      duration: "87600h"
+      isCA: true
+      usages:
+        - "signing"
+        - "key encipherment"
+        - "cert sign"
+      issuerRef:
+        name: "piraeus-bootstrap"
+        kind: "Issuer"
+  - resource "cert-manager.io/v1/Issuer":
+    metadata: namespaced(name, "-1", namespace)
+    spec:
+      ca:
+        secretName: name
+
+let internalTLS =
+  certManager: storage.issuer("internal")
+
+fn pool(host: String, medium: String, devices: List<String>) -> Map<String, Any>:
+  resource "piraeus.io/v1/LinstorSatelliteConfiguration":
+    metadata: metadata("pool-" + host, "1")
+    spec:
+      nodeSelector:
+        "kubernetes.io/hostname": host
+      storagePools:
+        - name: medium
+          lvmThinPool:
+            logicalVolumeCreateArguments:
+              - "--poolmetadatasize"
+              - "2G"
+              - "--errorwhenfull"
+              - "y"
+          source:
+            hostDevices: devices
+          properties:
+            - name: "MaxTotalCapacityOversubscriptionRatio"
+              value: "1.5"
+            - name: "MaxFreeCapacityOversubscriptionRatio"
+              value: "1.5"
+
+fn localClass(medium: String, hosts: List<String>) -> Map<String, Any>:
+  resource "storage.k8s.io/v1/StorageClass":
+    metadata: metadata("piraeus-local-" + medium, "3") with:
+      annotations:
+        "argocd.argoproj.io/sync-options": "Prune=confirm,Delete=confirm"
+    provisioner: "linstor.csi.linbit.com"
+    allowVolumeExpansion: true
+    reclaimPolicy: "Retain"
+    volumeBindingMode: "WaitForFirstConsumer"
+    allowedTopologies:
+      - matchLabelExpressions:
+          - key: "linbit.com/hostname"
+            values: hosts
+    parameters:
+      "csi.storage.k8s.io/fstype": "xfs"
+      "linstor.csi.linbit.com/storagePool": medium
+      "linstor.csi.linbit.com/layerList": "storage"
+      "linstor.csi.linbit.com/placementCount": "1"
+      "linstor.csi.linbit.com/allowRemoteVolumeAccess": "false"
+
+let ssd = "/dev/mapper/luks2-r-piraeus-ssd"
+
+let satellites = resource "piraeus.io/v1/LinstorSatelliteConfiguration":
+  metadata: metadata("talos", "1")
+  spec:
+    deletionPolicy: "Retain"
+    internalTLS: internalTLS
+    podTemplate:
+      spec:
+        initContainers:
+          - name: "drbd-shutdown-guard"
+            "$patch": "delete"
+          - name: "drbd-module-loader"
+            "$patch": "delete"
+        volumes:
+          - name: "run-systemd-system"
+            "$patch": "delete"
+          - name: "run-drbd-shutdown-guard"
+            "$patch": "delete"
+          - name: "systemd-bus-socket"
+            "$patch": "delete"
+          - name: "lib-modules"
+            "$patch": "delete"
+          - name: "usr-src"
+            "$patch": "delete"
+          - name: "etc-lvm"
+            hostPath: null
+            configMap:
+              name: "talos-lvm-config"
+          - name: "etc-lvm-backup"
+            hostPath:
+              path: "/var/etc/lvm/backup"
+              type: "DirectoryOrCreate"
+          - name: "etc-lvm-archive"
+            hostPath:
+              path: "/var/etc/lvm/archive"
+              type: "DirectoryOrCreate"
+
+emit each retention.protect(helm.render(chart, options))
+
+emit resource "cert-manager.io/v1/Issuer":
+  metadata: namespaced("piraeus-bootstrap", "-3", namespace)
+  spec:
+    selfSigned: {}
+
+emit each ca(namespace, "webhook")
+
+emit each ca(namespace, "api")
+
+emit each ca(namespace, "internal")
+
+emit resource "v1/ConfigMap":
+  metadata: namespaced("talos-lvm-config", "0", namespace)
+  data:
+    "lvm.conf": "backup { backup = 1 archive = 1 }\n"
+
+emit satellites
+
+emit pool("cake", "ssd", [ssd, "/dev/mapper/luks2-r-piraeus-system"])
+
+emit pool("hotate", "ssd", [ssd])
+
+emit pool("lemon", "ssd", [ssd])
+
+emit pool(
+  "rusk",
+  "hdd",
+  ["/dev/disk/by-partlabel/r-piraeus-hdd-0", "/dev/disk/by-partlabel/r-piraeus-hdd-1"],
+)
+
+emit resource "piraeus.io/v1/LinstorCluster":
+  metadata: metadata("kurumi", "2") with:
+    annotations:
+      "argocd.argoproj.io/sync-options": "Prune=confirm,Delete=confirm"
+  spec:
+    apiTLS:
+      certManager: storage.issuer("api")
+    internalTLS: internalTLS
+
+emit localClass("ssd", ["cake", "hotate", "lemon"])
+
+emit localClass("hdd", ["rusk"])
+
+emit resource "monitoring.coreos.com/v1/ServiceMonitor":
+  metadata:
+    name: "linstor-controller"
+    namespace: namespace
+  spec:
+    selector:
+      matchLabels:
+        "app.kubernetes.io/component": "linstor-controller"
+    endpoints:
+      - port: "api"
+        path: "/metrics"
+        scheme: "http"
+
+emit resource "monitoring.coreos.com/v1/PodMonitor":
+  metadata:
+    name: "linstor-satellite"
+    namespace: namespace
+  spec:
+    selector:
+      matchLabels:
+        "app.kubernetes.io/component": "linstor-satellite"
+    podMetricsEndpoints:
+      - port: "prometheus"
+        relabelings:
+          - action: "replace"
+            sourceLabels:
+              - "__meta_kubernetes_pod_node_name"
+            targetLabel: "node"

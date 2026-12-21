@@ -1,0 +1,110 @@
+apiVersion: v1alpha1
+kind: NetworkRuleConfig
+name: talos-api
+portSelector:
+  protocol: tcp
+  ports: [50000]
+ingress:
+  - subnet: 192.168.100.4/32
+  - subnet: 192.168.100.6/32
+  - subnet: 192.168.100.7/32
+  - subnet: 192.168.20.2/32
+  - subnet: 192.168.0.19/32
+  - subnet: fd7e:bc2d:5f4a:100::19/128
+  - subnet: 192.168.0.25/32
+  - subnet: fd7e:bc2d:5f4a:100::25/128
+  - subnet: 192.168.0.26/32
+  - subnet: fd7e:bc2d:5f4a:100::26/128
+  - subnet: 192.168.0.101/32
+  - subnet: fd7e:bc2d:5f4a:100::101/128
+---
+apiVersion: v1alpha1
+kind: NetworkRuleConfig
+name: kubernetes-api
+portSelector:
+  protocol: tcp
+  ports: [6443]
+ingress:
+  - subnet: 192.168.100.4/32
+  - subnet: 192.168.100.6/32
+  - subnet: 192.168.100.7/32
+  - subnet: 192.168.20.2/32
+  - subnet: 192.168.0.19/32
+  - subnet: fd7e:bc2d:5f4a:100::19/128
+  - subnet: 192.168.0.25/32
+  - subnet: fd7e:bc2d:5f4a:100::25/128
+  - subnet: 192.168.0.26/32
+  - subnet: fd7e:bc2d:5f4a:100::26/128
+  - subnet: 192.168.0.101/32
+  - subnet: fd7e:bc2d:5f4a:100::101/128
+  - subnet: 10.244.0.0/16
+  - subnet: fd7e:bc2d:5f4a:1100::/56
+---
+apiVersion: v1alpha1
+kind: NetworkRuleConfig
+name: node-control
+portSelector:
+  protocol: tcp
+  ports: [2379-2380, 50001]
+ingress:
+  - subnet: 192.168.0.19/32
+  - subnet: fd7e:bc2d:5f4a:100::19/128
+  - subnet: 192.168.0.25/32
+  - subnet: fd7e:bc2d:5f4a:100::25/128
+  - subnet: 192.168.0.26/32
+  - subnet: fd7e:bc2d:5f4a:100::26/128
+  - subnet: 192.168.0.101/32
+  - subnet: fd7e:bc2d:5f4a:100::101/128
+---
+apiVersion: v1alpha1
+kind: NetworkRuleConfig
+name: node-services
+portSelector:
+  protocol: tcp
+  ports: [10250, 10257, 10259, 11050, 11057, 11059, 12381]
+ingress:
+  - subnet: 192.168.0.19/32
+  - subnet: fd7e:bc2d:5f4a:100::19/128
+  - subnet: 192.168.0.25/32
+  - subnet: fd7e:bc2d:5f4a:100::25/128
+  - subnet: 192.168.0.26/32
+  - subnet: fd7e:bc2d:5f4a:100::26/128
+  - subnet: 192.168.0.101/32
+  - subnet: fd7e:bc2d:5f4a:100::101/128
+  - subnet: 10.244.0.0/16
+  - subnet: fd7e:bc2d:5f4a:1100::/56
+---
+apiVersion: v1alpha1
+kind: NetworkRuleConfig
+name: vxlan
+portSelector:
+  protocol: udp
+  ports: [8472]
+ingress:
+  - subnet: 192.168.0.19/32
+  - subnet: fd7e:bc2d:5f4a:100::19/128
+  - subnet: 192.168.0.25/32
+  - subnet: fd7e:bc2d:5f4a:100::25/128
+  - subnet: 192.168.0.26/32
+  - subnet: fd7e:bc2d:5f4a:100::26/128
+  - subnet: 192.168.0.101/32
+  - subnet: fd7e:bc2d:5f4a:100::101/128
+---
+apiVersion: v1alpha1
+kind: ResolverConfig
+nameservers:
+  - address: 192.168.0.1
+  - address: fd7e:bc2d:5f4a:100::1
+hostDNS:
+  enabled: true
+  forwardKubeDNSToHost: false
+---
+apiVersion: v1alpha1
+kind: NetworkRuleConfig
+name: bgp
+portSelector:
+  protocol: tcp
+  ports: [179]
+ingress:
+  - subnet: 192.168.0.1/32
+  - subnet: fd7e:bc2d:5f4a:100::1/128
