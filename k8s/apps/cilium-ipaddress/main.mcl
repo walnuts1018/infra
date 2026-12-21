@@ -255,7 +255,7 @@ let workloadBoundaries = resource "cilium.io/v2/CiliumClusterwideNetworkPolicy":
             - cidr: "192.168.0.0/16"
               except:
                 - "192.168.0.1/32"
-                - "192.168.0.14/32"
+                - "192.168.110.14/32"
                 - "192.168.12.0/24"
                 - "192.168.16.10/32"
                 - "192.168.100.11/32"
@@ -264,7 +264,7 @@ let workloadBoundaries = resource "cilium.io/v2/CiliumClusterwideNetworkPolicy":
             - cidr: "fc00::/7"
               except:
                 - "fd7e:bc2d:5f4a:100::1/128"
-                - "fd7e:bc2d:5f4a:100::14/128"
+                - "fd7e:bc2d:5f4a:110::14/128"
                 - "fd7e:bc2d:5f4a:1100::/56"
                 - "fd7e:bc2d:5f4a:1200::/112"
                 - "fd7e:bc2d:5f4a:1300::/112"
@@ -313,7 +313,7 @@ let workloadBoundaries = resource "cilium.io/v2/CiliumClusterwideNetworkPolicy":
         egress: false
       egressDeny:
         - toCIDR:
-            - "192.168.0.14/32"
+            - "192.168.110.14/32"
     - endpointSelector:
         matchExpressions:
           - key: "k8s:io.kubernetes.pod.namespace"
@@ -324,9 +324,9 @@ let workloadBoundaries = resource "cilium.io/v2/CiliumClusterwideNetworkPolicy":
         egress: false
       egressDeny:
         - toCIDR:
-            - "fd7e:bc2d:5f4a:100::14/128"
+            - "fd7e:bc2d:5f4a:110::14/128"
         - toCIDR:
-            - "192.168.0.14/32"
+            - "192.168.110.14/32"
           toPorts:
             - ports:
                 - port: "30445"
@@ -343,8 +343,8 @@ let workloadBoundaries = resource "cilium.io/v2/CiliumClusterwideNetworkPolicy":
         egress: false
       egressDeny:
         - toCIDR:
-            - "192.168.0.14/32"
-            - "fd7e:bc2d:5f4a:100::14/128"
+            - "192.168.110.14/32"
+            - "fd7e:bc2d:5f4a:110::14/128"
     - endpointSelector:
         matchLabels:
           "k8s:io.kubernetes.pod.namespace": "opentelemetry-collector"
@@ -353,16 +353,16 @@ let workloadBoundaries = resource "cilium.io/v2/CiliumClusterwideNetworkPolicy":
         egress: false
       egress:
         - toCIDR:
-            - "192.168.0.14/32"
-            - "fd7e:bc2d:5f4a:100::14/128"
+            - "192.168.110.14/32"
+            - "fd7e:bc2d:5f4a:110::14/128"
           toPorts:
             - ports:
                 - port: "30445"
                   protocol: "TCP"
       egressDeny:
         - toCIDR:
-            - "192.168.0.14/32"
-            - "fd7e:bc2d:5f4a:100::14/128"
+            - "192.168.110.14/32"
+            - "fd7e:bc2d:5f4a:110::14/128"
           toPorts:
             - ports:
                 - port: "1"
