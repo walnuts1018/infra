@@ -1,21 +1,6 @@
 name: MCL
 on:
-  pull_request:
-    paths: &inputs
-      - k8s/**
-      - mise.toml
-      - mise.lock
-      - .github/workflows/mcl.yaml
-      - .github/check-mcl-applications.sh
-      - .github/workflows/ci.yaml
-      - .github/workflows/berry-nix.yaml
-      - renovate.json5
-      - nix/berry/**
-      - terraform/modules/talos/**
-      - terraform/stacks/talos-*/**
-  push:
-    branches: [main]
-    paths: *inputs
+  workflow_call:
   workflow_dispatch:
 
 permissions:
@@ -108,6 +93,7 @@ jobs:
         run: trivy config --exit-code 0 --format table --quiet k8s/snapshots
 
   diff:
+    needs: [lint-check, render-scan]
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-26.04
     timeout-minutes: 25
