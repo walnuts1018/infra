@@ -17,7 +17,7 @@ let options = fleet.helmOptions(fleet.clusters[cluster]) with:
   namespace: namespace
   values: manifest.loadOne("./values.yaml")
 
-emit each retention.protect(helm.render(chart, options))
+emit each retention.protect(retention.withoutHooks(helm.render(chart, options)))
 
 emit resource "valkey.io/v1alpha1/ValkeyCluster":
   metadata:
