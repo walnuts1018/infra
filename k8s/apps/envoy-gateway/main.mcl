@@ -1,4 +1,5 @@
 import "std:helm" as helm
+import "std:list" as lists
 import "std:manifest" as manifest
 import "../../cluster.mcl" as fleet
 import "../../components/storage.mcl" as retention
@@ -17,7 +18,15 @@ let options = fleet.helmOptions(fleet.clusters[cluster]) with:
   namespace: namespace
   values: manifest.loadOne("./values.yaml")
 
-emit each retention.protect(retention.withoutHooks(helm.render(chart, options)))
+fn isTopologyInjectorHook(item: Map<String, Any>) -> Bool:
+  item.kind == "MutatingWebhookConfiguration" and item.metadata?.name == "envoy-gateway-topology-injector.envoy-gateway-system"
+
+let resources = lists.filter(
+  retention.withoutHooks(helm.render(chart, options)),
+  fn(item) => isTopologyInjectorHook(item) == false,
+)
+
+emit each retention.protect(resources)
 
 emit resource "valkey.io/v1alpha1/ValkeyCluster":
   metadata:
