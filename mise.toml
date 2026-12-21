@@ -72,14 +72,14 @@ run = "scripts/infrautil/infrautil helm-snapshot -d ./k8s/snapshots/apps -o ./k8
 description = "Format Jsonnet files"
 run = """
 echo "Formatting Jsonnet files..."
-find k8s \\( -name '*.jsonnet' -o -name '*.libsonnet' \\) -type f | xargs jsonnetfmt -i
+find k8s \\( -name '*.jsonnet' -o -name '*.libsonnet' \\) -type f -exec jsonnetfmt -i {} +
 """
 
 [tasks."fmt:jsonnet:check"]
 description = "Check Jsonnet format"
 run = """
 echo "Checking Jsonnet format..."
-find k8s \\( -name '*.jsonnet' -o -name '*.libsonnet' \\) -type f | xargs jsonnetfmt --test
+find k8s \\( -name '*.jsonnet' -o -name '*.libsonnet' \\) -type f -exec jsonnetfmt --test {} +
 """
 
 [tasks."lint:legacy"]
