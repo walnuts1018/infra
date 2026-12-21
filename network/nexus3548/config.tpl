@@ -205,6 +205,10 @@ vlan 20
   name WAN
 vlan 100
   name server
+vlan 110
+  name berry
+vlan 120
+  name biscuit
 vlan 200
   name user
 vlan 250
@@ -218,12 +222,12 @@ interface port-channel1
   speed 1000
   description almond
   switchport mode trunk
-  switchport trunk allowed vlan 10,20,100,200,250-251
+  switchport trunk allowed vlan 10,20,100,110,120,200,250-251
 
 interface Ethernet1/1
   description vanilla
   switchport mode trunk
-  switchport trunk allowed vlan 10,20,100,200,250-251
+  switchport trunk allowed vlan 10,20,100,110,120,200,250-251
   spanning-tree port type edge trunk
   no shutdown
 
@@ -276,7 +280,7 @@ interface Ethernet1/17
   speed 1000
   description almond
   switchport mode trunk
-  switchport trunk allowed vlan 10,20,100,200,250-251
+  switchport trunk allowed vlan 10,20,100,110,120,200,250-251
   channel-group 1 mode active
   no shutdown
 
@@ -284,7 +288,7 @@ interface Ethernet1/18
   speed 1000
   description almond
   switchport mode trunk
-  switchport trunk allowed vlan 10,20,100,200,250-251
+  switchport trunk allowed vlan 10,20,100,110,120,200,250-251
   channel-group 1 mode active
   no shutdown
 

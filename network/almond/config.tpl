@@ -26,6 +26,16 @@ vlan 100
    tagged 1,Trk1
    no ip address
    exit
+vlan 110
+   name "berry"
+   tagged Trk1
+   no ip address
+   exit
+vlan 120
+   name "biscuit"
+   tagged Trk1
+   no ip address
+   exit
 vlan 200
    name "user"
    untagged 3-4
