@@ -1,0 +1,87 @@
+import "../../components/security.mcl" as security
+import text "./_configs/config.yaml" as configYaml
+
+param namespace: String
+
+let name = "pomerium"
+let port = 8080
+
+emit resource "v1/ConfigMap":
+  metadata:
+    name: name
+    namespace: namespace
+  data:
+    "config.yaml": configYaml
+
+emit resource "apps/v1/Deployment":
+  metadata:
+    name: name
+    namespace: namespace
+    labels:
+      app: name
+      "app.kubernetes.io/name": name
+    annotations:
+      "reloader.stakater.com/auto": "true"
+  spec:
+    replicas: 1
+    selector:
+      matchLabels:
+        app: name
+        "app.kubernetes.io/name": name
+    template:
+      metadata:
+        labels:
+          app: name
+          "app.kubernetes.io/name": name
+      spec:
+        automountServiceAccountToken: false
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 65532
+          runAsGroup: 65532
+          fsGroup: 65532
+          seccompProfile:
+            type: "RuntimeDefault"
+        containers:
+          - name: name
+            image: "docker.io/pomerium/pomerium:v0.34.4@sha256:640d7a664424f34827b88309800043fa2cb16c3c5839ced7cb30a55ce2bf01b7"
+            args:
+              - "--config"
+              - "/pomerium/config.yaml"
+            ports:
+              - name: "http"
+                containerPort: port
+            envFrom:
+              - secretRef:
+                  name: "pomerium-config"
+            volumeMounts:
+              - name: "config"
+                mountPath: "/pomerium"
+                readOnly: true
+              - name: "tmp"
+                mountPath: "/tmp"
+            securityContext: security.restrictedContainer
+            startupProbe:
+              httpGet:
+                path: "/ping"
+                port: "http"
+              periodSeconds: 2
+              failureThreshold: 45
+            readinessProbe:
+              httpGet:
+                path: "/ping"
+                port: "http"
+              periodSeconds: 5
+            resources:
+              requests:
+                cpu: "50m"
+                memory: "128Mi"
+              limits:
+                memory: "512Mi"
+        volumes:
+          - name: "config"
+            configMap:
+              name: name
+          - name: "tmp"
+            emptyDir:
+              sizeLimit: "128Mi"

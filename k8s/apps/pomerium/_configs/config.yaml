@@ -1,0 +1,112 @@
+"address": ":8080"
+"authenticate_service_url": "https://mcp-auth.walnuts.dev"
+"cookie_expire": "5m"
+"cookie_name": "pomerium_mcp"
+"databroker_storage_type": "postgres"
+"idp_provider": "oidc"
+"idp_provider_url": "https://auth.walnuts.dev"
+"idp_scopes":
+- "openid"
+- "profile"
+- "email"
+- "offline_access"
+"insecure_server": true
+"jwt_claims_headers":
+  "X-Pomerium-Claim-Horse-Zitadel-Subject": "horse_zitadel_subject"
+"jwt_issuer_format": "uri"
+"mcp_allowed_client_id_domains":
+- "chatgpt.com"
+- "gemini.google.com"
+- "openai.com"
+"routes":
+- "from": "https://horse.walnuts.dev"
+  "mcp":
+    "server":
+      "max_request_bytes": 65536
+  "pass_identity_headers": true
+  "path": "/mcp"
+  "policy":
+    "allow":
+      "and":
+      - "authenticated_user": true
+    "deny":
+      "or":
+      - "mcp_tool":
+          "not_in":
+          - "apply_purchase_correction_proposals"
+          - "attach_purchase_evidence"
+          - "cancel_transfer"
+          - "confirm_purchases"
+          - "correct_purchase_timestamps"
+          - "create_purchase"
+          - "create_purchase_draft"
+          - "create_transfer"
+          - "delete_pending_purchases"
+          - "find_duplicate_candidates"
+          - "get_evidence_memos"
+          - "get_household_context"
+          - "get_merchant_spending"
+          - "get_purchase"
+          - "get_purchase_audit_summary"
+          - "get_settlement"
+          - "ignore_observation"
+          - "link_observation"
+          - "list_merchant_aliases"
+          - "list_pending_reviews"
+          - "list_purchase_correction_proposals"
+          - "list_unmatched_observations"
+          - "manage_burden_defaults"
+          - "manage_categories"
+          - "manage_merchant_aliases"
+          - "manage_payment_hints"
+          - "merge_purchases"
+          - "prepare_receipt_upload"
+          - "preview_purchase_correction_proposals"
+          - "preview_purchase_merge"
+          - "preview_purchase_review"
+          - "propose_purchase_corrections"
+          - "register_evidence"
+          - "register_observations"
+          - "reject_purchases"
+          - "search_items"
+          - "search_purchases"
+          - "search_transfers"
+          - "unlink_observation"
+          - "update_evidence_memos"
+          - "update_purchase"
+          - "update_purchase_memo"
+          - "list_reopenable_purchases"
+          - "reopen_purchases"
+          - "get_document"
+          - "list_documents"
+          - "rename_household"
+          - "prepare_document_download"
+          - "prepare_household_export"
+          - "preview_document_deletion"
+          - "delete_document"
+          - "accept_household_invitation"
+          - "apply_household_membership_change"
+          - "apply_statement_purchase_correction"
+          - "create_household"
+          - "create_household_invitation"
+          - "get_monthly_category_spending"
+          - "list_household_invitations"
+          - "list_loan_balances"
+          - "list_observation_link_targets"
+          - "preview_household_invitation"
+          - "preview_household_membership_change"
+          - "preview_statement_purchase_correction"
+          - "rename_household_member"
+          - "revoke_household_invitation"
+          - "withdraw_purchase_correction_proposal"
+          - "update_document_metadata"
+          - "update_transfer"
+  "preserve_host_header": true
+  "remove_request_headers":
+  - "Authorization"
+  - "Cookie"
+  "to": "http://horse-mcp.horse.svc.cluster.local:8081"
+"runtime_flags":
+  "mcp_dynamic_client_registration": true
+"services": "all"
+"xff_num_trusted_hops": 1
