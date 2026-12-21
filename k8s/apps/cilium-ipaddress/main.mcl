@@ -232,6 +232,18 @@ let ingress = resource "cilium.io/v2/CiliumClusterwideNetworkPolicy":
               - port: "7979"
                 protocol: "TCP"
 
+let apiPortDeny =
+  - toEntities:
+      - "host"
+      - "remote-node"
+      - "kube-apiserver"
+    toPorts:
+      - ports:
+          - port: "6443"
+            protocol: "TCP"
+          - port: "443"
+            protocol: "TCP"
+
 let workloadBoundaries = resource "cilium.io/v2/CiliumClusterwideNetworkPolicy":
   metadata:
     name: "workload-boundaries"
@@ -458,7 +470,6 @@ let workloadBoundaries = resource "cilium.io/v2/CiliumClusterwideNetworkPolicy":
               - "horse"
               - "ipu"
               - "mcl-website"
-              - "misskey"
               - "netbird"
               - "oekaki-dengon-game"
               - "penpot"
@@ -473,17 +484,18 @@ let workloadBoundaries = resource "cilium.io/v2/CiliumClusterwideNetworkPolicy":
               - "webtop"
       enableDefaultDeny:
         egress: false
-      egressDeny:
-        - toEntities:
-            - "host"
-            - "remote-node"
-            - "kube-apiserver"
-          toPorts:
-            - ports:
-                - port: "6443"
-                  protocol: "TCP"
-                - port: "443"
-                  protocol: "TCP"
+      egressDeny: apiPortDeny
+    - endpointSelector:
+        matchLabels:
+          "k8s:io.kubernetes.pod.namespace": "misskey"
+        matchExpressions:
+          - key: "k8s:io.cilium.k8s.policy.serviceaccount"
+            operator: "NotIn"
+            values:
+              - "misskey-postgresql"
+      enableDefaultDeny:
+        egress: false
+      egressDeny: apiPortDeny
 
 emit bgpAdvertisement
 
