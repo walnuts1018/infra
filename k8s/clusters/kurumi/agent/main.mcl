@@ -1,0 +1,17 @@
+import "std:helm" as helm
+import "../../../cluster.mcl" as fleet
+import "../../../components/storage.mcl" as storage
+
+param cluster: String
+
+# 現行kurumiは旧Argo CDとValkeyが稼働中のため、Spoke Argo CD(argocd-redis+TLS)への移行まではValkeyへ接続する。
+let options = fleet.helmOptions(fleet.clusters[cluster]) with:
+  releaseName: "argocd-agent-agent"
+  namespace: "argocd"
+  values:
+    "argocd-agent-agent":
+      redisAddress: "valkey-argocd-valkey.argocd.svc.cluster.local:6379"
+      redisTLS:
+        enabled: false
+
+emit each storage.protect(helm.render("../../../bootstrap/charts/agent", options))

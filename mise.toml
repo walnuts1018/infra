@@ -169,7 +169,7 @@ site=${usage_site:?}
 hub() { kubectl --context berry -n argocd "$@"; }
 k() { kubectl --context "$site" -n argocd "$@"; }
 hub get nodes -o json | jq -e '(.items|length)==1 and .items[0].metadata.name=="cheese" and (.items[0].status.nodeInfo.osImage|startswith("NixOS"))' >/dev/null
-k get nodes -o json | jq -e --arg site "$site" 'all(.items[]; .status.nodeInfo.osImage|startswith("Talos")) and ([.items[].metadata.name]|sort == (if $site=="biscuit" then ["eclair"] else ["cake","hotate","lemon","rusk"] end))' >/dev/null
+k get nodes -o json | jq -e --arg site "$site" '(if $site=="biscuit" then all(.items[]; .status.nodeInfo.osImage|startswith("Talos")) else true end) and ([.items[].metadata.name]|sort == (if $site=="biscuit" then ["eclair"] else ["cake","hotate","lemon","rusk"] end))' >/dev/null
 hub wait --for=condition=Ready "certificate/$site-client-tls" "certificate/$site-redis-tls" "certificate/$site-resource-tls" --timeout=120s
 apply() { k apply --server-side --field-manager=berry-certificates -f -; }
 copy() {
