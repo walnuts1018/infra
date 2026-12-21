@@ -4,6 +4,11 @@ argo-cd:
     domain: argocd.walnuts.dev
     logging:
       format: json
+    # berryから公開IP(111.100.165.117)の443番へ接続するとタイムアウトし、argocd-serverのOIDCディスカバリが失敗するため、kurumiのEnvoy GatewayのLAN側IPへ直接向ける。
+    hostAliases:
+      - ip: 192.168.12.138
+        hostnames:
+          - auth.walnuts.dev
   configs:
     cm:
       url: https://argocd.walnuts.dev
