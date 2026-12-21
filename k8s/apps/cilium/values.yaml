@@ -5,6 +5,18 @@ updateStrategy:
     maxUnavailable: 1
 k8sServiceHost: 192.168.0.17
 k8sServicePort: 16443
+cluster:
+  id: 1
+  name: kurumi
+cni:
+  resources:
+    limits:
+      # MCLのKubernetes JSON Schema検証ではcpu数量を文字列として扱うため明示的にクオートする。
+      cpu: "1"
+      memory: 1Gi
+    requests:
+      cpu: 100m
+      memory: 10Mi
 bgpControlPlane:
   enabled: true
 k8sClientRateLimit:
@@ -95,7 +107,7 @@ envoy:
       cpu: 10m
       memory: 51Mi
 operator:
-  replicas: 1
+  replicas: 2
   resources:
     requests:
       cpu: 10m

@@ -1,0 +1,25 @@
+param namespace: String
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "cloudflare-origin-cert"
+    namespace: namespace
+  spec:
+    refreshInterval: "1m"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword"
+    target:
+      name: "cloudflare-origin-cert"
+      template:
+        engineVersion: "v2"
+        type: "kubernetes.io/tls"
+    data:
+      - secretKey: "tls.crt"
+        remoteRef:
+          key: "cloudflare-origin-cert"
+          property: "tls.crt"
+      - secretKey: "tls.key"
+        remoteRef:
+          key: "cloudflare-origin-cert"
+          property: "tls.key"
