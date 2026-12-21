@@ -1,17 +1,15 @@
 local basePodSpecPatch = import '_workflow_templates/pod-spec-patch.libsonnet';
 local stageAffinity = {
   nodeAffinity: {
-    preferredDuringSchedulingIgnoredDuringExecution: [
-      {
-        weight: 100,
-        preference: {
+    requiredDuringSchedulingIgnoredDuringExecution: {
+      nodeSelectorTerms: [
+        {
           matchExpressions: [
-            // lemon(16GiB, control-plane)のメモリ枯渇によるNodeNotReadyを防ぐため、メモリに余裕のあるAVX-VNNI対応ノード(cake/hotate)を優先する
             { key: 'feature.node.kubernetes.io/cpu-cpuid.AVXVNNI', operator: 'In', values: ['true'] },
           ],
         },
-      },
-    ],
+      ],
+    },
   },
 };
 local podSpecPatch = std.manifestJsonEx(basePodSpecPatch { affinity: stageAffinity }, '', '', ':');
