@@ -1,0 +1,119 @@
+import "../../components/security.mcl" as security
+
+param namespace: String
+
+emit resource "apps/v1/Deployment":
+  metadata:
+    name: "mcl-playground-api"
+    namespace: namespace
+    labels:
+      app: "mcl-playground-api"
+      "app.kubernetes.io/name": "mcl-playground-api"
+  spec:
+    replicas: 1
+    selector:
+      matchLabels:
+        app: "mcl-playground-api"
+        "app.kubernetes.io/name": "mcl-playground-api"
+    template:
+      metadata:
+        labels:
+          app: "mcl-playground-api"
+          "app.kubernetes.io/name": "mcl-playground-api"
+      spec:
+        automountServiceAccountToken: false
+        containers:
+          - name: "api"
+            env:
+              - name: "HOST"
+                value: "0.0.0.0"
+              - name: "PORT"
+                value: "8080"
+              - name: "DATABASE_URL"
+                valueFrom:
+                  secretKeyRef:
+                    name: "mcl-playground-api-f029df"
+                    key: "DATABASE_URL"
+              - name: "VALKEY_URL"
+                value: "redis://valkey-mcl-playground-api-valkey.mcl-website.svc.cluster.local:6379"
+              - name: "S3_ENDPOINT"
+                value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
+              - name: "S3_BUCKET"
+                value: "mcl-playground"
+              - name: "S3_REGION"
+                value: "us-east-1"
+              - name: "MCL_RUNTIME_VERSION"
+                value: "0.3.12"
+              - name: "SHARE_TTL_DAYS"
+                value: "90"
+              - name: "SHARE_STORAGE_MAX_BYTES"
+                value: "10737418240"
+              - name: "SHARE_DAILY_UPLOAD_BYTES"
+                value: "134217728"
+              - name: "S3_ACCESS_KEY_ID"
+                valueFrom:
+                  secretKeyRef:
+                    name: "mcl-playground-s3-credentials"
+                    key: "AWS_ACCESS_KEY_ID"
+              - name: "S3_SECRET_ACCESS_KEY"
+                valueFrom:
+                  secretKeyRef:
+                    name: "mcl-playground-s3-credentials"
+                    key: "AWS_SECRET_ACCESS_KEY"
+              - name: "RATE_LIMIT_HMAC_SECRET"
+                valueFrom:
+                  secretKeyRef:
+                    name: "mcl-playground-api-f029df"
+                    key: "RATE_LIMIT_HMAC_SECRET"
+            image: "ghcr.io/manifest-configuration-language/website-api:main@sha256:6f65003d6cccb16cb11fbb0d39a3c9587ffa9c6cb2edea23f669c411d02eddb5"
+            imagePullPolicy: "IfNotPresent"
+            livenessProbe:
+              httpGet:
+                path: "/healthz"
+                port: "http"
+              periodSeconds: 20
+              timeoutSeconds: 2
+            ports:
+              - name: "http"
+                containerPort: 8080
+            readinessProbe:
+              httpGet:
+                path: "/healthz"
+                port: "http"
+              periodSeconds: 10
+              timeoutSeconds: 2
+            resources:
+              limits:
+                memory: "384Mi"
+              requests:
+                cpu: "10m"
+                memory: "64Mi"
+            securityContext: security.restrictedContainer
+        imagePullSecrets:
+          - name: "ghcr-login-secret"
+        initContainers:
+          - name: "migrate"
+            command:
+              - "node"
+              - "src/api/migrate.js"
+            env:
+              - name: "DATABASE_URL"
+                valueFrom:
+                  secretKeyRef:
+                    name: "mcl-playground-api-f029df"
+                    key: "DATABASE_URL"
+            image: "ghcr.io/manifest-configuration-language/website-api:main@sha256:6f65003d6cccb16cb11fbb0d39a3c9587ffa9c6cb2edea23f669c411d02eddb5"
+            imagePullPolicy: "IfNotPresent"
+            resources:
+              limits:
+                memory: "128Mi"
+              requests:
+                cpu: "10m"
+                memory: "64Mi"
+            securityContext: security.restrictedContainer
+        securityContext:
+          runAsGroup: 65532
+          runAsNonRoot: true
+          runAsUser: 65532
+          seccompProfile:
+            type: "RuntimeDefault"

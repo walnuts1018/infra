@@ -1,0 +1,23 @@
+import "../../cluster.mcl" as fleet
+import "std:manifest" as manifest
+
+param cluster: String
+
+let namespace = manifest.loadOne("./app.json").namespace
+
+include "./network.mcl" with:
+  namespace: namespace
+
+include "./configuration.mcl" with:
+  namespace: namespace
+
+include "./workloads.mcl" with:
+  namespace: namespace
+
+include "./deployment.mcl" with:
+  namespace: namespace
+
+include "./identity.mcl" with:
+  namespace: namespace
+
+validate value cluster using fleet.target
