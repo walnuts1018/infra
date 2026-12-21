@@ -22,7 +22,7 @@ local workerImage = 'ghcr.io/walnuts1018/agr-worker:0.1.145@sha256:d53f75add7c5a
 local workerRetryStrategy = {
   limit: '5',
   retryPolicy: 'Always',
-  expression: 'lastRetry.status == "Error" || asInt(lastRetry.exitCode) == 75 || asInt(lastRetry.exitCode) == 137 || lastRetry.message contains "low on resource" || lastRetry.message contains "Evicted" || lastRetry.message contains "S3 error"',
+  expression: 'lastRetry.status == "Error" || asInt(lastRetry.exitCode) == 75 || asInt(lastRetry.exitCode) == 137 || lastRetry.message contains "low on resource" || lastRetry.message contains "Evicted" || lastRetry.message contains "S3 error" || lastRetry.message contains "DiskPressure" || lastRetry.message contains "Pod was rejected"',
   backoff: {
     duration: '10s',
     factor: 2,
