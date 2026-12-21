@@ -26,10 +26,13 @@ jobs:
           actual=${actual#v}
           expected=$(yq -p=toml -er '.project.kubernetes_versions.berry' k8s/mcl.toml)
           test "v${actual%%+*}" = "$expected"
+      - name: Build the running system
+        run: nix build --no-update-lock-file --no-link ./nix/berry#nixosConfigurations.cheese.config.system.build.toplevel
       - name: Build the Pi boot image
+        if: github.event_name == 'workflow_dispatch' && github.workflow == 'berry NixOS'
         run: nix build --no-update-lock-file ./nix/berry#sdImage
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' && github.workflow == 'berry NixOS'
         with:
           name: berry-sd-image
           path: result/sd-image/*.img.zst
