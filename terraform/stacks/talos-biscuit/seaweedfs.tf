@@ -46,12 +46,12 @@ locals {
           },
           {
             Effect = "Allow"
-            Action = [
+            Action = concat([
               "s3:GetObject", "s3:GetObjectAttributes", "s3:PutObject", "s3:DeleteObject",
               "s3:GetObjectTagging", "s3:PutObjectTagging", "s3:DeleteObjectTagging",
               "s3:CreateMultipartUpload", "s3:UploadPart", "s3:UploadPartCopy",
               "s3:CompleteMultipartUpload", "s3:AbortMultipartUpload", "s3:ListMultipartUploadParts",
-            ]
+            ], name == "scylla-backup" ? ["s3:PutObjectAcl"] : [])
             Resource = ["arn:aws:s3:::${name}/*"]
           }
         ]
