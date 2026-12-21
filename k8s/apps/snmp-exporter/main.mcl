@@ -1,0 +1,52 @@
+import "std:helm" as helm
+import "std:manifest" as manifest
+import "../../cluster.mcl" as fleet
+import "../../components/storage.mcl" as retention
+
+param cluster: String
+
+let namespace = manifest.loadOne("./app.json").namespace
+
+let chart =
+  repository: "https://prometheus-community.github.io/helm-charts"
+  chart: "prometheus-snmp-exporter"
+  version: "9.22.0"
+
+let options = fleet.helmOptions(fleet.clusters[cluster]) with:
+  releaseName: "snmp-exporter"
+  namespace: namespace
+  values: manifest.loadOne("./values.yaml")
+
+emit each retention.protect(helm.render(chart, options))
+
+emit resource "networking.k8s.io/v1/NetworkPolicy":
+  metadata:
+    name: "snmp-exporter"
+    namespace: namespace
+  spec:
+    egress:
+      - ports:
+          - port: 161
+            protocol: "UDP"
+        to:
+          - ipBlock:
+              cidr: "192.168.0.1/32"
+    ingress:
+      - from:
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "opentelemetry-collector"
+            podSelector:
+              matchLabels:
+                "app.kubernetes.io/component": "opentelemetry-collector"
+                "app.kubernetes.io/instance": "opentelemetry-collector.prometheus"
+        ports:
+          - port: 9116
+            protocol: "TCP"
+    podSelector:
+      matchLabels:
+        "app.kubernetes.io/instance": "snmp-exporter"
+        "app.kubernetes.io/name": "prometheus-snmp-exporter"
+    policyTypes:
+      - "Ingress"
+      - "Egress"

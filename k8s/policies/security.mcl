@@ -46,17 +46,24 @@ fn podRootHostPath(spec: Map<String, Any>) -> Bool:
   let volumes: List<Map<String, Any>> = spec?.volumes ?? []
   len(lists.filter(volumes, isRootHostPath)) > 0
 
+# prometheus-node-exporterはノードのファイルシステムメトリクスを収集するため/host/rootに/を読み取り専用でマウントする必要がある。
+fn isAllowedRootHostPath(item: Map<String, Any>) -> Bool:
+  item.kind == "DaemonSet" and item.metadata?.namespace == "monitoring" and item.metadata?.name == "prometheus-node-exporter"
+
 fn hasRootHostPath(item: Map<String, Any>) -> Bool:
-  if item.kind in ["Deployment", "DaemonSet", "StatefulSet", "Job", "ReplicaSet"]:
-    podRootHostPath(item.spec.template.spec)
+  if isAllowedRootHostPath(item):
+    false
   else:
-    if item.kind == "CronJob":
-      podRootHostPath(item.spec.jobTemplate.spec.template.spec)
+    if item.kind in ["Deployment", "DaemonSet", "StatefulSet", "Job", "ReplicaSet"]:
+      podRootHostPath(item.spec.template.spec)
     else:
-      if item.kind == "Pod":
-        podRootHostPath(item.spec)
+      if item.kind == "CronJob":
+        podRootHostPath(item.spec.jobTemplate.spec.template.spec)
       else:
-        false
+        if item.kind == "Pod":
+          podRootHostPath(item.spec)
+        else:
+          false
 
 fn hasInsecureKubeletTls(container: Map<String, Any>) -> Bool:
   let args: List<String> = container?.args ?? []

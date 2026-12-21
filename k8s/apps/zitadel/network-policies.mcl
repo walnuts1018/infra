@@ -1,0 +1,109 @@
+param namespace: String
+
+emit resource "cilium.io/v2/CiliumNetworkPolicy":
+  metadata:
+    namespace: namespace
+    name: "zitadel-ingress"
+  spec:
+    endpointSelector:
+      matchLabels:
+        "k8s:app.kubernetes.io/component": "start"
+        "k8s:app.kubernetes.io/instance": "zitadel"
+        "k8s:app.kubernetes.io/name": "zitadel"
+    ingress:
+      - fromEndpoints:
+          - matchLabels:
+              "k8s:io.kubernetes.pod.namespace": namespace
+              "k8s:app.kubernetes.io/component": "login"
+              "k8s:app.kubernetes.io/instance": "zitadel"
+              "k8s:app.kubernetes.io/name": "zitadel-login"
+        toPorts:
+          - ports:
+              - port: "8080"
+                protocol: "TCP"
+      - fromEndpoints:
+          - matchLabels:
+              "k8s:io.kubernetes.pod.namespace": "envoy-gateway-system"
+              "k8s:app.kubernetes.io/component": "proxy"
+              "k8s:app.kubernetes.io/managed-by": "envoy-gateway"
+              "k8s:app.kubernetes.io/name": "envoy"
+        toPorts:
+          - ports:
+              - port: "8080"
+                protocol: "TCP"
+      - fromEndpoints:
+          - matchLabels:
+              "k8s:io.kubernetes.pod.namespace": "opentelemetry-collector"
+              "k8s:app.kubernetes.io/component": "opentelemetry-collector"
+              "k8s:app.kubernetes.io/instance": "opentelemetry-collector.prometheus"
+        toPorts:
+          - ports:
+              - port: "8080"
+                protocol: "TCP"
+      - fromEntities:
+          - "host"
+        toPorts:
+          - ports:
+              - port: "8080"
+                protocol: "TCP"
+
+emit resource "cilium.io/v2/CiliumNetworkPolicy":
+  metadata:
+    namespace: namespace
+    name: "zitadel-bootstrap-egress"
+  spec:
+    endpointSelector:
+      matchLabels:
+        "k8s:app.kubernetes.io/component": "setup"
+        "k8s:app.kubernetes.io/instance": "zitadel"
+        "k8s:app.kubernetes.io/name": "zitadel"
+    egress:
+      - toEntities:
+          - "kube-apiserver"
+        toPorts:
+          - ports:
+              - port: "6443"
+                protocol: "TCP"
+
+emit resource "cilium.io/v2/CiliumNetworkPolicy":
+  metadata:
+    namespace: namespace
+    name: "zitadel-login"
+  spec:
+    endpointSelector:
+      matchLabels:
+        "k8s:app.kubernetes.io/component": "login"
+        "k8s:app.kubernetes.io/instance": "zitadel"
+        "k8s:app.kubernetes.io/name": "zitadel-login"
+    ingress:
+      - fromEndpoints:
+          - matchLabels:
+              "k8s:io.kubernetes.pod.namespace": "envoy-gateway-system"
+              "k8s:app.kubernetes.io/component": "proxy"
+              "k8s:app.kubernetes.io/managed-by": "envoy-gateway"
+              "k8s:app.kubernetes.io/name": "envoy"
+        toPorts:
+          - ports:
+              - port: "3000"
+                protocol: "TCP"
+    egress:
+      - toEndpoints:
+          - matchLabels:
+              "k8s:io.kubernetes.pod.namespace": namespace
+              "k8s:app.kubernetes.io/component": "start"
+              "k8s:app.kubernetes.io/instance": "zitadel"
+              "k8s:app.kubernetes.io/name": "zitadel"
+        toPorts:
+          - ports:
+              - port: "8080"
+                protocol: "TCP"
+      - toEndpoints:
+          - matchLabels:
+              "k8s:io.kubernetes.pod.namespace": "kube-system"
+              "k8s:k8s-app": "kube-dns"
+        toPorts:
+          - ports:
+              - port: "53"
+                protocol: "UDP"
+              - port: "53"
+                protocol: "TCP"
