@@ -14,6 +14,15 @@ emit resource "argoproj.io/v1alpha1/ApplicationSet":
                 revision: "main"
                 files:
                   - path: "k8s/apps/biscuit-*/app.json"
+                  - path: "k8s/apps/priorities/app.json"
+                  - path: "k8s/apps/prometheus-operator-crds/app.json"
+                  - path: "k8s/apps/api-server-service-account-issuer-discovery/app.json"
+                  - path: "k8s/apps/cert-manager/app.json"
+                  - path: "k8s/apps/external-secrets/app.json"
+                  - path: "k8s/apps/external-secrets-store/app.json"
+                  - path: "k8s/apps/clusterissuer/app.json"
+                  - path: "k8s/apps/trust-manager/app.json"
+                  - path: "k8s/apps/ghcr-login-secret/app.json"
             - list:
                 elementsYaml: "{{- $targets := list -}}{{- range $site, $_ := .clusters -}}{{- $targets = append $targets (dict \"cluster\" $site) -}}{{- end -}}{{ $targets | toJson }}"
     ignoreApplicationDifferences:
