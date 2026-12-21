@@ -14,6 +14,12 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  mcl:
+    uses: ./.github/workflows/mcl.yaml
+
+  berry-nix:
+    uses: ./.github/workflows/berry-nix.yaml
+
   quality:
     name: Quality checks
     runs-on: ubuntu-26.04
@@ -83,6 +89,8 @@ jobs:
     if: github.ref == 'refs/heads/main'
     needs:
       - quality
+      - mcl
+      - berry-nix
     permissions:
       contents: read
     steps:
@@ -308,11 +316,22 @@ jobs:
   status-check:
     runs-on: ubuntu-slim
     timeout-minutes: 1
-    # skipped は成功として扱われる
-    if: failure()
+    if: always()
     needs:
       - quality
+      - mcl
+      - berry-nix
       - publish-snapshot
     permissions: {}
     steps:
-      - run: exit 1
+      - env:
+          QUALITY: ${{ needs.quality.result }}
+          MCL: ${{ needs.mcl.result }}
+          BERRY_NIX: ${{ needs.berry-nix.result }}
+          PUBLISH: ${{ needs.publish-snapshot.result }}
+          EXPECTED_PUBLISH: ${{ github.ref == 'refs/heads/main' && 'success' || 'skipped' }}
+        run: |
+          printf 'quality=%s mcl=%s berry-nix=%s publish=%s (expected %s)\n' \
+            "$QUALITY" "$MCL" "$BERRY_NIX" "$PUBLISH" "$EXPECTED_PUBLISH"
+          [[ "$QUALITY" == success && "$MCL" == success && "$BERRY_NIX" == success && \
+             "$PUBLISH" == "$EXPECTED_PUBLISH" ]]
