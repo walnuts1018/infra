@@ -42,6 +42,7 @@ variable "nodes" {
   type = map(object({
     address         = string
     link            = string
+    ula             = optional(string)
     role            = string
     disk_wwid       = string
     disk_size_bytes = optional(number)

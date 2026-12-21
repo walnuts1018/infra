@@ -10,7 +10,7 @@ local app = import 'app.json5';
     endpoints: [
       {
         ip: {
-          address: '192.168.0.14',
+          address: '192.168.110.14',
           port: 30444,
         },
       },

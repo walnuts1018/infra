@@ -3,7 +3,7 @@ locals {
     for name, node in var.nodes : name => {
       address         = node.address
       link            = node.link
-      ula             = "fd7e:bc2d:5f4a:100::${split(".", node.address)[3]}"
+      ula             = coalesce(node.ula, "fd7e:bc2d:5f4a:100::${split(".", node.address)[3]}")
       role            = node.role
       disk_wwid       = node.disk_wwid
       disk_size_bytes = node.disk_size_bytes

@@ -70,12 +70,12 @@ emit resource "cilium.io/v2/CiliumBGPClusterConfig":
         peers:
           - name: "vanilla"
             peerASN: 65001
-            peerAddress: "192.168.0.1"
+            peerAddress: "192.168.120.1"
             peerConfigRef:
               name: "vanilla"
           - name: "vanilla-v6"
             peerASN: 65001
-            peerAddress: "fd7e:bc2d:5f4a:100::1"
+            peerAddress: "fd7e:bc2d:5f4a:120::1"
             peerConfigRef:
               name: "vanilla-v6"
 
@@ -87,7 +87,7 @@ emit resource "cilium.io/v2/CiliumBGPNodeConfigOverride":
       - name: "server-vlan"
         peers:
           - name: "vanilla-v6"
-            localAddress: "fd7e:bc2d:5f4a:100::15"
+            localAddress: "fd7e:bc2d:5f4a:120::15"
 
 emit resource "cilium.io/v2/CiliumClusterwideNetworkPolicy":
   metadata:
@@ -118,8 +118,8 @@ emit resource "cilium.io/v2/CiliumClusterwideNetworkPolicy":
               - family: "IPv6"
                 type: 136
       - fromCIDR:
-          - "192.168.0.1/32"
-          - "fd7e:bc2d:5f4a:100::1/128"
+          - "192.168.120.1/32"
+          - "fd7e:bc2d:5f4a:120::1/128"
         toPorts:
           - ports:
               - port: "179"
@@ -136,7 +136,7 @@ emit resource "cilium.io/v2/CiliumClusterwideNetworkPolicy":
               - port: "6443"
                 protocol: "TCP"
       - fromCIDR:
-          - "192.168.0.1/32"
+          - "192.168.120.1/32"
         toPorts:
           - ports:
               - port: "68"

@@ -5,13 +5,13 @@
     useDHCP = false;
     usePredictableInterfaceNames = false;
     interfaces.eth0.ipv4.addresses = [
-      { address = "192.168.0.14"; prefixLength = 24; }
+      { address = "192.168.110.14"; prefixLength = 24; }
     ];
     interfaces.eth0.ipv6.addresses = [
-      { address = "fd7e:bc2d:5f4a:100::14"; prefixLength = 64; }
+      { address = "fd7e:bc2d:5f4a:110::14"; prefixLength = 64; }
     ];
-    defaultGateway = { address = "192.168.0.1"; interface = "eth0"; };
-    nameservers = [ "192.168.0.1" "fd7e:bc2d:5f4a:100::1" ];
+    defaultGateway = { address = "192.168.110.1"; interface = "eth0"; };
+    nameservers = [ "192.168.110.1" "fd7e:bc2d:5f4a:110::1" ];
 
     nftables = {
       enable = true;
@@ -20,7 +20,7 @@
         content = ''
           set spoke_nodes_v4 {
             type ipv4_addr
-            elements = { 192.168.0.15, 192.168.0.19, 192.168.0.25, 192.168.0.26, 192.168.0.101 }
+            elements = { 192.168.0.15, 192.168.120.15, 192.168.0.19, 192.168.0.25, 192.168.0.26, 192.168.0.101 }
           }
           set kurumi_nodes_v4 {
             type ipv4_addr
@@ -33,10 +33,10 @@
           chain before_dnat {
             type filter hook prerouting priority -110; policy accept;
             iifname "eth0" meta nfproto ipv6 tcp dport { 22, 6443, 30443, 30444 } drop
-            iifname "eth0" tcp dport { 30443, 30444, 30445 } ip daddr != 192.168.0.14 drop
+            iifname "eth0" tcp dport { 30443, 30444, 30445 } ip daddr != 192.168.110.14 drop
             iifname "eth0" tcp dport 30443 ip saddr != @spoke_nodes_v4 drop
             iifname "eth0" tcp dport { 30444, 30445 } ip saddr != @kurumi_nodes_v4 drop
-            iifname "eth0" tcp dport 30445 ip6 daddr != fd7e:bc2d:5f4a:100::14 drop
+            iifname "eth0" tcp dport 30445 ip6 daddr != fd7e:bc2d:5f4a:110::14 drop
             iifname "eth0" tcp dport 30445 ip6 saddr != @kurumi_nodes_v6 drop
           }
         '';
@@ -76,7 +76,24 @@
     configPath = ./k3s.yaml;
   };
 
-  boot.loader.generic-extlinux-compatible.configurationLimit = 5;
+  boot.loader = {
+    grub.enable = false;
+    generic-extlinux-compatible = {
+      enable = true;
+      configurationLimit = 5;
+    };
+  };
+  fileSystems = {
+    "/" = {
+      device = "/dev/disk/by-label/NIXOS_SD";
+      fsType = "ext4";
+    };
+    "/boot/firmware" = {
+      device = "/dev/disk/by-label/FIRMWARE";
+      fsType = "vfat";
+      options = [ "nofail" "noauto" ];
+    };
+  };
   nix.settings = {
     experimental-features = [ "nix-command" "flakes" ];
     max-jobs = 1;

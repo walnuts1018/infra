@@ -12,6 +12,14 @@ table ip cluster_management_nat {
   }
   chain postrouting {
     type nat hook postrouting priority srcnat - 1; policy accept;
+    # VyOSのPBRマーク(0x7fffff01)がNetavarkのmasqueradeマーク(0x2000)とビット衝突するため、VLAN間転送はNetavarkより先に元の送信元アドレスを確定する。
+    iifname "eth0.100" oifname "eth0.110" counter snat to ip saddr
+    iifname "eth0.100" oifname "eth0.120" counter snat to ip saddr
+    iifname "eth0.200" oifname "eth0.110" counter snat to ip saddr
+    iifname "eth0.200" oifname "eth0.120" counter snat to ip saddr
+    iifname "eth0.110" oifname "eth0.100" counter snat to ip saddr
+    iifname "eth0.120" oifname "eth0.100" counter snat to ip saddr
+    iifname "eth0.120" oifname "eth0.110" counter snat to ip saddr
     iifname "pod-netbird" oifname "eth0.100" ip saddr 192.168.20.2 ip daddr 192.168.0.14 tcp dport { 22, 6443 } counter snat to 192.168.20.2
     iifname "pod-netbird" oifname "eth0.100" ip saddr 192.168.20.2 ip daddr 192.168.0.15 tcp dport { 50000, 6443 } counter snat to 192.168.20.2
     iifname "pod-netbird" oifname "eth0.110" ip saddr 192.168.20.2 ip daddr 192.168.110.14 tcp dport { 22, 6443 } counter snat to 192.168.20.2
