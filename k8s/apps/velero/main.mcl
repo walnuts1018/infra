@@ -31,7 +31,7 @@ let values =
       memory: "2Gi"
   initContainers:
     - name: "velero-plugin-for-aws"
-      image: "velero/velero-plugin-for-aws:v1.14.4"
+      image: "velero/velero-plugin-for-aws:v1.15.0"
       volumeMounts:
         - mountPath: "/target"
           name: "plugins"
@@ -42,13 +42,13 @@ let values =
       enabled: true
     nodeAgentPodMonitor:
       autodetect: false
-      enabled: true
+      enabled: false
     prometheusRule:
       autodetect: false
       enabled: false
   credentials:
     useSecret: false
-  deployNodeAgent: true
+  deployNodeAgent: false
   nodeAgent:
     tolerations:
       - operator: "Exists"
@@ -77,35 +77,13 @@ let values =
       template:
         ttl: "336h"
         storageLocation: location
+        excludedNamespaces:
+          - "tempo"
+          - "monitoring"
+          - "logging"
         excludedNamespaceScopedResources:
           - "secrets"
-        labelSelector:
-          matchLabels:
-            "recurring-job-group.longhorn.io/biscuit": "enabled"
-        snapshotVolumes: false
-        resourcePolicy:
-          kind: "ConfigMap"
-          name: appVolumePolicy.name
-        csiSnapshotTimeout: "6h"
-        itemOperationTimeout: "12h"
-
-    "biscuit-netbox":
-      schedule: "20 17 * * *"
-      template:
-        storageLocation: location
-        ttl: "336h"
-        includedNamespaces:
-          - "netbox"
-        includedNamespaceScopedResources:
-          - "persistentvolumeclaims"
-        labelSelector:
-          matchExpressions:
-            - key: "app.kubernetes.io/component"
-              operator: "NotIn"
-              values:
-                - "replica"
-                - "replicas"
-                - "cache"
+        defaultVolumesToFsBackup: false
         snapshotVolumes: false
         resourcePolicy:
           kind: "ConfigMap"

@@ -38,6 +38,12 @@ emit resource "valkey.io/v1alpha1/ValkeyCluster":
       app: "envoy-gateway-valkey"
       "app.kubernetes.io/name": "envoy-gateway-valkey"
   spec:
+    acl:
+      users:
+        - name: "default"
+          password:
+            type: "Any"
+          permissions: "+@all ~* &*"
     replicasPerShard: 0
     resources:
       limits:
