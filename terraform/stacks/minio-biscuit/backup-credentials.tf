@@ -27,3 +27,18 @@ resource "onepassword_item" "backup_runner" {
     }
   }
 }
+
+resource "onepassword_item" "backup_recovery" {
+  vault    = var.terraform_vault
+  title    = "biscuit-seaweedfs-b2-recovery"
+  category = "login"
+
+  section_map = {
+    terraform = {
+      field_map = {
+        "application_key"    = { type = "CONCEALED", value = b2_application_key.biscuit_backup_recovery.application_key }
+        "application_key_id" = { type = "STRING", value = b2_application_key.biscuit_backup_recovery.application_key_id }
+      }
+    }
+  }
+}

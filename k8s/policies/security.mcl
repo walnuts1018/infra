@@ -39,6 +39,47 @@ fn implicitLatest(item: Map<String, Any>) -> Bool:
       else:
         false
 
+fn isRootHostPath(volume: Map<String, Any>) -> Bool:
+  volume?.hostPath?.path == "/"
+
+fn podRootHostPath(spec: Map<String, Any>) -> Bool:
+  let volumes: List<Map<String, Any>> = spec?.volumes ?? []
+  len(lists.filter(volumes, isRootHostPath)) > 0
+
+fn hasRootHostPath(item: Map<String, Any>) -> Bool:
+  if item.kind in ["Deployment", "DaemonSet", "StatefulSet", "Job", "ReplicaSet"]:
+    podRootHostPath(item.spec.template.spec)
+  else:
+    if item.kind == "CronJob":
+      podRootHostPath(item.spec.jobTemplate.spec.template.spec)
+    else:
+      if item.kind == "Pod":
+        podRootHostPath(item.spec)
+      else:
+        false
+
+fn hasInsecureKubeletTls(container: Map<String, Any>) -> Bool:
+  let args: List<String> = container?.args ?? []
+  "--kubelet-insecure-tls" in args
+
+fn podInsecureKubeletTls(spec: Map<String, Any>) -> Bool:
+  let regular: List<Map<String, Any>> = spec?.containers ?? []
+  let initial: List<Map<String, Any>> = spec?.initContainers ?? []
+  let containers = lists.concat(regular, initial)
+  len(lists.filter(containers, hasInsecureKubeletTls)) > 0
+
+fn insecureKubeletTls(item: Map<String, Any>) -> Bool:
+  if item.kind in ["Deployment", "DaemonSet", "StatefulSet", "Job", "ReplicaSet"]:
+    podInsecureKubeletTls(item.spec.template.spec)
+  else:
+    if item.kind == "CronJob":
+      podInsecureKubeletTls(item.spec.jobTemplate.spec.template.spec)
+    else:
+      if item.kind == "Pod":
+        podInsecureKubeletTls(item.spec)
+      else:
+        false
+
 export rule security(bundle: List<Any>):
   require len(
     lists.filter(bundle, unaudienced),
@@ -46,3 +87,9 @@ export rule security(bundle: List<Any>):
   require len(
     lists.filter(bundle, implicitLatest),
   ) == 0 message "Use a versioned image or a pinned digest instead of latest"
+  require len(
+    lists.filter(bundle, hasRootHostPath),
+  ) == 0 message "Avoid mounting hostPath / directly; mount only required paths"
+  require len(
+    lists.filter(bundle, insecureKubeletTls),
+  ) == 0 message "Do not disable kubelet TLS verification with --kubelet-insecure-tls"

@@ -1,3 +1,4 @@
+import "std:list" as lists
 import "std:string" as text
 
 let ns = "opentelemetry-collector"
@@ -29,7 +30,7 @@ let configPrefixLines =
   - "    collection_interval: 30s"
   - "    auth_type: serviceAccount"
   - "    endpoint: \"https://${env:K8S_NODE_IP}:10250\""
-  - "    insecure_skip_verify: true"
+  - "    ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt"
   - "    metric_groups:"
   - "      - node"
   - "      - pod"
@@ -44,7 +45,9 @@ let configPrefixLines =
   - "          scrape_interval: 30s"
   - "          static_configs:"
   - "            - targets:"
-  - "                - kube-state-metrics.opentelemetry-collector.svc.cluster.local:8080"
+  - "                - kube-state-metrics.kube-state-metrics.svc.cluster.local:8080"
+
+let configAfterScrapeLines =
   - "processors:"
   - "  memory_limiter:"
   - "    check_interval: 5s"
@@ -119,6 +122,10 @@ let configSuffixLines =
 export let configPrefix = text.join(configPrefixLines, "\n")
 export let configSuffix = text.join(configSuffixLines, "\n")
 
+export fn renderConfig(cluster: String, extraScrapeLines: List<String>) -> String:
+  let base = text.join(lists.concat(configPrefixLines, extraScrapeLines), "\n")
+  base + "\n" + text.join(configAfterScrapeLines, "\n") + cluster + configSuffix
+
 export let kubeStateMetricsChart =
   repository: "https://prometheus-community.github.io/helm-charts"
   chart: "kube-state-metrics"
@@ -126,6 +133,18 @@ export let kubeStateMetricsChart =
 
 export let kubeStateMetricsValues =
   replicas: 1
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 65534
+    runAsGroup: 65534
+    seccompProfile:
+      type: "RuntimeDefault"
+  containerSecurityContext:
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: true
+    capabilities:
+      drop:
+        - "ALL"
   resources:
     requests:
       cpu: "10m"
@@ -262,8 +281,14 @@ export let ds = resource "apps/v1/DaemonSet":
               - name: "varlogpods"
                 mountPath: "/var/log/pods"
                 readOnly: true
-              - name: "hostfs"
-                mountPath: "/hostfs"
+              - name: "hostproc"
+                mountPath: "/hostfs/proc"
+                readOnly: true
+              - name: "hostsys"
+                mountPath: "/hostfs/sys"
+                readOnly: true
+              - name: "hostosrelease"
+                mountPath: "/hostfs/etc/os-release"
                 readOnly: true
         volumes:
           - name: "config"
@@ -272,6 +297,12 @@ export let ds = resource "apps/v1/DaemonSet":
           - name: "varlogpods"
             hostPath:
               path: "/var/log/pods"
-          - name: "hostfs"
+          - name: "hostproc"
             hostPath:
-              path: "/"
+              path: "/proc"
+          - name: "hostsys"
+            hostPath:
+              path: "/sys"
+          - name: "hostosrelease"
+            hostPath:
+              path: "/etc/os-release"

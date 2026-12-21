@@ -329,3 +329,31 @@ emit resource "argoproj.io/v1alpha1/Application":
       syncOptions:
         - "ServerSideApply=true"
         - "FailOnSharedResource=true"
+
+emit resource "argoproj.io/v1alpha1/Application":
+  metadata:
+    name: "biscuit-reloader"
+    namespace: "argocd"
+    labels:
+      "argocd-agent": "true"
+  spec:
+    project: "biscuit"
+    destination:
+      name: "biscuit"
+      namespace: "seaweedfs"
+    source:
+      repoURL: "https://github.com/walnuts1018/infra"
+      targetRevision: "main"
+      path: "k8s/clusters/biscuit/reloader"
+      plugin:
+        name: "mcl"
+        parameters:
+          - name: "cluster"
+            string: "biscuit"
+    syncPolicy:
+      automated:
+        selfHeal: true
+        prune: true
+      syncOptions:
+        - "ServerSideApply=true"
+        - "FailOnSharedResource=true"

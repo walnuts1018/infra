@@ -33,6 +33,7 @@ emit resource "cilium.io/v2/CiliumBGPPeerConfig":
   metadata:
     name: "vanilla"
   spec:
+    authSecretRef: "cilium-bgp-auth"
     timers:
       holdTimeSeconds: 9
       keepAliveTimeSeconds: 3
@@ -47,6 +48,7 @@ emit resource "cilium.io/v2/CiliumBGPPeerConfig":
   metadata:
     name: "vanilla-v6"
   spec:
+    authSecretRef: "cilium-bgp-auth"
     timers:
       holdTimeSeconds: 9
       keepAliveTimeSeconds: 3
@@ -66,7 +68,7 @@ emit resource "cilium.io/v2/CiliumBGPClusterConfig":
         "kubernetes.io/hostname": "eclair"
     bgpInstances:
       - name: "server-vlan"
-        localASN: 65010
+        localASN: 65020
         peers:
           - name: "vanilla"
             peerASN: 65001

@@ -1776,8 +1776,9 @@ protocols {
                 }
             }
             passive
-            remote-as "65010"
-            update-source "fd7e:bc2d:5f4a:100::1"
+            password "{{ op://Network/vanilla/bgp_biscuit_password }}"
+            remote-as "65020"
+            update-source "fd7e:bc2d:5f4a:120::1"
         }
         peer-group KURUMI-V6 {
             address-family {
@@ -1790,8 +1791,9 @@ protocols {
                 }
             }
             passive
-            remote-as "65010"
-            update-source "fd7e:bc2d:5f4a:100::1"
+            password "{{ op://Network/vanilla/bgp_biscuit_password }}"
+            remote-as "65020"
+            update-source "fd7e:bc2d:5f4a:120::1"
         }
         neighbor 192.168.120.15 {
             address-family {
@@ -1804,7 +1806,8 @@ protocols {
             }
             description "eclair backup Service"
             passive
-            remote-as "65010"
+            password "{{ op://Network/vanilla/bgp_biscuit_password }}"
+            remote-as "65020"
         }
         neighbor 192.168.252.2 {
             address-family {

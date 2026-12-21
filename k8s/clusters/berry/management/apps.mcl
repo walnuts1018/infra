@@ -38,12 +38,18 @@ emit resource "argoproj.io/v1alpha1/ApplicationSet":
             parameters:
               - name: "cluster"
                 string: "{{.cluster}}"
+        ignoreDifferences:
+          - group: "apps"
+            kind: "StatefulSet"
+            jsonPointers:
+              - "/spec/template/metadata/annotations/reloader.stakater.com~1last-reloaded-from"
         syncPolicy:
           automated:
             selfHeal: true
             prune: true
           syncOptions:
             - "ServerSideApply=true"
+            - "RespectIgnoreDifferences=true"
             - "FailOnSharedResource=true"
     templatePatch: "{{- with (dig \"annotations\" (dict) .) }}\nmetadata:\n  annotations: {{ . | toJson }}\n{{- end }}"
     goTemplateOptions:

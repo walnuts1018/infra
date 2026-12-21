@@ -44,3 +44,19 @@ resource "onepassword_item" "password" {
     prevent_destroy = true
   }
 }
+
+removed {
+  from = onepassword_item.password["dependency-track-database-password"]
+
+  lifecycle {
+    destroy = false
+  }
+}
+
+removed {
+  from = onepassword_item.password["dependency-track-admin-password"]
+
+  lifecycle {
+    destroy = false
+  }
+}

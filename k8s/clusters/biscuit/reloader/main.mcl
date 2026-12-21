@@ -1,0 +1,17 @@
+import "std:helm" as helm
+import "std:manifest" as manifest
+import "../../../cluster.mcl" as fleet
+
+param cluster: String
+
+let chart =
+  repository: "https://stakater.github.io/stakater-charts"
+  chart: "reloader"
+  version: "2.2.21"
+
+let options = fleet.helmOptions(fleet.clusters[cluster]) with:
+  releaseName: "reloader"
+  namespace: "seaweedfs"
+  values: manifest.loadOne("./values.yaml")
+
+emit each helm.render(chart, options)
