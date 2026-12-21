@@ -72,7 +72,8 @@ fn hasInsecureKubeletTls(container: Map<String, Any>) -> Bool:
 fn podInsecureKubeletTls(spec: Map<String, Any>) -> Bool:
   let regular: List<Map<String, Any>> = spec?.containers ?? []
   let initial: List<Map<String, Any>> = spec?.initContainers ?? []
-  let containers = lists.concat(regular, initial)
+  let ephemeral: List<Map<String, Any>> = spec?.ephemeralContainers ?? []
+  let containers = lists.concat(lists.concat(regular, initial), ephemeral)
   len(lists.filter(containers, hasInsecureKubeletTls)) > 0
 
 fn insecureKubeletTls(item: Map<String, Any>) -> Bool:
@@ -87,6 +88,10 @@ fn insecureKubeletTls(item: Map<String, Any>) -> Bool:
       else:
         false
 
+fn allowsAllSourceRepos(item: Map<String, Any>) -> Bool:
+  let repos: List<String> = item?.spec?.sourceRepos ?? []
+  item.kind == "AppProject" and "*" in repos
+
 export rule security(bundle: List<Any>):
   require len(
     lists.filter(bundle, unaudienced),
@@ -100,3 +105,6 @@ export rule security(bundle: List<Any>):
   require len(
     lists.filter(bundle, insecureKubeletTls),
   ) == 0 message "Do not disable kubelet TLS verification with --kubelet-insecure-tls"
+  require len(
+    lists.filter(bundle, allowsAllSourceRepos),
+  ) == 0 message "Specify the source repositories permitted by each AppProject"
