@@ -455,7 +455,6 @@ specs:
             - "horse"
             - "ipu"
             - "mcl-website"
-            - "misskey"
             - "netbird"
             - "oekaki-dengon-game"
             - "penpot"
@@ -468,6 +467,27 @@ specs:
             - "visual-regression-tracker"
             - "walnuts-dev"
             - "webtop"
+    enableDefaultDeny:
+      egress: false
+    egressDeny:
+      - toEntities:
+          - "host"
+          - "remote-node"
+          - "kube-apiserver"
+        toPorts:
+          - ports:
+              - port: "6443"
+                protocol: "TCP"
+              - port: "443"
+                protocol: "TCP"
+  - endpointSelector:
+      matchLabels:
+        k8s:io.kubernetes.pod.namespace: "misskey"
+      matchExpressions:
+        - key: "k8s:io.cilium.k8s.policy.serviceaccount"
+          operator: "NotIn"
+          values:
+            - "misskey-postgresql"
     enableDefaultDeny:
       egress: false
     egressDeny:
