@@ -45,16 +45,18 @@ resource "onepassword_item" "password" {
   }
 }
 
-removed {
+moved {
   from = onepassword_item.password["dependency-track-database-password"]
+  to   = onepassword_item.removed_password["dependency-track-database-password"]
+}
 
-  lifecycle {
-    destroy = false
-  }
+moved {
+  from = onepassword_item.password["dependency-track-admin-password"]
+  to   = onepassword_item.removed_password["dependency-track-admin-password"]
 }
 
 removed {
-  from = onepassword_item.password["dependency-track-admin-password"]
+  from = onepassword_item.removed_password
 
   lifecycle {
     destroy = false
