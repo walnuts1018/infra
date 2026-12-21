@@ -3,6 +3,9 @@
   kind: 'PersistentVolumeClaim',
   metadata: {
     name: 'movies',
+    labels: {
+      'biscuit-backup/exclude': 'true',
+    },
   },
   spec: {
     storageClassName: 'longhorn-single',
