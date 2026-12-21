@@ -8,6 +8,7 @@ biscuit.credentials(import 'app.json5') {
         endpoint: biscuit.endpoint,
         region: biscuit.region,
         force_path_style: 'true',
+        acl: 'default',
         env_auth: 'false',
         access_key_id: '{{ .access_key }}',
         secret_access_key: '{{ .secret_key }}',
