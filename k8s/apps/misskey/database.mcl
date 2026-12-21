@@ -1,34 +1,7 @@
-emit resource "barmancloud.cnpg.io/v1/ObjectStore":
-  metadata:
-    name: "biscuit-store"
-    namespace: "misskey"
-    annotations:
-      "argocd.argoproj.io/sync-options": "Prune=confirm,Delete=confirm"
-  spec:
-    configuration:
-      data:
-        compression: "bzip2"
-      destinationPath: "s3://misskey-backup/"
-      endpointCA:
-        key: "ca_cert"
-        name: "biscuit-misskey-backup"
-      endpointURL: "https://192.168.16.10:443"
-      s3Credentials:
-        accessKeyId:
-          key: "access_key"
-          name: "biscuit-misskey-backup"
-        secretAccessKey:
-          key: "secret_key"
-          name: "biscuit-misskey-backup"
-      wal:
-        compression: "xz"
-    instanceSidecarConfiguration:
-      env:
-        - name: "AWS_REGION"
-          value: "us-east-1"
-        - name: "AWS_DEFAULT_REGION"
-          value: "us-east-1"
-    retentionPolicy: "7d"
+import "../../components/biscuit.mcl" as biscuit
+import "../../components/workload.mcl" as workload
+
+emit biscuit.postgresObjectStore(biscuit.buckets.misskey, "misskey")
 
 emit resource "postgresql.cnpg.io/v1/ScheduledBackup":
   metadata:
@@ -50,13 +23,7 @@ emit resource "postgresql.cnpg.io/v1/Cluster":
     annotations:
       "argocd.argoproj.io/sync-options": "Prune=confirm,Delete=confirm"
   spec:
-    affinity:
-      nodeAffinity:
-        requiredDuringSchedulingIgnoredDuringExecution:
-          nodeSelectorTerms:
-            - matchExpressions:
-                - key: "storage.walnuts.dev/slow"
-                  operator: "DoesNotExist"
+    affinity: workload.avoidSlowNodeAffinity
     bootstrap:
       initdb:
         database: "misskey"

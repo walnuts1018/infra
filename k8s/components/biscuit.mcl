@@ -1,6 +1,42 @@
-export let endpoint = "https://192.168.16.10:443"
+export let endpointIP = "192.168.16.10"
+
+export let endpoint = "https://" + endpointIP + ":443"
 
 export let region = "us-east-1"
+
+export fn postgresObjectStore(bucket: String, namespace: String) -> Map<String, Any>:
+  let secret = secretName(bucket)
+  resource "barmancloud.cnpg.io/v1/ObjectStore":
+    metadata:
+      name: "biscuit-store"
+      namespace: namespace
+      annotations:
+        "argocd.argoproj.io/sync-options": "Prune=confirm,Delete=confirm"
+    spec:
+      configuration:
+        data:
+          compression: "bzip2"
+        destinationPath: "s3://" + bucket + "/"
+        endpointCA:
+          key: "ca_cert"
+          name: secret
+        endpointURL: endpoint
+        s3Credentials:
+          accessKeyId:
+            key: "access_key"
+            name: secret
+          secretAccessKey:
+            key: "secret_key"
+            name: secret
+        wal:
+          compression: "xz"
+      instanceSidecarConfiguration:
+        env:
+          - name: "AWS_REGION"
+            value: region
+          - name: "AWS_DEFAULT_REGION"
+            value: region
+      retentionPolicy: "7d"
 
 export let buckets =
   longhorn: "longhorn-backup"

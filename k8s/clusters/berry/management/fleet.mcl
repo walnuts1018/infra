@@ -1,58 +1,44 @@
-emit resource "argoproj.io/v1alpha1/Application":
-  metadata:
-    name: "berry-principal"
-    namespace: "argocd"
-  spec:
-    project: "default"
-    destination:
+fn clusterApp(name: String, cluster: String, path: String, namespace: String, managed: Bool, ignoreReloader: Bool) -> Map<String, Any>:
+  let dest =
+    if cluster == "berry":
       server: "https://kubernetes.default.svc"
+      namespace: namespace
+    else:
+      name: cluster
+      namespace: namespace
+  let destination =
+    if namespace == "":
+      if cluster == "berry":
+        server: "https://kubernetes.default.svc"
+      else:
+        name: cluster
+    else:
+      dest
+  let metadata =
+    if managed:
+      name: name
       namespace: "argocd"
-    source:
-      repoURL: "https://github.com/walnuts1018/infra"
-      targetRevision: "main"
-      path: "k8s/clusters/berry/principal"
-      plugin:
-        name: "mcl"
-        parameters:
-          - name: "cluster"
-            string: "berry"
-    ignoreDifferences:
-      - group: "apps"
-        kind: "Deployment"
-        jsonPointers:
-          - "/spec/template/metadata/annotations/reloader.stakater.com~1last-reloaded-from"
-      - group: "apps"
-        kind: "StatefulSet"
-        jsonPointers:
-          - "/spec/template/metadata/annotations/reloader.stakater.com~1last-reloaded-from"
-    syncPolicy:
-      automated:
-        selfHeal: true
-        prune: true
-      syncOptions:
-        - "ServerSideApply=true"
-        - "RespectIgnoreDifferences=true"
-        - "PruneLast=true"
-        - "FailOnSharedResource=true"
-
-emit resource "argoproj.io/v1alpha1/Application":
-  metadata:
-    name: "berry-resources"
-    namespace: "argocd"
-  spec:
-    project: "default"
-    destination:
-      server: "https://kubernetes.default.svc"
+      labels:
+        "argocd-agent": "true"
+    else:
+      name: name
       namespace: "argocd"
+  let specBase =
+    project:
+      if cluster == "berry":
+        "default"
+      else:
+        cluster
+    destination: destination
     source:
       repoURL: "https://github.com/walnuts1018/infra"
       targetRevision: "main"
-      path: "k8s/clusters/berry/resources"
+      path: path
       plugin:
         name: "mcl"
         parameters:
           - name: "cluster"
-            string: "berry"
+            string: cluster
     syncPolicy:
       automated:
         selfHeal: true
@@ -60,327 +46,100 @@ emit resource "argoproj.io/v1alpha1/Application":
       syncOptions:
         - "ServerSideApply=true"
         - "FailOnSharedResource=true"
+  let spec =
+    if ignoreReloader:
+      specBase with:
+        ignoreDifferences:
+          - group: "apps"
+            kind: "Deployment"
+            jsonPointers:
+              - "/spec/template/metadata/annotations/reloader.stakater.com~1last-reloaded-from"
+          - group: "apps"
+            kind: "StatefulSet"
+            jsonPointers:
+              - "/spec/template/metadata/annotations/reloader.stakater.com~1last-reloaded-from"
+        syncPolicy: specBase.syncPolicy with:
+          syncOptions:
+            - "ServerSideApply=true"
+            - "RespectIgnoreDifferences=true"
+            - "PruneLast=true"
+            - "FailOnSharedResource=true"
+    else:
+      specBase
+  resource "argoproj.io/v1alpha1/Application":
+    metadata: metadata
+    spec: spec
 
-emit resource "argoproj.io/v1alpha1/Application":
-  metadata:
-    name: "berry-cert-manager"
-    namespace: "argocd"
-  spec:
-    project: "default"
-    destination:
-      server: "https://kubernetes.default.svc"
-      namespace: "cert-manager"
-    source:
-      repoURL: "https://github.com/walnuts1018/infra"
-      targetRevision: "main"
-      path: "k8s/clusters/berry/cert-manager"
-      plugin:
-        name: "mcl"
-        parameters:
-          - name: "cluster"
-            string: "berry"
-    syncPolicy:
-      automated:
-        selfHeal: true
-        prune: true
-      syncOptions:
-        - "ServerSideApply=true"
-        - "PruneLast=true"
-        - "FailOnSharedResource=true"
+let apps =
+  - clusterApp("berry-principal", "berry", "k8s/clusters/berry/principal", "argocd", false, true)
+  - clusterApp("berry-resources", "berry", "k8s/clusters/berry/resources", "argocd", false, false)
+  - clusterApp(
+    "berry-cert-manager",
+    "berry",
+    "k8s/clusters/berry/cert-manager",
+    "cert-manager",
+    false,
+    false,
+  )
+  - clusterApp("berry-reloader", "berry", "k8s/clusters/berry/reloader", "argocd", false, false)
+  - clusterApp("berry-namespaces", "berry", "k8s/clusters/berry/namespaces", "", false, false)
+  - clusterApp(
+    "berry-otel-collector",
+    "berry",
+    "k8s/clusters/berry/otel-collector",
+    "opentelemetry-collector",
+    false,
+    false,
+  )
+  - clusterApp(
+    "berry-metrics-server",
+    "berry",
+    "k8s/clusters/berry/metrics-server",
+    "kube-system",
+    false,
+    false,
+  )
+  - clusterApp("biscuit-namespaces", "biscuit", "k8s/clusters/biscuit/namespaces", "", true, false)
+  - clusterApp(
+    "biscuit-cilium",
+    "biscuit",
+    "k8s/clusters/biscuit/cilium",
+    "cilium-system",
+    true,
+    false,
+  )
+  - clusterApp(
+    "biscuit-csr-approver",
+    "biscuit",
+    "k8s/clusters/biscuit/csr-approver",
+    "kube-system",
+    true,
+    false,
+  )
+  - clusterApp(
+    "biscuit-otel-collector",
+    "biscuit",
+    "k8s/clusters/biscuit/otel-collector",
+    "opentelemetry-collector",
+    true,
+    false,
+  )
+  - clusterApp(
+    "biscuit-metrics-server",
+    "biscuit",
+    "k8s/clusters/biscuit/metrics-server",
+    "kube-system",
+    true,
+    false,
+  )
+  - clusterApp(
+    "biscuit-reloader",
+    "biscuit",
+    "k8s/clusters/biscuit/reloader",
+    "seaweedfs",
+    true,
+    false,
+  )
+  - clusterApp("kurumi-namespaces", "kurumi", "k8s/clusters/kurumi/namespaces", "", true, false)
 
-emit resource "argoproj.io/v1alpha1/Application":
-  metadata:
-    name: "berry-reloader"
-    namespace: "argocd"
-  spec:
-    project: "default"
-    destination:
-      server: "https://kubernetes.default.svc"
-      namespace: "argocd"
-    source:
-      repoURL: "https://github.com/walnuts1018/infra"
-      targetRevision: "main"
-      path: "k8s/clusters/berry/reloader"
-      plugin:
-        name: "mcl"
-        parameters:
-          - name: "cluster"
-            string: "berry"
-    syncPolicy:
-      automated:
-        selfHeal: true
-        prune: true
-      syncOptions:
-        - "ServerSideApply=true"
-        - "FailOnSharedResource=true"
-
-emit resource "argoproj.io/v1alpha1/Application":
-  metadata:
-    name: "berry-namespaces"
-    namespace: "argocd"
-  spec:
-    project: "default"
-    destination:
-      server: "https://kubernetes.default.svc"
-    source:
-      repoURL: "https://github.com/walnuts1018/infra"
-      targetRevision: "main"
-      path: "k8s/clusters/berry/namespaces"
-      plugin:
-        name: "mcl"
-        parameters:
-          - name: "cluster"
-            string: "berry"
-    syncPolicy:
-      automated:
-        selfHeal: true
-        prune: true
-      syncOptions:
-        - "ServerSideApply=true"
-        - "FailOnSharedResource=true"
-
-emit resource "argoproj.io/v1alpha1/Application":
-  metadata:
-    name: "biscuit-namespaces"
-    namespace: "argocd"
-    labels:
-      "argocd-agent": "true"
-  spec:
-    project: "biscuit"
-    destination:
-      name: "biscuit"
-    source:
-      repoURL: "https://github.com/walnuts1018/infra"
-      targetRevision: "main"
-      path: "k8s/clusters/biscuit/namespaces"
-      plugin:
-        name: "mcl"
-        parameters:
-          - name: "cluster"
-            string: "biscuit"
-    syncPolicy:
-      automated:
-        selfHeal: true
-        prune: true
-      syncOptions:
-        - "ServerSideApply=true"
-        - "FailOnSharedResource=true"
-
-emit resource "argoproj.io/v1alpha1/Application":
-  metadata:
-    name: "kurumi-namespaces"
-    namespace: "argocd"
-    labels:
-      "argocd-agent": "true"
-  spec:
-    project: "kurumi"
-    destination:
-      name: "kurumi"
-    source:
-      repoURL: "https://github.com/walnuts1018/infra"
-      targetRevision: "main"
-      path: "k8s/clusters/kurumi/namespaces"
-      plugin:
-        name: "mcl"
-        parameters:
-          - name: "cluster"
-            string: "kurumi"
-    syncPolicy:
-      automated:
-        selfHeal: true
-        prune: true
-      syncOptions:
-        - "ServerSideApply=true"
-        - "FailOnSharedResource=true"
-
-emit resource "argoproj.io/v1alpha1/Application":
-  metadata:
-    name: "biscuit-cilium"
-    namespace: "argocd"
-    labels:
-      "argocd-agent": "true"
-  spec:
-    project: "biscuit"
-    destination:
-      name: "biscuit"
-      namespace: "cilium-system"
-    source:
-      repoURL: "https://github.com/walnuts1018/infra"
-      targetRevision: "main"
-      path: "k8s/clusters/biscuit/cilium"
-      plugin:
-        name: "mcl"
-        parameters:
-          - name: "cluster"
-            string: "biscuit"
-    syncPolicy:
-      automated:
-        selfHeal: true
-        prune: true
-      syncOptions:
-        - "ServerSideApply=true"
-        - "FailOnSharedResource=true"
-
-emit resource "argoproj.io/v1alpha1/Application":
-  metadata:
-    name: "biscuit-csr-approver"
-    namespace: "argocd"
-    labels:
-      "argocd-agent": "true"
-  spec:
-    project: "biscuit"
-    destination:
-      name: "biscuit"
-      namespace: "kube-system"
-    source:
-      repoURL: "https://github.com/walnuts1018/infra"
-      targetRevision: "main"
-      path: "k8s/clusters/biscuit/csr-approver"
-      plugin:
-        name: "mcl"
-        parameters:
-          - name: "cluster"
-            string: "biscuit"
-    syncPolicy:
-      automated:
-        selfHeal: true
-        prune: true
-      syncOptions:
-        - "ServerSideApply=true"
-        - "FailOnSharedResource=true"
-
-emit resource "argoproj.io/v1alpha1/Application":
-  metadata:
-    name: "berry-otel-collector"
-    namespace: "argocd"
-  spec:
-    project: "default"
-    destination:
-      server: "https://kubernetes.default.svc"
-      namespace: "opentelemetry-collector"
-    source:
-      repoURL: "https://github.com/walnuts1018/infra"
-      targetRevision: "main"
-      path: "k8s/clusters/berry/otel-collector"
-      plugin:
-        name: "mcl"
-        parameters:
-          - name: "cluster"
-            string: "berry"
-    syncPolicy:
-      automated:
-        selfHeal: true
-        prune: true
-      syncOptions:
-        - "ServerSideApply=true"
-        - "FailOnSharedResource=true"
-
-emit resource "argoproj.io/v1alpha1/Application":
-  metadata:
-    name: "biscuit-otel-collector"
-    namespace: "argocd"
-    labels:
-      "argocd-agent": "true"
-  spec:
-    project: "biscuit"
-    destination:
-      name: "biscuit"
-      namespace: "opentelemetry-collector"
-    source:
-      repoURL: "https://github.com/walnuts1018/infra"
-      targetRevision: "main"
-      path: "k8s/clusters/biscuit/otel-collector"
-      plugin:
-        name: "mcl"
-        parameters:
-          - name: "cluster"
-            string: "biscuit"
-    syncPolicy:
-      automated:
-        selfHeal: true
-        prune: true
-      syncOptions:
-        - "ServerSideApply=true"
-        - "FailOnSharedResource=true"
-
-emit resource "argoproj.io/v1alpha1/Application":
-  metadata:
-    name: "berry-metrics-server"
-    namespace: "argocd"
-  spec:
-    project: "default"
-    destination:
-      server: "https://kubernetes.default.svc"
-      namespace: "kube-system"
-    source:
-      repoURL: "https://github.com/walnuts1018/infra"
-      targetRevision: "main"
-      path: "k8s/clusters/berry/metrics-server"
-      plugin:
-        name: "mcl"
-        parameters:
-          - name: "cluster"
-            string: "berry"
-    syncPolicy:
-      automated:
-        selfHeal: true
-        prune: true
-      syncOptions:
-        - "ServerSideApply=true"
-        - "FailOnSharedResource=true"
-
-emit resource "argoproj.io/v1alpha1/Application":
-  metadata:
-    name: "biscuit-metrics-server"
-    namespace: "argocd"
-    labels:
-      "argocd-agent": "true"
-  spec:
-    project: "biscuit"
-    destination:
-      name: "biscuit"
-      namespace: "kube-system"
-    source:
-      repoURL: "https://github.com/walnuts1018/infra"
-      targetRevision: "main"
-      path: "k8s/clusters/biscuit/metrics-server"
-      plugin:
-        name: "mcl"
-        parameters:
-          - name: "cluster"
-            string: "biscuit"
-    syncPolicy:
-      automated:
-        selfHeal: true
-        prune: true
-      syncOptions:
-        - "ServerSideApply=true"
-        - "FailOnSharedResource=true"
-
-emit resource "argoproj.io/v1alpha1/Application":
-  metadata:
-    name: "biscuit-reloader"
-    namespace: "argocd"
-    labels:
-      "argocd-agent": "true"
-  spec:
-    project: "biscuit"
-    destination:
-      name: "biscuit"
-      namespace: "seaweedfs"
-    source:
-      repoURL: "https://github.com/walnuts1018/infra"
-      targetRevision: "main"
-      path: "k8s/clusters/biscuit/reloader"
-      plugin:
-        name: "mcl"
-        parameters:
-          - name: "cluster"
-            string: "biscuit"
-    syncPolicy:
-      automated:
-        selfHeal: true
-        prune: true
-      syncOptions:
-        - "ServerSideApply=true"
-        - "FailOnSharedResource=true"
+emit each apps

@@ -1,290 +1,120 @@
-emit resource "postgresql.cnpg.io/v1/Database":
-  metadata:
-    name: "horse"
-  spec:
-    cluster:
-      name: "postgresql-default"
-    name: "horse"
+import "../../components/biscuit.mcl" as biscuit
+import "../../components/workload.mcl" as workload
+
+let databases =
+  - metadataName: "horse"
+    name: "postgresql-default"
     owner: "horse"
-
-emit resource "postgresql.cnpg.io/v1/Database":
-  metadata:
-    name: "agr"
-  spec:
-    cluster:
-      name: "postgresql-default"
-    name: "agr"
+  - metadataName: "agr"
+    name: "postgresql-default"
     owner: "agr"
-
-emit resource "postgresql.cnpg.io/v1/Database":
-  metadata:
-    name: "argo-workflows"
-  spec:
-    cluster:
-      name: "postgresql-default"
-    name: "argo_workflows"
+  - metadataName: "argo-workflows"
+    name: "postgresql-default"
     owner: "argo_workflows"
-
-emit resource "postgresql.cnpg.io/v1/Database":
-  metadata:
-    name: "picca"
-  spec:
-    cluster:
-      name: "postgresql-default"
-    extensions:
-      - name: "postgis"
-    name: "picca"
+  - metadataName: "picca"
+    name: "postgresql-default"
     owner: "picca"
-
-emit resource "postgresql.cnpg.io/v1/Database":
-  metadata:
-    name: "beast"
-  spec:
-    cluster:
-      name: "postgresql-default"
-    name: "beast"
+  - metadataName: "beast"
+    name: "postgresql-default"
     owner: "beast"
-
-emit resource "postgresql.cnpg.io/v1/Database":
-  metadata:
-    name: "picca-dev"
-  spec:
-    cluster:
-      name: "postgresql-default"
-    extensions:
-      - name: "postgis"
-    name: "picca_dev"
+  - metadataName: "picca-dev"
+    name: "postgresql-default"
     owner: "picca_dev"
-
-emit resource "postgresql.cnpg.io/v1/Database":
-  metadata:
-    name: "fitbit-manager"
-  spec:
-    cluster:
-      name: "postgresql-default"
-    name: "fitbit_manager"
+  - metadataName: "fitbit-manager"
+    name: "postgresql-default"
     owner: "fitbit_manager"
-
-emit resource "postgresql.cnpg.io/v1/Database":
-  metadata:
-    name: "grafana"
-  spec:
-    cluster:
-      name: "postgresql-default"
-    name: "grafana"
+  - metadataName: "grafana"
+    name: "postgresql-default"
     owner: "grafana"
-
-emit resource "postgresql.cnpg.io/v1/Database":
-  metadata:
-    name: "hedgedoc"
-  spec:
-    cluster:
-      name: "postgresql-default"
-    name: "hedgedoc"
+  - metadataName: "hedgedoc"
+    name: "postgresql-default"
     owner: "hedgedoc"
-
-emit resource "postgresql.cnpg.io/v1/Database":
-  metadata:
-    name: "nextcloud"
-  spec:
-    cluster:
-      name: "postgresql-default"
-    name: "nextcloud"
+  - metadataName: "nextcloud"
+    name: "postgresql-default"
     owner: "nextcloud"
-
-emit resource "postgresql.cnpg.io/v1/Database":
-  metadata:
-    name: "penpot"
-  spec:
-    cluster:
-      name: "postgresql-default"
-    name: "penpot"
+  - metadataName: "penpot"
+    name: "postgresql-default"
     owner: "penpot"
-
-emit resource "postgresql.cnpg.io/v1/Database":
-  metadata:
-    name: "oekaki-dengon-game"
-  spec:
-    cluster:
-      name: "postgresql-default"
-    name: "oekaki_dengon_game"
+  - metadataName: "oekaki-dengon-game"
+    name: "postgresql-default"
     owner: "oekaki_dengon_game"
-
-emit resource "postgresql.cnpg.io/v1/Database":
-  metadata:
-    name: "openchokin"
-  spec:
-    cluster:
-      name: "postgresql-default"
-    name: "openchokin"
+  - metadataName: "openchokin"
+    name: "postgresql-default"
     owner: "openchokin"
-
-emit resource "postgresql.cnpg.io/v1/Database":
-  metadata:
-    name: "wakatime-to-slack"
-  spec:
-    cluster:
-      name: "postgresql-default"
-    name: "wakatime_to_slack"
+  - metadataName: "wakatime-to-slack"
+    name: "postgresql-default"
     owner: "wakatime"
-
-emit resource "postgresql.cnpg.io/v1/Database":
-  metadata:
-    name: "zitadel"
-  spec:
-    cluster:
-      name: "postgresql-default"
-    name: "zitadel"
+  - metadataName: "zitadel"
+    name: "postgresql-default"
     owner: "zitadel"
-
-emit resource "postgresql.cnpg.io/v1/Database":
-  metadata:
-    name: "ac-hacking"
-  spec:
-    cluster:
-      name: "postgresql-default"
-    name: "ac_hacking"
+  - metadataName: "ac-hacking"
+    name: "postgresql-default"
     owner: "ac_hacking"
-
-emit resource "postgresql.cnpg.io/v1/Database":
-  metadata:
-    name: "mucaron"
-  spec:
-    cluster:
-      name: "postgresql-default"
-    name: "mucaron"
+  - metadataName: "mucaron"
+    name: "postgresql-default"
     owner: "mucaron"
-
-emit resource "postgresql.cnpg.io/v1/Database":
-  metadata:
-    name: "affine"
-  spec:
-    cluster:
-      name: "postgresql-default"
-    name: "affine"
+  - metadataName: "affine"
+    name: "postgresql-default"
     owner: "affine"
-
-emit resource "postgresql.cnpg.io/v1/Database":
-  metadata:
-    name: "n8n"
-  spec:
-    cluster:
-      name: "postgresql-default"
-    name: "n8n"
+  - metadataName: "n8n"
+    name: "postgresql-default"
     owner: "n8n"
-
-emit resource "postgresql.cnpg.io/v1/Database":
-  metadata:
-    name: "stalwart"
-  spec:
-    cluster:
-      name: "postgresql-default"
-    name: "stalwart"
+  - metadataName: "stalwart"
+    name: "postgresql-default"
     owner: "stalwart"
-
-emit resource "postgresql.cnpg.io/v1/Database":
-  metadata:
-    name: "netbox"
-  spec:
-    cluster:
-      name: "postgresql-default"
-    name: "netbox"
+  - metadataName: "netbox"
+    name: "postgresql-default"
     owner: "netbox"
-
-emit resource "postgresql.cnpg.io/v1/Database":
-  metadata:
-    name: "netbird"
-  spec:
-    cluster:
-      name: "postgresql-default"
-    name: "netbird"
+  - metadataName: "netbird"
+    name: "postgresql-default"
     owner: "netbird"
-
-emit resource "postgresql.cnpg.io/v1/Database":
-  metadata:
-    name: "coder"
-  spec:
-    cluster:
-      name: "postgresql-default"
-    name: "coder"
+  - metadataName: "coder"
+    name: "postgresql-default"
     owner: "coder"
-
-emit resource "postgresql.cnpg.io/v1/Database":
-  metadata:
-    name: "visual-regression-tracker"
-  spec:
-    cluster:
-      name: "postgresql-default"
-    name: "visual_regression_tracker"
+  - metadataName: "visual-regression-tracker"
+    name: "postgresql-default"
     owner: "visual_regression_tracker"
-
-emit resource "postgresql.cnpg.io/v1/Database":
-  metadata:
-    name: "mcl-web"
-  spec:
-    cluster:
-      name: "postgresql-default"
-    name: "mcl_web"
+  - metadataName: "mcl-web"
+    name: "postgresql-default"
     owner: "mcl_web"
-
-emit resource "postgresql.cnpg.io/v1/Database":
-  metadata:
-    name: "mcl-playground"
-  spec:
-    cluster:
-      name: "postgresql-default"
-    name: "mcl_playground"
+  - metadataName: "mcl-playground"
+    name: "postgresql-default"
     owner: "mcl_playground"
-
-emit resource "postgresql.cnpg.io/v1/Database":
-  metadata:
-    name: "gha-cache-server"
-  spec:
-    cluster:
-      name: "postgresql-default"
-    name: "gha_cache_server"
+  - metadataName: "gha-cache-server"
+    name: "postgresql-default"
     owner: "gha_cache_server"
-
-emit resource "postgresql.cnpg.io/v1/Database":
-  metadata:
-    name: "pomerium"
-  spec:
-    cluster:
-      name: "postgresql-default"
-    name: "pomerium"
+  - metadataName: "pomerium"
+    name: "postgresql-default"
     owner: "pomerium"
 
-emit resource "barmancloud.cnpg.io/v1/ObjectStore":
-  metadata:
-    name: "biscuit-store"
-    namespace: "databases"
-    annotations:
-      "argocd.argoproj.io/sync-options": "Prune=confirm,Delete=confirm"
-  spec:
-    configuration:
-      data:
-        compression: "bzip2"
-      destinationPath: "s3://postgres-default-backup/"
-      endpointCA:
-        key: "ca_cert"
-        name: "biscuit-postgres-default-backup"
-      endpointURL: "https://192.168.16.10:443"
-      s3Credentials:
-        accessKeyId:
-          key: "access_key"
-          name: "biscuit-postgres-default-backup"
-        secretAccessKey:
-          key: "secret_key"
-          name: "biscuit-postgres-default-backup"
-      wal:
-        compression: "xz"
-    instanceSidecarConfiguration:
-      env:
-        - name: "AWS_REGION"
-          value: "us-east-1"
-        - name: "AWS_DEFAULT_REGION"
-          value: "us-east-1"
-    retentionPolicy: "7d"
+let databaseResources =
+  for db in databases:
+    if db.metadataName in ["picca", "picca-dev"]:
+      resource "postgresql.cnpg.io/v1/Database":
+        metadata:
+          name: db.metadataName
+          namespace: "databases"
+        spec:
+          cluster:
+            name: "postgresql-default"
+          extensions:
+            - name: "postgis"
+          name: db.name
+          owner: db.owner
+    else:
+      resource "postgresql.cnpg.io/v1/Database":
+        metadata:
+          name: db.metadataName
+          namespace: "databases"
+        spec:
+          cluster:
+            name: "postgresql-default"
+          name: db.name
+          owner: db.owner
+
+emit each databaseResources
+
+emit biscuit.postgresObjectStore(biscuit.buckets.postgres, "databases")
 
 emit resource "postgresql.cnpg.io/v1/ScheduledBackup":
   metadata:
@@ -306,13 +136,7 @@ emit resource "postgresql.cnpg.io/v1/Cluster":
     annotations:
       "argocd.argoproj.io/sync-options": "Prune=confirm,Delete=confirm"
   spec:
-    affinity:
-      nodeAffinity:
-        requiredDuringSchedulingIgnoredDuringExecution:
-          nodeSelectorTerms:
-            - matchExpressions:
-                - key: "storage.walnuts.dev/slow"
-                  operator: "DoesNotExist"
+    affinity: workload.avoidSlowNodeAffinity
     bootstrap:
       initdb:
         database: "app"
