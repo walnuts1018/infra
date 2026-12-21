@@ -88,7 +88,21 @@ export fn protect(items: List<Map<String, Any>>) -> List<Map<String, Any>>:
 
 fn isHook(item: Map<String, Any>) -> Bool:
   let anns: Map<String, Any> = item.metadata?.annotations ?? {}
-  "helm.sh/hook" in maps.keys(anns) or "argocd.argoproj.io/hook" in maps.keys(anns)
+  let name: String = item.metadata?.name ?? ""
+  "helm.sh/hook" in maps.keys(
+    anns,
+  ) or "argocd.argoproj.io/hook" in maps.keys(
+    anns,
+  ) or text.contains(
+    name,
+    "certgen",
+  ) or text.contains(
+    name,
+    "upgrade-crd",
+  ) or text.contains(
+    name,
+    "crd-upgrade",
+  )
 
 export fn withoutHooks(items: List<Map<String, Any>>) -> List<Map<String, Any>>:
   lists.filter(items, fn(item) => isHook(item) == false)
