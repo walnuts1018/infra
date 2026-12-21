@@ -58,6 +58,33 @@ resource "netbird_network_resource" "kubernetes_service_lan" {
   enabled     = true
 }
 
+resource "netbird_network_resource" "berry_lan" {
+  network_id  = netbird_network.kubernetes_lan.id
+  name        = "berry-lan"
+  description = "berry cluster VLAN 110 subnet"
+  address     = "192.168.110.0/24"
+  groups      = [netbird_group.kubernetes_lan_resources.id]
+  enabled     = true
+}
+
+resource "netbird_network_resource" "biscuit_lan" {
+  network_id  = netbird_network.kubernetes_lan.id
+  name        = "biscuit-lan"
+  description = "biscuit cluster VLAN 120 subnet"
+  address     = "192.168.120.0/24"
+  groups      = [netbird_group.kubernetes_lan_resources.id]
+  enabled     = true
+}
+
+resource "netbird_network_resource" "biscuit_backup_lan" {
+  network_id  = netbird_network.kubernetes_lan.id
+  name        = "biscuit-backup-lan"
+  description = "biscuit backup LoadBalancer subnet"
+  address     = "192.168.16.0/24"
+  groups      = [netbird_group.kubernetes_lan_resources.id]
+  enabled     = true
+}
+
 resource "netbird_policy" "remote_clients_to_kubernetes_lan" {
   name        = "remote-clients-to-kubernetes-lan"
   description = "Allow remote NetBird clients to reach the routed Kubernetes LANs"
