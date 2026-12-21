@@ -1,0 +1,1509 @@
+apiVersion: "v1"
+kind: "ConfigMap"
+metadata:
+  name: "netbox-valkey-configuration"
+  namespace: "netbox"
+  labels:
+    app.kubernetes.io/instance: "netbox"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/name: "valkey"
+    app.kubernetes.io/version: "9.2.2"
+    helm.sh/chart: "valkey-7.0.2"
+    app.kubernetes.io/part-of: "valkey"
+data:
+  valkey.conf: "# User-supplied common configuration:\n# Enable AOF https://valkey.io/docs/topics/persistence.html\nappendonly yes\n# Disable RDB persistence, AOF persistence already enabled.\nsave \"\"\n# End of common configuration"
+  primary.conf: "dir /data\n# User-supplied primary configuration:\nrename-command FLUSHDB \"\"\nrename-command FLUSHALL \"\"\n# End of primary configuration"
+  replica.conf: "dir /data\n# User-supplied replica configuration:\nrename-command FLUSHDB \"\"\nrename-command FLUSHALL \"\"\n# End of replica configuration"
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  name: "netbox-valkey-headless"
+  namespace: "netbox"
+  labels:
+    app.kubernetes.io/instance: "netbox"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/name: "valkey"
+    app.kubernetes.io/version: "9.2.2"
+    helm.sh/chart: "valkey-7.0.2"
+    app.kubernetes.io/part-of: "valkey"
+spec:
+  type: "ClusterIP"
+  clusterIP: "None"
+  ports:
+    - name: "tcp-redis"
+      port: 6379
+      targetPort: "redis"
+  selector:
+    app.kubernetes.io/instance: "netbox"
+    app.kubernetes.io/name: "valkey"
+---
+apiVersion: "v1"
+kind: "ConfigMap"
+metadata:
+  name: "netbox-valkey-health"
+  namespace: "netbox"
+  labels:
+    app.kubernetes.io/instance: "netbox"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/name: "valkey"
+    app.kubernetes.io/version: "9.2.2"
+    helm.sh/chart: "valkey-7.0.2"
+data:
+  ping_readiness_local.sh: "#!/bin/bash\n\ntimeout=$1\nrun_valkey_command() {\n    local args=(\"-p\" \"$VALKEY_PORT\")\n    timeout -s 15 $timeout valkey-cli \"${args[@]}\" \"$@\"\n}\n\n[[ -f $VALKEY_PASSWORD_FILE ]] && export VALKEY_PASSWORD=\"$(< \"${VALKEY_PASSWORD_FILE}\")\"\n[[ -n \"$VALKEY_PASSWORD\" ]] && export REDISCLI_AUTH=\"$VALKEY_PASSWORD\"\nresponse=$(run_valkey_command ping)\nif [ \"$?\" -eq \"124\" ]; then\n  echo \"Timed out\"\n  exit 1\nfi\nif [ \"$response\" != \"PONG\" ]; then\n  echo \"$response\"\n  exit 1\nfi"
+  ping_liveness_local.sh: "#!/bin/bash\n\n[[ -f $VALKEY_PASSWORD_FILE ]] && export VALKEY_PASSWORD=\"$(< \"${VALKEY_PASSWORD_FILE}\")\"\n[[ -n \"$VALKEY_PASSWORD\" ]] && export REDISCLI_AUTH=\"$VALKEY_PASSWORD\"\nresponse=$(\n  timeout -s 15 $1 \\\n  valkey-cli \\\n    -h localhost \\\n    -p $VALKEY_PORT \\\n    ping\n)\nif [ \"$?\" -eq \"124\" ]; then\n  echo \"Timed out\"\n  exit 1\nfi\nresponseFirstWord=$(echo $response | head -n1 | awk '{print $1;}')\nif [ \"$response\" != \"PONG\" ] && [ \"$responseFirstWord\" != \"LOADING\" ] && [ \"$responseFirstWord\" != \"MASTERDOWN\" ]; then\n  echo \"$response\"\n  exit 1\nfi"
+  ping_readiness_primary.sh: "#!/bin/bash\n\n[[ -f $VALKEY_PRIMARY_PASSWORD_FILE ]] && export VALKEY_PRIMARY_PASSWORD=\"$(< \"${VALKEY_PRIMARY_PASSWORD_FILE}\")\"\n[[ -n \"$VALKEY_PRIMARY_PASSWORD\" ]] && export REDISCLI_AUTH=\"$VALKEY_PRIMARY_PASSWORD\"\nresponse=$(\n  timeout -s 15 $1 \\\n  valkey-cli \\\n    -h $VALKEY_PRIMARY_HOST \\\n    -p $VALKEY_PRIMARY_PORT_NUMBER \\\n    ping\n)\nif [ \"$?\" -eq \"124\" ]; then\n  echo \"Timed out\"\n  exit 1\nfi\nif [ \"$response\" != \"PONG\" ]; then\n  echo \"$response\"\n  exit 1\nfi"
+  ping_liveness_primary.sh: "#!/bin/bash\n\n[[ -f $VALKEY_PRIMARY_PASSWORD_FILE ]] && export VALKEY_PRIMARY_PASSWORD=\"$(< \"${VALKEY_PRIMARY_PASSWORD_FILE}\")\"\n[[ -n \"$VALKEY_PRIMARY_PASSWORD\" ]] && export REDISCLI_AUTH=\"$VALKEY_PRIMARY_PASSWORD\"\nresponse=$(\n  timeout -s 15 $1 \\\n  valkey-cli \\\n    -h $VALKEY_PRIMARY_HOST \\\n    -p $VALKEY_PRIMARY_PORT_NUMBER \\\n    ping\n)\nif [ \"$?\" -eq \"124\" ]; then\n  echo \"Timed out\"\n  exit 1\nfi\nresponseFirstWord=$(echo $response | head -n1 | awk '{print $1;}')\nif [ \"$response\" != \"PONG\" ] && [ \"$responseFirstWord\" != \"LOADING\" ]; then\n  echo \"$response\"\n  exit 1\nfi"
+  ping_readiness_local_and_primary.sh: "script_dir=\"$(dirname \"$0\")\"\nexit_status=0\n\"$script_dir/ping_readiness_local.sh\" $1 || exit_status=$?\n\"$script_dir/ping_readiness_primary.sh\" $1 || exit_status=$?\nexit $exit_status"
+  ping_liveness_local_and_primary.sh: "script_dir=\"$(dirname \"$0\")\"\nexit_status=0\n\"$script_dir/ping_liveness_local.sh\" $1 || exit_status=$?\n\"$script_dir/ping_liveness_primary.sh\" $1 || exit_status=$?\nexit $exit_status"
+---
+kind: "NetworkPolicy"
+apiVersion: "networking.k8s.io/v1"
+metadata:
+  name: "netbox-valkey"
+  namespace: "netbox"
+  labels:
+    app.kubernetes.io/instance: "netbox"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/name: "valkey"
+    app.kubernetes.io/version: "9.2.2"
+    helm.sh/chart: "valkey-7.0.2"
+    app.kubernetes.io/part-of: "valkey"
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: "netbox"
+      app.kubernetes.io/name: "valkey"
+  policyTypes:
+    - "Ingress"
+    - "Egress"
+  egress:
+    - ports:
+        - port: 53
+          protocol: "UDP"
+    - ports:
+        - port: 6379
+      to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/instance: "netbox"
+              app.kubernetes.io/name: "valkey"
+  ingress:
+    - ports:
+        - port: 6379
+      from:
+        - podSelector:
+            matchLabels:
+              netbox-valkey-client: "true"
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/instance: "netbox"
+              app.kubernetes.io/name: "valkey"
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "netbox"
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/instance: "netbox"
+              app.kubernetes.io/name: "netbox"
+---
+apiVersion: "apps/v1"
+kind: "StatefulSet"
+metadata:
+  name: "netbox-valkey-primary"
+  namespace: "netbox"
+  labels:
+    app.kubernetes.io/instance: "netbox"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/name: "valkey"
+    app.kubernetes.io/version: "9.2.2"
+    helm.sh/chart: "valkey-7.0.2"
+    app.kubernetes.io/component: "primary"
+    app.kubernetes.io/part-of: "valkey"
+  annotations:
+    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: "netbox"
+      app.kubernetes.io/name: "valkey"
+      app.kubernetes.io/component: "primary"
+  serviceName: "netbox-valkey-headless"
+  updateStrategy:
+    type: "RollingUpdate"
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/instance: "netbox"
+        app.kubernetes.io/managed-by: "Helm"
+        app.kubernetes.io/name: "valkey"
+        app.kubernetes.io/version: "9.2.2"
+        helm.sh/chart: "valkey-7.0.2"
+        app.kubernetes.io/component: "primary"
+      annotations:
+        checksum/configmap: "c8cdc0c4c772ac3192446a08bf401c29f1e39f33614657d36e4bb1692e34b39f"
+        checksum/health: "30ef46e920ea5e36fb842c2ed1175c90b698bdb5a18a244ee061ab6fad0deb34"
+        checksum/scripts: "bc83dc410dbe1127b0ac262a548fdacbc3f302b361f8b36b83521589d7b59351"
+    spec:
+      securityContext:
+        fsGroup: 1001
+        fsGroupChangePolicy: "Always"
+        supplementalGroups: []
+        sysctls: []
+      serviceAccountName: "netbox-valkey-primary"
+      automountServiceAccountToken: false
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: "storage.walnuts.dev/slow"
+                    operator: "DoesNotExist"
+      enableServiceLinks: true
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: "valkey"
+          image: "registry-1.docker.io/bitnami/valkey@sha256:0f1b204b634c85496f393a2ea9471295e1857adf834376225b197e05f36b676c"
+          imagePullPolicy: "IfNotPresent"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - "ALL"
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: "RuntimeDefault"
+          command:
+            - "/bin/bash"
+          args:
+            - "-c"
+            - "/opt/bitnami/scripts/start-scripts/start-primary.sh"
+          env:
+            - name: "BITNAMI_DEBUG"
+              value: "false"
+            - name: "VALKEY_REPLICATION_MODE"
+              value: "primary"
+            - name: "ALLOW_EMPTY_PASSWORD"
+              value: "no"
+            - name: "VALKEY_PASSWORD_FILE"
+              value: "/opt/bitnami/valkey/secrets/valkey-password"
+            - name: "OPENSSL_FIPS"
+              value: "yes"
+            - name: "VALKEY_TLS_ENABLED"
+              value: "no"
+            - name: "VALKEY_PORT"
+              value: "6379"
+          ports:
+            - name: "redis"
+              containerPort: 6379
+          livenessProbe:
+            initialDelaySeconds: 20
+            periodSeconds: 5
+            timeoutSeconds: 6
+            successThreshold: 1
+            failureThreshold: 5
+            exec:
+              command:
+                - "sh"
+                - "-c"
+                - "/health/ping_liveness_local.sh 5"
+          readinessProbe:
+            initialDelaySeconds: 20
+            periodSeconds: 5
+            timeoutSeconds: 2
+            successThreshold: 1
+            failureThreshold: 5
+            exec:
+              command:
+                - "sh"
+                - "-c"
+                - "/health/ping_readiness_local.sh 1"
+          resources:
+            limits:
+              memory: "256Mi"
+            requests:
+              cpu: "10m"
+              memory: "16Mi"
+          volumeMounts:
+            - name: "start-scripts"
+              mountPath: "/opt/bitnami/scripts/start-scripts"
+            - name: "health"
+              mountPath: "/health"
+            - name: "valkey-password"
+              mountPath: "/opt/bitnami/valkey/secrets/"
+            - name: "valkey-data"
+              mountPath: "/data"
+            - name: "config"
+              mountPath: "/opt/bitnami/valkey/mounted-etc"
+            - name: "empty-dir"
+              mountPath: "/opt/bitnami/valkey/etc/"
+              subPath: "app-conf-dir"
+            - name: "empty-dir"
+              mountPath: "/tmp"
+              subPath: "tmp-dir"
+      volumes:
+        - name: "start-scripts"
+          configMap:
+            name: "netbox-valkey-scripts"
+            defaultMode: 493
+        - name: "health"
+          configMap:
+            name: "netbox-valkey-health"
+            defaultMode: 493
+        - name: "valkey-password"
+          secret:
+            secretName: "netbox"
+            items:
+              - key: "valkey_password"
+                path: "valkey-password"
+        - name: "config"
+          configMap:
+            name: "netbox-valkey-configuration"
+        - name: "empty-dir"
+          emptyDir: {}
+  volumeClaimTemplates:
+    - apiVersion: "v1"
+      kind: "PersistentVolumeClaim"
+      metadata:
+        name: "valkey-data"
+        labels:
+          app.kubernetes.io/instance: "netbox"
+          app.kubernetes.io/name: "valkey"
+          app.kubernetes.io/component: "primary"
+      spec:
+        accessModes:
+          - "ReadWriteOnce"
+        resources:
+          requests:
+            storage: "2Gi"
+        storageClassName: "longhorn-local"
+---
+apiVersion: "policy/v1"
+kind: "PodDisruptionBudget"
+metadata:
+  name: "netbox-valkey-primary"
+  namespace: "netbox"
+  labels:
+    app.kubernetes.io/instance: "netbox"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/name: "valkey"
+    app.kubernetes.io/version: "9.2.2"
+    helm.sh/chart: "valkey-7.0.2"
+    app.kubernetes.io/component: "primary"
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: "netbox"
+      app.kubernetes.io/name: "valkey"
+      app.kubernetes.io/component: "primary"
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  name: "netbox-valkey-primary"
+  namespace: "netbox"
+  labels:
+    app.kubernetes.io/instance: "netbox"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/name: "valkey"
+    app.kubernetes.io/version: "9.2.2"
+    helm.sh/chart: "valkey-7.0.2"
+    app.kubernetes.io/component: "primary"
+    app.kubernetes.io/part-of: "valkey"
+spec:
+  type: "ClusterIP"
+  internalTrafficPolicy: "Cluster"
+  ports:
+    - name: "tcp-redis"
+      port: 6379
+      targetPort: "redis"
+      nodePort: null
+  selector:
+    app.kubernetes.io/instance: "netbox"
+    app.kubernetes.io/name: "valkey"
+    app.kubernetes.io/component: "primary"
+---
+apiVersion: "v1"
+kind: "ServiceAccount"
+automountServiceAccountToken: false
+metadata:
+  name: "netbox-valkey-primary"
+  namespace: "netbox"
+  labels:
+    app.kubernetes.io/instance: "netbox"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/name: "valkey"
+    app.kubernetes.io/version: "9.2.2"
+    helm.sh/chart: "valkey-7.0.2"
+    app.kubernetes.io/part-of: "valkey"
+---
+apiVersion: "apps/v1"
+kind: "StatefulSet"
+metadata:
+  name: "netbox-valkey-replicas"
+  namespace: "netbox"
+  labels:
+    app.kubernetes.io/instance: "netbox"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/name: "valkey"
+    app.kubernetes.io/version: "9.2.2"
+    helm.sh/chart: "valkey-7.0.2"
+    app.kubernetes.io/component: "replica"
+    app.kubernetes.io/part-of: "valkey"
+  annotations:
+    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: "netbox"
+      app.kubernetes.io/name: "valkey"
+      app.kubernetes.io/component: "replica"
+  serviceName: "netbox-valkey-headless"
+  updateStrategy:
+    type: "RollingUpdate"
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/instance: "netbox"
+        app.kubernetes.io/managed-by: "Helm"
+        app.kubernetes.io/name: "valkey"
+        app.kubernetes.io/version: "9.2.2"
+        helm.sh/chart: "valkey-7.0.2"
+        app.kubernetes.io/component: "replica"
+      annotations:
+        checksum/configmap: "c8cdc0c4c772ac3192446a08bf401c29f1e39f33614657d36e4bb1692e34b39f"
+        checksum/health: "30ef46e920ea5e36fb842c2ed1175c90b698bdb5a18a244ee061ab6fad0deb34"
+        checksum/scripts: "bc83dc410dbe1127b0ac262a548fdacbc3f302b361f8b36b83521589d7b59351"
+    spec:
+      securityContext:
+        fsGroup: 1001
+        fsGroupChangePolicy: "Always"
+        supplementalGroups: []
+        sysctls: []
+      serviceAccountName: "netbox-valkey-replica"
+      automountServiceAccountToken: false
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: "storage.walnuts.dev/slow"
+                    operator: "DoesNotExist"
+      enableServiceLinks: true
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: "valkey"
+          image: "registry-1.docker.io/bitnami/valkey@sha256:0f1b204b634c85496f393a2ea9471295e1857adf834376225b197e05f36b676c"
+          imagePullPolicy: "IfNotPresent"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - "ALL"
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: "RuntimeDefault"
+          command:
+            - "/bin/bash"
+          args:
+            - "-c"
+            - "/opt/bitnami/scripts/start-scripts/start-replica.sh"
+          env:
+            - name: "BITNAMI_DEBUG"
+              value: "false"
+            - name: "VALKEY_REPLICATION_MODE"
+              value: "replica"
+            - name: "VALKEY_PRIMARY_HOST"
+              value: "netbox-valkey-primary-0.netbox-valkey-headless.netbox.svc.cluster.local"
+            - name: "VALKEY_PRIMARY_PORT_NUMBER"
+              value: "6379"
+            - name: "OPENSSL_FIPS"
+              value: "yes"
+            - name: "ALLOW_EMPTY_PASSWORD"
+              value: "no"
+            - name: "VALKEY_PASSWORD_FILE"
+              value: "/opt/bitnami/valkey/secrets/valkey-password"
+            - name: "VALKEY_PRIMARY_PASSWORD_FILE"
+              value: "/opt/bitnami/valkey/secrets/valkey-password"
+            - name: "VALKEY_TLS_ENABLED"
+              value: "no"
+            - name: "VALKEY_PORT"
+              value: "6379"
+          ports:
+            - name: "redis"
+              containerPort: 6379
+          startupProbe:
+            failureThreshold: 22
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 5
+            tcpSocket:
+              port: "redis"
+          livenessProbe:
+            initialDelaySeconds: 20
+            periodSeconds: 5
+            timeoutSeconds: 6
+            successThreshold: 1
+            failureThreshold: 5
+            exec:
+              command:
+                - "sh"
+                - "-c"
+                - "/health/ping_liveness_local_and_primary.sh 5"
+          readinessProbe:
+            initialDelaySeconds: 20
+            periodSeconds: 5
+            timeoutSeconds: 2
+            successThreshold: 1
+            failureThreshold: 5
+            exec:
+              command:
+                - "sh"
+                - "-c"
+                - "/health/ping_readiness_local_and_primary.sh 1"
+          resources:
+            limits:
+              memory: "256Mi"
+            requests:
+              cpu: "10m"
+              memory: "16Mi"
+          volumeMounts:
+            - name: "start-scripts"
+              mountPath: "/opt/bitnami/scripts/start-scripts"
+            - name: "health"
+              mountPath: "/health"
+            - name: "valkey-password"
+              mountPath: "/opt/bitnami/valkey/secrets/"
+            - name: "valkey-data"
+              mountPath: "/data"
+            - name: "config"
+              mountPath: "/opt/bitnami/valkey/mounted-etc"
+            - name: "empty-dir"
+              mountPath: "/opt/bitnami/valkey/etc"
+              subPath: "app-conf-dir"
+            - name: "empty-dir"
+              mountPath: "/tmp"
+              subPath: "tmp-dir"
+      volumes:
+        - name: "start-scripts"
+          configMap:
+            name: "netbox-valkey-scripts"
+            defaultMode: 493
+        - name: "health"
+          configMap:
+            name: "netbox-valkey-health"
+            defaultMode: 493
+        - name: "valkey-password"
+          secret:
+            secretName: "netbox"
+            items:
+              - key: "valkey_password"
+                path: "valkey-password"
+        - name: "config"
+          configMap:
+            name: "netbox-valkey-configuration"
+        - name: "empty-dir"
+          emptyDir: {}
+  volumeClaimTemplates:
+    - apiVersion: "v1"
+      kind: "PersistentVolumeClaim"
+      metadata:
+        name: "valkey-data"
+        labels:
+          app.kubernetes.io/instance: "netbox"
+          app.kubernetes.io/name: "valkey"
+          app.kubernetes.io/component: "replica"
+      spec:
+        accessModes:
+          - "ReadWriteOnce"
+        resources:
+          requests:
+            storage: "2Gi"
+        storageClassName: "longhorn-local"
+---
+apiVersion: "policy/v1"
+kind: "PodDisruptionBudget"
+metadata:
+  name: "netbox-valkey-replicas"
+  namespace: "netbox"
+  labels:
+    app.kubernetes.io/instance: "netbox"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/name: "valkey"
+    app.kubernetes.io/version: "9.2.2"
+    helm.sh/chart: "valkey-7.0.2"
+    app.kubernetes.io/component: "replica"
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: "netbox"
+      app.kubernetes.io/name: "valkey"
+      app.kubernetes.io/component: "replica"
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  name: "netbox-valkey-replicas"
+  namespace: "netbox"
+  labels:
+    app.kubernetes.io/instance: "netbox"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/name: "valkey"
+    app.kubernetes.io/version: "9.2.2"
+    helm.sh/chart: "valkey-7.0.2"
+    app.kubernetes.io/component: "replica"
+    app.kubernetes.io/part-of: "valkey"
+spec:
+  type: "ClusterIP"
+  internalTrafficPolicy: "Cluster"
+  ports:
+    - name: "tcp-redis"
+      port: 6379
+      targetPort: "redis"
+      nodePort: null
+  selector:
+    app.kubernetes.io/instance: "netbox"
+    app.kubernetes.io/name: "valkey"
+    app.kubernetes.io/component: "replica"
+---
+apiVersion: "v1"
+kind: "ServiceAccount"
+automountServiceAccountToken: false
+metadata:
+  name: "netbox-valkey-replica"
+  namespace: "netbox"
+  labels:
+    app.kubernetes.io/instance: "netbox"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/name: "valkey"
+    app.kubernetes.io/version: "9.2.2"
+    helm.sh/chart: "valkey-7.0.2"
+    app.kubernetes.io/part-of: "valkey"
+---
+apiVersion: "v1"
+kind: "ConfigMap"
+metadata:
+  name: "netbox-valkey-scripts"
+  namespace: "netbox"
+  labels:
+    app.kubernetes.io/instance: "netbox"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/name: "valkey"
+    app.kubernetes.io/version: "9.2.2"
+    helm.sh/chart: "valkey-7.0.2"
+    app.kubernetes.io/part-of: "valkey"
+data:
+  start-primary.sh: "#!/bin/bash\n\n[[ -f $VALKEY_PASSWORD_FILE ]] && export VALKEY_PASSWORD=\"$(< \"${VALKEY_PASSWORD_FILE}\")\"\nif [[ -f /opt/bitnami/valkey/mounted-etc/primary.conf ]];then\n    cp /opt/bitnami/valkey/mounted-etc/primary.conf /opt/bitnami/valkey/etc/primary.conf\nfi\nif [[ -f /opt/bitnami/valkey/mounted-etc/valkey.conf ]];then\n    cp /opt/bitnami/valkey/mounted-etc/valkey.conf /opt/bitnami/valkey/etc/valkey.conf\nfi\nARGS=(\"--port\" \"${VALKEY_PORT}\")\nVALKEY_AUTH_CONF=\"$(mktemp /tmp/valkey-auth-XXXXXX.conf)\"\nchmod 600 \"${VALKEY_AUTH_CONF}\"\nprintf \"requirepass %s\\nprimaryauth %s\\n\" \"${VALKEY_PASSWORD}\" \"${VALKEY_PASSWORD}\" > \"${VALKEY_AUTH_CONF}\"\nARGS+=(\"--include\" \"${VALKEY_AUTH_CONF}\")\nARGS+=(\"--include\" \"/opt/bitnami/valkey/etc/valkey.conf\")\nARGS+=(\"--include\" \"/opt/bitnami/valkey/etc/primary.conf\")\nexec valkey-server \"${ARGS[@]}\"\n"
+  start-replica.sh: "#!/bin/bash\n\nget_port() {\n    hostname=\"$1\"\n    type=\"$2\"\n\n    port_var=$(echo \"${hostname^^}_SERVICE_PORT_$type\" | sed \"s/-/_/g\")\n    port=${!port_var}\n\n    if [ -z \"$port\" ]; then\n        case $type in\n            \"SENTINEL\")\n                echo 26379\n                ;;\n            \"VALKEY\")\n                echo 6379\n                ;;\n        esac\n    else\n        echo $port\n    fi\n}\n\nget_full_hostname() {\n    hostname=\"$1\"\n    full_hostname=\"${hostname}.${HEADLESS_SERVICE}\"\n    echo \"${full_hostname}\"\n}\n\nVALKEYPORT=$(get_port \"$HOSTNAME\" \"VALKEY\")\nHEADLESS_SERVICE=\"netbox-valkey-headless.netbox.svc.cluster.local\"\n\n[[ -f $VALKEY_PASSWORD_FILE ]] && export VALKEY_PASSWORD=\"$(< \"${VALKEY_PASSWORD_FILE}\")\"\n[[ -f $VALKEY_PRIMARY_PASSWORD_FILE ]] && export VALKEY_PRIMARY_PASSWORD=\"$(< \"${VALKEY_PRIMARY_PASSWORD_FILE}\")\"\nif [[ -f /opt/bitnami/valkey/mounted-etc/replica.conf ]];then\n    cp /opt/bitnami/valkey/mounted-etc/replica.conf /opt/bitnami/valkey/etc/replica.conf\nfi\nif [[ -f /opt/bitnami/valkey/mounted-etc/valkey.conf ]];then\n    cp /opt/bitnami/valkey/mounted-etc/valkey.conf /opt/bitnami/valkey/etc/valkey.conf\nfi\n\necho \"\" >> /opt/bitnami/valkey/etc/replica.conf\necho \"replica-announce-port $VALKEYPORT\" >> /opt/bitnami/valkey/etc/replica.conf\necho \"replica-announce-ip $(get_full_hostname \"$HOSTNAME\")\" >> /opt/bitnami/valkey/etc/replica.conf\nARGS=(\"--port\" \"${VALKEY_PORT}\")\nARGS+=(\"--replicaof\" \"${VALKEY_PRIMARY_HOST}\" \"${VALKEY_PRIMARY_PORT_NUMBER}\")\nVALKEY_AUTH_CONF=\"$(mktemp /tmp/valkey-auth-XXXXXX.conf)\"\nchmod 600 \"${VALKEY_AUTH_CONF}\"\nprintf \"requirepass %s\\nprimaryauth %s\\n\" \"${VALKEY_PASSWORD}\" \"${VALKEY_PRIMARY_PASSWORD}\" > \"${VALKEY_AUTH_CONF}\"\nARGS+=(\"--include\" \"${VALKEY_AUTH_CONF}\")\nARGS+=(\"--include\" \"/opt/bitnami/valkey/etc/valkey.conf\")\nARGS+=(\"--include\" \"/opt/bitnami/valkey/etc/replica.conf\")\nexec valkey-server \"${ARGS[@]}\"\n"
+---
+apiVersion: "v1"
+kind: "ConfigMap"
+metadata:
+  name: "netbox"
+  namespace: "netbox"
+  labels:
+    app.kubernetes.io/instance: "netbox"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/name: "netbox"
+    app.kubernetes.io/version: "v4.7.7"
+    helm.sh/chart: "netbox-8.5.0"
+data:
+  configuration.py: "\n\"\"\"\nThis file serves as a base configuration for Netbox\nhttps://netboxlabs.com/docs/netbox/en/stable/configuration/\n\"\"\"\n\nimport json\nimport os\nimport re\nfrom pathlib import Path\n\nimport yaml\n\n\ndef _deep_merge(source, destination):\n    \"\"\"Inspired by https://stackoverflow.com/a/20666342\"\"\"\n    for key, value in source.items():\n        dst_value = destination.get(key)\n\n        if isinstance(value, dict) and isinstance(dst_value, dict):\n            _deep_merge(value, dst_value)\n        else:\n            destination[key] = value\n\n    return destination\n\n\ndef _load_yaml() -> None:\n    \"\"\"Load YAML from files\"\"\"\n    extra_config_base = Path(\"/run/config/extra\")\n    config_files = [Path(\"/run/config/netbox/netbox.yaml\")]\n\n    config_files.extend(sorted(extra_config_base.glob(\"*/*.yaml\")))\n\n    for config_file in config_files:\n        with open(config_file, \"r\", encoding=\"utf-8\") as f:\n            config = yaml.safe_load(f)\n        _deep_merge(config, globals())\n\n\ndef _read_secret(secret_name: str, secret_key: str, default: str | None = None) -> str | None:\n    \"\"\"Read secret from file\"\"\"\n    try:\n        secret = open(\n            f\"/run/secrets/{secret_name}/{secret_key}\",\n            \"r\",\n            encoding=\"utf-8\",\n        )\n    except EnvironmentError:\n        return default\n    with secret:\n        return secret.read().strip()\n\n\nCORS_ORIGIN_REGEX_WHITELIST = []\nDATABASES = {}\nEMAIL = {}\nREDIS = {}\n\n_load_yaml()\n\nprovided_secret_name = os.getenv(\"SECRET_NAME\", \"netbox\")\n\nDATABASES[\"default\"][\"PASSWORD\"] = _read_secret(provided_secret_name, \"db_password\")\nEMAIL[\"PASSWORD\"] = _read_secret(provided_secret_name, \"email_password\")\nREDIS[\"tasks\"][\"PASSWORD\"] = _read_secret(provided_secret_name, \"tasks_password\")\nREDIS[\"caching\"][\"PASSWORD\"] = _read_secret(provided_secret_name, \"cache_password\")\nSECRET_KEY = _read_secret(provided_secret_name, \"secret_key\")\n\n# Read API token peppers from secret (JSON with integer or string keys)\n_peppers_raw = _read_secret(provided_secret_name, \"api_token_peppers\")\nif _peppers_raw:\n    try:\n        API_TOKEN_PEPPERS = {int(k): v for k, v in json.loads(_peppers_raw).items()}\n    except (json.JSONDecodeError, ValueError, TypeError) as exc:\n        raise ValueError(\n            f\"Invalid api_token_peppers secret: expected a JSON object mapping numeric \"\n            f'string keys to string values, e.g. {{\"1\": \"random-string...\"}}. '\n            f\"Keys are converted to integers at load time. Error: {exc}\"\n        ) from exc\n\n# Post-process certain values\nCORS_ORIGIN_REGEX_WHITELIST = [re.compile(r) for r in CORS_ORIGIN_REGEX_WHITELIST]\nif \"SENTINELS\" in REDIS[\"tasks\"]:\n    REDIS[\"tasks\"][\"SENTINELS\"] = [tuple(x.split(r\":\")) for x in REDIS[\"tasks\"][\"SENTINELS\"]]\nif \"SENTINELS\" in REDIS[\"caching\"]:\n    REDIS[\"caching\"][\"SENTINELS\"] = [tuple(x.split(r\":\")) for x in REDIS[\"caching\"][\"SENTINELS\"]]\nif ALLOWED_HOSTS_INCLUDES_POD_ID:\n    ALLOWED_HOSTS.append(os.getenv(\"POD_IP\"))"
+  netbox.yaml: "ALLOWED_HOSTS: [\"netbox.walnuts.dev\"]\nALLOWED_HOSTS_INCLUDES_POD_ID: true\n\nDATABASES:\n  default:\n    HOST: \"postgresql-default-rw.databases.svc.cluster.local\"\n    USER: \"netbox\"\n    NAME: \"netbox\"\n    PORT: 5432\n    ENGINE: \"django.db.backends.postgresql\"\n    OPTIONS:\n      sslmode: prefer\n      target_session_attrs: read-write\n    CONN_MAX_AGE: 300\n    DISABLE_SERVER_SIDE_CURSORS: false\n\nADMINS: []\nALLOW_TOKEN_RETRIEVAL: false\nAUTH_PASSWORD_VALIDATORS: []\nALLOWED_URL_SCHEMES: [\"file\",\"ftp\",\"ftps\",\"http\",\"https\",\"irc\",\"mailto\",\"sftp\",\"ssh\",\"tel\",\"telnet\",\"tftp\",\"vnc\",\"xmpp\"]\nBANNER_BOTTOM: \"\"\nBANNER_LOGIN: \"\"\nBANNER_TOP: \"\"\nBASE_PATH: \"\"\nCHANGELOG_RETENTION: 90\nCUSTOM_VALIDATORS: {}\nDEFAULT_USER_PREFERENCES: {}\nCORS_ORIGIN_ALLOW_ALL: false\nCORS_ORIGIN_WHITELIST: []\nCORS_ORIGIN_REGEX_WHITELIST: []\nCSRF_TRUSTED_ORIGINS: [\"https://netbox.walnuts.dev\"]\nDATA_UPLOAD_MAX_MEMORY_SIZE: 2621440\nDEBUG: false\nDEFAULT_LANGUAGE: \"en-us\"\n\nEMAIL:\n  SERVER: \"smtp.resend.com\"\n  PORT: 587\n  USERNAME: \"resend\"\n  USE_SSL: false\n  USE_TLS: true\n  SSL_CERTFILE: \"\"\n  SSL_KEYFILE: \"\"\n  TIMEOUT: 10\n  FROM_EMAIL: \"netbox@resend.walnuts.dev\"\n\nENFORCE_GLOBAL_UNIQUE: true\nEXEMPT_VIEW_PERMISSIONS: []\nFIELD_CHOICES: {}\nFILE_UPLOAD_MAX_MEMORY_SIZE: 2621440\nGRAPHQL_ENABLED: true\nHTTP_PROXIES: {}\nINTERNAL_IPS: [\"127.0.0.1\",\"::1\"]\nJOB_RETENTION: 90\nLOGGING: {}\nLOGIN_PERSISTENCE: true\nLOGIN_REQUIRED: true\nLOGIN_TIMEOUT: 1209600\nLOGOUT_REDIRECT_URL: \"home\"\nMAINTENANCE_MODE: false\nMAPS_URL: \"https://maps.google.com/?q=\"\nMAX_PAGE_SIZE: 1000\nMEDIA_ROOT: /opt/netbox/netbox/media\nSTORAGES: {\"default\":{\"BACKEND\":\"storages.backends.s3boto3.S3Boto3Storage\",\"OPTIONS\":{\"addressing_style\":\"path\",\"bucket_name\":\"netbox-media\",\"default_acl\":\"private\",\"endpoint_url\":\"https://seaweedfs.local.walnuts.dev\"}},\"scripts\":{\"BACKEND\":\"storages.backends.s3boto3.S3Boto3Storage\",\"OPTIONS\":{\"addressing_style\":\"path\",\"bucket_name\":\"netbox-scripts\",\"default_acl\":\"private\",\"endpoint_url\":\"https://seaweedfs.local.walnuts.dev\"}}}\nMETRICS_ENABLED: false\nPAGINATE_COUNT: 50\nPLUGINS: []\nPLUGINS_CONFIG: {}\nPOWERFEED_DEFAULT_AMPERAGE: 15\nPOWERFEED_DEFAULT_MAX_UTILIZATION: 80\nPOWERFEED_DEFAULT_VOLTAGE: 120\nPREFER_IPV4: false\nRACK_ELEVATION_DEFAULT_UNIT_HEIGHT: 22\nRACK_ELEVATION_DEFAULT_UNIT_WIDTH: 220\nREMOTE_AUTH_ENABLED: true\nREMOTE_AUTH_BACKEND: [\"social_core.backends.open_id_connect.OpenIdConnectAuth\"]\nREMOTE_AUTH_HEADER: \"HTTP_REMOTE_USER\"\nREMOTE_AUTH_USER_FIRST_NAME: \"HTTP_REMOTE_USER_FIRST_NAME\"\nREMOTE_AUTH_USER_LAST_NAME: \"HTTP_REMOTE_USER_LAST_NAME\"\nREMOTE_AUTH_USER_EMAIL: \"HTTP_REMOTE_USER_EMAIL\"\nREMOTE_AUTH_AUTO_CREATE_USER: true\nREMOTE_AUTH_AUTO_CREATE_GROUPS: false\nREMOTE_AUTH_DEFAULT_GROUPS: []\nREMOTE_AUTH_DEFAULT_PERMISSIONS: {}\nREMOTE_AUTH_GROUP_SYNC_ENABLED: false\nREMOTE_AUTH_GROUP_HEADER: \"HTTP_REMOTE_USER_GROUP\"\nREMOTE_AUTH_SUPERUSER_GROUPS: []\nREMOTE_AUTH_SUPERUSERS: []\nREMOTE_AUTH_STAFF_GROUPS: []\nREMOTE_AUTH_STAFF_USERS: []\nREMOTE_AUTH_GROUP_SEPARATOR: \"|\"\nRELEASE_CHECK_URL: \"\"\n\nREDIS:\n  tasks:\n    HOST: \"netbox-valkey-primary\"\n    PORT: 6379\n    USERNAME: \"\"\n    DATABASE: 0\n    SSL: false\n    INSECURE_SKIP_TLS_VERIFY: false\n    CA_CERT_PATH: \"\"\n  caching:\n    HOST: \"netbox-valkey-primary\"\n    PORT: 6379\n    USERNAME: \"\"\n    DATABASE: 1\n    SSL: false\n    INSECURE_SKIP_TLS_VERIFY: false\n    CA_CERT_PATH: \"\"\n\nREPORTS_ROOT: /opt/netbox/netbox/reports\nRQ_DEFAULT_TIMEOUT: 300\nSCRIPTS_ROOT: /opt/netbox/netbox/scripts\nCSRF_COOKIE_NAME: \"csrftoken\"\nSESSION_COOKIE_NAME: sessionid\nTRANSLATION_ENABLED: true\nTIME_ZONE: \"Asia/Tokyo\"\nDATE_FORMAT: \"N j, Y\"\nSHORT_DATE_FORMAT: \"Y-m-d\"\nTIME_FORMAT: \"g:i a\"\nSHORT_TIME_FORMAT: \"H:i:s\"\nDATETIME_FORMAT: \"N j, Y g:i a\"\nSHORT_DATETIME_FORMAT: \"Y-m-d H:i\""
+---
+apiVersion: "batch/v1"
+kind: "CronJob"
+metadata:
+  name: "netbox-housekeeping"
+  namespace: "netbox"
+  labels:
+    app.kubernetes.io/instance: "netbox"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/name: "netbox"
+    app.kubernetes.io/version: "v4.7.7"
+    helm.sh/chart: "netbox-8.5.0"
+    app.kubernetes.io/component: "housekeeping"
+spec:
+  concurrencyPolicy: "Forbid"
+  failedJobsHistoryLimit: 5
+  schedule: "0 0 * * *"
+  successfulJobsHistoryLimit: 5
+  suspend: false
+  timeZone: "Asia/Tokyo"
+  jobTemplate:
+    metadata:
+      labels:
+        app.kubernetes.io/name: "netbox"
+        helm.sh/chart: "netbox-8.5.0"
+        app.kubernetes.io/instance: "netbox"
+        app.kubernetes.io/managed-by: "Helm"
+        app.kubernetes.io/version: "v4.7.7"
+    spec:
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/instance: "netbox"
+            app.kubernetes.io/managed-by: "Helm"
+            app.kubernetes.io/name: "netbox"
+            app.kubernetes.io/version: "v4.7.7"
+            helm.sh/chart: "netbox-8.5.0"
+            app.kubernetes.io/component: "housekeeping"
+        spec:
+          serviceAccountName: "netbox"
+          automountServiceAccountToken: false
+          securityContext:
+            fsGroup: 1000
+            fsGroupChangePolicy: "Always"
+            supplementalGroups: []
+            sysctls: []
+          containers:
+            - name: "netbox-housekeeping"
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop:
+                    - "ALL"
+                privileged: false
+                readOnlyRootFilesystem: true
+                runAsGroup: 1000
+                runAsNonRoot: true
+                runAsUser: 1000
+                seLinuxOptions: {}
+                seccompProfile:
+                  type: "RuntimeDefault"
+              image: "ghcr.io/ghcr.io/netbox-community/netbox:v4.6.8@sha256:3a105e0cc585aa823f327e1034dc5fb7a6e1cea6d210c5bf61badd68d784650d"
+              imagePullPolicy: "IfNotPresent"
+              command:
+                - "/opt/netbox/venv/bin/python"
+                - "/opt/netbox/netbox/manage.py"
+                - "housekeeping"
+              volumeMounts:
+                - name: "config"
+                  mountPath: "/etc/netbox/config/configuration.py"
+                  subPath: "configuration.py"
+                  readOnly: true
+                - name: "config"
+                  mountPath: "/run/config/netbox"
+                  readOnly: true
+                - name: "secrets"
+                  mountPath: "/run/secrets/netbox"
+                  readOnly: true
+                - name: "netbox-tmp"
+                  mountPath: "/tmp"
+                - name: "media"
+                  mountPath: "/opt/netbox/netbox/media"
+                  subPath: ""
+                  readOnly: false
+          volumes:
+            - name: "config"
+              configMap:
+                name: "netbox"
+            - name: "secrets"
+              projected:
+                sources:
+                  - secret:
+                      name: "netbox"
+                      items:
+                        - key: "secret_key"
+                          path: "secret_key"
+                  - secret:
+                      name: "netbox"
+                      optional: true
+                      items:
+                        - key: "api_token_peppers"
+                          path: "api_token_peppers"
+                  - secret:
+                      name: "netbox"
+                      items:
+                        - key: "smtp-password"
+                          path: "email_password"
+                  - secret:
+                      name: "netbox"
+                      items:
+                        - key: "db-password"
+                          path: "db_password"
+                  - secret:
+                      name: "netbox"
+                      items:
+                        - key: "valkey_password"
+                          path: "tasks_password"
+                  - secret:
+                      name: "netbox"
+                      items:
+                        - key: "valkey_password"
+                          path: "cache_password"
+            - name: "netbox-tmp"
+              emptyDir:
+                medium: "Memory"
+            - name: "media"
+              emptyDir: {}
+          restartPolicy: "OnFailure"
+---
+apiVersion: "apps/v1"
+kind: "Deployment"
+metadata:
+  name: "netbox"
+  namespace: "netbox"
+  labels:
+    app.kubernetes.io/instance: "netbox"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/name: "netbox"
+    app.kubernetes.io/version: "v4.7.7"
+    helm.sh/chart: "netbox-8.5.0"
+    app.kubernetes.io/component: "netbox"
+spec:
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: "netbox"
+      app.kubernetes.io/name: "netbox"
+      app.kubernetes.io/component: "netbox"
+  strategy:
+    type: "RollingUpdate"
+  template:
+    metadata:
+      annotations:
+        checksum/config: "b169d5f387ad9237bc93ecbe288bc0973c0f323cee1e8bf58b73137758a6a64d"
+      labels:
+        app.kubernetes.io/instance: "netbox"
+        app.kubernetes.io/managed-by: "Helm"
+        app.kubernetes.io/name: "netbox"
+        app.kubernetes.io/version: "v4.7.7"
+        helm.sh/chart: "netbox-8.5.0"
+        app.kubernetes.io/component: "netbox"
+    spec:
+      serviceAccountName: "netbox"
+      automountServiceAccountToken: false
+      securityContext:
+        fsGroup: 1000
+        fsGroupChangePolicy: "Always"
+        supplementalGroups: []
+        sysctls: []
+      initContainers:
+        - name: "init-dirs"
+          image: "docker.io/busybox:1.38.0"
+          imagePullPolicy: "IfNotPresent"
+          command:
+            - "/bin/sh"
+            - "-c"
+            - "mkdir -p /opt/unit/state /opt/unit/tmp"
+          resources:
+            limits:
+              cpu: "150m"
+              ephemeral-storage: "2Gi"
+              memory: "192Mi"
+            requests:
+              cpu: "100m"
+              ephemeral-storage: "50Mi"
+              memory: "128Mi"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - "ALL"
+            readOnlyRootFilesystem: true
+            runAsGroup: 1000
+            runAsNonRoot: true
+            runAsUser: 1000
+            seLinuxOptions: {}
+            seccompProfile:
+              type: "RuntimeDefault"
+          volumeMounts:
+            - name: "optunit"
+              mountPath: "/opt/unit"
+      containers:
+        - name: "netbox"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - "ALL"
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1000
+            runAsNonRoot: true
+            runAsUser: 1000
+            seLinuxOptions: {}
+            seccompProfile:
+              type: "RuntimeDefault"
+          image: "ghcr.io/ghcr.io/netbox-community/netbox:v4.6.8@sha256:3a105e0cc585aa823f327e1034dc5fb7a6e1cea6d210c5bf61badd68d784650d"
+          imagePullPolicy: "IfNotPresent"
+          env:
+            - name: "SUPERUSER_NAME"
+              valueFrom:
+                secretKeyRef:
+                  name: "netbox"
+                  key: "username"
+            - name: "SUPERUSER_EMAIL"
+              valueFrom:
+                secretKeyRef:
+                  name: "netbox"
+                  key: "email"
+            - name: "GRANIAN_WORKERS"
+              value: "1"
+            - name: "POD_IP"
+              valueFrom:
+                fieldRef:
+                  apiVersion: "v1"
+                  fieldPath: "status.podIP"
+          ports:
+            - name: "http"
+              containerPort: 8080
+              protocol: "TCP"
+          livenessProbe:
+            failureThreshold: 3
+            initialDelaySeconds: 0
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 1
+            tcpSocket:
+              port: "http"
+          readinessProbe:
+            failureThreshold: 3
+            initialDelaySeconds: 0
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 1
+            httpGet:
+              path: "/login/"
+              port: "http"
+              httpHeaders:
+                - name: "Host"
+                  value: "netbox.walnuts.dev"
+          startupProbe:
+            failureThreshold: 100
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 1
+            httpGet:
+              path: "/login/"
+              port: "http"
+              httpHeaders:
+                - name: "Host"
+                  value: "netbox.walnuts.dev"
+          volumeMounts:
+            - name: "config"
+              mountPath: "/etc/netbox/config/configuration.py"
+              subPath: "configuration.py"
+              readOnly: true
+            - name: "config"
+              mountPath: "/run/config/netbox"
+              readOnly: true
+            - name: "secrets"
+              mountPath: "/run/secrets/netbox"
+              readOnly: true
+            - name: "netbox-tmp"
+              mountPath: "/tmp"
+            - name: "media"
+              mountPath: "/opt/netbox/netbox/media"
+              subPath: ""
+            - name: "optunit"
+              mountPath: "/opt/unit"
+            - name: "secrets"
+              mountPath: "/run/secrets/superuser_password"
+              subPath: "superuser_password"
+              readOnly: true
+            - name: "secrets"
+              mountPath: "/run/secrets/superuser_api_token"
+              subPath: "superuser_api_token"
+              readOnly: true
+            - mountPath: "/var/run/secrets/sts.seaweedfs.com/serviceaccount"
+              name: "seaweedfs-sa-token"
+              readOnly: true
+          resources:
+            limits:
+              cpu: "2"
+              memory: "3Gi"
+            requests:
+              cpu: "95m"
+              memory: "700Mi"
+      volumes:
+        - name: "config"
+          configMap:
+            name: "netbox"
+        - name: "secrets"
+          projected:
+            sources:
+              - secret:
+                  name: "netbox"
+                  items:
+                    - key: "secret_key"
+                      path: "secret_key"
+              - secret:
+                  name: "netbox"
+                  optional: true
+                  items:
+                    - key: "api_token_peppers"
+                      path: "api_token_peppers"
+              - secret:
+                  name: "netbox"
+                  items:
+                    - key: "smtp-password"
+                      path: "email_password"
+              - secret:
+                  name: "netbox"
+                  items:
+                    - key: "password"
+                      path: "superuser_password"
+                    - key: "api_token"
+                      path: "superuser_api_token"
+              - secret:
+                  name: "netbox"
+                  items:
+                    - key: "db-password"
+                      path: "db_password"
+              - secret:
+                  name: "netbox"
+                  items:
+                    - key: "valkey_password"
+                      path: "tasks_password"
+              - secret:
+                  name: "netbox"
+                  items:
+                    - key: "valkey_password"
+                      path: "cache_password"
+        - name: "netbox-tmp"
+          emptyDir:
+            medium: "Memory"
+        - name: "optunit"
+          emptyDir:
+            medium: "Memory"
+        - name: "media"
+          emptyDir: {}
+        - name: "seaweedfs-sa-token"
+          projected:
+            sources:
+              - serviceAccountToken:
+                  audience: "sts.seaweedfs.com"
+                  expirationSeconds: 86400
+                  path: "token"
+      topologySpreadConstraints:
+        - labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: "netbox"
+          maxSkew: 1
+          topologyKey: "kubernetes.io/hostname"
+          whenUnsatisfiable: "ScheduleAnyway"
+---
+apiVersion: "autoscaling/v2"
+kind: "HorizontalPodAutoscaler"
+metadata:
+  name: "netbox"
+  namespace: "netbox"
+  labels:
+    app.kubernetes.io/instance: "netbox"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/name: "netbox"
+    app.kubernetes.io/version: "v4.7.7"
+    helm.sh/chart: "netbox-8.5.0"
+    app.kubernetes.io/component: "netbox"
+spec:
+  scaleTargetRef:
+    apiVersion: "apps/v1"
+    kind: "Deployment"
+    name: "netbox"
+  minReplicas: 1
+  maxReplicas: 3
+  metrics:
+    - type: "Resource"
+      resource:
+        name: "cpu"
+        target:
+          type: "Utilization"
+          averageUtilization: 95
+---
+apiVersion: "gateway.networking.k8s.io/v1"
+kind: "HTTPRoute"
+metadata:
+  name: "netbox"
+  namespace: "netbox"
+  labels:
+    app.kubernetes.io/instance: "netbox"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/name: "netbox"
+    app.kubernetes.io/version: "v4.7.7"
+    helm.sh/chart: "netbox-8.5.0"
+  annotations:
+    external-dns-cloudflare.alpha.kubernetes.io/cloudflare-proxied: "true"
+spec:
+  parentRefs:
+    - name: "envoy-gateway"
+      namespace: "envoy-gateway-system"
+  hostnames:
+    - "netbox.walnuts.dev"
+  rules:
+    - matches:
+        - path:
+            type: "PathPrefix"
+            value: "/"
+      backendRefs:
+        - name: "netbox"
+          port: 80
+---
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "Role"
+metadata:
+  name: "netbox"
+  labels:
+    app.kubernetes.io/instance: "netbox"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/name: "netbox"
+    app.kubernetes.io/version: "v4.7.7"
+    helm.sh/chart: "netbox-8.5.0"
+  namespace: "netbox"
+rules:
+  - apiGroups:
+      - "apps"
+    resources:
+      - "statefulsets"
+      - "deployments"
+      - "replicasets"
+    verbs:
+      - "get"
+      - "list"
+      - "watch"
+---
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "RoleBinding"
+metadata:
+  name: "netbox"
+  labels:
+    app.kubernetes.io/instance: "netbox"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/name: "netbox"
+    app.kubernetes.io/version: "v4.7.7"
+    helm.sh/chart: "netbox-8.5.0"
+  namespace: "netbox"
+roleRef:
+  kind: "Role"
+  name: "netbox"
+  apiGroup: "rbac.authorization.k8s.io"
+subjects:
+  - kind: "ServiceAccount"
+    name: "netbox"
+    namespace: "netbox"
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  name: "netbox"
+  namespace: "netbox"
+  labels:
+    app.kubernetes.io/instance: "netbox"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/name: "netbox"
+    app.kubernetes.io/version: "v4.7.7"
+    helm.sh/chart: "netbox-8.5.0"
+spec:
+  type: "ClusterIP"
+  ports:
+    - port: 80
+      targetPort: "http"
+      protocol: "TCP"
+      name: "http"
+      nodePort: null
+  selector:
+    app.kubernetes.io/name: "netbox"
+    app.kubernetes.io/instance: "netbox"
+    app.kubernetes.io/component: "netbox"
+  sessionAffinity: "None"
+---
+apiVersion: "apps/v1"
+kind: "Deployment"
+metadata:
+  name: "netbox-worker"
+  namespace: "netbox"
+  labels:
+    app.kubernetes.io/instance: "netbox"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/name: "netbox"
+    app.kubernetes.io/version: "v4.7.7"
+    helm.sh/chart: "netbox-8.5.0"
+    app.kubernetes.io/component: "worker"
+spec:
+  replicas: 1
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: "netbox"
+      app.kubernetes.io/name: "netbox"
+      app.kubernetes.io/component: "worker"
+  strategy:
+    type: "RollingUpdate"
+  template:
+    metadata:
+      annotations:
+        checksum/config: "f5c7fe2e8c8b812df1191ab849bd7199079513a8e4373f562d681d8abd28ca8e"
+      labels:
+        app.kubernetes.io/instance: "netbox"
+        app.kubernetes.io/managed-by: "Helm"
+        app.kubernetes.io/name: "netbox"
+        app.kubernetes.io/version: "v4.7.7"
+        helm.sh/chart: "netbox-8.5.0"
+        app.kubernetes.io/component: "worker"
+    spec:
+      serviceAccountName: "netbox"
+      automountServiceAccountToken: true
+      securityContext:
+        fsGroup: 1000
+        fsGroupChangePolicy: "Always"
+        supplementalGroups: []
+        sysctls: []
+      initContainers:
+        - name: "wait-for-backend"
+          image: "docker.io/rancher/kubectl:v1.36.2"
+          imagePullPolicy: "IfNotPresent"
+          command:
+            - "/bin/kubectl"
+          args:
+            - "rollout"
+            - "status"
+            - "deployment"
+            - "$(DEPLOYMENT_NAME)"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - "ALL"
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: "RuntimeDefault"
+          resources:
+            limits:
+              cpu: "150m"
+              ephemeral-storage: "2Gi"
+              memory: "192Mi"
+            requests:
+              cpu: "100m"
+              ephemeral-storage: "50Mi"
+              memory: "128Mi"
+          env:
+            - name: "DEPLOYMENT_NAME"
+              value: "netbox"
+      containers:
+        - name: "netbox-worker"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - "ALL"
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1000
+            runAsNonRoot: true
+            runAsUser: 1000
+            seLinuxOptions: {}
+            seccompProfile:
+              type: "RuntimeDefault"
+          image: "ghcr.io/ghcr.io/netbox-community/netbox:v4.6.8@sha256:3a105e0cc585aa823f327e1034dc5fb7a6e1cea6d210c5bf61badd68d784650d"
+          imagePullPolicy: "IfNotPresent"
+          command:
+            - "/opt/netbox/venv/bin/python"
+            - "/opt/netbox/netbox/manage.py"
+            - "rqworker"
+          volumeMounts:
+            - name: "config"
+              mountPath: "/etc/netbox/config/configuration.py"
+              subPath: "configuration.py"
+              readOnly: true
+            - name: "config"
+              mountPath: "/run/config/netbox"
+              readOnly: true
+            - name: "secrets"
+              mountPath: "/run/secrets/netbox"
+              readOnly: true
+            - name: "netbox-tmp"
+              mountPath: "/tmp"
+            - name: "media"
+              mountPath: "/opt/netbox/netbox/media"
+              subPath: ""
+              readOnly: false
+          resources:
+            limits:
+              cpu: "1"
+              memory: "1Gi"
+            requests:
+              cpu: "5m"
+              memory: "233Mi"
+      volumes:
+        - name: "config"
+          configMap:
+            name: "netbox"
+        - name: "secrets"
+          projected:
+            sources:
+              - secret:
+                  name: "netbox"
+                  items:
+                    - key: "secret_key"
+                      path: "secret_key"
+              - secret:
+                  name: "netbox"
+                  optional: true
+                  items:
+                    - key: "api_token_peppers"
+                      path: "api_token_peppers"
+              - secret:
+                  name: "netbox"
+                  items:
+                    - key: "smtp-password"
+                      path: "email_password"
+              - secret:
+                  name: "netbox"
+                  items:
+                    - key: "password"
+                      path: "superuser_password"
+                    - key: "api_token"
+                      path: "superuser_api_token"
+              - secret:
+                  name: "netbox"
+                  items:
+                    - key: "db-password"
+                      path: "db_password"
+              - secret:
+                  name: "netbox"
+                  items:
+                    - key: "valkey_password"
+                      path: "tasks_password"
+              - secret:
+                  name: "netbox"
+                  items:
+                    - key: "valkey_password"
+                      path: "cache_password"
+        - name: "netbox-tmp"
+          emptyDir:
+            medium: "Memory"
+        - name: "media"
+          emptyDir: {}
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "netbox"
+spec:
+  data:
+    - remoteRef:
+        key: "netbox"
+        property: "superuser-password"
+      secretKey: "superuser_password"
+    - remoteRef:
+        key: "netbox"
+        property: "superuser-api-token"
+      secretKey: "superuser_api_token"
+    - remoteRef:
+        key: "netbox"
+        property: "secret_key"
+      secretKey: "secret_key"
+    - remoteRef:
+        key: "netbox"
+        property: "api_token_peppers"
+      secretKey: "api_token_peppers1"
+    - remoteRef:
+        key: "postgres_passwords"
+        property: "netbox"
+      secretKey: "db_password"
+    - remoteRef:
+        key: "resend"
+        property: "api-key"
+      secretKey: "smtp_password"
+    - remoteRef:
+        key: "netbox"
+        property: "valkey_password"
+      secretKey: "valkey_password"
+  refreshInterval: "1m"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword"
+  target:
+    name: "netbox"
+    template:
+      data:
+        api_token: "{{ .superuser_api_token }}"
+        api_token_peppers: "{\"1\": \"{{ .api_token_peppers1 }}\"}"
+        db-password: "{{ .db_password }}"
+        email: "netbox-admin@walnuts.dev"
+        password: "{{ .superuser_password }}"
+        secret_key: "{{ .secret_key }}"
+        smtp-password: "{{ .smtp_password }}"
+        username: "netbox-admin"
+        valkey_password: "{{ .valkey_password }}"
+      engineVersion: "v2"
+      type: "Opaque"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "netbox-oidc-config"
+spec:
+  data:
+    - remoteRef:
+        key: "terraform-oidc-netbox"
+        property: "netbox-oidc-client-id"
+      secretKey: "client_id"
+    - remoteRef:
+        key: "terraform-oidc-netbox"
+        property: "netbox-oidc-client-secret"
+      secretKey: "client_secret"
+  refreshInterval: "1m"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword"
+  target:
+    name: "netbox-oidc-config"
+    template:
+      data:
+        oidc.py: "SOCIAL_AUTH_OIDC_KEY = '{{ .client_id }}'\nSOCIAL_AUTH_OIDC_SECRET = '{{ .client_secret }}'\nSOCIAL_AUTH_OIDC_OIDC_ENDPOINT = 'https://auth.walnuts.dev'\n"
+      engineVersion: "v2"
+      type: "Opaque"
+---
+apiVersion: "v1"
+kind: "ServiceAccount"
+metadata:
+  name: "netbox"
+  namespace: "netbox"
+---
+apiVersion: "cilium.io/v2"
+kind: "CiliumNetworkPolicy"
+metadata:
+  name: "netbox-egress"
+  namespace: "netbox"
+spec:
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: "kube-system"
+            k8s:k8s-app: "kube-dns"
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: "UDP"
+            - port: "53"
+              protocol: "TCP"
+    - toEntities:
+        - "kube-apiserver"
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: "TCP"
+            - port: "6443"
+              protocol: "TCP"
+    - toEndpoints:
+        - matchLabels:
+            k8s:cnpg.io/cluster: "postgresql-default"
+            k8s:cnpg.io/instanceRole: "primary"
+            k8s:io.kubernetes.pod.namespace: "databases"
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: "TCP"
+    - toEndpoints:
+        - matchLabels:
+            k8s:app.kubernetes.io/instance: "netbox"
+            k8s:app.kubernetes.io/name: "valkey"
+            k8s:io.kubernetes.pod.namespace: "netbox"
+      toPorts:
+        - ports:
+            - port: "6379"
+              protocol: "TCP"
+    - toCIDRSet:
+        - cidr: "0.0.0.0/0"
+          except:
+            - "0.0.0.0/8"
+            - "10.0.0.0/8"
+            - "100.64.0.0/10"
+            - "127.0.0.0/8"
+            - "169.254.0.0/16"
+            - "172.16.0.0/12"
+            - "192.0.0.0/24"
+            - "192.0.2.0/24"
+            - "192.168.0.0/16"
+            - "198.18.0.0/15"
+            - "198.51.100.0/24"
+            - "203.0.113.0/24"
+            - "224.0.0.0/4"
+            - "240.0.0.0/4"
+        - cidr: "::/0"
+          except:
+            - "::/128"
+            - "::1/128"
+            - "64:ff9b::/96"
+            - "100::/64"
+            - "2001:db8::/32"
+            - "fc00::/7"
+            - "fe80::/10"
+            - "ff00::/8"
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: "TCP"
+            - port: "587"
+              protocol: "TCP"
+    - toEndpoints:
+        - matchLabels:
+            k8s:app.kubernetes.io/component: "proxy"
+            k8s:app.kubernetes.io/managed-by: "envoy-gateway"
+            k8s:app.kubernetes.io/name: "envoy"
+            k8s:gateway.envoyproxy.io/owning-gateway-name: "envoy-gateway"
+            k8s:gateway.envoyproxy.io/owning-gateway-namespace: "envoy-gateway-system"
+            k8s:io.kubernetes.pod.namespace: "envoy-gateway-system"
+        - matchLabels:
+            k8s:app.kubernetes.io/component: "proxy"
+            k8s:app.kubernetes.io/managed-by: "envoy-gateway"
+            k8s:app.kubernetes.io/name: "envoy"
+            k8s:gateway.envoyproxy.io/owning-gateway-name: "envoy-gateway-internal"
+            k8s:gateway.envoyproxy.io/owning-gateway-namespace: "envoy-gateway-system"
+            k8s:io.kubernetes.pod.namespace: "envoy-gateway-system"
+      toPorts:
+        - ports:
+            - port: "10443"
+              protocol: "TCP"
+  endpointSelector:
+    matchLabels:
+      k8s:app.kubernetes.io/instance: "netbox"
+      k8s:app.kubernetes.io/name: "netbox"
+---
+apiVersion: "networking.k8s.io/v1"
+kind: "NetworkPolicy"
+metadata:
+  name: "netbox-ingress"
+  namespace: "netbox"
+spec:
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "envoy-gateway-system"
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: "proxy"
+              app.kubernetes.io/managed-by: "envoy-gateway"
+              app.kubernetes.io/name: "envoy"
+      ports:
+        - port: 8080
+          protocol: "TCP"
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/component: "netbox"
+      app.kubernetes.io/instance: "netbox"
+      app.kubernetes.io/name: "netbox"
+  policyTypes:
+    - "Ingress"

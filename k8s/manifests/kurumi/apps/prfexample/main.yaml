@@ -1,0 +1,448 @@
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "scylla-cluster-local-serving-ca"
+  namespace: "prfexample"
+spec:
+  dataFrom:
+    - extract:
+        key: "scylla-cluster-local-serving-ca"
+  refreshInterval: "1h"
+  secretStoreRef:
+    kind: "SecretStore"
+    name: "scylla-client-cert"
+  target:
+    name: "scylla-cluster-local-serving-ca"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "scylla-cluster-local-client-ca"
+  namespace: "prfexample"
+spec:
+  dataFrom:
+    - extract:
+        key: "scylla-cluster-local-client-ca"
+  refreshInterval: "1h"
+  secretStoreRef:
+    kind: "SecretStore"
+    name: "scylla-client-cert"
+  target:
+    name: "scylla-cluster-local-client-ca"
+---
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "Role"
+metadata:
+  name: "prfexample-read-scylla-client-cert"
+  namespace: "databases"
+rules:
+  - apiGroups:
+      - ""
+    resourceNames:
+      - "scylla-cluster-local-client-ca"
+      - "scylla-cluster-local-serving-ca"
+    resources:
+      - "secrets"
+    verbs:
+      - "get"
+---
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "RoleBinding"
+metadata:
+  name: "prfexample-read-scylla-client-cert"
+  namespace: "databases"
+roleRef:
+  kind: "Role"
+  name: "prfexample-read-scylla-client-cert"
+  apiGroup: "rbac.authorization.k8s.io"
+subjects:
+  - kind: "ServiceAccount"
+    name: "prfexample-scylla-secret-reader"
+    namespace: "prfexample"
+---
+apiVersion: "v1"
+kind: "ServiceAccount"
+metadata:
+  name: "prfexample-scylla-secret-reader"
+  namespace: "prfexample"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "SecretStore"
+metadata:
+  name: "scylla-client-cert"
+  namespace: "prfexample"
+spec:
+  provider:
+    kubernetes:
+      auth:
+        serviceAccount:
+          name: "prfexample-scylla-secret-reader"
+          namespace: "prfexample"
+      remoteNamespace: "databases"
+      server:
+        caProvider:
+          name: "kube-root-ca.crt"
+          key: "ca.crt"
+          type: "ConfigMap"
+        url: "https://kubernetes.default.svc"
+---
+apiVersion: "apps/v1"
+kind: "Deployment"
+metadata:
+  name: "prfexample"
+  namespace: "prfexample"
+  labels:
+    app: "prfexample"
+    app.kubernetes.io/name: "prfexample"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: "prfexample"
+      app.kubernetes.io/name: "prfexample"
+  template:
+    metadata:
+      labels:
+        app: "prfexample"
+        app.kubernetes.io/name: "prfexample"
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: "apiserver"
+          env:
+            - name: "OTEL_EXPORTER_OTLP_ENDPOINT"
+              value: "http://default-collector.opentelemetry-collector.svc.cluster.local:4317"
+            - name: "SCYLLA_CA_CERT_PATH"
+              value: "/etc/certs/scylla-db/ca.crt"
+            - name: "SCYLLA_CLIENT_CERT_PATH"
+              value: "/etc/certs/scylla-db-client/tls.crt"
+            - name: "SCYLLA_CLIENT_KEY_PATH"
+              value: "/etc/certs/scylla-db-client/tls.key"
+            - name: "SCYLLA_HOST"
+              value: "scylla-cluster-client.databases.svc.cluster.local"
+            - name: "SCYLLA_PORT"
+              value: "9142"
+            - name: "SCYLLA_USER"
+              valueFrom:
+                secretKeyRef:
+                  name: "prfexample-803a13"
+                  key: "scylladb_username"
+            - name: "SCYLLA_PASSWORD"
+              valueFrom:
+                secretKeyRef:
+                  name: "prfexample-803a13"
+                  key: "scylladb_password"
+            - name: "SERVER_ADDITIONAL_ORIGINS"
+              value: "android:apk-key-hash:lQHKOP1Xm9fdIS_R8RbgdktIxTaucWdqLFaSe7QJTWM"
+          image: "ghcr.io/walnuts1018/prfexample/server:0.0.67@sha256:20d27005fc74db566949d3b58a8e5134870f9f697e0956bd9d84f24e96d6472f"
+          imagePullPolicy: "IfNotPresent"
+          livenessProbe:
+            httpGet:
+              path: "/livez"
+              port: 8080
+          ports:
+            - containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: "/readyz"
+              port: 8080
+          resizePolicy:
+            - resourceName: "cpu"
+              restartPolicy: "NotRequired"
+            - resourceName: "memory"
+              restartPolicy: "RestartContainer"
+          resources:
+            limits:
+              cpu: "500m"
+              memory: "256Mi"
+            requests:
+              cpu: "5m"
+              memory: "20Mi"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - "ALL"
+              add:
+                - "NET_BIND_SERVICE"
+            runAsNonRoot: true
+            runAsUser: 65532
+            seccompProfile:
+              type: "RuntimeDefault"
+          volumeMounts:
+            - name: "tmp"
+              mountPath: "/tmp"
+            - name: "scylla-db-ca-cert"
+              mountPath: "/etc/certs/scylla-db"
+              readOnly: true
+            - name: "scylla-db-client-cert"
+              mountPath: "/etc/certs/scylla-db-client"
+              readOnly: true
+      volumes:
+        - name: "tmp"
+          emptyDir: {}
+        - name: "scylla-db-ca-cert"
+          secret:
+            items:
+              - key: "tls.crt"
+                path: "ca.crt"
+            secretName: "scylla-cluster-local-serving-ca"
+        - name: "scylla-db-client-cert"
+          secret:
+            items:
+              - key: "tls.crt"
+                path: "tls.crt"
+              - key: "tls.key"
+                path: "tls.key"
+            secretName: "scylla-cluster-local-client-ca"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "prfexample-803a13"
+  namespace: "prfexample"
+spec:
+  refreshInterval: "1m"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword"
+  target:
+    name: "prfexample-803a13"
+    template:
+      engineVersion: "v2"
+      type: "Opaque"
+      data:
+        scylladb_password: "{{ .scylladb_password }}"
+        scylladb_username: "prfexample"
+  data:
+    - remoteRef:
+        key: "scylladb"
+        property: "prfexample"
+      secretKey: "scylladb_password"
+---
+apiVersion: "keda.sh/v1alpha1"
+kind: "ScaledObject"
+metadata:
+  name: "prfexample"
+  namespace: "prfexample"
+  labels:
+    app: "prfexample"
+    app.kubernetes.io/name: "prfexample"
+spec:
+  cooldownPeriod: 300
+  maxReplicaCount: 2
+  minReplicaCount: 0
+  scaleTargetRef:
+    apiVersion: "apps/v1"
+    kind: "Deployment"
+    name: "prfexample"
+  triggers:
+    - metadata:
+        interceptorRoute: "prfexample"
+        scalerAddress: "keda-add-ons-http-external-scaler.keda:9090"
+      type: "external-push"
+    - metadata:
+        value: "95"
+      metricType: "Utilization"
+      type: "cpu"
+---
+apiVersion: "autoscaling.k8s.io/v1"
+kind: "VerticalPodAutoscaler"
+metadata:
+  name: "prfexample"
+  namespace: "prfexample"
+  labels:
+    app: "prfexample"
+    app.kubernetes.io/name: "prfexample"
+spec:
+  resourcePolicy:
+    containerPolicies:
+      - containerName: "apiserver"
+        controlledResources:
+          - "memory"
+        maxAllowed:
+          cpu: "500m"
+          memory: "256Mi"
+        minAllowed:
+          cpu: "1m"
+          memory: "10Mi"
+  targetRef:
+    apiVersion: "apps/v1"
+    kind: "Deployment"
+    name: "prfexample"
+  updatePolicy:
+    updateMode: "Auto"
+---
+apiVersion: "gateway.networking.k8s.io/v1"
+kind: "HTTPRoute"
+metadata:
+  name: "prfexample"
+  namespace: "prfexample"
+spec:
+  hostnames:
+    - "prfexample.walnuts.dev"
+  parentRefs:
+    - name: "envoy-gateway"
+      namespace: "envoy-gateway-system"
+  rules:
+    - backendRefs:
+        - name: "keda-add-ons-http-interceptor-proxy"
+          namespace: "keda"
+          port: 8080
+---
+apiVersion: "http.keda.sh/v1beta1"
+kind: "InterceptorRoute"
+metadata:
+  name: "prfexample"
+  namespace: "prfexample"
+spec:
+  rules:
+    - hosts:
+        - "prfexample.walnuts.dev"
+  scalingMetric:
+    concurrency:
+      targetValue: 10
+  target:
+    port: 8080
+    service: "prfexample"
+---
+apiVersion: "networking.k8s.io/v1"
+kind: "NetworkPolicy"
+metadata:
+  name: "prfexample"
+  namespace: "prfexample"
+spec:
+  egress:
+    - ports:
+        - port: 4317
+          protocol: "TCP"
+      to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "opentelemetry-collector"
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: "opentelemetry-collector"
+              app.kubernetes.io/instance: "opentelemetry-collector.default"
+              app.kubernetes.io/name: "default-collector"
+    - ports:
+        - port: 9142
+          protocol: "TCP"
+      to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "databases"
+          podSelector:
+            matchLabels:
+              scylla/cluster: "scylla-cluster"
+    - ports:
+        - port: 443
+          protocol: "TCP"
+      to:
+        - ipBlock:
+            cidr: "0.0.0.0/0"
+            except:
+              - "0.0.0.0/8"
+              - "10.0.0.0/8"
+              - "100.64.0.0/10"
+              - "127.0.0.0/8"
+              - "169.254.0.0/16"
+              - "172.16.0.0/12"
+              - "192.0.0.0/24"
+              - "192.0.2.0/24"
+              - "192.168.0.0/16"
+              - "198.18.0.0/15"
+              - "198.51.100.0/24"
+              - "203.0.113.0/24"
+              - "224.0.0.0/4"
+              - "240.0.0.0/4"
+        - ipBlock:
+            cidr: "::/0"
+            except:
+              - "::/128"
+              - "::1/128"
+              - "64:ff9b::/96"
+              - "100::/64"
+              - "2001:db8::/32"
+              - "fc00::/7"
+              - "fe80::/10"
+              - "ff00::/8"
+    - ports:
+        - port: 53
+          protocol: "UDP"
+        - port: 53
+          protocol: "TCP"
+      to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "kube-system"
+          podSelector:
+            matchLabels:
+              k8s-app: "kube-dns"
+  podSelector:
+    matchLabels:
+      app: "prfexample"
+      app.kubernetes.io/name: "prfexample"
+  policyTypes:
+    - "Egress"
+---
+apiVersion: "networking.k8s.io/v1"
+kind: "NetworkPolicy"
+metadata:
+  name: "prfexample-ingress"
+  namespace: "prfexample"
+spec:
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "keda"
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: "interceptor"
+              app.kubernetes.io/instance: "keda-http-addon"
+              app.kubernetes.io/name: "http-add-on"
+              app.kubernetes.io/part-of: "keda-add-ons-http"
+      ports:
+        - port: 8080
+          protocol: "TCP"
+  podSelector:
+    matchLabels:
+      app: "prfexample"
+      app.kubernetes.io/name: "prfexample"
+  policyTypes:
+    - "Ingress"
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  name: "prfexample"
+  namespace: "prfexample"
+  labels:
+    app: "prfexample"
+    app.kubernetes.io/name: "prfexample"
+spec:
+  ports:
+    - name: "http"
+      port: 8080
+      targetPort: 8080
+  selector:
+    app: "prfexample"
+    app.kubernetes.io/name: "prfexample"
+  type: "ClusterIP"
+---
+apiVersion: "gateway.networking.k8s.io/v1beta1"
+kind: "ReferenceGrant"
+metadata:
+  name: "prfexample-allow-interceptor"
+  namespace: "keda"
+spec:
+  from:
+    - kind: "HTTPRoute"
+      namespace: "prfexample"
+      group: "gateway.networking.k8s.io"
+  to:
+    - kind: "Service"
+      name: "keda-add-ons-http-interceptor-proxy"
+      group: ""

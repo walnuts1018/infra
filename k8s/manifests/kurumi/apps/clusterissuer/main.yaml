@@ -1,0 +1,101 @@
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  namespace: "cert-manager"
+  name: "cloudflare-api-token-fb60a7"
+spec:
+  refreshInterval: "1m"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword"
+  target:
+    name: "cloudflare-api-token-fb60a7"
+    template:
+      engineVersion: "v2"
+      type: "Opaque"
+  data:
+    - remoteRef:
+        key: "cert-manager"
+        property: "cloudflare_api_token"
+      secretKey: "api-token"
+---
+apiVersion: "cert-manager.io/v1"
+kind: "ClusterIssuer"
+metadata:
+  name: "local"
+spec:
+  ca:
+    secretName: "local-ca-secret"
+---
+apiVersion: "cert-manager.io/v1"
+kind: "ClusterIssuer"
+metadata:
+  name: "letsencrypt-prod"
+spec:
+  acme:
+    email: "r.juglans.1018@gmail.com"
+    privateKeySecretRef:
+      name: "letsencrypt-prod"
+    server: "https://acme-v02.api.letsencrypt.org/directory"
+    solvers:
+      - dns01:
+          cloudflare:
+            apiTokenSecretRef:
+              name: "cloudflare-api-token-fb60a7"
+              key: "api-token"
+---
+apiVersion: "cert-manager.io/v1"
+kind: "ClusterIssuer"
+metadata:
+  name: "letsencrypt-stg"
+spec:
+  acme:
+    email: "r.juglans.1018@gmail.com"
+    privateKeySecretRef:
+      name: "letsencrypt-stg"
+    server: "https://acme-staging-v02.api.letsencrypt.org/directory"
+    solvers:
+      - dns01:
+          cloudflare:
+            apiTokenSecretRef:
+              name: "cloudflare-api-token-fb60a7"
+              key: "api-token"
+---
+apiVersion: "trust.cert-manager.io/v1alpha1"
+kind: "Bundle"
+metadata:
+  name: "local-ca-bundle"
+spec:
+  sources:
+    - useDefaultCAs: true
+    - secret:
+        name: "local-ca-secret"
+        key: "tls.crt"
+  target:
+    configMap:
+      key: "trust-bundle.pem"
+---
+apiVersion: "cert-manager.io/v1"
+kind: "Certificate"
+metadata:
+  name: "local-ca-cert"
+  namespace: "cert-manager"
+spec:
+  commonName: "operator"
+  duration: "70128h"
+  isCA: true
+  issuerRef:
+    kind: "ClusterIssuer"
+    name: "selfsigned"
+    group: "cert-manager.io"
+  privateKey:
+    algorithm: "ECDSA"
+    size: 256
+  secretName: "local-ca-secret"
+---
+apiVersion: "cert-manager.io/v1"
+kind: "ClusterIssuer"
+metadata:
+  name: "selfsigned"
+spec:
+  selfSigned: {}

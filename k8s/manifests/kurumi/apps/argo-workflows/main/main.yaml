@@ -1,0 +1,1096 @@
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRole"
+metadata:
+  name: "argo-workflows-view"
+  labels:
+    helm.sh/chart: "argo-workflows-2.0.22"
+    app.kubernetes.io/name: "argo-workflows-workflow-controller"
+    app.kubernetes.io/instance: "argo-workflows"
+    app.kubernetes.io/component: "workflow-controller"
+    app: "workflow-controller"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/part-of: "argo-workflows"
+    rbac.authorization.k8s.io/aggregate-to-view: "true"
+rules:
+  - apiGroups:
+      - "argoproj.io"
+    resources:
+      - "workflows"
+      - "workflows/finalizers"
+      - "workfloweventbindings"
+      - "workfloweventbindings/finalizers"
+      - "workflowtemplates"
+      - "workflowtemplates/finalizers"
+      - "cronworkflows"
+      - "cronworkflows/finalizers"
+      - "clusterworkflowtemplates"
+      - "clusterworkflowtemplates/finalizers"
+      - "workflowtasksets"
+      - "workflowtasksets/finalizers"
+      - "workflowtaskresults"
+      - "workflowtaskresults/finalizers"
+      - "workflowartifactgctasks"
+      - "workflowartifactgctasks/finalizers"
+    verbs:
+      - "get"
+      - "list"
+      - "watch"
+---
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRole"
+metadata:
+  name: "argo-workflows-edit"
+  labels:
+    helm.sh/chart: "argo-workflows-2.0.22"
+    app.kubernetes.io/name: "argo-workflows-server"
+    app.kubernetes.io/instance: "argo-workflows"
+    app.kubernetes.io/component: "server"
+    app: "server"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/part-of: "argo-workflows"
+    rbac.authorization.k8s.io/aggregate-to-edit: "true"
+rules:
+  - apiGroups:
+      - "argoproj.io"
+    resources:
+      - "workflows"
+      - "workflows/finalizers"
+      - "workfloweventbindings"
+      - "workfloweventbindings/finalizers"
+      - "workflowtemplates"
+      - "workflowtemplates/finalizers"
+      - "cronworkflows"
+      - "cronworkflows/finalizers"
+      - "clusterworkflowtemplates"
+      - "clusterworkflowtemplates/finalizers"
+      - "workflowtasksets"
+      - "workflowtasksets/finalizers"
+      - "workflowtaskresults"
+      - "workflowtaskresults/finalizers"
+      - "workflowartifactgctasks"
+      - "workflowartifactgctasks/finalizers"
+    verbs:
+      - "create"
+      - "delete"
+      - "deletecollection"
+      - "get"
+      - "list"
+      - "patch"
+      - "update"
+      - "watch"
+---
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRole"
+metadata:
+  name: "argo-workflows-admin"
+  labels:
+    helm.sh/chart: "argo-workflows-2.0.22"
+    app.kubernetes.io/name: "argo-workflows-server"
+    app.kubernetes.io/instance: "argo-workflows"
+    app.kubernetes.io/component: "server"
+    app: "server"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/part-of: "argo-workflows"
+    rbac.authorization.k8s.io/aggregate-to-admin: "true"
+rules:
+  - apiGroups:
+      - "argoproj.io"
+    resources:
+      - "workflows"
+      - "workflows/finalizers"
+      - "workfloweventbindings"
+      - "workfloweventbindings/finalizers"
+      - "workflowtemplates"
+      - "workflowtemplates/finalizers"
+      - "cronworkflows"
+      - "cronworkflows/finalizers"
+      - "clusterworkflowtemplates"
+      - "clusterworkflowtemplates/finalizers"
+      - "workflowtasksets"
+      - "workflowtasksets/finalizers"
+      - "workflowtaskresults"
+      - "workflowtaskresults/finalizers"
+      - "workflowartifactgctasks"
+      - "workflowartifactgctasks/finalizers"
+    verbs:
+      - "create"
+      - "delete"
+      - "deletecollection"
+      - "get"
+      - "list"
+      - "patch"
+      - "update"
+      - "watch"
+---
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRole"
+metadata:
+  name: "argo-workflows-workflow-controller"
+  labels:
+    helm.sh/chart: "argo-workflows-2.0.22"
+    app.kubernetes.io/name: "argo-workflows-workflow-controller"
+    app.kubernetes.io/instance: "argo-workflows"
+    app.kubernetes.io/component: "workflow-controller"
+    app: "workflow-controller"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/part-of: "argo-workflows"
+rules:
+  - apiGroups:
+      - ""
+    resources:
+      - "pods"
+    verbs:
+      - "create"
+      - "get"
+      - "list"
+      - "watch"
+      - "update"
+      - "patch"
+      - "delete"
+  - apiGroups:
+      - ""
+    resources:
+      - "pods/exec"
+    verbs:
+      - "create"
+  - apiGroups:
+      - ""
+    resources:
+      - "configmaps"
+      - "namespaces"
+    verbs:
+      - "get"
+      - "watch"
+      - "list"
+  - apiGroups:
+      - ""
+    resources:
+      - "persistentvolumeclaims"
+      - "persistentvolumeclaims/finalizers"
+    verbs:
+      - "create"
+      - "update"
+      - "delete"
+      - "get"
+  - apiGroups:
+      - "argoproj.io"
+    resources:
+      - "workflows"
+      - "workflows/finalizers"
+      - "workflowtasksets"
+      - "workflowtasksets/finalizers"
+      - "workflowtasksets/status"
+      - "workflowartifactgctasks"
+    verbs:
+      - "get"
+      - "list"
+      - "watch"
+      - "update"
+      - "patch"
+      - "delete"
+      - "create"
+  - apiGroups:
+      - "argoproj.io"
+    resources:
+      - "workflowtemplates"
+      - "workflowtemplates/finalizers"
+    verbs:
+      - "get"
+      - "list"
+      - "watch"
+  - apiGroups:
+      - "argoproj.io"
+    resources:
+      - "workflowtaskresults"
+      - "workflowtaskresults/finalizers"
+    verbs:
+      - "list"
+      - "watch"
+      - "deletecollection"
+  - apiGroups:
+      - "argoproj.io"
+    resources:
+      - "cronworkflows"
+      - "cronworkflows/finalizers"
+    verbs:
+      - "get"
+      - "list"
+      - "watch"
+      - "update"
+      - "patch"
+      - "delete"
+  - apiGroups:
+      - ""
+    resources:
+      - "events"
+    verbs:
+      - "create"
+      - "patch"
+  - apiGroups:
+      - ""
+    resources:
+      - "serviceaccounts"
+    verbs:
+      - "get"
+      - "list"
+  - apiGroups:
+      - "policy"
+    resources:
+      - "poddisruptionbudgets"
+    verbs:
+      - "create"
+      - "get"
+      - "delete"
+  - apiGroups:
+      - ""
+    resources:
+      - "secrets"
+    resourceNames:
+      - "argo-workflows-postgres-config"
+      - "argo-workflows-postgres-config"
+    verbs:
+      - "get"
+  - apiGroups:
+      - "coordination.k8s.io"
+    resources:
+      - "leases"
+    verbs:
+      - "create"
+  - apiGroups:
+      - "coordination.k8s.io"
+    resources:
+      - "leases"
+    resourceNames:
+      - "workflow-controller"
+      - "workflow-controller-lease"
+    verbs:
+      - "get"
+      - "watch"
+      - "update"
+      - "patch"
+      - "delete"
+  - apiGroups:
+      - ""
+    resources:
+      - "secrets"
+    verbs:
+      - "get"
+    resourceNames:
+      - "argo-workflows-agent-ca-certificates"
+  - apiGroups:
+      - ""
+    resources:
+      - "secrets"
+    verbs:
+      - "get"
+      - "list"
+      - "watch"
+    resourceNames:
+      - "argo-workflows-postgres-config"
+---
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRole"
+metadata:
+  name: "argo-workflows-workflow-controller-cluster-template"
+  labels:
+    helm.sh/chart: "argo-workflows-2.0.22"
+    app.kubernetes.io/name: "argo-workflows-workflow-controller"
+    app.kubernetes.io/instance: "argo-workflows"
+    app.kubernetes.io/component: "workflow-controller"
+    app: "workflow-controller"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/part-of: "argo-workflows"
+rules:
+  - apiGroups:
+      - "argoproj.io"
+    resources:
+      - "clusterworkflowtemplates"
+      - "clusterworkflowtemplates/finalizers"
+    verbs:
+      - "get"
+      - "list"
+      - "watch"
+---
+apiVersion: "v1"
+kind: "ConfigMap"
+metadata:
+  name: "argo-workflows-workflow-controller-configmap"
+  namespace: "argo-workflows"
+  labels:
+    helm.sh/chart: "argo-workflows-2.0.22"
+    app.kubernetes.io/name: "argo-workflows-cm"
+    app.kubernetes.io/instance: "argo-workflows"
+    app.kubernetes.io/component: "workflow-controller"
+    app: "workflow-controller"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/part-of: "argo-workflows"
+data:
+  config: "executor:\n  imagePullPolicy: IfNotPresent\n  resources:\n    limits:\n      cpu: 100m\n      ephemeral-storage: 256Mi\n      memory: 128Mi\n    requests:\n      cpu: 50m\n      ephemeral-storage: 64Mi\n      memory: 64Mi\nmetricsConfig:\n  enabled: true\n  path: /metrics\n  port: 9090\n  ignoreErrors: false\n  secure: false\npersistence:\n  archive: true\n  archiveTTL: 90d\n  nodeStatusOffLoad: true\n  postgresql:\n    database: argo_workflows\n    host: postgresql-default-rw.databases.svc.cluster.local\n    passwordSecret:\n      key: password\n      name: argo-workflows-postgres-config\n    port: 5432\n    tableName: argo_workflows\n    userNameSecret:\n      key: username\n      name: argo-workflows-postgres-config\nworkflowDefaults:\n  spec:\n    podGC:\n      strategy: OnWorkflowCompletion\n    ttlStrategy:\n      secondsAfterCompletion: 604800\nsso:\n  issuer: https://auth.walnuts.dev\n  clientId:\n    name: argo-workflows-sso\n    key: client-id\n  clientSecret:\n    name: argo-workflows-sso\n    key: client-secret\n  redirectUrl: \"https://argoworkflows.walnuts.dev/oauth2/callback\"\n  rbac:\n    enabled: true\n  scopes:\n    - openid\n    - profile\n    - email\n  sessionExpiry: 24h\nnodeEvents:\n  enabled: true\nworkflowEvents:\n  enabled: true\nfailedPodRestart:\n  enabled: false\n  maxRestarts: 3\n"
+---
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRoleBinding"
+metadata:
+  name: "argo-workflows-workflow-controller"
+  labels:
+    helm.sh/chart: "argo-workflows-2.0.22"
+    app.kubernetes.io/name: "argo-workflows-workflow-controller"
+    app.kubernetes.io/instance: "argo-workflows"
+    app.kubernetes.io/component: "workflow-controller"
+    app: "workflow-controller"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/part-of: "argo-workflows"
+roleRef:
+  apiGroup: "rbac.authorization.k8s.io"
+  kind: "ClusterRole"
+  name: "argo-workflows-workflow-controller"
+subjects:
+  - kind: "ServiceAccount"
+    name: "argo-workflows-workflow-controller"
+    namespace: "argo-workflows"
+---
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRoleBinding"
+metadata:
+  name: "argo-workflows-workflow-controller-cluster-template"
+  labels:
+    helm.sh/chart: "argo-workflows-2.0.22"
+    app.kubernetes.io/name: "argo-workflows-workflow-controller"
+    app.kubernetes.io/instance: "argo-workflows"
+    app.kubernetes.io/component: "workflow-controller"
+    app: "workflow-controller"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/part-of: "argo-workflows"
+roleRef:
+  apiGroup: "rbac.authorization.k8s.io"
+  kind: "ClusterRole"
+  name: "argo-workflows-workflow-controller-cluster-template"
+subjects:
+  - kind: "ServiceAccount"
+    name: "argo-workflows-workflow-controller"
+    namespace: "argo-workflows"
+---
+apiVersion: "apps/v1"
+kind: "Deployment"
+metadata:
+  name: "argo-workflows-workflow-controller"
+  namespace: "argo-workflows"
+  labels:
+    helm.sh/chart: "argo-workflows-2.0.22"
+    app.kubernetes.io/name: "argo-workflows-workflow-controller"
+    app.kubernetes.io/instance: "argo-workflows"
+    app.kubernetes.io/component: "workflow-controller"
+    app: "workflow-controller"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/part-of: "argo-workflows"
+    app.kubernetes.io/version: "v4.1.7"
+spec:
+  replicas: 1
+  revisionHistoryLimit: 10
+  strategy:
+    type: "Recreate"
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: "argo-workflows-workflow-controller"
+      app.kubernetes.io/instance: "argo-workflows"
+  template:
+    metadata:
+      labels:
+        helm.sh/chart: "argo-workflows-2.0.22"
+        app.kubernetes.io/name: "argo-workflows-workflow-controller"
+        app.kubernetes.io/instance: "argo-workflows"
+        app.kubernetes.io/component: "workflow-controller"
+        app: "workflow-controller"
+        app.kubernetes.io/managed-by: "Helm"
+        app.kubernetes.io/part-of: "argo-workflows"
+        app.kubernetes.io/version: "v4.1.7"
+    spec:
+      serviceAccountName: "argo-workflows-workflow-controller"
+      containers:
+        - name: "controller"
+          image: "quay.io/argoproj/workflow-controller:v4.1.7"
+          imagePullPolicy: "IfNotPresent"
+          command:
+            - "workflow-controller"
+          args:
+            - "--configmap"
+            - "argo-workflows-workflow-controller-configmap"
+            - "--executor-image"
+            - "quay.io/argoproj/argoexec:v4.1.7"
+            - "--loglevel"
+            - "info"
+            - "--gloglevel"
+            - "0"
+            - "--log-format"
+            - "text"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - "ALL"
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+          env:
+            - name: "ARGO_NAMESPACE"
+              valueFrom:
+                fieldRef:
+                  apiVersion: "v1"
+                  fieldPath: "metadata.namespace"
+            - name: "LEADER_ELECTION_IDENTITY"
+              valueFrom:
+                fieldRef:
+                  apiVersion: "v1"
+                  fieldPath: "metadata.name"
+            - name: "LEADER_ELECTION_DISABLE"
+              value: "true"
+          resources:
+            limits:
+              cpu: "500m"
+              memory: "1Gi"
+            requests:
+              cpu: "100m"
+              memory: "256Mi"
+          ports:
+            - name: "metrics"
+              containerPort: 9090
+            - containerPort: 6060
+          livenessProbe:
+            failureThreshold: 3
+            httpGet:
+              path: "/healthz"
+              port: 6060
+            initialDelaySeconds: 90
+            periodSeconds: 60
+            timeoutSeconds: 30
+      nodeSelector:
+        kubernetes.io/os: "linux"
+---
+apiVersion: "v1"
+kind: "ServiceAccount"
+metadata:
+  name: "argo-workflows-workflow-controller"
+  namespace: "argo-workflows"
+  labels:
+    helm.sh/chart: "argo-workflows-2.0.22"
+    app.kubernetes.io/name: "argo-workflows-workflow-controller"
+    app.kubernetes.io/instance: "argo-workflows"
+    app.kubernetes.io/component: "workflow-controller"
+    app: "workflow-controller"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/part-of: "argo-workflows"
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  name: "argo-workflows-workflow-controller"
+  namespace: "argo-workflows"
+  labels:
+    helm.sh/chart: "argo-workflows-2.0.22"
+    app.kubernetes.io/name: "argo-workflows-workflow-controller"
+    app.kubernetes.io/instance: "argo-workflows"
+    app.kubernetes.io/component: "workflow-controller"
+    app: "workflow-controller"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/part-of: "argo-workflows"
+    app.kubernetes.io/version: "v4.1.7"
+spec:
+  ports:
+    - name: "metrics"
+      port: 8080
+      protocol: "TCP"
+      targetPort: 9090
+  selector:
+    app.kubernetes.io/name: "argo-workflows-workflow-controller"
+    app.kubernetes.io/instance: "argo-workflows"
+  sessionAffinity: "None"
+  type: "ClusterIP"
+---
+apiVersion: "monitoring.coreos.com/v1"
+kind: "ServiceMonitor"
+metadata:
+  name: "argo-workflows-workflow-controller"
+  namespace: "monitoring"
+  labels:
+    helm.sh/chart: "argo-workflows-2.0.22"
+    app.kubernetes.io/name: "argo-workflows-workflow-controller"
+    app.kubernetes.io/instance: "argo-workflows"
+    app.kubernetes.io/component: "workflow-controller"
+    app: "workflow-controller"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/part-of: "argo-workflows"
+spec:
+  endpoints:
+    - port: "metrics"
+      path: "/metrics"
+      interval: "30s"
+      honorLabels: false
+      scheme: "http"
+  namespaceSelector:
+    matchNames:
+      - "argo-workflows"
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: "argo-workflows-workflow-controller"
+      app.kubernetes.io/instance: "argo-workflows"
+---
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRole"
+metadata:
+  name: "argo-workflows-server"
+  labels:
+    helm.sh/chart: "argo-workflows-2.0.22"
+    app.kubernetes.io/name: "argo-workflows-server"
+    app.kubernetes.io/instance: "argo-workflows"
+    app.kubernetes.io/component: "server"
+    app: "server"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/part-of: "argo-workflows"
+rules:
+  - apiGroups:
+      - ""
+    resources:
+      - "configmaps"
+      - "events"
+    verbs:
+      - "get"
+      - "watch"
+      - "list"
+  - apiGroups:
+      - ""
+    resources:
+      - "pods"
+    verbs:
+      - "get"
+      - "list"
+      - "watch"
+      - "delete"
+  - apiGroups:
+      - ""
+    resources:
+      - "pods/log"
+    verbs:
+      - "get"
+      - "list"
+  - apiGroups:
+      - ""
+    resources:
+      - "secrets"
+    resourceNames:
+      - "sso"
+    verbs:
+      - "get"
+  - apiGroups:
+      - ""
+    resources:
+      - "secrets"
+    verbs:
+      - "create"
+  - apiGroups:
+      - ""
+    resources:
+      - "serviceaccounts"
+    verbs:
+      - "get"
+      - "list"
+      - "watch"
+  - apiGroups:
+      - ""
+    resources:
+      - "secrets"
+    verbs:
+      - "get"
+  - apiGroups:
+      - ""
+    resources:
+      - "events"
+    verbs:
+      - "watch"
+      - "create"
+      - "patch"
+  - apiGroups:
+      - ""
+    resources:
+      - "secrets"
+    resourceNames:
+      - "argo-workflows-postgres-config"
+      - "argo-workflows-postgres-config"
+    verbs:
+      - "get"
+  - apiGroups:
+      - "argoproj.io"
+    resources:
+      - "eventsources"
+      - "sensors"
+      - "workflows"
+      - "workfloweventbindings"
+      - "workflowtemplates"
+      - "cronworkflows"
+    verbs:
+      - "create"
+      - "get"
+      - "list"
+      - "watch"
+      - "update"
+      - "patch"
+      - "delete"
+---
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRole"
+metadata:
+  name: "argo-workflows-server-cluster-template"
+  labels:
+    helm.sh/chart: "argo-workflows-2.0.22"
+    app.kubernetes.io/name: "argo-workflows-server"
+    app.kubernetes.io/instance: "argo-workflows"
+    app.kubernetes.io/component: "server"
+    app: "server"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/part-of: "argo-workflows"
+rules:
+  - apiGroups:
+      - "argoproj.io"
+    resources:
+      - "clusterworkflowtemplates"
+    verbs:
+      - "get"
+      - "list"
+      - "watch"
+      - "create"
+      - "update"
+      - "patch"
+      - "delete"
+---
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRoleBinding"
+metadata:
+  name: "argo-workflows-server"
+  labels:
+    helm.sh/chart: "argo-workflows-2.0.22"
+    app.kubernetes.io/name: "argo-workflows-server"
+    app.kubernetes.io/instance: "argo-workflows"
+    app.kubernetes.io/component: "server"
+    app: "server"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/part-of: "argo-workflows"
+roleRef:
+  apiGroup: "rbac.authorization.k8s.io"
+  kind: "ClusterRole"
+  name: "argo-workflows-server"
+subjects:
+  - kind: "ServiceAccount"
+    name: "argo-workflows-server"
+    namespace: "argo-workflows"
+---
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRoleBinding"
+metadata:
+  name: "argo-workflows-server-cluster-template"
+  labels:
+    helm.sh/chart: "argo-workflows-2.0.22"
+    app.kubernetes.io/name: "argo-workflows-server"
+    app.kubernetes.io/instance: "argo-workflows"
+    app.kubernetes.io/component: "server"
+    app: "server"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/part-of: "argo-workflows"
+roleRef:
+  apiGroup: "rbac.authorization.k8s.io"
+  kind: "ClusterRole"
+  name: "argo-workflows-server-cluster-template"
+subjects:
+  - kind: "ServiceAccount"
+    name: "argo-workflows-server"
+    namespace: "argo-workflows"
+---
+apiVersion: "apps/v1"
+kind: "Deployment"
+metadata:
+  name: "argo-workflows-server"
+  namespace: "argo-workflows"
+  labels:
+    helm.sh/chart: "argo-workflows-2.0.22"
+    app.kubernetes.io/name: "argo-workflows-server"
+    app.kubernetes.io/instance: "argo-workflows"
+    app.kubernetes.io/component: "server"
+    app: "server"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/part-of: "argo-workflows"
+    app.kubernetes.io/version: "v4.1.7"
+spec:
+  replicas: 1
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: "argo-workflows-server"
+      app.kubernetes.io/instance: "argo-workflows"
+  template:
+    metadata:
+      labels:
+        helm.sh/chart: "argo-workflows-2.0.22"
+        app.kubernetes.io/name: "argo-workflows-server"
+        app.kubernetes.io/instance: "argo-workflows"
+        app.kubernetes.io/component: "server"
+        app: "server"
+        app.kubernetes.io/managed-by: "Helm"
+        app.kubernetes.io/part-of: "argo-workflows"
+        app.kubernetes.io/version: "v4.1.7"
+      annotations:
+        checksum/cm: "f4600e8cdb448cbead6d04c4db2e3b42455b68790a1d578b62eeec0b959759c9"
+    spec:
+      serviceAccountName: "argo-workflows-server"
+      containers:
+        - name: "argo-server"
+          image: "quay.io/argoproj/argocli:v4.1.7"
+          imagePullPolicy: "IfNotPresent"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - "ALL"
+            readOnlyRootFilesystem: false
+            runAsNonRoot: true
+          args:
+            - "server"
+            - "--configmap=argo-workflows-workflow-controller-configmap"
+            - "--auth-mode=sso"
+            - "--secure=false"
+            - "--loglevel"
+            - "info"
+            - "--gloglevel"
+            - "0"
+            - "--log-format"
+            - "text"
+          ports:
+            - name: "web"
+              containerPort: 2746
+          readinessProbe:
+            httpGet:
+              path: "/"
+              port: 2746
+              scheme: "HTTP"
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          env:
+            - name: "IN_CLUSTER"
+              value: "true"
+            - name: "ARGO_NAMESPACE"
+              valueFrom:
+                fieldRef:
+                  apiVersion: "v1"
+                  fieldPath: "metadata.namespace"
+            - name: "ARGO_BASE_HREF"
+              value: "/"
+          resources:
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+            requests:
+              cpu: "50m"
+              memory: "64Mi"
+          volumeMounts:
+            - name: "tmp"
+              mountPath: "/tmp"
+      terminationGracePeriodSeconds: 30
+      volumes:
+        - name: "tmp"
+          emptyDir: {}
+      nodeSelector:
+        kubernetes.io/os: "linux"
+---
+apiVersion: "gateway.networking.k8s.io/v1"
+kind: "HTTPRoute"
+metadata:
+  name: "argo-workflows-server"
+  namespace: "argo-workflows"
+  labels:
+    helm.sh/chart: "argo-workflows-2.0.22"
+    app.kubernetes.io/name: "argo-workflows-server"
+    app.kubernetes.io/instance: "argo-workflows"
+    app.kubernetes.io/component: "server"
+    app: "server"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/part-of: "argo-workflows"
+spec:
+  parentRefs:
+    - group: "gateway.networking.k8s.io"
+      kind: "Gateway"
+      name: "envoy-gateway"
+      namespace: "envoy-gateway-system"
+  hostnames:
+    - "argoworkflows.walnuts.dev"
+  rules:
+    - matches:
+        - path:
+            type: "PathPrefix"
+            value: "/"
+      backendRefs:
+        - group: ""
+          kind: "Service"
+          name: "argo-workflows-server"
+          port: 2746
+          weight: 1
+---
+apiVersion: "v1"
+kind: "ServiceAccount"
+metadata:
+  name: "argo-workflows-server"
+  namespace: "argo-workflows"
+  labels:
+    helm.sh/chart: "argo-workflows-2.0.22"
+    app.kubernetes.io/name: "argo-workflows-server"
+    app.kubernetes.io/instance: "argo-workflows"
+    app.kubernetes.io/component: "server"
+    app: "server"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/part-of: "argo-workflows"
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  name: "argo-workflows-server"
+  namespace: "argo-workflows"
+  labels:
+    helm.sh/chart: "argo-workflows-2.0.22"
+    app.kubernetes.io/name: "argo-workflows-server"
+    app.kubernetes.io/instance: "argo-workflows"
+    app.kubernetes.io/component: "server"
+    app: "server"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/part-of: "argo-workflows"
+    app.kubernetes.io/version: "v4.1.7"
+spec:
+  ports:
+    - port: 2746
+      targetPort: 2746
+  selector:
+    app.kubernetes.io/name: "argo-workflows-server"
+    app.kubernetes.io/instance: "argo-workflows"
+  sessionAffinity: "None"
+  type: "ClusterIP"
+---
+apiVersion: "cilium.io/v2"
+kind: "CiliumNetworkPolicy"
+metadata:
+  name: "argo-workflows-apiserver-egress"
+  namespace: "argo-workflows"
+spec:
+  egress:
+    - toEntities:
+        - "kube-apiserver"
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: "TCP"
+            - port: "6443"
+              protocol: "TCP"
+  endpointSelector:
+    matchLabels:
+      k8s:app.kubernetes.io/component: "workflow-controller"
+---
+apiVersion: "cilium.io/v2"
+kind: "CiliumNetworkPolicy"
+metadata:
+  name: "argo-workflows-crdinstaller-apiserver-egress"
+  namespace: "argo-workflows"
+spec:
+  egress:
+    - toEntities:
+        - "kube-apiserver"
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: "TCP"
+            - port: "6443"
+              protocol: "TCP"
+  endpointSelector:
+    matchLabels:
+      k8s:app.kubernetes.io/component: "crds"
+---
+apiVersion: "cilium.io/v2"
+kind: "CiliumNetworkPolicy"
+metadata:
+  name: "argo-workflows-server-egress"
+  namespace: "argo-workflows"
+spec:
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: "kube-system"
+            k8s:k8s-app: "kube-dns"
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: "ANY"
+          rules:
+            dns:
+              - matchPattern: "*"
+    - toEntities:
+        - "kube-apiserver"
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: "TCP"
+            - port: "6443"
+              protocol: "TCP"
+    - toFQDNs:
+        - matchName: "auth.walnuts.dev"
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: "TCP"
+  endpointSelector:
+    matchLabels:
+      k8s:app.kubernetes.io/component: "server"
+      k8s:io.kubernetes.pod.namespace: "argo-workflows"
+---
+apiVersion: "networking.k8s.io/v1"
+kind: "NetworkPolicy"
+metadata:
+  name: "argo-workflows"
+  namespace: "argo-workflows"
+spec:
+  egress:
+    - ports:
+        - port: 53
+          protocol: "UDP"
+        - port: 53
+          protocol: "TCP"
+      to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "kube-system"
+          podSelector:
+            matchLabels:
+              k8s-app: "kube-dns"
+    - ports:
+        - port: 5432
+          protocol: "TCP"
+      to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "databases"
+          podSelector:
+            matchLabels:
+              cnpg.io/cluster: "postgresql-default"
+  podSelector: {}
+  policyTypes:
+    - "Egress"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "argo-workflows-sso"
+  namespace: "argo-workflows"
+spec:
+  refreshInterval: "1m"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword"
+  target:
+    name: "argo-workflows-sso"
+    template:
+      engineVersion: "v2"
+      type: "Opaque"
+  data:
+    - remoteRef:
+        key: "terraform-oidc-argo-workflows"
+        property: "argo-workflows-client-id"
+      secretKey: "client-id"
+    - remoteRef:
+        key: "terraform-oidc-argo-workflows"
+        property: "argo-workflows-client-secret"
+      secretKey: "client-secret"
+---
+apiVersion: "v1"
+kind: "ServiceAccount"
+metadata:
+  name: "argo-workflows-sso-admin"
+  namespace: "argo-workflows"
+  annotations:
+    workflows.argoproj.io/rbac-rule: "sub == '237477703714865517'"
+    workflows.argoproj.io/rbac-rule-precedence: "1"
+automountServiceAccountToken: false
+---
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRole"
+metadata:
+  name: "argo-workflows-sso-admin"
+rules:
+  - apiGroups:
+      - "argoproj.io"
+    resources:
+      - "workflows"
+      - "workflows/finalizers"
+      - "workfloweventbindings"
+      - "workflowtemplates"
+      - "workflowtemplates/finalizers"
+      - "cronworkflows"
+      - "cronworkflows/finalizers"
+      - "clusterworkflowtemplates"
+      - "clusterworkflowtemplates/finalizers"
+      - "workflowtasksets"
+      - "workflowtaskresults"
+      - "workflowartifactgctasks"
+    verbs:
+      - "get"
+      - "list"
+      - "watch"
+      - "create"
+      - "update"
+      - "patch"
+      - "delete"
+  - apiGroups:
+      - ""
+    resources:
+      - "events"
+      - "pods"
+      - "pods/log"
+    verbs:
+      - "get"
+      - "list"
+      - "watch"
+  - apiGroups:
+      - ""
+    resources:
+      - "configmaps"
+      - "namespaces"
+    verbs:
+      - "get"
+      - "list"
+      - "watch"
+---
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRoleBinding"
+metadata:
+  name: "argo-workflows-sso-admin"
+roleRef:
+  kind: "ClusterRole"
+  name: "argo-workflows-sso-admin"
+  apiGroup: "rbac.authorization.k8s.io"
+subjects:
+  - kind: "ServiceAccount"
+    name: "argo-workflows-sso-admin"
+    namespace: "argo-workflows"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "argo-workflows-postgres-config"
+  namespace: "argo-workflows"
+spec:
+  refreshInterval: "1m"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword"
+  target:
+    name: "argo-workflows-postgres-config"
+    template:
+      engineVersion: "v2"
+      type: "Opaque"
+      data:
+        password: "{{ .password }}"
+        username: "argo_workflows"
+  data:
+    - remoteRef:
+        key: "terraform-runtime-argo-workflows-database-password"
+        property: "password"
+      secretKey: "password"

@@ -1,0 +1,335 @@
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRole"
+metadata:
+  name: "external-dns-cloudflare"
+  labels:
+    helm.sh/chart: "external-dns-1.24.0"
+    app.kubernetes.io/name: "external-dns"
+    app.kubernetes.io/instance: "external-dns-cloudflare"
+    app.kubernetes.io/version: "0.24.0"
+    app.kubernetes.io/managed-by: "Helm"
+rules:
+  - apiGroups:
+      - "gateway.networking.k8s.io"
+    resources:
+      - "gateways"
+    verbs:
+      - "get"
+      - "watch"
+      - "list"
+  - apiGroups:
+      - ""
+    resources:
+      - "namespaces"
+    verbs:
+      - "get"
+      - "watch"
+      - "list"
+  - apiGroups:
+      - "gateway.networking.k8s.io"
+    resources:
+      - "httproutes"
+    verbs:
+      - "get"
+      - "watch"
+      - "list"
+  - apiGroups:
+      - "gateway.networking.k8s.io"
+    resources:
+      - "grpcroutes"
+    verbs:
+      - "get"
+      - "watch"
+      - "list"
+  - apiGroups:
+      - "gateway.networking.k8s.io"
+    resources:
+      - "tlsroutes"
+    verbs:
+      - "get"
+      - "watch"
+      - "list"
+  - apiGroups:
+      - "gateway.networking.k8s.io"
+    resources:
+      - "tcproutes"
+    verbs:
+      - "get"
+      - "watch"
+      - "list"
+  - apiGroups:
+      - "gateway.networking.k8s.io"
+    resources:
+      - "udproutes"
+    verbs:
+      - "get"
+      - "watch"
+      - "list"
+---
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRoleBinding"
+metadata:
+  name: "external-dns-cloudflare-viewer"
+  labels:
+    helm.sh/chart: "external-dns-1.24.0"
+    app.kubernetes.io/name: "external-dns"
+    app.kubernetes.io/instance: "external-dns-cloudflare"
+    app.kubernetes.io/version: "0.24.0"
+    app.kubernetes.io/managed-by: "Helm"
+roleRef:
+  apiGroup: "rbac.authorization.k8s.io"
+  kind: "ClusterRole"
+  name: "external-dns-cloudflare"
+subjects:
+  - kind: "ServiceAccount"
+    name: "external-dns-cloudflare"
+    namespace: "external-dns-cloudflare"
+---
+apiVersion: "apps/v1"
+kind: "Deployment"
+metadata:
+  name: "external-dns-cloudflare"
+  namespace: "external-dns-cloudflare"
+  labels:
+    helm.sh/chart: "external-dns-1.24.0"
+    app.kubernetes.io/name: "external-dns"
+    app.kubernetes.io/instance: "external-dns-cloudflare"
+    app.kubernetes.io/version: "0.24.0"
+    app.kubernetes.io/managed-by: "Helm"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: "external-dns"
+      app.kubernetes.io/instance: "external-dns-cloudflare"
+  strategy:
+    type: "Recreate"
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: "external-dns"
+        app.kubernetes.io/instance: "external-dns-cloudflare"
+    spec:
+      automountServiceAccountToken: true
+      serviceAccountName: "external-dns-cloudflare"
+      securityContext:
+        fsGroup: 65534
+        runAsNonRoot: true
+        seccompProfile:
+          type: "RuntimeDefault"
+      containers:
+        - name: "external-dns"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - "ALL"
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 65532
+            runAsNonRoot: true
+            runAsUser: 65532
+          image: "registry.k8s.io/external-dns/external-dns:v0.24.0"
+          imagePullPolicy: "IfNotPresent"
+          env:
+            - name: "CF_API_TOKEN"
+              valueFrom:
+                secretKeyRef:
+                  key: "cloudflare_api_token"
+                  name: "external-dns-cloudflare"
+          args:
+            - "--log-level=info"
+            - "--log-format=text"
+            - "--interval=1m"
+            - "--events"
+            - "--source=gateway-httproute"
+            - "--source=gateway-grpcroute"
+            - "--source=gateway-tlsroute"
+            - "--source=gateway-tcproute"
+            - "--source=gateway-udproute"
+            - "--policy=upsert-only"
+            - "--registry=txt"
+            - "--exclude-domains=local.walnuts.dev"
+            - "--annotation-prefix=external-dns-cloudflare.alpha.kubernetes.io/"
+            - "--provider=cloudflare"
+          ports:
+            - name: "http"
+              protocol: "TCP"
+              containerPort: 7979
+          livenessProbe:
+            failureThreshold: 2
+            httpGet:
+              path: "/healthz"
+              port: "http"
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 5
+          readinessProbe:
+            failureThreshold: 6
+            httpGet:
+              path: "/healthz"
+              port: "http"
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 5
+          resources:
+            limits:
+              memory: "1Gi"
+            requests:
+              cpu: "3m"
+              memory: "48Mi"
+      topologySpreadConstraints:
+        - labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: "external-dns"
+          maxSkew: 1
+          topologyKey: "kubernetes.io/hostname"
+          whenUnsatisfiable: "ScheduleAnyway"
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  name: "external-dns-cloudflare"
+  namespace: "external-dns-cloudflare"
+  labels:
+    helm.sh/chart: "external-dns-1.24.0"
+    app.kubernetes.io/name: "external-dns"
+    app.kubernetes.io/instance: "external-dns-cloudflare"
+    app.kubernetes.io/version: "0.24.0"
+    app.kubernetes.io/managed-by: "Helm"
+spec:
+  type: "ClusterIP"
+  selector:
+    app.kubernetes.io/name: "external-dns"
+    app.kubernetes.io/instance: "external-dns-cloudflare"
+  ports:
+    - name: "http"
+      port: 7979
+      targetPort: "http"
+      protocol: "TCP"
+---
+apiVersion: "v1"
+kind: "ServiceAccount"
+metadata:
+  name: "external-dns-cloudflare"
+  namespace: "external-dns-cloudflare"
+  labels:
+    helm.sh/chart: "external-dns-1.24.0"
+    app.kubernetes.io/name: "external-dns"
+    app.kubernetes.io/instance: "external-dns-cloudflare"
+    app.kubernetes.io/version: "0.24.0"
+    app.kubernetes.io/managed-by: "Helm"
+automountServiceAccountToken: true
+---
+apiVersion: "monitoring.coreos.com/v1"
+kind: "ServiceMonitor"
+metadata:
+  name: "external-dns-cloudflare"
+  namespace: "external-dns-cloudflare"
+  labels:
+    helm.sh/chart: "external-dns-1.24.0"
+    app.kubernetes.io/name: "external-dns"
+    app.kubernetes.io/instance: "external-dns-cloudflare"
+    app.kubernetes.io/version: "0.24.0"
+    app.kubernetes.io/managed-by: "Helm"
+spec:
+  jobLabel: "app.kubernetes.io/instance"
+  namespaceSelector:
+    matchNames:
+      - "external-dns-cloudflare"
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: "external-dns"
+      app.kubernetes.io/instance: "external-dns-cloudflare"
+  endpoints:
+    - port: "http"
+      path: "/metrics"
+---
+apiVersion: "cilium.io/v2"
+kind: "CiliumNetworkPolicy"
+metadata:
+  name: "external-dns-cloudflare-egress"
+  namespace: "external-dns-cloudflare"
+spec:
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: "kube-system"
+            k8s:k8s-app: "kube-dns"
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: "UDP"
+            - port: "53"
+              protocol: "TCP"
+    - toEntities:
+        - "kube-apiserver"
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: "TCP"
+            - port: "6443"
+              protocol: "TCP"
+    - toCIDRSet:
+        - cidr: "0.0.0.0/0"
+          except:
+            - "0.0.0.0/8"
+            - "10.0.0.0/8"
+            - "100.64.0.0/10"
+            - "127.0.0.0/8"
+            - "169.254.0.0/16"
+            - "172.16.0.0/12"
+            - "192.0.0.0/24"
+            - "192.0.2.0/24"
+            - "192.168.0.0/16"
+            - "198.18.0.0/15"
+            - "198.51.100.0/24"
+            - "203.0.113.0/24"
+            - "224.0.0.0/4"
+            - "240.0.0.0/4"
+        - cidr: "::/0"
+          except:
+            - "::/128"
+            - "::1/128"
+            - "64:ff9b::/96"
+            - "100::/64"
+            - "2001:db8::/32"
+            - "fc00::/7"
+            - "fe80::/10"
+            - "ff00::/8"
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: "TCP"
+  endpointSelector:
+    matchExpressions:
+      - key: "k8s:app.kubernetes.io/instance"
+        operator: "In"
+        values:
+          - "external-dns-cloudflare"
+          - "external-dns-direct"
+    matchLabels:
+      k8s:app.kubernetes.io/name: "external-dns"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  namespace: "external-dns-cloudflare"
+  name: "external-dns-cloudflare"
+spec:
+  refreshInterval: "1m"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword"
+  target:
+    name: "external-dns-cloudflare"
+    template:
+      engineVersion: "v2"
+      type: "Opaque"
+  data:
+    - remoteRef:
+        key: "external-dns"
+        property: "cloudflare_api_token"
+      secretKey: "cloudflare_api_token"

@@ -1,0 +1,434 @@
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRole"
+metadata:
+  name: "valkey-operator-manager"
+  labels:
+    helm.sh/chart: "valkey-operator-0.10.1"
+    app.kubernetes.io/name: "valkey-operator"
+    app.kubernetes.io/instance: "valkey-operator"
+    app.kubernetes.io/version: "v0.10.0"
+    app.kubernetes.io/managed-by: "Helm"
+rules:
+  - apiGroups:
+      - ""
+    resources:
+      - "configmaps"
+      - "persistentvolumeclaims"
+      - "secrets"
+      - "services"
+    verbs:
+      - "create"
+      - "delete"
+      - "get"
+      - "list"
+      - "patch"
+      - "update"
+      - "watch"
+  - apiGroups:
+      - ""
+    resources:
+      - "pods"
+    verbs:
+      - "delete"
+      - "get"
+      - "list"
+      - "watch"
+  - apiGroups:
+      - ""
+    resources:
+      - "pods/status"
+    verbs:
+      - "get"
+      - "patch"
+  - apiGroups:
+      - ""
+    resources:
+      - "serviceaccounts"
+    verbs:
+      - "get"
+  - apiGroups:
+      - "apps"
+    resources:
+      - "deployments"
+      - "statefulsets"
+    verbs:
+      - "create"
+      - "delete"
+      - "get"
+      - "list"
+      - "patch"
+      - "update"
+      - "watch"
+  - apiGroups:
+      - "events.k8s.io"
+    resources:
+      - "events"
+    verbs:
+      - "create"
+      - "patch"
+  - apiGroups:
+      - "policy"
+    resources:
+      - "poddisruptionbudgets"
+    verbs:
+      - "create"
+      - "delete"
+      - "get"
+      - "list"
+      - "patch"
+      - "update"
+      - "watch"
+  - apiGroups:
+      - "valkey.io"
+    resources:
+      - "valkeyclusters"
+      - "valkeynodes"
+    verbs:
+      - "create"
+      - "delete"
+      - "get"
+      - "list"
+      - "patch"
+      - "update"
+      - "watch"
+  - apiGroups:
+      - "valkey.io"
+    resources:
+      - "valkeyclusters/finalizers"
+      - "valkeynodes/finalizers"
+    verbs:
+      - "update"
+  - apiGroups:
+      - "valkey.io"
+    resources:
+      - "valkeyclusters/status"
+      - "valkeynodes/status"
+    verbs:
+      - "get"
+      - "patch"
+      - "update"
+---
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRoleBinding"
+metadata:
+  name: "valkey-operator-manager"
+  labels:
+    helm.sh/chart: "valkey-operator-0.10.1"
+    app.kubernetes.io/name: "valkey-operator"
+    app.kubernetes.io/instance: "valkey-operator"
+    app.kubernetes.io/version: "v0.10.0"
+    app.kubernetes.io/managed-by: "Helm"
+roleRef:
+  apiGroup: "rbac.authorization.k8s.io"
+  kind: "ClusterRole"
+  name: "valkey-operator-manager"
+subjects:
+  - kind: "ServiceAccount"
+    name: "valkey-operator"
+    namespace: "valkey-operator-system"
+---
+apiVersion: "apps/v1"
+kind: "Deployment"
+metadata:
+  name: "valkey-operator"
+  namespace: "valkey-operator-system"
+  labels:
+    helm.sh/chart: "valkey-operator-0.10.1"
+    app.kubernetes.io/name: "valkey-operator"
+    app.kubernetes.io/instance: "valkey-operator"
+    app.kubernetes.io/version: "v0.10.0"
+    app.kubernetes.io/managed-by: "Helm"
+    control-plane: "controller-manager"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: "valkey-operator"
+      app.kubernetes.io/instance: "valkey-operator"
+      control-plane: "controller-manager"
+  template:
+    metadata:
+      annotations:
+        kubectl.kubernetes.io/default-container: "manager"
+      labels:
+        app.kubernetes.io/name: "valkey-operator"
+        app.kubernetes.io/instance: "valkey-operator"
+        control-plane: "controller-manager"
+    spec:
+      serviceAccountName: "valkey-operator"
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: "RuntimeDefault"
+      containers:
+        - name: "manager"
+          image: "ghcr.io/valkey-io/valkey-operator:v0.10.0"
+          imagePullPolicy: "IfNotPresent"
+          command:
+            - "/manager"
+          args:
+            - "--leader-elect"
+            - "--health-probe-bind-address=:8081"
+            - "--metrics-bind-address=:8443"
+            - "--metrics-secure=false"
+            - "--default-valkey-image=valkey/valkey:9.0.0"
+            - "--default-exporter-image=oliver006/redis_exporter:v1.88.0"
+          ports:
+            - name: "metrics"
+              containerPort: 8443
+              protocol: "TCP"
+            - name: "health"
+              containerPort: 8081
+              protocol: "TCP"
+          livenessProbe:
+            httpGet:
+              path: "/healthz"
+              port: 8081
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          readinessProbe:
+            httpGet:
+              path: "/readyz"
+              port: 8081
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            limits:
+              cpu: "500m"
+              memory: "128Mi"
+            requests:
+              cpu: "10m"
+              memory: "64Mi"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - "ALL"
+            readOnlyRootFilesystem: true
+      topologySpreadConstraints:
+        - labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: "valkey-operator"
+          maxSkew: 1
+          topologyKey: "kubernetes.io/hostname"
+          whenUnsatisfiable: "ScheduleAnyway"
+---
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "Role"
+metadata:
+  name: "valkey-operator-leader-election"
+  namespace: "valkey-operator-system"
+  labels:
+    helm.sh/chart: "valkey-operator-0.10.1"
+    app.kubernetes.io/name: "valkey-operator"
+    app.kubernetes.io/instance: "valkey-operator"
+    app.kubernetes.io/version: "v0.10.0"
+    app.kubernetes.io/managed-by: "Helm"
+rules:
+  - apiGroups:
+      - ""
+    resources:
+      - "configmaps"
+    verbs:
+      - "get"
+      - "list"
+      - "watch"
+      - "create"
+      - "update"
+      - "patch"
+      - "delete"
+  - apiGroups:
+      - "coordination.k8s.io"
+    resources:
+      - "leases"
+    verbs:
+      - "get"
+      - "list"
+      - "watch"
+      - "create"
+      - "update"
+      - "patch"
+      - "delete"
+  - apiGroups:
+      - ""
+    resources:
+      - "events"
+    verbs:
+      - "create"
+      - "patch"
+---
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "RoleBinding"
+metadata:
+  name: "valkey-operator-leader-election"
+  namespace: "valkey-operator-system"
+  labels:
+    helm.sh/chart: "valkey-operator-0.10.1"
+    app.kubernetes.io/name: "valkey-operator"
+    app.kubernetes.io/instance: "valkey-operator"
+    app.kubernetes.io/version: "v0.10.0"
+    app.kubernetes.io/managed-by: "Helm"
+roleRef:
+  apiGroup: "rbac.authorization.k8s.io"
+  kind: "Role"
+  name: "valkey-operator-leader-election"
+subjects:
+  - kind: "ServiceAccount"
+    name: "valkey-operator"
+    namespace: "valkey-operator-system"
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  name: "valkey-operator-metrics"
+  namespace: "valkey-operator-system"
+  labels:
+    helm.sh/chart: "valkey-operator-0.10.1"
+    app.kubernetes.io/name: "valkey-operator"
+    app.kubernetes.io/instance: "valkey-operator"
+    app.kubernetes.io/version: "v0.10.0"
+    app.kubernetes.io/managed-by: "Helm"
+spec:
+  type: "ClusterIP"
+  ports:
+    - name: "http"
+      port: 8443
+      protocol: "TCP"
+      targetPort: "metrics"
+  selector:
+    app.kubernetes.io/name: "valkey-operator"
+    app.kubernetes.io/instance: "valkey-operator"
+    control-plane: "controller-manager"
+---
+apiVersion: "v1"
+kind: "ServiceAccount"
+metadata:
+  name: "valkey-operator"
+  namespace: "valkey-operator-system"
+  labels:
+    helm.sh/chart: "valkey-operator-0.10.1"
+    app.kubernetes.io/name: "valkey-operator"
+    app.kubernetes.io/instance: "valkey-operator"
+    app.kubernetes.io/version: "v0.10.0"
+    app.kubernetes.io/managed-by: "Helm"
+automountServiceAccountToken: true
+---
+apiVersion: "monitoring.coreos.com/v1"
+kind: "ServiceMonitor"
+metadata:
+  name: "valkey-operator-metrics"
+  namespace: "valkey-operator-system"
+  labels:
+    helm.sh/chart: "valkey-operator-0.10.1"
+    app.kubernetes.io/name: "valkey-operator"
+    app.kubernetes.io/instance: "valkey-operator"
+    app.kubernetes.io/version: "v0.10.0"
+    app.kubernetes.io/managed-by: "Helm"
+spec:
+  endpoints:
+    - port: "http"
+      honorLabels: false
+  namespaceSelector:
+    matchNames:
+      - "valkey-operator-system"
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: "valkey-operator"
+      app.kubernetes.io/instance: "valkey-operator"
+---
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRole"
+metadata:
+  name: "valkey-operator-valkey-admin"
+  labels:
+    rbac.authorization.k8s.io/aggregate-to-admin: "true"
+    helm.sh/chart: "valkey-operator-0.10.1"
+    app.kubernetes.io/name: "valkey-operator"
+    app.kubernetes.io/instance: "valkey-operator"
+    app.kubernetes.io/version: "v0.10.0"
+    app.kubernetes.io/managed-by: "Helm"
+rules:
+  - apiGroups:
+      - "valkey.io"
+    resources:
+      - "valkeyclusters"
+      - "valkeynodes"
+    verbs:
+      - "create"
+      - "delete"
+      - "deletecollection"
+      - "get"
+      - "list"
+      - "patch"
+      - "update"
+      - "watch"
+  - apiGroups:
+      - "valkey.io"
+    resources:
+      - "valkeyclusters/status"
+      - "valkeynodes/status"
+    verbs:
+      - "get"
+---
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRole"
+metadata:
+  name: "valkey-operator-valkey-editor"
+  labels:
+    rbac.authorization.k8s.io/aggregate-to-edit: "true"
+    helm.sh/chart: "valkey-operator-0.10.1"
+    app.kubernetes.io/name: "valkey-operator"
+    app.kubernetes.io/instance: "valkey-operator"
+    app.kubernetes.io/version: "v0.10.0"
+    app.kubernetes.io/managed-by: "Helm"
+rules:
+  - apiGroups:
+      - "valkey.io"
+    resources:
+      - "valkeyclusters"
+      - "valkeynodes"
+    verbs:
+      - "create"
+      - "delete"
+      - "get"
+      - "list"
+      - "patch"
+      - "update"
+      - "watch"
+  - apiGroups:
+      - "valkey.io"
+    resources:
+      - "valkeyclusters/status"
+      - "valkeynodes/status"
+    verbs:
+      - "get"
+---
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRole"
+metadata:
+  name: "valkey-operator-valkey-viewer"
+  labels:
+    rbac.authorization.k8s.io/aggregate-to-view: "true"
+    helm.sh/chart: "valkey-operator-0.10.1"
+    app.kubernetes.io/name: "valkey-operator"
+    app.kubernetes.io/instance: "valkey-operator"
+    app.kubernetes.io/version: "v0.10.0"
+    app.kubernetes.io/managed-by: "Helm"
+rules:
+  - apiGroups:
+      - "valkey.io"
+    resources:
+      - "valkeyclusters"
+      - "valkeynodes"
+    verbs:
+      - "get"
+      - "list"
+      - "watch"
+  - apiGroups:
+      - "valkey.io"
+    resources:
+      - "valkeyclusters/status"
+      - "valkeynodes/status"
+    verbs:
+      - "get"

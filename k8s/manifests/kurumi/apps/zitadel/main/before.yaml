@@ -1,0 +1,345 @@
+apiVersion: "v1"
+kind: "ConfigMap"
+metadata:
+  name: "zitadel-login-config-dotenv"
+  namespace: "zitadel"
+  labels:
+    helm.sh/chart: "zitadel-10.5.0"
+    app.kubernetes.io/name: "zitadel-login"
+    app.kubernetes.io/instance: "zitadel"
+    app.kubernetes.io/version: "v4.22.1"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/component: "login"
+data:
+  .env: "ZITADEL_LOGINCLIENT_KEYFILE=\"/login-service-key/tls.key\"\nAUDIENCE=\"https://${ZITADEL_EXTERNALDOMAIN}\"\nZITADEL_API_URL=\"http://zitadel:8080\"\nCUSTOM_REQUEST_HEADERS=\"Host:${ZITADEL_EXTERNALDOMAIN},X-Zitadel-Public-Host:${ZITADEL_EXTERNALDOMAIN}\""
+---
+apiVersion: "v1"
+kind: "ConfigMap"
+metadata:
+  name: "zitadel-config-yaml"
+  namespace: "zitadel"
+  labels:
+    helm.sh/chart: "zitadel-10.5.0"
+    app.kubernetes.io/name: "zitadel"
+    app.kubernetes.io/instance: "zitadel"
+    app.kubernetes.io/version: "v4.22.1"
+    app.kubernetes.io/managed-by: "Helm"
+data:
+  zitadel-config-yaml: "ExternalDomain: auth.walnuts.dev\nExternalPort: 443\nExternalSecure: true\nFirstInstance:\n  Org:\n    Machine:\n      Machine:\n        Name: Automatically Initialized IAM Admin\n        Username: iam-admin\n      MachineKey:\n        ExpirationDate: \"2029-01-01T00:00:00Z\"\n        Type: 1\n      Pat:\n        ExpirationDate: \"2029-01-01T00:00:00Z\"\n  Skip: false\nLog:\n  Formatter:\n    Format: json\nMachine:\n  Identification:\n    Hostname:\n      Enabled: true\n    Webhook:\n      Enabled: false\nSystemAPIUsers:\n  login-client:\n    Memberships:\n    - MemberType: System\n      Roles:\n      - IAM_LOGIN_CLIENT\n    Path: /secrets/login-client/tls.crt\nTLS:\n  Enabled: false\nTracing:\n  Endpoint: default-collector.opentelemetry-collector.svc.cluster.local:4317\n  Type: otel"
+---
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "Role"
+metadata:
+  name: "zitadel"
+  namespace: "zitadel"
+  labels:
+    helm.sh/chart: "zitadel-10.5.0"
+    app.kubernetes.io/name: "zitadel"
+    app.kubernetes.io/instance: "zitadel"
+    app.kubernetes.io/version: "v4.22.1"
+    app.kubernetes.io/managed-by: "Helm"
+rules:
+  - apiGroups:
+      - ""
+    resources:
+      - "secrets"
+    verbs:
+      - "get"
+      - "create"
+      - "patch"
+      - "list"
+      - "delete"
+  - apiGroups:
+      - ""
+    resources:
+      - "pods"
+    verbs:
+      - "get"
+---
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "RoleBinding"
+metadata:
+  name: "zitadel"
+  namespace: "zitadel"
+  labels:
+    helm.sh/chart: "zitadel-10.5.0"
+    app.kubernetes.io/name: "zitadel"
+    app.kubernetes.io/instance: "zitadel"
+    app.kubernetes.io/version: "v4.22.1"
+    app.kubernetes.io/managed-by: "Helm"
+subjects:
+  - kind: "ServiceAccount"
+    name: "zitadel"
+roleRef:
+  kind: "Role"
+  name: "zitadel"
+  apiGroup: "rbac.authorization.k8s.io"
+---
+apiVersion: "v1"
+kind: "ServiceAccount"
+metadata:
+  name: "zitadel-login"
+  namespace: "zitadel"
+  labels:
+    helm.sh/chart: "zitadel-10.5.0"
+    app.kubernetes.io/name: "zitadel-login"
+    app.kubernetes.io/instance: "zitadel"
+    app.kubernetes.io/version: "v4.22.1"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/component: "login"
+---
+apiVersion: "v1"
+kind: "ServiceAccount"
+metadata:
+  name: "zitadel"
+  namespace: "zitadel"
+  labels:
+    helm.sh/chart: "zitadel-10.5.0"
+    app.kubernetes.io/name: "zitadel"
+    app.kubernetes.io/instance: "zitadel"
+    app.kubernetes.io/version: "v4.22.1"
+    app.kubernetes.io/managed-by: "Helm"
+---
+apiVersion: "batch/v1"
+kind: "Job"
+metadata:
+  name: "zitadel-init"
+  namespace: "zitadel"
+  labels:
+    helm.sh/chart: "zitadel-10.5.0"
+    app.kubernetes.io/name: "zitadel"
+    app.kubernetes.io/instance: "zitadel"
+    app.kubernetes.io/version: "v4.22.1"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/component: "init"
+spec:
+  backoffLimit: 5
+  activeDeadlineSeconds: 300
+  template:
+    metadata:
+      labels:
+        helm.sh/chart: "zitadel-10.5.0"
+        app.kubernetes.io/name: "zitadel"
+        app.kubernetes.io/instance: "zitadel"
+        app.kubernetes.io/version: "v4.22.1"
+        app.kubernetes.io/managed-by: "Helm"
+        app.kubernetes.io/component: "init"
+    spec:
+      serviceAccountName: "zitadel"
+      securityContext:
+        fsGroup: 1000
+        runAsNonRoot: true
+        runAsUser: 1000
+      enableServiceLinks: false
+      restartPolicy: "Never"
+      containers:
+        - name: "zitadel-init"
+          securityContext:
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 1000
+          image: "ghcr.io/zitadel/zitadel:v4.22.1"
+          imagePullPolicy: "IfNotPresent"
+          args:
+            - "init"
+            - "zitadel"
+            - "--config"
+            - "/config/zitadel-config-yaml"
+            - "--config"
+            - "/zitadel-secret-config-yaml/config.yaml"
+          env:
+            - name: "POD_IP"
+              valueFrom:
+                fieldRef:
+                  apiVersion: "v1"
+                  fieldPath: "status.podIP"
+            - name: "ZITADEL_DATABASE_POSTGRES_AWAITINITIALCONN"
+              value: "5m"
+          volumeMounts:
+            - name: "zitadel-config-yaml"
+              mountPath: "/config"
+              readOnly: true
+            - name: "zitadel-secret-config-yaml"
+              mountPath: "/zitadel-secret-config-yaml"
+              readOnly: true
+          resources: {}
+      volumes:
+        - name: "zitadel-config-yaml"
+          configMap:
+            name: "zitadel-config-yaml"
+            defaultMode: 288
+        - name: "zitadel-secret-config-yaml"
+          secret:
+            secretName: "zitadel"
+            defaultMode: 288
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - preference:
+                matchExpressions:
+                  - key: "kubernetes.io/arch"
+                    operator: "In"
+                    values:
+                      - "amd64"
+              weight: 100
+            - preference:
+                matchExpressions:
+                  - key: "kubernetes.io/hostname"
+                    operator: "NotIn"
+                    values:
+                      - "donut"
+              weight: 10
+---
+apiVersion: "batch/v1"
+kind: "Job"
+metadata:
+  name: "zitadel-setup"
+  namespace: "zitadel"
+  labels:
+    helm.sh/chart: "zitadel-10.5.0"
+    app.kubernetes.io/name: "zitadel"
+    app.kubernetes.io/instance: "zitadel"
+    app.kubernetes.io/version: "v4.22.1"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/component: "setup"
+spec:
+  backoffLimit: 5
+  activeDeadlineSeconds: 300
+  template:
+    metadata:
+      labels:
+        helm.sh/chart: "zitadel-10.5.0"
+        app.kubernetes.io/name: "zitadel"
+        app.kubernetes.io/instance: "zitadel"
+        app.kubernetes.io/version: "v4.22.1"
+        app.kubernetes.io/managed-by: "Helm"
+        app.kubernetes.io/component: "setup"
+    spec:
+      serviceAccountName: "zitadel"
+      securityContext:
+        fsGroup: 1000
+        runAsNonRoot: true
+        runAsUser: 1000
+      enableServiceLinks: false
+      restartPolicy: "Never"
+      containers:
+        - name: "zitadel-setup"
+          securityContext:
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 1000
+          image: "ghcr.io/zitadel/zitadel:v4.22.1"
+          imagePullPolicy: "IfNotPresent"
+          args:
+            - "setup"
+            - "--masterkeyFromEnv"
+            - "--config"
+            - "/config/zitadel-config-yaml"
+            - "--steps"
+            - "/config/zitadel-config-yaml"
+            - "--config"
+            - "/zitadel-secret-config-yaml/config.yaml"
+            - "--steps"
+            - "/zitadel-secret-config-yaml/config.yaml"
+            - "--init-projections=true"
+          env:
+            - name: "POD_IP"
+              valueFrom:
+                fieldRef:
+                  apiVersion: "v1"
+                  fieldPath: "status.podIP"
+            - name: "ZITADEL_MASTERKEY"
+              valueFrom:
+                secretKeyRef:
+                  name: "zitadel"
+                  key: "masterkey"
+            - name: "ZITADEL_FIRSTINSTANCE_MACHINEKEYPATH"
+              value: "/machinekey/sa.json"
+            - name: "ZITADEL_FIRSTINSTANCE_PATPATH"
+              value: "/machinekey/pat"
+            - name: "ZITADEL_DATABASE_POSTGRES_AWAITINITIALCONN"
+              value: "5m"
+          volumeMounts:
+            - name: "zitadel-config-yaml"
+              mountPath: "/config"
+              readOnly: true
+            - name: "zitadel-secret-config-yaml"
+              mountPath: "/zitadel-secret-config-yaml"
+              readOnly: true
+            - name: "machinekey"
+              mountPath: "/machinekey"
+          resources: {}
+        - name: "zitadel-machinekey"
+          securityContext:
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 1000
+          image: "docker.io/alpine/k8s:1.36.4"
+          imagePullPolicy: "IfNotPresent"
+          command:
+            - "sh"
+            - "-c"
+            - "until [ -n \"$(kubectl --namespace=zitadel get pod ${POD_NAME} --output=jsonpath=\"{.status.containerStatuses[?(@.name=='zitadel-setup')].state.terminated}\")\" ]; do\n  echo 'waiting for zitadel-setup container to terminate';\n  sleep 5;\ndone &&\necho 'zitadel-setup container terminated' &&\nif [ -f /machinekey/sa.json ]; then\n  kubectl --namespace=zitadel create secret generic iam-admin \\\n    --from-file=iam-admin.json=/machinekey/sa.json \\\n    --dry-run=client --output=yaml | \\\n  kubectl annotate --local --filename=- \\\n    helm.sh/resource-policy=keep \\\n    --output=yaml | \\\n  kubectl label --local --filename=- \\\n    app.kubernetes.io/managed-by=Zitadel \\\n    app.kubernetes.io/name=zitadel \\\n    app.kubernetes.io/instance=zitadel \\\n    --output=yaml | \\\n  kubectl apply --server-side --field-manager=zitadel-setup --filename=-;\nfi;\n"
+          env:
+            - name: "POD_NAME"
+              valueFrom:
+                fieldRef:
+                  fieldPath: "metadata.name"
+          volumeMounts:
+            - name: "machinekey"
+              mountPath: "/machinekey"
+              readOnly: true
+          resources: {}
+        - name: "zitadel-machine-pat"
+          securityContext:
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 1000
+          image: "docker.io/alpine/k8s:1.36.4"
+          imagePullPolicy: "IfNotPresent"
+          command:
+            - "sh"
+            - "-c"
+            - "until [ -n \"$(kubectl --namespace=zitadel get pod \"${POD_NAME}\" --output=jsonpath=\"{.status.containerStatuses[?(@.name=='zitadel-setup')].state.terminated}\")\" ]; do\n  echo 'waiting for zitadel-setup container to terminate';\n  sleep 5;\ndone &&\necho 'zitadel-setup container terminated' &&\nif [ -f /machinekey/pat ]; then\n  kubectl --namespace=zitadel create secret generic iam-admin-pat \\\n    --from-file=pat=/machinekey/pat \\\n    --dry-run=client --output=yaml | \\\n  kubectl annotate --local --filename=- \\\n    helm.sh/resource-policy=keep \\\n    --output=yaml | \\\n  kubectl label --local --filename=- \\\n    app.kubernetes.io/managed-by=Zitadel \\\n    app.kubernetes.io/name=zitadel \\\n    app.kubernetes.io/instance=zitadel \\\n    --output=yaml | \\\n  kubectl apply --server-side --field-manager=zitadel-setup --filename=-;\nfi;\n"
+          env:
+            - name: "POD_NAME"
+              valueFrom:
+                fieldRef:
+                  fieldPath: "metadata.name"
+          volumeMounts:
+            - name: "machinekey"
+              mountPath: "/machinekey"
+              readOnly: true
+          resources: {}
+      volumes:
+        - name: "zitadel-config-yaml"
+          configMap:
+            name: "zitadel-config-yaml"
+            defaultMode: 288
+        - name: "zitadel-secret-config-yaml"
+          secret:
+            secretName: "zitadel"
+            defaultMode: 288
+        - name: "machinekey"
+          emptyDir: {}
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - preference:
+                matchExpressions:
+                  - key: "kubernetes.io/arch"
+                    operator: "In"
+                    values:
+                      - "amd64"
+              weight: 100
+            - preference:
+                matchExpressions:
+                  - key: "kubernetes.io/hostname"
+                    operator: "NotIn"
+                    values:
+                      - "donut"
+              weight: 10

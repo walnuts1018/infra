@@ -1,0 +1,3869 @@
+apiVersion: "autoscaling/v2"
+kind: "HorizontalPodAutoscaler"
+metadata:
+  name: "loki-bloom-builder"
+  namespace: "loki"
+  labels:
+    helm.sh/chart: "loki-22.6.0"
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/version: "3.7.11"
+    app.kubernetes.io/component: "bloom-builder"
+spec:
+  scaleTargetRef:
+    apiVersion: "apps/v1"
+    kind: "Deployment"
+    name: "loki-bloom-builder"
+  minReplicas: 1
+  maxReplicas: 3
+  metrics:
+    - type: "Resource"
+      resource:
+        name: "cpu"
+        target:
+          type: "Utilization"
+          averageUtilization: 100
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  name: "loki-bloom-builder"
+  namespace: "loki"
+  labels:
+    helm.sh/chart: "loki-22.6.0"
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/version: "3.7.11"
+    app.kubernetes.io/component: "bloom-builder"
+  annotations: null
+spec:
+  type: "ClusterIP"
+  publishNotReadyAddresses: true
+  ports:
+    - name: "http-metrics"
+      port: 3100
+      targetPort: "http-metrics"
+      protocol: "TCP"
+    - name: "grpc"
+      port: 9095
+      targetPort: "grpc"
+      protocol: "TCP"
+    - name: "grpclb"
+      port: 9096
+      targetPort: "grpc"
+      protocol: "TCP"
+  selector:
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/component: "bloom-builder"
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  name: "loki-bloom-builder-headless"
+  namespace: "loki"
+  labels:
+    helm.sh/chart: "loki-22.6.0"
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/version: "3.7.11"
+    app.kubernetes.io/component: "bloom-builder"
+    prometheus.io/service-monitor: "false"
+    variant: "headless"
+  annotations: null
+spec:
+  clusterIP: "None"
+  type: "ClusterIP"
+  publishNotReadyAddresses: true
+  ports:
+    - name: "http-metrics"
+      port: 3100
+      targetPort: "http-metrics"
+      protocol: "TCP"
+    - name: "grpc"
+      port: 9095
+      targetPort: "grpc"
+      protocol: "TCP"
+    - name: "grpclb"
+      port: 9096
+      targetPort: "grpc"
+      protocol: "TCP"
+  selector:
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/component: "bloom-builder"
+---
+apiVersion: "apps/v1"
+kind: "Deployment"
+metadata:
+  name: "loki-bloom-builder"
+  namespace: "loki"
+  labels:
+    helm.sh/chart: "loki-22.6.0"
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/version: "3.7.11"
+    app.kubernetes.io/component: "bloom-builder"
+spec:
+  strategy:
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: "loki"
+      app.kubernetes.io/instance: "loki"
+      app.kubernetes.io/component: "bloom-builder"
+  template:
+    metadata:
+      annotations:
+        checksum/config: "89500ed5eb78be194c503af21643c8d2675b6833c10b395486a970c2f21e6783"
+        kubectl.kubernetes.io/default-container: "bloom-builder"
+      labels:
+        app.kubernetes.io/name: "loki"
+        app.kubernetes.io/instance: "loki"
+        app.kubernetes.io/component: "bloom-builder"
+    spec:
+      topologySpreadConstraints:
+        - labelSelector:
+            matchLabels:
+              app.kubernetes.io/component: "bloom-builder"
+              app.kubernetes.io/instance: "loki"
+              app.kubernetes.io/name: "loki"
+          maxSkew: 1
+          topologyKey: "kubernetes.io/hostname"
+          whenUnsatisfiable: "ScheduleAnyway"
+      serviceAccountName: "loki"
+      enableServiceLinks: true
+      automountServiceAccountToken: true
+      securityContext:
+        fsGroup: 10001
+        fsGroupChangePolicy: "OnRootMismatch"
+        runAsGroup: 10001
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: "RuntimeDefault"
+      terminationGracePeriodSeconds: 30
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution: []
+      volumes:
+        - name: "temp"
+          emptyDir: {}
+        - name: "config"
+          configMap:
+            name: "loki"
+            items:
+              - key: "config.yaml"
+                path: "config.yaml"
+        - name: "runtime-config"
+          configMap:
+            name: "loki-runtime"
+        - name: "data"
+          emptyDir: {}
+        - name: "seaweedfs-sts-token"
+          projected:
+            sources:
+              - serviceAccountToken:
+                  audience: "sts.seaweedfs.com"
+                  expirationSeconds: 3600
+                  path: "token"
+      containers:
+        - name: "bloom-builder"
+          image: "docker.io/grafana/loki:3.7.11"
+          imagePullPolicy: "IfNotPresent"
+          args:
+            - "-config.file=/etc/loki/config/config.yaml"
+            - "-config.expand-env=true"
+            - "-memberlist.advertise-addr=$(POD_IP)"
+            - "-target=bloom-builder"
+          ports:
+            - name: "http-metrics"
+              containerPort: 3100
+              protocol: "TCP"
+            - name: "grpc"
+              containerPort: 9095
+              protocol: "TCP"
+            - name: "http-memberlist"
+              containerPort: 7946
+              protocol: "TCP"
+          env:
+            - name: "AWS_WEB_IDENTITY_TOKEN_FILE"
+              value: "/var/run/secrets/sts.seaweedfs.com/serviceaccount/token"
+            - name: "AWS_ROLE_ARN"
+              value: "arn:aws:iam::role/loki"
+            - name: "GOMEMLIMIT"
+              value: "435MiB"
+            - name: "GOGC"
+              value: "80"
+            - name: "POD_IP"
+              valueFrom:
+                fieldRef:
+                  fieldPath: "status.podIP"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - "ALL"
+            readOnlyRootFilesystem: true
+            seccompProfile:
+              type: "RuntimeDefault"
+          livenessProbe:
+            failureThreshold: 10
+            httpGet:
+              path: "/loki/api/v1/status/buildinfo"
+              port: "http-metrics"
+            periodSeconds: 30
+            successThreshold: 1
+            timeoutSeconds: 1
+          readinessProbe:
+            failureThreshold: 3
+            httpGet:
+              path: "/ready"
+              port: "http-metrics"
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 1
+          volumeMounts:
+            - name: "config"
+              mountPath: "/etc/loki/config"
+            - name: "runtime-config"
+              mountPath: "/etc/loki/runtime-config"
+            - name: "data"
+              mountPath: "/var/loki"
+            - name: "temp"
+              mountPath: "/tmp"
+            - mountPath: "/var/run/secrets/sts.seaweedfs.com/serviceaccount"
+              name: "seaweedfs-sts-token"
+              readOnly: true
+          resources:
+            limits:
+              memory: "512Mi"
+            requests:
+              cpu: "10m"
+              memory: "95Mi"
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  name: "loki-bloom-gateway"
+  namespace: "loki"
+  labels:
+    helm.sh/chart: "loki-22.6.0"
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/version: "3.7.11"
+    app.kubernetes.io/component: "bloom-gateway"
+  annotations: null
+spec:
+  type: "ClusterIP"
+  publishNotReadyAddresses: true
+  ports:
+    - name: "http-metrics"
+      port: 3100
+      targetPort: "http-metrics"
+      protocol: "TCP"
+    - name: "grpc"
+      port: 9095
+      targetPort: "grpc"
+      protocol: "TCP"
+    - name: "grpclb"
+      port: 9096
+      targetPort: "grpc"
+      protocol: "TCP"
+  selector:
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/component: "bloom-gateway"
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  name: "loki-bloom-gateway-headless"
+  namespace: "loki"
+  labels:
+    helm.sh/chart: "loki-22.6.0"
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/version: "3.7.11"
+    app.kubernetes.io/component: "bloom-gateway"
+    prometheus.io/service-monitor: "false"
+    variant: "headless"
+  annotations: null
+spec:
+  clusterIP: "None"
+  type: "ClusterIP"
+  publishNotReadyAddresses: true
+  ports:
+    - name: "http-metrics"
+      port: 3100
+      targetPort: "http-metrics"
+      protocol: "TCP"
+    - name: "grpc"
+      port: 9095
+      targetPort: "grpc"
+      protocol: "TCP"
+    - name: "grpclb"
+      port: 9096
+      targetPort: "grpc"
+      protocol: "TCP"
+  selector:
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/component: "bloom-gateway"
+---
+apiVersion: "apps/v1"
+kind: "StatefulSet"
+metadata:
+  name: "loki-bloom-gateway"
+  namespace: "loki"
+  labels:
+    helm.sh/chart: "loki-22.6.0"
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/version: "3.7.11"
+    app.kubernetes.io/component: "bloom-gateway"
+spec:
+  replicas: 1
+  podManagementPolicy: "Parallel"
+  updateStrategy:
+    rollingUpdate:
+      partition: 0
+  serviceName: "loki-bloom-gateway-headless"
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: "loki"
+      app.kubernetes.io/instance: "loki"
+      app.kubernetes.io/component: "bloom-gateway"
+  template:
+    metadata:
+      annotations:
+        checksum/config: "89500ed5eb78be194c503af21643c8d2675b6833c10b395486a970c2f21e6783"
+        kubectl.kubernetes.io/default-container: "bloom-gateway"
+      labels:
+        app.kubernetes.io/name: "loki"
+        app.kubernetes.io/instance: "loki"
+        app.kubernetes.io/component: "bloom-gateway"
+    spec:
+      serviceAccountName: "loki"
+      enableServiceLinks: true
+      automountServiceAccountToken: true
+      securityContext:
+        fsGroup: 10001
+        fsGroupChangePolicy: "OnRootMismatch"
+        runAsGroup: 10001
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: "RuntimeDefault"
+      terminationGracePeriodSeconds: 30
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/component: "bloom-gateway"
+                    app.kubernetes.io/instance: "loki"
+                    app.kubernetes.io/name: "loki"
+                topologyKey: "kubernetes.io/hostname"
+              weight: 100
+          requiredDuringSchedulingIgnoredDuringExecution: []
+      volumes:
+        - name: "temp"
+          emptyDir: {}
+        - name: "config"
+          configMap:
+            name: "loki"
+            items:
+              - key: "config.yaml"
+                path: "config.yaml"
+        - name: "runtime-config"
+          configMap:
+            name: "loki-runtime"
+        - name: "data"
+          emptyDir: {}
+        - name: "seaweedfs-sts-token"
+          projected:
+            sources:
+              - serviceAccountToken:
+                  audience: "sts.seaweedfs.com"
+                  expirationSeconds: 3600
+                  path: "token"
+      containers:
+        - name: "bloom-gateway"
+          image: "docker.io/grafana/loki:3.7.11"
+          imagePullPolicy: "IfNotPresent"
+          args:
+            - "-config.file=/etc/loki/config/config.yaml"
+            - "-config.expand-env=true"
+            - "-memberlist.advertise-addr=$(POD_IP)"
+            - "-target=bloom-gateway"
+          ports:
+            - name: "http-metrics"
+              containerPort: 3100
+              protocol: "TCP"
+            - name: "grpc"
+              containerPort: 9095
+              protocol: "TCP"
+            - name: "http-memberlist"
+              containerPort: 7946
+              protocol: "TCP"
+          env:
+            - name: "AWS_WEB_IDENTITY_TOKEN_FILE"
+              value: "/var/run/secrets/sts.seaweedfs.com/serviceaccount/token"
+            - name: "AWS_ROLE_ARN"
+              value: "arn:aws:iam::role/loki"
+            - name: "GOMEMLIMIT"
+              value: "217MiB"
+            - name: "GOGC"
+              value: "80"
+            - name: "POD_IP"
+              valueFrom:
+                fieldRef:
+                  fieldPath: "status.podIP"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - "ALL"
+            readOnlyRootFilesystem: true
+            seccompProfile:
+              type: "RuntimeDefault"
+          livenessProbe:
+            failureThreshold: 10
+            httpGet:
+              path: "/loki/api/v1/status/buildinfo"
+              port: "http-metrics"
+            periodSeconds: 30
+            successThreshold: 1
+            timeoutSeconds: 1
+          readinessProbe:
+            failureThreshold: 3
+            httpGet:
+              path: "/ready"
+              port: "http-metrics"
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 1
+          volumeMounts:
+            - name: "config"
+              mountPath: "/etc/loki/config"
+            - name: "runtime-config"
+              mountPath: "/etc/loki/runtime-config"
+            - name: "data"
+              mountPath: "/var/loki"
+            - name: "temp"
+              mountPath: "/tmp"
+            - mountPath: "/var/run/secrets/sts.seaweedfs.com/serviceaccount"
+              name: "seaweedfs-sts-token"
+              readOnly: true
+          resources:
+            limits:
+              cpu: "500m"
+              memory: "256Mi"
+            requests:
+              cpu: "3m"
+              memory: "32Mi"
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  name: "loki-bloom-planner"
+  namespace: "loki"
+  labels:
+    helm.sh/chart: "loki-22.6.0"
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/version: "3.7.11"
+    app.kubernetes.io/component: "bloom-planner"
+  annotations: null
+spec:
+  type: "ClusterIP"
+  publishNotReadyAddresses: true
+  ports:
+    - name: "http-metrics"
+      port: 3100
+      targetPort: "http-metrics"
+      protocol: "TCP"
+    - name: "grpc"
+      port: 9095
+      targetPort: "grpc"
+      protocol: "TCP"
+    - name: "grpclb"
+      port: 9096
+      targetPort: "grpc"
+      protocol: "TCP"
+  selector:
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/component: "bloom-planner"
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  name: "loki-bloom-planner-headless"
+  namespace: "loki"
+  labels:
+    helm.sh/chart: "loki-22.6.0"
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/version: "3.7.11"
+    app.kubernetes.io/component: "bloom-planner"
+    prometheus.io/service-monitor: "false"
+    variant: "headless"
+  annotations: null
+spec:
+  clusterIP: "None"
+  type: "ClusterIP"
+  publishNotReadyAddresses: true
+  ports:
+    - name: "http-metrics"
+      port: 3100
+      targetPort: "http-metrics"
+      protocol: "TCP"
+    - name: "grpc"
+      port: 9095
+      targetPort: "grpc"
+      protocol: "TCP"
+    - name: "grpclb"
+      port: 9096
+      targetPort: "grpc"
+      protocol: "TCP"
+  selector:
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/component: "bloom-planner"
+---
+apiVersion: "apps/v1"
+kind: "StatefulSet"
+metadata:
+  name: "loki-bloom-planner"
+  namespace: "loki"
+  labels:
+    helm.sh/chart: "loki-22.6.0"
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/version: "3.7.11"
+    app.kubernetes.io/component: "bloom-planner"
+spec:
+  replicas: 1
+  podManagementPolicy: "Parallel"
+  updateStrategy:
+    rollingUpdate:
+      partition: 0
+  serviceName: "loki-bloom-planner-headless"
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: "loki"
+      app.kubernetes.io/instance: "loki"
+      app.kubernetes.io/component: "bloom-planner"
+  template:
+    metadata:
+      annotations:
+        checksum/config: "89500ed5eb78be194c503af21643c8d2675b6833c10b395486a970c2f21e6783"
+        kubectl.kubernetes.io/default-container: "bloom-planner"
+      labels:
+        app.kubernetes.io/name: "loki"
+        app.kubernetes.io/instance: "loki"
+        app.kubernetes.io/component: "bloom-planner"
+    spec:
+      serviceAccountName: "loki"
+      enableServiceLinks: true
+      automountServiceAccountToken: true
+      securityContext:
+        fsGroup: 10001
+        fsGroupChangePolicy: "OnRootMismatch"
+        runAsGroup: 10001
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: "RuntimeDefault"
+      terminationGracePeriodSeconds: 30
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/component: "bloom-planner"
+                    app.kubernetes.io/instance: "loki"
+                    app.kubernetes.io/name: "loki"
+                topologyKey: "kubernetes.io/hostname"
+              weight: 100
+          requiredDuringSchedulingIgnoredDuringExecution: []
+      volumes:
+        - name: "temp"
+          emptyDir: {}
+        - name: "config"
+          configMap:
+            name: "loki"
+            items:
+              - key: "config.yaml"
+                path: "config.yaml"
+        - name: "runtime-config"
+          configMap:
+            name: "loki-runtime"
+        - name: "data"
+          emptyDir: {}
+        - name: "seaweedfs-sts-token"
+          projected:
+            sources:
+              - serviceAccountToken:
+                  audience: "sts.seaweedfs.com"
+                  expirationSeconds: 3600
+                  path: "token"
+      containers:
+        - name: "bloom-planner"
+          image: "docker.io/grafana/loki:3.7.11"
+          imagePullPolicy: "IfNotPresent"
+          args:
+            - "-config.file=/etc/loki/config/config.yaml"
+            - "-config.expand-env=true"
+            - "-memberlist.advertise-addr=$(POD_IP)"
+            - "-target=bloom-planner"
+          ports:
+            - name: "http-metrics"
+              containerPort: 3100
+              protocol: "TCP"
+            - name: "grpc"
+              containerPort: 9095
+              protocol: "TCP"
+            - name: "http-memberlist"
+              containerPort: 7946
+              protocol: "TCP"
+          env:
+            - name: "AWS_WEB_IDENTITY_TOKEN_FILE"
+              value: "/var/run/secrets/sts.seaweedfs.com/serviceaccount/token"
+            - name: "AWS_ROLE_ARN"
+              value: "arn:aws:iam::role/loki"
+            - name: "GOMEMLIMIT"
+              value: "217MiB"
+            - name: "GOGC"
+              value: "80"
+            - name: "POD_IP"
+              valueFrom:
+                fieldRef:
+                  fieldPath: "status.podIP"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - "ALL"
+            readOnlyRootFilesystem: true
+            seccompProfile:
+              type: "RuntimeDefault"
+          livenessProbe:
+            failureThreshold: 10
+            httpGet:
+              path: "/loki/api/v1/status/buildinfo"
+              port: "http-metrics"
+            periodSeconds: 30
+            successThreshold: 1
+            timeoutSeconds: 1
+          readinessProbe:
+            failureThreshold: 3
+            httpGet:
+              path: "/ready"
+              port: "http-metrics"
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 1
+          volumeMounts:
+            - name: "config"
+              mountPath: "/etc/loki/config"
+            - name: "runtime-config"
+              mountPath: "/etc/loki/runtime-config"
+            - name: "data"
+              mountPath: "/var/loki"
+            - name: "temp"
+              mountPath: "/tmp"
+            - mountPath: "/var/run/secrets/sts.seaweedfs.com/serviceaccount"
+              name: "seaweedfs-sts-token"
+              readOnly: true
+          resources:
+            limits:
+              cpu: "500m"
+              memory: "256Mi"
+            requests:
+              cpu: "4m"
+              memory: "45Mi"
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  name: "loki-chunks-cache"
+  labels:
+    helm.sh/chart: "loki-22.6.0"
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/version: "3.7.11"
+    app.kubernetes.io/component: "memcached-chunks-cache"
+  annotations: {}
+  namespace: "loki"
+spec:
+  type: "ClusterIP"
+  clusterIP: "None"
+  ports:
+    - name: "memcached-client"
+      port: 11211
+      targetPort: "client"
+    - name: "http-metrics"
+      port: 9150
+      targetPort: "http-metrics"
+  selector:
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/component: "memcached-chunks-cache"
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  name: "loki-chunks-cache-l2"
+  labels:
+    helm.sh/chart: "loki-22.6.0"
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/version: "3.7.11"
+    app.kubernetes.io/component: "memcached-chunks-cache-l2"
+  annotations: {}
+  namespace: "loki"
+spec:
+  type: "ClusterIP"
+  clusterIP: "None"
+  ports:
+    - name: "memcached-client"
+      port: 11211
+      targetPort: "client"
+    - name: "http-metrics"
+      port: 9150
+      targetPort: "http-metrics"
+  selector:
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/component: "memcached-chunks-cache-l2"
+---
+apiVersion: "apps/v1"
+kind: "StatefulSet"
+metadata:
+  name: "loki-chunks-cache"
+  labels:
+    helm.sh/chart: "loki-22.6.0"
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/version: "3.7.11"
+    app.kubernetes.io/component: "memcached-chunks-cache"
+    name: "memcached-chunks-cache"
+  annotations: {}
+  namespace: "loki"
+spec:
+  podManagementPolicy: "Parallel"
+  replicas: 1
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: "loki"
+      app.kubernetes.io/instance: "loki"
+      app.kubernetes.io/component: "memcached-chunks-cache"
+      name: "memcached-chunks-cache"
+  updateStrategy:
+    type: "RollingUpdate"
+  serviceName: "loki-chunks-cache"
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: "loki"
+        app.kubernetes.io/instance: "loki"
+        app.kubernetes.io/component: "memcached-chunks-cache"
+        name: "memcached-chunks-cache"
+      annotations: null
+    spec:
+      serviceAccountName: "loki-memcached"
+      securityContext:
+        fsGroup: 11211
+        runAsGroup: 11211
+        runAsNonRoot: true
+        runAsUser: 11211
+        seccompProfile:
+          type: "RuntimeDefault"
+      initContainers: []
+      nodeSelector: {}
+      affinity: {}
+      topologySpreadConstraints: []
+      tolerations: []
+      terminationGracePeriodSeconds: 60
+      containers:
+        - name: "memcached"
+          image: "docker.io/library/memcached:1.6.47-alpine"
+          imagePullPolicy: "IfNotPresent"
+          resources:
+            limits:
+              memory: "2458Mi"
+            requests:
+              cpu: "100m"
+              memory: "2458Mi"
+          ports:
+            - containerPort: 11211
+              name: "client"
+          args:
+            - "-m 2048"
+            - "--extended=modern,track_sizes"
+            - "-I 5m"
+            - "-c 16384"
+            - "-v"
+            - "-u 11211"
+          env:
+            - name: "AWS_WEB_IDENTITY_TOKEN_FILE"
+              value: "/var/run/secrets/sts.seaweedfs.com/serviceaccount/token"
+            - name: "AWS_ROLE_ARN"
+              value: "arn:aws:iam::role/loki"
+          envFrom: null
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - "ALL"
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            seccompProfile:
+              type: "RuntimeDefault"
+          readinessProbe:
+            failureThreshold: 6
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            tcpSocket:
+              port: "client"
+            timeoutSeconds: 3
+          livenessProbe:
+            failureThreshold: 3
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            tcpSocket:
+              port: "client"
+            timeoutSeconds: 5
+        - name: "exporter"
+          image: "docker.io/prom/memcached-exporter:v0.18.0"
+          imagePullPolicy: "IfNotPresent"
+          ports:
+            - containerPort: 9150
+              name: "http-metrics"
+          args:
+            - "--memcached.address=localhost:11211"
+            - "--web.listen-address=0.0.0.0:9150"
+          resources:
+            limits:
+              cpu: "1"
+              memory: "1Gi"
+            requests:
+              cpu: "1m"
+              memory: "20Mi"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - "ALL"
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            seccompProfile:
+              type: "RuntimeDefault"
+          readinessProbe:
+            failureThreshold: 3
+            httpGet:
+              path: "/metrics"
+              port: "http-metrics"
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            timeoutSeconds: 3
+          livenessProbe:
+            failureThreshold: 3
+            httpGet:
+              path: "/metrics"
+              port: "http-metrics"
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            timeoutSeconds: 5
+---
+apiVersion: "apps/v1"
+kind: "StatefulSet"
+metadata:
+  name: "loki-chunks-cache-l2"
+  labels:
+    helm.sh/chart: "loki-22.6.0"
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/version: "3.7.11"
+    app.kubernetes.io/component: "memcached-chunks-cache-l2"
+    name: "memcached-chunks-cache-l2"
+  annotations: {}
+  namespace: "loki"
+spec:
+  podManagementPolicy: "Parallel"
+  replicas: 1
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: "loki"
+      app.kubernetes.io/instance: "loki"
+      app.kubernetes.io/component: "memcached-chunks-cache-l2"
+      name: "memcached-chunks-cache-l2"
+  updateStrategy:
+    type: "RollingUpdate"
+  serviceName: "loki-chunks-cache-l2"
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: "loki"
+        app.kubernetes.io/instance: "loki"
+        app.kubernetes.io/component: "memcached-chunks-cache-l2"
+        name: "memcached-chunks-cache-l2"
+      annotations: null
+    spec:
+      serviceAccountName: "loki-memcached"
+      securityContext:
+        fsGroup: 11211
+        runAsGroup: 11211
+        runAsNonRoot: true
+        runAsUser: 11211
+        seccompProfile:
+          type: "RuntimeDefault"
+      initContainers: []
+      nodeSelector: {}
+      affinity: {}
+      topologySpreadConstraints: []
+      tolerations: []
+      terminationGracePeriodSeconds: 60
+      containers:
+        - name: "memcached"
+          image: "docker.io/library/memcached:1.6.47-alpine"
+          imagePullPolicy: "IfNotPresent"
+          resources:
+            limits:
+              memory: "1229Mi"
+            requests:
+              cpu: "100m"
+              memory: "1229Mi"
+          ports:
+            - containerPort: 11211
+              name: "client"
+          args:
+            - "-m 1024"
+            - "--extended=modern,track_sizes"
+            - "-I 5m"
+            - "-c 16384"
+            - "-v"
+            - "-u 11211"
+          env:
+            - name: "AWS_WEB_IDENTITY_TOKEN_FILE"
+              value: "/var/run/secrets/sts.seaweedfs.com/serviceaccount/token"
+            - name: "AWS_ROLE_ARN"
+              value: "arn:aws:iam::role/loki"
+          envFrom: null
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - "ALL"
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            seccompProfile:
+              type: "RuntimeDefault"
+          readinessProbe:
+            failureThreshold: 6
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            tcpSocket:
+              port: "client"
+            timeoutSeconds: 3
+          livenessProbe:
+            failureThreshold: 3
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            tcpSocket:
+              port: "client"
+            timeoutSeconds: 5
+        - name: "exporter"
+          image: "docker.io/prom/memcached-exporter:v0.18.0"
+          imagePullPolicy: "IfNotPresent"
+          ports:
+            - containerPort: 9150
+              name: "http-metrics"
+          args:
+            - "--memcached.address=localhost:11211"
+            - "--web.listen-address=0.0.0.0:9150"
+          resources:
+            limits:
+              cpu: "1"
+              memory: "1Gi"
+            requests:
+              cpu: "1m"
+              memory: "20Mi"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - "ALL"
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            seccompProfile:
+              type: "RuntimeDefault"
+          readinessProbe:
+            failureThreshold: 3
+            httpGet:
+              path: "/metrics"
+              port: "http-metrics"
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            timeoutSeconds: 3
+          livenessProbe:
+            failureThreshold: 3
+            httpGet:
+              path: "/metrics"
+              port: "http-metrics"
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            timeoutSeconds: 5
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  name: "loki-compactor"
+  namespace: "loki"
+  labels:
+    helm.sh/chart: "loki-22.6.0"
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/version: "3.7.11"
+    app.kubernetes.io/component: "compactor"
+  annotations: null
+spec:
+  type: "ClusterIP"
+  publishNotReadyAddresses: true
+  ports:
+    - name: "http-metrics"
+      port: 3100
+      targetPort: "http-metrics"
+      protocol: "TCP"
+    - name: "grpc"
+      port: 9095
+      targetPort: "grpc"
+      protocol: "TCP"
+    - name: "grpclb"
+      port: 9096
+      targetPort: "grpc"
+      protocol: "TCP"
+  selector:
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/component: "compactor"
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  name: "loki-compactor-headless"
+  namespace: "loki"
+  labels:
+    helm.sh/chart: "loki-22.6.0"
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/version: "3.7.11"
+    app.kubernetes.io/component: "compactor"
+    prometheus.io/service-monitor: "false"
+    variant: "headless"
+  annotations: null
+spec:
+  clusterIP: "None"
+  type: "ClusterIP"
+  publishNotReadyAddresses: true
+  ports:
+    - name: "http-metrics"
+      port: 3100
+      targetPort: "http-metrics"
+      protocol: "TCP"
+    - name: "grpc"
+      port: 9095
+      targetPort: "grpc"
+      protocol: "TCP"
+    - name: "grpclb"
+      port: 9096
+      targetPort: "grpc"
+      protocol: "TCP"
+  selector:
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/component: "compactor"
+---
+apiVersion: "apps/v1"
+kind: "StatefulSet"
+metadata:
+  name: "loki-compactor"
+  namespace: "loki"
+  labels:
+    helm.sh/chart: "loki-22.6.0"
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/version: "3.7.11"
+    app.kubernetes.io/component: "compactor"
+spec:
+  replicas: 2
+  podManagementPolicy: "Parallel"
+  updateStrategy:
+    rollingUpdate:
+      partition: 0
+  serviceName: "loki-compactor-headless"
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: "loki"
+      app.kubernetes.io/instance: "loki"
+      app.kubernetes.io/component: "compactor"
+  template:
+    metadata:
+      annotations:
+        checksum/config: "89500ed5eb78be194c503af21643c8d2675b6833c10b395486a970c2f21e6783"
+        kubectl.kubernetes.io/default-container: "compactor"
+      labels:
+        app.kubernetes.io/name: "loki"
+        app.kubernetes.io/instance: "loki"
+        app.kubernetes.io/component: "compactor"
+        app.kubernetes.io/part-of: "memberlist"
+    spec:
+      serviceAccountName: "loki"
+      enableServiceLinks: true
+      automountServiceAccountToken: true
+      securityContext:
+        fsGroup: 10001
+        fsGroupChangePolicy: "OnRootMismatch"
+        runAsGroup: 10001
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: "RuntimeDefault"
+      terminationGracePeriodSeconds: 30
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/component: "compactor"
+                    app.kubernetes.io/instance: "loki"
+                    app.kubernetes.io/name: "loki"
+                topologyKey: "kubernetes.io/hostname"
+              weight: 100
+          requiredDuringSchedulingIgnoredDuringExecution: []
+      volumes:
+        - name: "temp"
+          emptyDir: {}
+        - name: "config"
+          configMap:
+            name: "loki"
+            items:
+              - key: "config.yaml"
+                path: "config.yaml"
+        - name: "runtime-config"
+          configMap:
+            name: "loki-runtime"
+        - name: "data"
+          emptyDir: {}
+        - name: "seaweedfs-sts-token"
+          projected:
+            sources:
+              - serviceAccountToken:
+                  audience: "sts.seaweedfs.com"
+                  expirationSeconds: 3600
+                  path: "token"
+      containers:
+        - name: "compactor"
+          image: "docker.io/grafana/loki:3.7.11"
+          imagePullPolicy: "IfNotPresent"
+          args:
+            - "-config.file=/etc/loki/config/config.yaml"
+            - "-config.expand-env=true"
+            - "-memberlist.advertise-addr=$(POD_IP)"
+            - "-target=compactor"
+          ports:
+            - name: "http-metrics"
+              containerPort: 3100
+              protocol: "TCP"
+            - name: "grpc"
+              containerPort: 9095
+              protocol: "TCP"
+            - name: "http-memberlist"
+              containerPort: 7946
+              protocol: "TCP"
+          env:
+            - name: "AWS_WEB_IDENTITY_TOKEN_FILE"
+              value: "/var/run/secrets/sts.seaweedfs.com/serviceaccount/token"
+            - name: "AWS_ROLE_ARN"
+              value: "arn:aws:iam::role/loki"
+            - name: "GOMEMLIMIT"
+              value: "435MiB"
+            - name: "GOGC"
+              value: "80"
+            - name: "POD_IP"
+              valueFrom:
+                fieldRef:
+                  fieldPath: "status.podIP"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - "ALL"
+            readOnlyRootFilesystem: true
+            seccompProfile:
+              type: "RuntimeDefault"
+          livenessProbe:
+            failureThreshold: 10
+            httpGet:
+              path: "/loki/api/v1/status/buildinfo"
+              port: "http-metrics"
+            periodSeconds: 30
+            successThreshold: 1
+            timeoutSeconds: 1
+          readinessProbe:
+            failureThreshold: 3
+            httpGet:
+              path: "/ready"
+              port: "http-metrics"
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 1
+          volumeMounts:
+            - name: "config"
+              mountPath: "/etc/loki/config"
+            - name: "runtime-config"
+              mountPath: "/etc/loki/runtime-config"
+            - name: "data"
+              mountPath: "/var/loki"
+            - name: "temp"
+              mountPath: "/tmp"
+            - mountPath: "/var/run/secrets/sts.seaweedfs.com/serviceaccount"
+              name: "seaweedfs-sts-token"
+              readOnly: true
+          resources:
+            limits:
+              cpu: "1"
+              memory: "512Mi"
+            requests:
+              cpu: "10m"
+              memory: "95Mi"
+---
+apiVersion: "v1"
+kind: "ConfigMap"
+metadata:
+  name: "loki"
+  namespace: "loki"
+  labels:
+    helm.sh/chart: "loki-22.6.0"
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/version: "3.7.11"
+data:
+  config.yaml: "\nauth_enabled: false\nbloom_build:\n  builder:\n    planner_address: loki-bloom-planner-headless.loki.svc.cluster.local:9095\n  enabled: true\n  planner:\n    planning_interval: 6h\nbloom_gateway:\n  client:\n    addresses: dnssrvnoa+_grpc._tcp.loki-bloom-gateway-headless.loki.svc.cluster.local\n  enabled: true\nchunk_store_config:\n  chunk_cache_config:\n    background:\n      writeback_buffer: 100000\n      writeback_goroutines: 1\n      writeback_size_limit: 100MB\n    default_validity: 0s\n    memcached:\n      batch_size: 4\n      parallelism: 5\n    memcached_client:\n      addresses: dnssrvnoa+_memcached-client._tcp.loki-chunks-cache.loki.svc.cluster.local\n      consistent_hash: true\n      max_idle_conns: 72\n      timeout: 2000ms\n  chunk_cache_config_l2:\n    background:\n      writeback_buffer: 50000\n      writeback_goroutines: 1\n      writeback_size_limit: 50MB\n    default_validity: 0s\n    memcached:\n      batch_size: 4\n      parallelism: 5\n    memcached_client:\n      addresses: dnssrvnoa+_memcached-client._tcp.loki-chunks-cache-l2.loki.svc.cluster.local\n      consistent_hash: true\n      max_idle_conns: 72\n      timeout: 2000ms\n  l2_chunk_cache_handoff: 345600s\ncommon:\n  compactor_grpc_address: 'loki-compactor.loki.svc.cluster.local:9095'\n  path_prefix: /var/loki\n  replication_factor: 1\n  storage:\n    object_store:\n      s3:\n        bucket_lookup_type: path\n        bucket_name: loki-chunks\n        endpoint: seaweedfs.local.walnuts.dev\n        http: {}\n        insecure: false\n        region: us-east-1\n        sse: {}\n        storage_class: REDUCED_REDUNDANCY\n        sts_endpoint: https://seaweedfs.local.walnuts.dev\n      storage_prefix: null\ncompactor:\n  delete_request_store: s3\n  retention_enabled: true\ndistributor:\n  otlp_config:\n    default_resource_attributes_as_index_labels:\n    - service.name\n    - service.namespace\n    - k8s.cluster.name\n    - k8s.namespace.name\n    - k8s.pod.name\n    - k8s.container.name\n    - container.name\n    - k8s.replicaset.name\n    - k8s.deployment.name\n    - k8s.statefulset.name\n    - k8s.daemonset.name\n    - k8s.cronjob.name\n    - k8s.job.name\nfrontend:\n  compress_responses: true\n  scheduler_address: loki-query-scheduler-headless.loki.svc.cluster.local:9095\n  tail_proxy_url: http://loki-querier.loki.svc.cluster.local:3100\nfrontend_worker:\n  scheduler_address: loki-query-scheduler-headless.loki.svc.cluster.local:9095\nindex_gateway:\n  mode: simple\ningester:\n  chunk_encoding: snappy\n  wal:\n    flush_on_shutdown: true\nlimits_config:\n  allow_structured_metadata: true\n  ingestion_burst_size_mb: 32\n  ingestion_rate_mb: 16\n  ingestion_rate_strategy: global\n  max_cache_freshness_per_query: 10m\n  query_timeout: 300s\n  reject_old_samples: false\n  reject_old_samples_max_age: 168h\n  retention_period: 336h\n  shard_streams:\n    desired_rate: 2097152\n    enabled: true\n  split_queries_by_interval: 15m\n  volume_enabled: true\nmemberlist:\n  abort_if_cluster_join_fails: true\n  advertise_port: 7946\n  bind_port: 7946\n  join_members:\n  - loki-memberlist.loki.svc.cluster.local\n  max_join_backoff: 1m\n  max_join_retries: 10\n  min_join_backoff: 1s\n  rejoin_interval: 90s\npattern_ingester:\n  enabled: true\nquery_range:\n  align_queries_with_step: true\n  cache_results: true\n  results_cache:\n    cache:\n      background:\n        writeback_buffer: 10000\n        writeback_goroutines: 1\n        writeback_size_limit: 10MB\n      default_validity: 12h\n      memcached_client:\n        addresses: dnssrvnoa+_memcached-client._tcp.loki-results-cache.loki.svc.cluster.local\n        consistent_hash: true\n        timeout: 500ms\n        update_interval: 1m\nruler:\n  storage:\n    s3:\n      bucketnames: loki-ruler\n      insecure: false\n      s3forcepathstyle: false\n    type: s3\n  wal:\n    dir: /var/loki/ruler-wal\nruler_storage:\n  backend: s3\n  s3:\n    bucket_lookup_type: path\n    bucket_name: loki-ruler\n    endpoint: seaweedfs.local.walnuts.dev\n    http: {}\n    insecure: false\n    region: us-east-1\n    sse: {}\n    storage_class: REDUCED_REDUNDANCY\n    sts_endpoint: https://seaweedfs.local.walnuts.dev\n  storage_prefix: null\nruntime_config:\n  file: /etc/loki/runtime-config/runtime-config.yaml\nschema_config:\n  configs:\n  - from: \"2024-01-01\"\n    index:\n      period: 24h\n      prefix: loki_index_\n    object_store: s3\n    schema: v13\n    store: tsdb\nserver:\n  graceful_shutdown_timeout: 5s\n  grpc_listen_port: 9095\n  grpc_server_max_concurrent_streams: 1000\n  grpc_server_max_recv_msg_size: 104857600\n  grpc_server_max_send_msg_size: 104857600\n  grpc_server_min_time_between_pings: 10s\n  grpc_server_ping_without_stream_allowed: true\n  http_listen_port: 3100\n  http_server_idle_timeout: 30s\n  http_server_read_timeout: 10m0s\n  http_server_write_timeout: 10m0s\n  log_level: info\nstorage_config:\n  bloom_shipper:\n    working_directory: /var/loki/data/bloomshipper\n  boltdb_shipper:\n    index_gateway_client:\n      server_address: dns+loki-index-gateway-headless.loki.svc.cluster.local:9095\n  hedging:\n    at: 250ms\n    max_per_second: 20\n    up_to: 3\n  tsdb_shipper:\n    index_gateway_client:\n      server_address: dns+loki-index-gateway-headless.loki.svc.cluster.local:9095\n  use_thanos_objstore: true\ntracing:\n  enabled: true\n"
+---
+apiVersion: "autoscaling/v2"
+kind: "HorizontalPodAutoscaler"
+metadata:
+  name: "loki-distributor"
+  namespace: "loki"
+  labels:
+    helm.sh/chart: "loki-22.6.0"
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/version: "3.7.11"
+    app.kubernetes.io/component: "distributor"
+spec:
+  scaleTargetRef:
+    apiVersion: "apps/v1"
+    kind: "Deployment"
+    name: "loki-distributor"
+  minReplicas: 1
+  maxReplicas: 3
+  metrics:
+    - type: "Resource"
+      resource:
+        name: "cpu"
+        target:
+          type: "Utilization"
+          averageUtilization: 100
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  name: "loki-distributor"
+  namespace: "loki"
+  labels:
+    helm.sh/chart: "loki-22.6.0"
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/version: "3.7.11"
+    app.kubernetes.io/component: "distributor"
+  annotations: null
+spec:
+  type: "ClusterIP"
+  publishNotReadyAddresses: true
+  ports:
+    - name: "http-metrics"
+      port: 3100
+      targetPort: "http-metrics"
+      protocol: "TCP"
+    - name: "grpc"
+      port: 9095
+      targetPort: "grpc"
+      protocol: "TCP"
+    - name: "grpclb"
+      port: 9096
+      targetPort: "grpc"
+      protocol: "TCP"
+  selector:
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/component: "distributor"
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  name: "loki-distributor-headless"
+  namespace: "loki"
+  labels:
+    helm.sh/chart: "loki-22.6.0"
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/version: "3.7.11"
+    app.kubernetes.io/component: "distributor"
+    prometheus.io/service-monitor: "false"
+    variant: "headless"
+  annotations: null
+spec:
+  clusterIP: "None"
+  type: "ClusterIP"
+  publishNotReadyAddresses: true
+  ports:
+    - name: "http-metrics"
+      port: 3100
+      targetPort: "http-metrics"
+      protocol: "TCP"
+    - name: "grpc"
+      port: 9095
+      targetPort: "grpc"
+      protocol: "TCP"
+    - name: "grpclb"
+      port: 9096
+      targetPort: "grpc"
+      protocol: "TCP"
+  selector:
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/component: "distributor"
+---
+apiVersion: "apps/v1"
+kind: "Deployment"
+metadata:
+  name: "loki-distributor"
+  namespace: "loki"
+  labels:
+    helm.sh/chart: "loki-22.6.0"
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/version: "3.7.11"
+    app.kubernetes.io/component: "distributor"
+spec:
+  strategy:
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: "loki"
+      app.kubernetes.io/instance: "loki"
+      app.kubernetes.io/component: "distributor"
+  template:
+    metadata:
+      annotations:
+        checksum/config: "89500ed5eb78be194c503af21643c8d2675b6833c10b395486a970c2f21e6783"
+        kubectl.kubernetes.io/default-container: "distributor"
+      labels:
+        app.kubernetes.io/name: "loki"
+        app.kubernetes.io/instance: "loki"
+        app.kubernetes.io/component: "distributor"
+        app.kubernetes.io/part-of: "memberlist"
+    spec:
+      topologySpreadConstraints:
+        - labelSelector:
+            matchLabels:
+              app.kubernetes.io/component: "distributor"
+              app.kubernetes.io/instance: "loki"
+              app.kubernetes.io/name: "loki"
+          maxSkew: 1
+          topologyKey: "kubernetes.io/hostname"
+          whenUnsatisfiable: "ScheduleAnyway"
+      serviceAccountName: "loki"
+      enableServiceLinks: true
+      automountServiceAccountToken: true
+      securityContext:
+        fsGroup: 10001
+        fsGroupChangePolicy: "OnRootMismatch"
+        runAsGroup: 10001
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: "RuntimeDefault"
+      terminationGracePeriodSeconds: 30
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution: []
+      volumes:
+        - name: "temp"
+          emptyDir: {}
+        - name: "config"
+          configMap:
+            name: "loki"
+            items:
+              - key: "config.yaml"
+                path: "config.yaml"
+        - name: "runtime-config"
+          configMap:
+            name: "loki-runtime"
+        - name: "data"
+          emptyDir: {}
+        - name: "seaweedfs-sts-token"
+          projected:
+            sources:
+              - serviceAccountToken:
+                  audience: "sts.seaweedfs.com"
+                  expirationSeconds: 3600
+                  path: "token"
+      containers:
+        - name: "distributor"
+          image: "docker.io/grafana/loki:3.7.11"
+          imagePullPolicy: "IfNotPresent"
+          args:
+            - "-config.file=/etc/loki/config/config.yaml"
+            - "-config.expand-env=true"
+            - "-memberlist.advertise-addr=$(POD_IP)"
+            - "-target=distributor"
+          ports:
+            - name: "http-metrics"
+              containerPort: 3100
+              protocol: "TCP"
+            - name: "grpc"
+              containerPort: 9095
+              protocol: "TCP"
+            - name: "http-memberlist"
+              containerPort: 7946
+              protocol: "TCP"
+          env:
+            - name: "AWS_WEB_IDENTITY_TOKEN_FILE"
+              value: "/var/run/secrets/sts.seaweedfs.com/serviceaccount/token"
+            - name: "AWS_ROLE_ARN"
+              value: "arn:aws:iam::role/loki"
+            - name: "GOMEMLIMIT"
+              value: "870MiB"
+            - name: "GOGC"
+              value: "80"
+            - name: "POD_IP"
+              valueFrom:
+                fieldRef:
+                  fieldPath: "status.podIP"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - "ALL"
+            readOnlyRootFilesystem: true
+            seccompProfile:
+              type: "RuntimeDefault"
+          livenessProbe:
+            failureThreshold: 10
+            httpGet:
+              path: "/loki/api/v1/status/buildinfo"
+              port: "http-metrics"
+            periodSeconds: 30
+            successThreshold: 1
+            timeoutSeconds: 1
+          readinessProbe:
+            failureThreshold: 3
+            httpGet:
+              path: "/ready"
+              port: "http-metrics"
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 1
+          volumeMounts:
+            - name: "config"
+              mountPath: "/etc/loki/config"
+            - name: "runtime-config"
+              mountPath: "/etc/loki/runtime-config"
+            - name: "data"
+              mountPath: "/var/loki"
+            - name: "temp"
+              mountPath: "/tmp"
+            - mountPath: "/var/run/secrets/sts.seaweedfs.com/serviceaccount"
+              name: "seaweedfs-sts-token"
+              readOnly: true
+          resources:
+            limits:
+              cpu: "2"
+              memory: "1Gi"
+            requests:
+              cpu: "80m"
+              memory: "260Mi"
+---
+apiVersion: "v1"
+kind: "ConfigMap"
+metadata:
+  name: "loki-gateway"
+  namespace: "loki"
+  labels:
+    helm.sh/chart: "loki-22.6.0"
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/version: "3.7.11"
+    app.kubernetes.io/component: "gateway"
+data:
+  nginx.conf: "worker_processes  5;  ## Default: 1\nerror_log  /dev/stderr;\npid        /tmp/nginx.pid;\nworker_rlimit_nofile 8192;\n\nevents {\n  worker_connections  4096;  ## Default: 1024\n}\n\nhttp {\n  client_body_temp_path /tmp/client_temp;\n  proxy_temp_path       /tmp/proxy_temp_path;\n  fastcgi_temp_path     /tmp/fastcgi_temp;\n  uwsgi_temp_path       /tmp/uwsgi_temp;\n  scgi_temp_path        /tmp/scgi_temp;\n\n  client_max_body_size  4M;\n\n  proxy_read_timeout    600; ## 10 minutes\n  proxy_send_timeout    600;\n  proxy_connect_timeout 600;\n\n  proxy_http_version    1.1;\n\n  default_type application/octet-stream;\n  log_format   main '$remote_addr - $remote_user [$time_local]  $status '\n        '\"$request\" $body_bytes_sent \"$http_referer\" '\n        '\"$http_user_agent\" \"$http_x_forwarded_for\"';\n  # Exclude specific requests from logging\n  map $request_uri $track {\n    default 1;\n    ~^/$ 0;\n    ~^/health 0;\n    ~^/metrics 0;\n  }\n\n  # simple_upstream preset\n  log_format access_log_exporter '$http_host\\t$request_method\\t$status\\t$request_completion\\t$request_time\\t$request_length\\t$bytes_sent\\t$upstream_addr\\t$upstream_connect_time\\t$upstream_header_time\\t$upstream_response_time\\t$request_uri';\n  access_log syslog:server=127.0.0.1:8514,nohostname access_log_exporter if=$track;\n  access_log   /dev/stderr  main;\n\n  sendfile     on;\n  tcp_nopush   on;\n  resolver kube-dns.kube-system.svc.cluster.local.;\n\n  # if the X-Query-Tags header is empty, set a noop= without a value as empty values are not logged\n  map $http_x_query_tags $query_tags {\n    \"\"        \"noop=\";            # When header is empty, set noop=\n    default   $http_x_query_tags; # Otherwise, preserve the original value\n  }\n\n  # X-Scope-OrgID for gateway.nginxConfig.locationSnippet. With loki.tenants, each Basic Auth user\n  # is mapped to its tenant and the gateway admin may choose the tenant itself.\n  map $remote_user $loki_gateway_orgid {\n    default $http_x_scope_orgid;\n  }\n\n  server {\n    listen             8080;\n    listen             [::]:8080;\n\n    location = / {\n      \n      return 200 'OK';\n      auth_basic off;\n    }\n\n    location = /livez {\n      access_log off;\n      return 200 'OK';\n      auth_basic off;\n    }\n\n    location = /stub_status {\n      stub_status on;\n      satisfy any;\n      access_log off;\n      allow 127.0.0.1;\n      deny all;\n      server_tokens on;  # expose nginx version\n    }\n\n    ########################################################\n    # Configure backend targets\n    location ^~ /ui/ {\n      \n      set $backend     \"http://loki-querier.loki.svc.cluster.local:3100\";\n      proxy_pass       $backend$request_uri;\n    }\n\n    # Distributor\n    location = /api/prom/push {\n      \n      set $backend     \"http://loki-distributor.loki.svc.cluster.local:3100\";\n      proxy_pass       $backend$request_uri;\n    }\n    location = /loki/api/v1/push {\n      \n      set $backend     \"http://loki-distributor.loki.svc.cluster.local:3100\";\n      proxy_pass       $backend$request_uri;\n    }\n    location = /otlp/v1/logs {\n      \n      set $backend     \"http://loki-distributor.loki.svc.cluster.local:3100\";\n      proxy_pass       $backend$request_uri;\n    }\n\n    # Ruler\n    location = /api/prom/rules {\n      \n      set $backend     \"http://loki-ruler.loki.svc.cluster.local:3100\";\n      proxy_pass       $backend$request_uri;\n    }\n    location ^~ /api/prom/rules/ {\n      \n      set $backend     \"http://loki-ruler.loki.svc.cluster.local:3100\";\n      proxy_pass       $backend$request_uri;\n    }\n    location = /loki/api/v1/rules {\n      \n      set $backend     \"http://loki-ruler.loki.svc.cluster.local:3100\";\n      proxy_pass       $backend$request_uri;\n    }\n    location ^~ /loki/api/v1/rules/ {\n      \n      set $backend     \"http://loki-ruler.loki.svc.cluster.local:3100\";\n      proxy_pass       $backend$request_uri;\n    }\n    location = /prometheus/api/v1/alerts {\n      \n      set $backend     \"http://loki-ruler.loki.svc.cluster.local:3100\";\n      proxy_pass       $backend$request_uri;\n    }\n    location = /prometheus/api/v1/rules {\n      \n      set $backend     \"http://loki-ruler.loki.svc.cluster.local:3100\";\n      proxy_pass       $backend$request_uri;\n    }\n\n    # Compactor\n    location = /loki/api/v1/delete {\n      \n      set $backend     \"http://loki-compactor.loki.svc.cluster.local:3100\";\n      proxy_pass       $backend$request_uri;\n    }\n    location = /loki/api/v1/cache/generation_numbers {\n      \n      set $backend     \"http://loki-compactor.loki.svc.cluster.local:3100\";\n      proxy_pass       $backend$request_uri;\n    }\n\n    # QueryFrontend, Querier\n    location = /api/prom/tail {\n      proxy_set_header Upgrade $http_upgrade;\n      proxy_set_header Connection \"upgrade\";\n      \n      set $backend     \"http://loki-query-frontend.loki.svc.cluster.local:3100\";\n      proxy_pass       $backend$request_uri;\n    }\n    location = /loki/api/v1/tail {\n      proxy_set_header Upgrade $http_upgrade;\n      proxy_set_header Connection \"upgrade\";\n      \n      set $backend     \"http://loki-query-frontend.loki.svc.cluster.local:3100\";\n      proxy_pass       $backend$request_uri;\n    }\n    location ^~ /api/prom/ {\n      \n      set $backend     \"http://loki-query-frontend.loki.svc.cluster.local:3100\";\n      proxy_pass       $backend$request_uri;\n    }\n    location = /api/prom {\n      \n      internal;        # to suppress 301\n    }\n    location ^~ /loki/api/v1/ {\n      # pass custom headers set by Grafana as X-Query-Tags which are logged as key/value pairs in metrics.go log messages\n      proxy_set_header X-Query-Tags \"${query_tags},user=${http_x_grafana_user},dashboard_id=${http_x_dashboard_uid},dashboard_title=${http_x_dashboard_title},panel_id=${http_x_panel_id},panel_title=${http_x_panel_title},source_rule_uid=${http_x_rule_uid},rule_name=${http_x_rule_name},rule_folder=${http_x_rule_folder},rule_version=${http_x_rule_version},rule_source=${http_x_rule_source},rule_type=${http_x_rule_type}\";\n      \n      set $backend     \"http://loki-query-frontend.loki.svc.cluster.local:3100\";\n      proxy_pass       $backend$request_uri;\n    }\n    location = /loki/api/v1 {\n      \n      internal;        # to suppress 301\n    }\n  }\n}\n"
+  access-log-exporter.yaml: "presets:\n  loki:\n    metrics:\n      - name: \"http_requests_total\"\n        type: \"counter\"\n        help: \"The total number of client requests.\"\n        labels:\n          - name: \"host\"\n            lineIndex: 0\n          - name: \"method\"\n            lineIndex: 1\n          - name: \"status\"\n            lineIndex: 2\n          - name: \"path\"\n            lineIndex: 11\n            replacements:\n              - regexp: \"^$\"\n                replacement: \"/\"\n              - regexp: \"^(.+)\\\\?.+\"\n                replacement: \"$1\"\n\n      - name: \"http_requests_completed_total\"\n        type: \"counter\"\n        help: \"The total number of completed requests.\"\n        valueIndex: 3\n        replacements:\n          - string: \"OK\"\n            replacement: \"1\"\n        labels:\n          - name: \"host\"\n            lineIndex: 0\n          - name: \"method\"\n            lineIndex: 1\n          - name: \"status\"\n            lineIndex: 2\n          - name: \"path\"\n            lineIndex: 11\n            replacements:\n              - regexp: \"^$\"\n                replacement: \"/\"\n              - regexp: \"^(.+)\\\\?.+\"\n                replacement: \"$1\"\n\n      - name: \"http_request_size_bytes\"\n        type: \"histogram\"\n        buckets: [ 10,1000,100000,1000000,5000000,50000000,200000000 ]\n        help: \"The request length (including request line, header, and request body)\"\n        valueIndex: 5\n        labels:\n          - name: \"host\"\n            lineIndex: 0\n          - name: \"method\"\n            lineIndex: 1\n          - name: \"status\"\n            lineIndex: 2\n          - name: \"path\"\n            lineIndex: 11\n            replacements:\n              - regexp: \"^$\"\n                replacement: \"/\"\n              - regexp: \"^(.+)\\\\?.+\"\n                replacement: \"$1\"\n\n      - name: \"http_response_size_bytes\"\n        type: \"histogram\"\n        buckets: [ 10,1000,100000,1000000,5000000,50000000,200000000 ]\n        help: \"The response length (including request line, header, and request body)\"\n        valueIndex: 6\n        labels:\n          - name: \"host\"\n            lineIndex: 0\n          - name: \"method\"\n            lineIndex: 1\n          - name: \"status\"\n            lineIndex: 2\n          - name: \"path\"\n            lineIndex: 11\n            replacements:\n              - regexp: \"^$\"\n                replacement: \"/\"\n              - regexp: \"^(.+)\\\\?.+\"\n                replacement: \"$1\"\n\n      - name: \"http_request_duration_seconds\"\n        type: \"histogram\"\n        buckets: [ .005, .01, .025, .05, .1, .25, .5, 1, 2.5, 5, 10 ]\n        help: \"The time spent on receiving and response the response to the client\"\n        valueIndex: 4\n        labels:\n          - name: \"host\"\n            lineIndex: 0\n          - name: \"method\"\n            lineIndex: 1\n          - name: \"status\"\n            lineIndex: 2\n          - name: \"path\"\n            lineIndex: 11\n            replacements:\n              - regexp: \"^$\"\n                replacement: \"/\"\n              - regexp: \"^(.+)\\\\?.+\"\n                replacement: \"$1\"\n\n      - name: \"http_upstream_connect_duration_seconds\"\n        type: \"histogram\"\n        buckets: [ .005, .01, .025, .05, .1, .25, .5, 1, 2.5, 5, 10 ]\n        help: \"The time spent on establishing a connection with the upstream server\"\n        valueIndex: 8\n        upstream:\n          enabled: true\n          addrLineIndex: 7\n          excludes: []\n        labels:\n          - name: \"host\"\n            lineIndex: 0\n          - name: \"method\"\n            lineIndex: 1\n          - name: \"status\"\n            lineIndex: 2\n          - name: \"path\"\n            lineIndex: 11\n            replacements:\n              - regexp: \"^$\"\n                replacement: \"/\"\n              - regexp: \"^(.+)\\\\?.+\"\n                replacement: \"$1\"\n\n      - name: \"http_upstream_header_duration_seconds\"\n        type: \"histogram\"\n        help: \"The time spent on receiving the response header from the upstream server\"\n        buckets: [ .005, .01, .025, .05, .1, .25, .5, 1, 2.5, 5, 10 ]\n        valueIndex: 9\n        upstream:\n          enabled: true\n          addrLineIndex: 7\n          excludes: []\n        labels:\n          - name: \"host\"\n            lineIndex: 0\n          - name: \"method\"\n            lineIndex: 1\n          - name: \"status\"\n            lineIndex: 2\n          - name: \"path\"\n            lineIndex: 11\n            replacements:\n              - regexp: \"^$\"\n                replacement: \"/\"\n              - regexp: \"^(.+)\\\\?.+\"\n                replacement: \"$1\"\n\n      - name: \"http_upstream_request_duration_seconds\"\n        type: \"histogram\"\n        help: \"The time spent on receiving the response from the upstream server\"\n        buckets: [ .005, .01, .025, .05, .1, .25, .5, 1, 2.5, 5, 10 ]\n        valueIndex: 10\n        upstream:\n          enabled: true\n          addrLineIndex: 7\n          excludes: []\n        labels:\n          - name: \"host\"\n            lineIndex: 0\n          - name: \"method\"\n            lineIndex: 1\n          - name: \"status\"\n            lineIndex: 2\n          - name: \"path\"\n            lineIndex: 11\n            replacements:\n              - regexp: \"^$\"\n                replacement: \"/\"\n              - regexp: \"^(.+)\\\\?.+\"\n                replacement: \"$1\"\n"
+---
+apiVersion: "apps/v1"
+kind: "Deployment"
+metadata:
+  name: "loki-gateway"
+  namespace: "loki"
+  labels:
+    helm.sh/chart: "loki-22.6.0"
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/version: "3.7.11"
+    app.kubernetes.io/component: "gateway"
+spec:
+  strategy:
+    type: "RollingUpdate"
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: "loki"
+      app.kubernetes.io/instance: "loki"
+      app.kubernetes.io/component: "gateway"
+  template:
+    metadata:
+      annotations:
+        checksum/config: "3fdf2a5d295acf3bd150d6e2c58d3274155336a67bee2cedd39dd8f2c4ca2083"
+      labels:
+        app.kubernetes.io/name: "loki"
+        app.kubernetes.io/instance: "loki"
+        app.kubernetes.io/component: "gateway"
+    spec:
+      serviceAccountName: "loki-gateway"
+      automountServiceAccountToken: false
+      enableServiceLinks: true
+      securityContext:
+        fsGroup: 101
+        runAsGroup: 101
+        runAsNonRoot: true
+        runAsUser: 101
+        seccompProfile:
+          type: "RuntimeDefault"
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: "nginx"
+          image: "docker.io/nginx/nginx-unprivileged:1.31.11-alpine3.24"
+          imagePullPolicy: "IfNotPresent"
+          ports:
+            - name: "http"
+              containerPort: 8080
+              protocol: "TCP"
+          readinessProbe:
+            httpGet:
+              path: "/"
+              port: "http"
+            initialDelaySeconds: 15
+            timeoutSeconds: 1
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - "ALL"
+            readOnlyRootFilesystem: true
+            seccompProfile:
+              type: "RuntimeDefault"
+          volumeMounts:
+            - name: "config"
+              mountPath: "/etc/nginx"
+            - name: "tmp"
+              mountPath: "/tmp"
+            - name: "docker-entrypoint-d-override"
+              mountPath: "/docker-entrypoint.d"
+          resources:
+            limits:
+              cpu: "100m"
+              memory: "512Mi"
+            requests:
+              cpu: "10m"
+              memory: "20Mi"
+        - name: "exporter"
+          image: "ghcr.io/jkroepke/access-log-exporter:1.0.5"
+          imagePullPolicy: "IfNotPresent"
+          ports:
+            - containerPort: 4040
+              name: "http-metrics"
+            - containerPort: 8514
+              name: "syslog"
+          args:
+            - "--nginx.scrape-url"
+            - "http://127.0.0.1:8080/stub_status"
+            - "--preset"
+            - "loki"
+          resources:
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+            requests:
+              cpu: "1m"
+              memory: "10Mi"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - "ALL"
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 65532
+            runAsNonRoot: true
+            runAsUser: 65532
+            seccompProfile:
+              type: "RuntimeDefault"
+          readinessProbe:
+            failureThreshold: 3
+            httpGet:
+              path: "/health"
+              port: "http-metrics"
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            timeoutSeconds: 3
+          livenessProbe:
+            failureThreshold: 3
+            httpGet:
+              path: "/health"
+              port: "http-metrics"
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            timeoutSeconds: 5
+          volumeMounts:
+            - name: "config"
+              mountPath: "/config.yaml"
+              subPath: "access-log-exporter.yaml"
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/component: "gateway"
+                    app.kubernetes.io/instance: "loki"
+                    app.kubernetes.io/name: "loki"
+                topologyKey: "kubernetes.io/hostname"
+              weight: 100
+          requiredDuringSchedulingIgnoredDuringExecution: []
+      volumes:
+        - name: "config"
+          configMap:
+            name: "loki-gateway"
+        - name: "tmp"
+          emptyDir: {}
+        - name: "docker-entrypoint-d-override"
+          emptyDir: {}
+---
+apiVersion: "autoscaling/v2"
+kind: "HorizontalPodAutoscaler"
+metadata:
+  name: "loki-gateway"
+  namespace: "loki"
+  labels:
+    helm.sh/chart: "loki-22.6.0"
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/version: "3.7.11"
+    app.kubernetes.io/component: "gateway"
+spec:
+  scaleTargetRef:
+    apiVersion: "apps/v1"
+    kind: "Deployment"
+    name: "loki-gateway"
+  minReplicas: 1
+  maxReplicas: 3
+  metrics:
+    - type: "Resource"
+      resource:
+        name: "cpu"
+        target:
+          type: "Utilization"
+          averageUtilization: 100
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  name: "loki-gateway-exporter"
+  namespace: "loki"
+  labels:
+    helm.sh/chart: "loki-22.6.0"
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/version: "3.7.11"
+    app.kubernetes.io/component: "gateway"
+  annotations: null
+spec:
+  type: "ClusterIP"
+  ports:
+    - name: "http-metrics"
+      port: 4040
+      targetPort: "http-metrics"
+      protocol: "TCP"
+  selector:
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/component: "gateway"
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  name: "loki-gateway"
+  namespace: "loki"
+  labels:
+    helm.sh/chart: "loki-22.6.0"
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/version: "3.7.11"
+    app.kubernetes.io/component: "gateway"
+    prometheus.io/service-monitor: "false"
+  annotations: null
+spec:
+  type: "ClusterIP"
+  ports:
+    - name: "http"
+      port: 80
+      targetPort: "http"
+      protocol: "TCP"
+  selector:
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/component: "gateway"
+---
+apiVersion: "v1"
+kind: "ServiceAccount"
+metadata:
+  name: "loki-gateway"
+  namespace: "loki"
+  labels:
+    helm.sh/chart: "loki-22.6.0"
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/version: "3.7.11"
+    app.kubernetes.io/component: "gateway"
+automountServiceAccountToken: false
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  name: "loki-index-gateway"
+  namespace: "loki"
+  labels:
+    helm.sh/chart: "loki-22.6.0"
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/version: "3.7.11"
+    app.kubernetes.io/component: "index-gateway"
+  annotations: null
+spec:
+  type: "ClusterIP"
+  publishNotReadyAddresses: true
+  ports:
+    - name: "http-metrics"
+      port: 3100
+      targetPort: "http-metrics"
+      protocol: "TCP"
+    - name: "grpc"
+      port: 9095
+      targetPort: "grpc"
+      protocol: "TCP"
+    - name: "grpclb"
+      port: 9096
+      targetPort: "grpc"
+      protocol: "TCP"
+  selector:
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/component: "index-gateway"
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  name: "loki-index-gateway-headless"
+  namespace: "loki"
+  labels:
+    helm.sh/chart: "loki-22.6.0"
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/version: "3.7.11"
+    app.kubernetes.io/component: "index-gateway"
+    prometheus.io/service-monitor: "false"
+    variant: "headless"
+  annotations: null
+spec:
+  clusterIP: "None"
+  type: "ClusterIP"
+  publishNotReadyAddresses: true
+  ports:
+    - name: "http-metrics"
+      port: 3100
+      targetPort: "http-metrics"
+      protocol: "TCP"
+    - name: "grpc"
+      port: 9095
+      targetPort: "grpc"
+      protocol: "TCP"
+    - name: "grpclb"
+      port: 9096
+      targetPort: "grpc"
+      protocol: "TCP"
+  selector:
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/component: "index-gateway"
+---
+apiVersion: "apps/v1"
+kind: "StatefulSet"
+metadata:
+  name: "loki-index-gateway"
+  namespace: "loki"
+  labels:
+    helm.sh/chart: "loki-22.6.0"
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/version: "3.7.11"
+    app.kubernetes.io/component: "index-gateway"
+spec:
+  replicas: 1
+  updateStrategy:
+    type: "RollingUpdate"
+  serviceName: "loki-index-gateway-headless"
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: "loki"
+      app.kubernetes.io/instance: "loki"
+      app.kubernetes.io/component: "index-gateway"
+  template:
+    metadata:
+      annotations:
+        checksum/config: "89500ed5eb78be194c503af21643c8d2675b6833c10b395486a970c2f21e6783"
+        kubectl.kubernetes.io/default-container: "index-gateway"
+      labels:
+        app.kubernetes.io/name: "loki"
+        app.kubernetes.io/instance: "loki"
+        app.kubernetes.io/component: "index-gateway"
+    spec:
+      topologySpreadConstraints:
+        - labelSelector:
+            matchLabels:
+              app.kubernetes.io/component: "index-gateway"
+              app.kubernetes.io/instance: "loki"
+              app.kubernetes.io/name: "loki"
+          maxSkew: 1
+          topologyKey: "kubernetes.io/hostname"
+          whenUnsatisfiable: "ScheduleAnyway"
+      serviceAccountName: "loki"
+      enableServiceLinks: true
+      automountServiceAccountToken: true
+      securityContext:
+        fsGroup: 10001
+        fsGroupChangePolicy: "OnRootMismatch"
+        runAsGroup: 10001
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: "RuntimeDefault"
+      terminationGracePeriodSeconds: 300
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution: []
+      volumes:
+        - name: "temp"
+          emptyDir: {}
+        - name: "config"
+          configMap:
+            name: "loki"
+            items:
+              - key: "config.yaml"
+                path: "config.yaml"
+        - name: "runtime-config"
+          configMap:
+            name: "loki-runtime"
+        - name: "data"
+          emptyDir: {}
+        - name: "seaweedfs-sts-token"
+          projected:
+            sources:
+              - serviceAccountToken:
+                  audience: "sts.seaweedfs.com"
+                  expirationSeconds: 3600
+                  path: "token"
+      containers:
+        - name: "index-gateway"
+          image: "docker.io/grafana/loki:3.7.11"
+          imagePullPolicy: "IfNotPresent"
+          args:
+            - "-config.file=/etc/loki/config/config.yaml"
+            - "-config.expand-env=true"
+            - "-memberlist.advertise-addr=$(POD_IP)"
+            - "-target=index-gateway"
+          ports:
+            - name: "http-metrics"
+              containerPort: 3100
+              protocol: "TCP"
+            - name: "grpc"
+              containerPort: 9095
+              protocol: "TCP"
+            - name: "http-memberlist"
+              containerPort: 7946
+              protocol: "TCP"
+          env:
+            - name: "AWS_WEB_IDENTITY_TOKEN_FILE"
+              value: "/var/run/secrets/sts.seaweedfs.com/serviceaccount/token"
+            - name: "AWS_ROLE_ARN"
+              value: "arn:aws:iam::role/loki"
+            - name: "GOMEMLIMIT"
+              value: "217MiB"
+            - name: "GOGC"
+              value: "80"
+            - name: "POD_IP"
+              valueFrom:
+                fieldRef:
+                  fieldPath: "status.podIP"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - "ALL"
+            readOnlyRootFilesystem: true
+            seccompProfile:
+              type: "RuntimeDefault"
+          livenessProbe:
+            failureThreshold: 10
+            httpGet:
+              path: "/loki/api/v1/status/buildinfo"
+              port: "http-metrics"
+            periodSeconds: 30
+            successThreshold: 1
+            timeoutSeconds: 1
+          readinessProbe:
+            failureThreshold: 3
+            httpGet:
+              path: "/ready"
+              port: "http-metrics"
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 1
+          volumeMounts:
+            - name: "config"
+              mountPath: "/etc/loki/config"
+            - name: "runtime-config"
+              mountPath: "/etc/loki/runtime-config"
+            - name: "data"
+              mountPath: "/var/loki"
+            - name: "temp"
+              mountPath: "/tmp"
+            - mountPath: "/var/run/secrets/sts.seaweedfs.com/serviceaccount"
+              name: "seaweedfs-sts-token"
+              readOnly: true
+          resources:
+            limits:
+              cpu: "1"
+              memory: "256Mi"
+            requests:
+              cpu: "10m"
+              memory: "45Mi"
+---
+apiVersion: "autoscaling/v2"
+kind: "HorizontalPodAutoscaler"
+metadata:
+  name: "loki-ingester"
+  namespace: "loki"
+  labels:
+    helm.sh/chart: "loki-22.6.0"
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/version: "3.7.11"
+    app.kubernetes.io/component: "ingester"
+spec:
+  scaleTargetRef:
+    apiVersion: "apps/v1"
+    kind: "StatefulSet"
+    name: "loki-ingester"
+  minReplicas: 1
+  maxReplicas: 3
+  metrics:
+    - type: "Resource"
+      resource:
+        name: "cpu"
+        target:
+          type: "Utilization"
+          averageUtilization: 100
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  name: "loki-ingester"
+  namespace: "loki"
+  labels:
+    helm.sh/chart: "loki-22.6.0"
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/version: "3.7.11"
+    app.kubernetes.io/component: "ingester"
+  annotations: null
+spec:
+  type: "ClusterIP"
+  publishNotReadyAddresses: true
+  ports:
+    - name: "http-metrics"
+      port: 3100
+      targetPort: "http-metrics"
+      protocol: "TCP"
+    - name: "grpc"
+      port: 9095
+      targetPort: "grpc"
+      protocol: "TCP"
+    - name: "grpclb"
+      port: 9096
+      targetPort: "grpc"
+      protocol: "TCP"
+  selector:
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/component: "ingester"
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  name: "loki-ingester-headless"
+  namespace: "loki"
+  labels:
+    helm.sh/chart: "loki-22.6.0"
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/version: "3.7.11"
+    app.kubernetes.io/component: "ingester"
+    prometheus.io/service-monitor: "false"
+    variant: "headless"
+  annotations: null
+spec:
+  clusterIP: "None"
+  type: "ClusterIP"
+  publishNotReadyAddresses: true
+  ports:
+    - name: "http-metrics"
+      port: 3100
+      targetPort: "http-metrics"
+      protocol: "TCP"
+    - name: "grpc"
+      port: 9095
+      targetPort: "grpc"
+      protocol: "TCP"
+    - name: "grpclb"
+      port: 9096
+      targetPort: "grpc"
+      protocol: "TCP"
+  selector:
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/component: "ingester"
+---
+apiVersion: "apps/v1"
+kind: "StatefulSet"
+metadata:
+  name: "loki-ingester"
+  namespace: "loki"
+  labels:
+    helm.sh/chart: "loki-22.6.0"
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/version: "3.7.11"
+    app.kubernetes.io/component: "ingester"
+spec:
+  podManagementPolicy: "Parallel"
+  updateStrategy:
+    type: "RollingUpdate"
+  serviceName: "loki-ingester-headless"
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: "loki"
+      app.kubernetes.io/instance: "loki"
+      app.kubernetes.io/component: "ingester"
+  template:
+    metadata:
+      annotations:
+        checksum/config: "89500ed5eb78be194c503af21643c8d2675b6833c10b395486a970c2f21e6783"
+        kubectl.kubernetes.io/default-container: "ingester"
+      labels:
+        app.kubernetes.io/name: "loki"
+        app.kubernetes.io/instance: "loki"
+        app.kubernetes.io/component: "ingester"
+        app.kubernetes.io/part-of: "memberlist"
+    spec:
+      topologySpreadConstraints:
+        - labelSelector:
+            matchLabels:
+              app.kubernetes.io/component: "ingester"
+              app.kubernetes.io/instance: "loki"
+              app.kubernetes.io/name: "loki"
+          maxSkew: 1
+          topologyKey: "kubernetes.io/hostname"
+          whenUnsatisfiable: "ScheduleAnyway"
+      serviceAccountName: "loki"
+      enableServiceLinks: true
+      automountServiceAccountToken: true
+      securityContext:
+        fsGroup: 10001
+        fsGroupChangePolicy: "OnRootMismatch"
+        runAsGroup: 10001
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: "RuntimeDefault"
+      terminationGracePeriodSeconds: 300
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution: []
+      volumes:
+        - name: "temp"
+          emptyDir: {}
+        - name: "config"
+          configMap:
+            name: "loki"
+            items:
+              - key: "config.yaml"
+                path: "config.yaml"
+        - name: "runtime-config"
+          configMap:
+            name: "loki-runtime"
+        - name: "data"
+          emptyDir: {}
+        - name: "seaweedfs-sts-token"
+          projected:
+            sources:
+              - serviceAccountToken:
+                  audience: "sts.seaweedfs.com"
+                  expirationSeconds: 3600
+                  path: "token"
+      containers:
+        - name: "ingester"
+          image: "docker.io/grafana/loki:3.7.11"
+          imagePullPolicy: "IfNotPresent"
+          args:
+            - "-config.file=/etc/loki/config/config.yaml"
+            - "-config.expand-env=true"
+            - "-memberlist.advertise-addr=$(POD_IP)"
+            - "-target=ingester"
+            - "-ingester.availability-zone=zone-default"
+          ports:
+            - name: "http-metrics"
+              containerPort: 3100
+              protocol: "TCP"
+            - name: "grpc"
+              containerPort: 9095
+              protocol: "TCP"
+            - name: "http-memberlist"
+              containerPort: 7946
+              protocol: "TCP"
+          env:
+            - name: "AWS_WEB_IDENTITY_TOKEN_FILE"
+              value: "/var/run/secrets/sts.seaweedfs.com/serviceaccount/token"
+            - name: "AWS_ROLE_ARN"
+              value: "arn:aws:iam::role/loki"
+            - name: "GOMEMLIMIT"
+              value: "1740MiB"
+            - name: "GOGC"
+              value: "80"
+            - name: "POD_IP"
+              valueFrom:
+                fieldRef:
+                  fieldPath: "status.podIP"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - "ALL"
+            readOnlyRootFilesystem: true
+            seccompProfile:
+              type: "RuntimeDefault"
+          livenessProbe:
+            failureThreshold: 10
+            httpGet:
+              path: "/loki/api/v1/status/buildinfo"
+              port: "http-metrics"
+            periodSeconds: 30
+            successThreshold: 1
+            timeoutSeconds: 1
+          readinessProbe:
+            failureThreshold: 3
+            httpGet:
+              path: "/ready"
+              port: "http-metrics"
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 1
+          volumeMounts:
+            - name: "config"
+              mountPath: "/etc/loki/config"
+            - name: "runtime-config"
+              mountPath: "/etc/loki/runtime-config"
+            - name: "data"
+              mountPath: "/var/loki"
+            - name: "temp"
+              mountPath: "/tmp"
+            - mountPath: "/var/run/secrets/sts.seaweedfs.com/serviceaccount"
+              name: "seaweedfs-sts-token"
+              readOnly: true
+          resources:
+            limits:
+              cpu: "1"
+              memory: "2Gi"
+            requests:
+              cpu: "60m"
+              memory: "400Mi"
+---
+apiVersion: "apps/v1"
+kind: "Deployment"
+metadata:
+  name: "loki-canary"
+  namespace: "loki"
+  labels:
+    helm.sh/chart: "loki-22.6.0"
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/version: "3.7.11"
+    app.kubernetes.io/component: "canary"
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: "loki"
+      app.kubernetes.io/instance: "loki"
+      app.kubernetes.io/component: "canary"
+  replicas: 1
+  strategy:
+    type: "RollingUpdate"
+    rollingUpdate:
+      maxUnavailable: 1
+  revisionHistoryLimit: 10
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: "loki"
+        app.kubernetes.io/instance: "loki"
+        app.kubernetes.io/component: "canary"
+    spec:
+      serviceAccountName: "loki-canary"
+      automountServiceAccountToken: false
+      securityContext:
+        fsGroup: 10001
+        fsGroupChangePolicy: "OnRootMismatch"
+        runAsGroup: 10001
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: "RuntimeDefault"
+      containers:
+        - name: "canary"
+          image: "docker.io/grafana/loki-canary:3.7.11"
+          imagePullPolicy: "IfNotPresent"
+          args:
+            - "-addr=loki-gateway.loki.svc.cluster.local.:80"
+            - "-labelname=pod"
+            - "-labelvalue=$(POD_NAME)"
+            - "-push=true"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - "ALL"
+            readOnlyRootFilesystem: true
+            seccompProfile:
+              type: "RuntimeDefault"
+          ports:
+            - name: "http-metrics"
+              containerPort: 3500
+              protocol: "TCP"
+          env:
+            - name: "POD_NAME"
+              valueFrom:
+                fieldRef:
+                  fieldPath: "metadata.name"
+          livenessProbe:
+            httpGet:
+              path: "/metrics"
+              port: "http-metrics"
+            initialDelaySeconds: 15
+            timeoutSeconds: 1
+          readinessProbe:
+            httpGet:
+              path: "/metrics"
+              port: "http-metrics"
+            initialDelaySeconds: 15
+            timeoutSeconds: 1
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  name: "loki-canary"
+  namespace: "loki"
+  labels:
+    helm.sh/chart: "loki-22.6.0"
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/version: "3.7.11"
+    app.kubernetes.io/component: "canary"
+spec:
+  type: "ClusterIP"
+  ports:
+    - name: "http-metrics"
+      port: 3500
+      targetPort: "http-metrics"
+      protocol: "TCP"
+  selector:
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/component: "canary"
+---
+apiVersion: "v1"
+kind: "ServiceAccount"
+metadata:
+  name: "loki-canary"
+  namespace: "loki"
+  labels:
+    helm.sh/chart: "loki-22.6.0"
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/version: "3.7.11"
+    app.kubernetes.io/component: "canary"
+automountServiceAccountToken: false
+---
+apiVersion: "v1"
+kind: "ServiceAccount"
+metadata:
+  name: "loki-memcached"
+  namespace: "loki"
+  labels:
+    helm.sh/chart: "loki-22.6.0"
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/version: "3.7.11"
+    app.kubernetes.io/component: "memcached"
+automountServiceAccountToken: false
+---
+apiVersion: "monitoring.coreos.com/v1"
+kind: "ServiceMonitor"
+metadata:
+  name: "loki"
+  namespace: "loki"
+  labels:
+    helm.sh/chart: "loki-22.6.0"
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/version: "3.7.11"
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: "loki"
+      app.kubernetes.io/instance: "loki"
+    matchExpressions:
+      - key: "prometheus.io/service-monitor"
+        operator: "NotIn"
+        values:
+          - "false"
+  endpoints:
+    - port: "http-metrics"
+      path: "/metrics"
+      interval: "15s"
+      relabelings:
+        - sourceLabels:
+            - "job"
+          action: "replace"
+          replacement: "loki/$1"
+          targetLabel: "job"
+        - action: "replace"
+          replacement: "loki"
+          targetLabel: "app_instance"
+      scheme: "http"
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  name: "loki-pattern-ingester"
+  namespace: "loki"
+  labels:
+    helm.sh/chart: "loki-22.6.0"
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/version: "3.7.11"
+    app.kubernetes.io/component: "pattern-ingester"
+  annotations: null
+spec:
+  type: "ClusterIP"
+  publishNotReadyAddresses: true
+  ports:
+    - name: "http-metrics"
+      port: 3100
+      targetPort: "http-metrics"
+      protocol: "TCP"
+    - name: "grpc"
+      port: 9095
+      targetPort: "grpc"
+      protocol: "TCP"
+    - name: "grpclb"
+      port: 9096
+      targetPort: "grpc"
+      protocol: "TCP"
+  selector:
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/component: "pattern-ingester"
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  name: "loki-pattern-ingester-headless"
+  namespace: "loki"
+  labels:
+    helm.sh/chart: "loki-22.6.0"
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/version: "3.7.11"
+    app.kubernetes.io/component: "pattern-ingester"
+    prometheus.io/service-monitor: "false"
+    variant: "headless"
+  annotations: null
+spec:
+  clusterIP: "None"
+  type: "ClusterIP"
+  publishNotReadyAddresses: true
+  ports:
+    - name: "http-metrics"
+      port: 3100
+      targetPort: "http-metrics"
+      protocol: "TCP"
+    - name: "grpc"
+      port: 9095
+      targetPort: "grpc"
+      protocol: "TCP"
+    - name: "grpclb"
+      port: 9096
+      targetPort: "grpc"
+      protocol: "TCP"
+  selector:
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/component: "pattern-ingester"
+---
+apiVersion: "apps/v1"
+kind: "StatefulSet"
+metadata:
+  name: "loki-pattern-ingester"
+  namespace: "loki"
+  labels:
+    helm.sh/chart: "loki-22.6.0"
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/version: "3.7.11"
+    app.kubernetes.io/component: "pattern-ingester"
+spec:
+  replicas: 1
+  updateStrategy:
+    rollingUpdate:
+      partition: 0
+  serviceName: "loki-pattern-ingester-headless"
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: "loki"
+      app.kubernetes.io/instance: "loki"
+      app.kubernetes.io/component: "pattern-ingester"
+  template:
+    metadata:
+      annotations:
+        checksum/config: "89500ed5eb78be194c503af21643c8d2675b6833c10b395486a970c2f21e6783"
+        kubectl.kubernetes.io/default-container: "pattern-ingester"
+      labels:
+        app.kubernetes.io/name: "loki"
+        app.kubernetes.io/instance: "loki"
+        app.kubernetes.io/component: "pattern-ingester"
+        app.kubernetes.io/part-of: "memberlist"
+    spec:
+      topologySpreadConstraints:
+        - labelSelector:
+            matchLabels:
+              app.kubernetes.io/component: "pattern-ingester"
+              app.kubernetes.io/instance: "loki"
+              app.kubernetes.io/name: "loki"
+          maxSkew: 1
+          topologyKey: "kubernetes.io/hostname"
+          whenUnsatisfiable: "ScheduleAnyway"
+      serviceAccountName: "loki"
+      enableServiceLinks: true
+      automountServiceAccountToken: true
+      securityContext:
+        fsGroup: 10001
+        fsGroupChangePolicy: "OnRootMismatch"
+        runAsGroup: 10001
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: "RuntimeDefault"
+      terminationGracePeriodSeconds: 30
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution: []
+      volumes:
+        - name: "temp"
+          emptyDir: {}
+        - name: "config"
+          configMap:
+            name: "loki"
+            items:
+              - key: "config.yaml"
+                path: "config.yaml"
+        - name: "runtime-config"
+          configMap:
+            name: "loki-runtime"
+        - name: "data"
+          emptyDir: {}
+        - name: "seaweedfs-sts-token"
+          projected:
+            sources:
+              - serviceAccountToken:
+                  audience: "sts.seaweedfs.com"
+                  expirationSeconds: 3600
+                  path: "token"
+      containers:
+        - name: "pattern-ingester"
+          image: "docker.io/grafana/loki:3.7.11"
+          imagePullPolicy: "IfNotPresent"
+          args:
+            - "-config.file=/etc/loki/config/config.yaml"
+            - "-config.expand-env=true"
+            - "-memberlist.advertise-addr=$(POD_IP)"
+            - "-target=pattern-ingester"
+          ports:
+            - name: "http-metrics"
+              containerPort: 3100
+              protocol: "TCP"
+            - name: "grpc"
+              containerPort: 9095
+              protocol: "TCP"
+            - name: "http-memberlist"
+              containerPort: 7946
+              protocol: "TCP"
+          env:
+            - name: "AWS_WEB_IDENTITY_TOKEN_FILE"
+              value: "/var/run/secrets/sts.seaweedfs.com/serviceaccount/token"
+            - name: "AWS_ROLE_ARN"
+              value: "arn:aws:iam::role/loki"
+            - name: "GOMEMLIMIT"
+              value: "1740MiB"
+            - name: "GOGC"
+              value: "80"
+            - name: "POD_IP"
+              valueFrom:
+                fieldRef:
+                  fieldPath: "status.podIP"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - "ALL"
+            readOnlyRootFilesystem: true
+            seccompProfile:
+              type: "RuntimeDefault"
+          livenessProbe:
+            failureThreshold: 10
+            httpGet:
+              path: "/loki/api/v1/status/buildinfo"
+              port: "http-metrics"
+            periodSeconds: 30
+            successThreshold: 1
+            timeoutSeconds: 1
+          readinessProbe:
+            failureThreshold: 3
+            httpGet:
+              path: "/ready"
+              port: "http-metrics"
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 1
+          volumeMounts:
+            - name: "config"
+              mountPath: "/etc/loki/config"
+            - name: "runtime-config"
+              mountPath: "/etc/loki/runtime-config"
+            - name: "data"
+              mountPath: "/var/loki"
+            - name: "temp"
+              mountPath: "/tmp"
+            - mountPath: "/var/run/secrets/sts.seaweedfs.com/serviceaccount"
+              name: "seaweedfs-sts-token"
+              readOnly: true
+          resources:
+            limits:
+              cpu: "2"
+              memory: "2Gi"
+            requests:
+              cpu: "30m"
+              memory: "535Mi"
+---
+apiVersion: "autoscaling/v2"
+kind: "HorizontalPodAutoscaler"
+metadata:
+  name: "loki-querier"
+  namespace: "loki"
+  labels:
+    helm.sh/chart: "loki-22.6.0"
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/version: "3.7.11"
+    app.kubernetes.io/component: "querier"
+spec:
+  scaleTargetRef:
+    apiVersion: "apps/v1"
+    kind: "Deployment"
+    name: "loki-querier"
+  minReplicas: 1
+  maxReplicas: 3
+  metrics:
+    - type: "Resource"
+      resource:
+        name: "cpu"
+        target:
+          type: "Utilization"
+          averageUtilization: 100
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  name: "loki-querier"
+  namespace: "loki"
+  labels:
+    helm.sh/chart: "loki-22.6.0"
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/version: "3.7.11"
+    app.kubernetes.io/component: "querier"
+  annotations: null
+spec:
+  type: "ClusterIP"
+  publishNotReadyAddresses: true
+  ports:
+    - name: "http-metrics"
+      port: 3100
+      targetPort: "http-metrics"
+      protocol: "TCP"
+    - name: "grpc"
+      port: 9095
+      targetPort: "grpc"
+      protocol: "TCP"
+    - name: "grpclb"
+      port: 9096
+      targetPort: "grpc"
+      protocol: "TCP"
+  selector:
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/component: "querier"
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  name: "loki-querier-headless"
+  namespace: "loki"
+  labels:
+    helm.sh/chart: "loki-22.6.0"
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/version: "3.7.11"
+    app.kubernetes.io/component: "querier"
+    prometheus.io/service-monitor: "false"
+    variant: "headless"
+  annotations: null
+spec:
+  clusterIP: "None"
+  type: "ClusterIP"
+  publishNotReadyAddresses: true
+  ports:
+    - name: "http-metrics"
+      port: 3100
+      targetPort: "http-metrics"
+      protocol: "TCP"
+    - name: "grpc"
+      port: 9095
+      targetPort: "grpc"
+      protocol: "TCP"
+    - name: "grpclb"
+      port: 9096
+      targetPort: "grpc"
+      protocol: "TCP"
+  selector:
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/component: "querier"
+---
+apiVersion: "apps/v1"
+kind: "Deployment"
+metadata:
+  name: "loki-querier"
+  namespace: "loki"
+  labels:
+    helm.sh/chart: "loki-22.6.0"
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/version: "3.7.11"
+    app.kubernetes.io/component: "querier"
+spec:
+  strategy:
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
+    type: "RollingUpdate"
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: "loki"
+      app.kubernetes.io/instance: "loki"
+      app.kubernetes.io/component: "querier"
+  template:
+    metadata:
+      annotations:
+        checksum/config: "89500ed5eb78be194c503af21643c8d2675b6833c10b395486a970c2f21e6783"
+        kubectl.kubernetes.io/default-container: "querier"
+      labels:
+        app.kubernetes.io/name: "loki"
+        app.kubernetes.io/instance: "loki"
+        app.kubernetes.io/component: "querier"
+        app.kubernetes.io/part-of: "memberlist"
+    spec:
+      topologySpreadConstraints:
+        - labelSelector:
+            matchLabels:
+              app.kubernetes.io/component: "querier"
+              app.kubernetes.io/instance: "loki"
+              app.kubernetes.io/name: "loki"
+          maxSkew: 1
+          topologyKey: "kubernetes.io/hostname"
+          whenUnsatisfiable: "ScheduleAnyway"
+      serviceAccountName: "loki"
+      enableServiceLinks: true
+      automountServiceAccountToken: true
+      securityContext:
+        fsGroup: 10001
+        fsGroupChangePolicy: "OnRootMismatch"
+        runAsGroup: 10001
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: "RuntimeDefault"
+      terminationGracePeriodSeconds: 30
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution: []
+      volumes:
+        - name: "temp"
+          emptyDir: {}
+        - name: "config"
+          configMap:
+            name: "loki"
+            items:
+              - key: "config.yaml"
+                path: "config.yaml"
+        - name: "runtime-config"
+          configMap:
+            name: "loki-runtime"
+        - name: "data"
+          emptyDir: {}
+        - name: "seaweedfs-sts-token"
+          projected:
+            sources:
+              - serviceAccountToken:
+                  audience: "sts.seaweedfs.com"
+                  expirationSeconds: 3600
+                  path: "token"
+      containers:
+        - name: "querier"
+          image: "docker.io/grafana/loki:3.7.11"
+          imagePullPolicy: "IfNotPresent"
+          args:
+            - "-config.file=/etc/loki/config/config.yaml"
+            - "-config.expand-env=true"
+            - "-memberlist.advertise-addr=$(POD_IP)"
+            - "-target=querier"
+          ports:
+            - name: "http-metrics"
+              containerPort: 3100
+              protocol: "TCP"
+            - name: "grpc"
+              containerPort: 9095
+              protocol: "TCP"
+            - name: "http-memberlist"
+              containerPort: 7946
+              protocol: "TCP"
+          env:
+            - name: "AWS_WEB_IDENTITY_TOKEN_FILE"
+              value: "/var/run/secrets/sts.seaweedfs.com/serviceaccount/token"
+            - name: "AWS_ROLE_ARN"
+              value: "arn:aws:iam::role/loki"
+            - name: "GOMEMLIMIT"
+              value: "870MiB"
+            - name: "GOGC"
+              value: "80"
+            - name: "POD_IP"
+              valueFrom:
+                fieldRef:
+                  fieldPath: "status.podIP"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - "ALL"
+            readOnlyRootFilesystem: true
+            seccompProfile:
+              type: "RuntimeDefault"
+          livenessProbe:
+            failureThreshold: 10
+            httpGet:
+              path: "/loki/api/v1/status/buildinfo"
+              port: "http-metrics"
+            periodSeconds: 30
+            successThreshold: 1
+            timeoutSeconds: 1
+          readinessProbe:
+            failureThreshold: 3
+            httpGet:
+              path: "/ready"
+              port: "http-metrics"
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 1
+          volumeMounts:
+            - name: "config"
+              mountPath: "/etc/loki/config"
+            - name: "runtime-config"
+              mountPath: "/etc/loki/runtime-config"
+            - name: "data"
+              mountPath: "/var/loki"
+            - name: "temp"
+              mountPath: "/tmp"
+            - mountPath: "/var/run/secrets/sts.seaweedfs.com/serviceaccount"
+              name: "seaweedfs-sts-token"
+              readOnly: true
+          resources:
+            limits:
+              cpu: "2"
+              memory: "1Gi"
+            requests:
+              cpu: "30m"
+              memory: "455Mi"
+---
+apiVersion: "autoscaling/v2"
+kind: "HorizontalPodAutoscaler"
+metadata:
+  name: "loki-query-frontend"
+  namespace: "loki"
+  labels:
+    helm.sh/chart: "loki-22.6.0"
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/version: "3.7.11"
+    app.kubernetes.io/component: "query-frontend"
+spec:
+  scaleTargetRef:
+    apiVersion: "apps/v1"
+    kind: "Deployment"
+    name: "loki-query-frontend"
+  minReplicas: 1
+  maxReplicas: 3
+  metrics:
+    - type: "Resource"
+      resource:
+        name: "cpu"
+        target:
+          type: "Utilization"
+          averageUtilization: 100
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  name: "loki-query-frontend"
+  namespace: "loki"
+  labels:
+    helm.sh/chart: "loki-22.6.0"
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/version: "3.7.11"
+    app.kubernetes.io/component: "query-frontend"
+  annotations: null
+spec:
+  type: "ClusterIP"
+  publishNotReadyAddresses: true
+  ports:
+    - name: "http-metrics"
+      port: 3100
+      targetPort: "http-metrics"
+      protocol: "TCP"
+    - name: "grpc"
+      port: 9095
+      targetPort: "grpc"
+      protocol: "TCP"
+    - name: "grpclb"
+      port: 9096
+      targetPort: "grpc"
+      protocol: "TCP"
+  selector:
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/component: "query-frontend"
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  name: "loki-query-frontend-headless"
+  namespace: "loki"
+  labels:
+    helm.sh/chart: "loki-22.6.0"
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/version: "3.7.11"
+    app.kubernetes.io/component: "query-frontend"
+    prometheus.io/service-monitor: "false"
+    variant: "headless"
+  annotations: null
+spec:
+  clusterIP: "None"
+  type: "ClusterIP"
+  publishNotReadyAddresses: true
+  ports:
+    - name: "http-metrics"
+      port: 3100
+      targetPort: "http-metrics"
+      protocol: "TCP"
+    - name: "grpc"
+      port: 9095
+      targetPort: "grpc"
+      protocol: "TCP"
+    - name: "grpclb"
+      port: 9096
+      targetPort: "grpc"
+      protocol: "TCP"
+  selector:
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/component: "query-frontend"
+---
+apiVersion: "apps/v1"
+kind: "Deployment"
+metadata:
+  name: "loki-query-frontend"
+  namespace: "loki"
+  labels:
+    helm.sh/chart: "loki-22.6.0"
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/version: "3.7.11"
+    app.kubernetes.io/component: "query-frontend"
+spec:
+  strategy:
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
+    type: "RollingUpdate"
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: "loki"
+      app.kubernetes.io/instance: "loki"
+      app.kubernetes.io/component: "query-frontend"
+  template:
+    metadata:
+      annotations:
+        checksum/config: "89500ed5eb78be194c503af21643c8d2675b6833c10b395486a970c2f21e6783"
+        kubectl.kubernetes.io/default-container: "query-frontend"
+      labels:
+        app.kubernetes.io/name: "loki"
+        app.kubernetes.io/instance: "loki"
+        app.kubernetes.io/component: "query-frontend"
+    spec:
+      topologySpreadConstraints:
+        - labelSelector:
+            matchLabels:
+              app.kubernetes.io/component: "query-frontend"
+              app.kubernetes.io/instance: "loki"
+              app.kubernetes.io/name: "loki"
+          maxSkew: 1
+          topologyKey: "kubernetes.io/hostname"
+          whenUnsatisfiable: "ScheduleAnyway"
+      serviceAccountName: "loki"
+      enableServiceLinks: true
+      automountServiceAccountToken: true
+      securityContext:
+        fsGroup: 10001
+        fsGroupChangePolicy: "OnRootMismatch"
+        runAsGroup: 10001
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: "RuntimeDefault"
+      terminationGracePeriodSeconds: 30
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution: []
+      volumes:
+        - name: "temp"
+          emptyDir: {}
+        - name: "config"
+          configMap:
+            name: "loki"
+            items:
+              - key: "config.yaml"
+                path: "config.yaml"
+        - name: "runtime-config"
+          configMap:
+            name: "loki-runtime"
+        - name: "data"
+          emptyDir: {}
+        - name: "seaweedfs-sts-token"
+          projected:
+            sources:
+              - serviceAccountToken:
+                  audience: "sts.seaweedfs.com"
+                  expirationSeconds: 3600
+                  path: "token"
+      containers:
+        - name: "query-frontend"
+          image: "docker.io/grafana/loki:3.7.11"
+          imagePullPolicy: "IfNotPresent"
+          args:
+            - "-config.file=/etc/loki/config/config.yaml"
+            - "-config.expand-env=true"
+            - "-memberlist.advertise-addr=$(POD_IP)"
+            - "-target=query-frontend"
+          ports:
+            - name: "http-metrics"
+              containerPort: 3100
+              protocol: "TCP"
+            - name: "grpc"
+              containerPort: 9095
+              protocol: "TCP"
+            - name: "http-memberlist"
+              containerPort: 7946
+              protocol: "TCP"
+          env:
+            - name: "AWS_WEB_IDENTITY_TOKEN_FILE"
+              value: "/var/run/secrets/sts.seaweedfs.com/serviceaccount/token"
+            - name: "AWS_ROLE_ARN"
+              value: "arn:aws:iam::role/loki"
+            - name: "GOMEMLIMIT"
+              value: "435MiB"
+            - name: "GOGC"
+              value: "80"
+            - name: "POD_IP"
+              valueFrom:
+                fieldRef:
+                  fieldPath: "status.podIP"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - "ALL"
+            readOnlyRootFilesystem: true
+            seccompProfile:
+              type: "RuntimeDefault"
+          livenessProbe:
+            failureThreshold: 10
+            httpGet:
+              path: "/loki/api/v1/status/buildinfo"
+              port: "http-metrics"
+            periodSeconds: 30
+            successThreshold: 1
+            timeoutSeconds: 1
+          readinessProbe:
+            failureThreshold: 3
+            httpGet:
+              path: "/ready"
+              port: "http-metrics"
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 1
+          volumeMounts:
+            - name: "config"
+              mountPath: "/etc/loki/config"
+            - name: "runtime-config"
+              mountPath: "/etc/loki/runtime-config"
+            - name: "data"
+              mountPath: "/var/loki"
+            - name: "temp"
+              mountPath: "/tmp"
+            - mountPath: "/var/run/secrets/sts.seaweedfs.com/serviceaccount"
+              name: "seaweedfs-sts-token"
+              readOnly: true
+          resources:
+            limits:
+              cpu: "1"
+              memory: "512Mi"
+            requests:
+              cpu: "20m"
+              memory: "100Mi"
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  name: "loki-query-scheduler"
+  namespace: "loki"
+  labels:
+    helm.sh/chart: "loki-22.6.0"
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/version: "3.7.11"
+    app.kubernetes.io/component: "query-scheduler"
+  annotations: null
+spec:
+  type: "ClusterIP"
+  publishNotReadyAddresses: true
+  ports:
+    - name: "http-metrics"
+      port: 3100
+      targetPort: "http-metrics"
+      protocol: "TCP"
+    - name: "grpc"
+      port: 9095
+      targetPort: "grpc"
+      protocol: "TCP"
+    - name: "grpclb"
+      port: 9096
+      targetPort: "grpc"
+      protocol: "TCP"
+  selector:
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/component: "query-scheduler"
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  name: "loki-query-scheduler-headless"
+  namespace: "loki"
+  labels:
+    helm.sh/chart: "loki-22.6.0"
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/version: "3.7.11"
+    app.kubernetes.io/component: "query-scheduler"
+    prometheus.io/service-monitor: "false"
+    variant: "headless"
+  annotations: null
+spec:
+  clusterIP: "None"
+  type: "ClusterIP"
+  publishNotReadyAddresses: true
+  ports:
+    - name: "http-metrics"
+      port: 3100
+      targetPort: "http-metrics"
+      protocol: "TCP"
+    - name: "grpc"
+      port: 9095
+      targetPort: "grpc"
+      protocol: "TCP"
+    - name: "grpclb"
+      port: 9096
+      targetPort: "grpc"
+      protocol: "TCP"
+  selector:
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/component: "query-scheduler"
+---
+apiVersion: "apps/v1"
+kind: "Deployment"
+metadata:
+  name: "loki-query-scheduler"
+  namespace: "loki"
+  labels:
+    helm.sh/chart: "loki-22.6.0"
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/version: "3.7.11"
+    app.kubernetes.io/component: "query-scheduler"
+spec:
+  replicas: 1
+  strategy:
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
+    type: "RollingUpdate"
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: "loki"
+      app.kubernetes.io/instance: "loki"
+      app.kubernetes.io/component: "query-scheduler"
+  template:
+    metadata:
+      annotations:
+        checksum/config: "89500ed5eb78be194c503af21643c8d2675b6833c10b395486a970c2f21e6783"
+        kubectl.kubernetes.io/default-container: "query-scheduler"
+      labels:
+        app.kubernetes.io/name: "loki"
+        app.kubernetes.io/instance: "loki"
+        app.kubernetes.io/component: "query-scheduler"
+    spec:
+      topologySpreadConstraints:
+        - labelSelector:
+            matchLabels:
+              app.kubernetes.io/component: "query-scheduler"
+              app.kubernetes.io/instance: "loki"
+              app.kubernetes.io/name: "loki"
+          maxSkew: 1
+          topologyKey: "kubernetes.io/hostname"
+          whenUnsatisfiable: "ScheduleAnyway"
+      serviceAccountName: "loki"
+      enableServiceLinks: true
+      automountServiceAccountToken: true
+      securityContext:
+        fsGroup: 10001
+        fsGroupChangePolicy: "OnRootMismatch"
+        runAsGroup: 10001
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: "RuntimeDefault"
+      terminationGracePeriodSeconds: 30
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution: []
+      volumes:
+        - name: "temp"
+          emptyDir: {}
+        - name: "config"
+          configMap:
+            name: "loki"
+            items:
+              - key: "config.yaml"
+                path: "config.yaml"
+        - name: "runtime-config"
+          configMap:
+            name: "loki-runtime"
+        - name: "data"
+          emptyDir: {}
+        - name: "seaweedfs-sts-token"
+          projected:
+            sources:
+              - serviceAccountToken:
+                  audience: "sts.seaweedfs.com"
+                  expirationSeconds: 3600
+                  path: "token"
+      containers:
+        - name: "query-scheduler"
+          image: "docker.io/grafana/loki:3.7.11"
+          imagePullPolicy: "IfNotPresent"
+          args:
+            - "-config.file=/etc/loki/config/config.yaml"
+            - "-config.expand-env=true"
+            - "-memberlist.advertise-addr=$(POD_IP)"
+            - "-target=query-scheduler"
+          ports:
+            - name: "http-metrics"
+              containerPort: 3100
+              protocol: "TCP"
+            - name: "grpc"
+              containerPort: 9095
+              protocol: "TCP"
+            - name: "http-memberlist"
+              containerPort: 7946
+              protocol: "TCP"
+          env:
+            - name: "AWS_WEB_IDENTITY_TOKEN_FILE"
+              value: "/var/run/secrets/sts.seaweedfs.com/serviceaccount/token"
+            - name: "AWS_ROLE_ARN"
+              value: "arn:aws:iam::role/loki"
+            - name: "GOMEMLIMIT"
+              value: "870MiB"
+            - name: "GOGC"
+              value: "80"
+            - name: "POD_IP"
+              valueFrom:
+                fieldRef:
+                  fieldPath: "status.podIP"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - "ALL"
+            readOnlyRootFilesystem: true
+            seccompProfile:
+              type: "RuntimeDefault"
+          livenessProbe:
+            failureThreshold: 10
+            httpGet:
+              path: "/loki/api/v1/status/buildinfo"
+              port: "http-metrics"
+            periodSeconds: 30
+            successThreshold: 1
+            timeoutSeconds: 1
+          readinessProbe:
+            failureThreshold: 3
+            httpGet:
+              path: "/ready"
+              port: "http-metrics"
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 1
+          volumeMounts:
+            - name: "config"
+              mountPath: "/etc/loki/config"
+            - name: "runtime-config"
+              mountPath: "/etc/loki/runtime-config"
+            - name: "data"
+              mountPath: "/var/loki"
+            - name: "temp"
+              mountPath: "/tmp"
+            - mountPath: "/var/run/secrets/sts.seaweedfs.com/serviceaccount"
+              name: "seaweedfs-sts-token"
+              readOnly: true
+          resources:
+            limits:
+              cpu: "1"
+              memory: "1Gi"
+            requests:
+              cpu: "10m"
+              memory: "32Mi"
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  name: "loki-results-cache"
+  labels:
+    helm.sh/chart: "loki-22.6.0"
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/version: "3.7.11"
+    app.kubernetes.io/component: "memcached-results-cache"
+  annotations: {}
+  namespace: "loki"
+spec:
+  type: "ClusterIP"
+  clusterIP: "None"
+  ports:
+    - name: "memcached-client"
+      port: 11211
+      targetPort: "client"
+    - name: "http-metrics"
+      port: 9150
+      targetPort: "http-metrics"
+  selector:
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/component: "memcached-results-cache"
+---
+apiVersion: "apps/v1"
+kind: "StatefulSet"
+metadata:
+  name: "loki-results-cache"
+  labels:
+    helm.sh/chart: "loki-22.6.0"
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/version: "3.7.11"
+    app.kubernetes.io/component: "memcached-results-cache"
+    name: "memcached-results-cache"
+  annotations: {}
+  namespace: "loki"
+spec:
+  podManagementPolicy: "Parallel"
+  replicas: 1
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: "loki"
+      app.kubernetes.io/instance: "loki"
+      app.kubernetes.io/component: "memcached-results-cache"
+      name: "memcached-results-cache"
+  updateStrategy:
+    type: "RollingUpdate"
+  serviceName: "loki-results-cache"
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: "loki"
+        app.kubernetes.io/instance: "loki"
+        app.kubernetes.io/component: "memcached-results-cache"
+        name: "memcached-results-cache"
+      annotations: null
+    spec:
+      serviceAccountName: "loki-memcached"
+      securityContext:
+        fsGroup: 11211
+        runAsGroup: 11211
+        runAsNonRoot: true
+        runAsUser: 11211
+        seccompProfile:
+          type: "RuntimeDefault"
+      initContainers: []
+      nodeSelector: {}
+      affinity: {}
+      topologySpreadConstraints: []
+      tolerations: []
+      terminationGracePeriodSeconds: 60
+      containers:
+        - name: "memcached"
+          image: "docker.io/library/memcached:1.6.47-alpine"
+          imagePullPolicy: "IfNotPresent"
+          resources:
+            limits:
+              memory: "307Mi"
+            requests:
+              cpu: "50m"
+              memory: "307Mi"
+          ports:
+            - containerPort: 11211
+              name: "client"
+          args:
+            - "-m 256"
+            - "--extended=modern,track_sizes"
+            - "-I 1m"
+            - "-c 16384"
+            - "-v"
+            - "-u 11211"
+          env:
+            - name: "AWS_WEB_IDENTITY_TOKEN_FILE"
+              value: "/var/run/secrets/sts.seaweedfs.com/serviceaccount/token"
+            - name: "AWS_ROLE_ARN"
+              value: "arn:aws:iam::role/loki"
+          envFrom: null
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - "ALL"
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            seccompProfile:
+              type: "RuntimeDefault"
+          readinessProbe:
+            failureThreshold: 6
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            tcpSocket:
+              port: "client"
+            timeoutSeconds: 3
+          livenessProbe:
+            failureThreshold: 3
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            tcpSocket:
+              port: "client"
+            timeoutSeconds: 5
+        - name: "exporter"
+          image: "docker.io/prom/memcached-exporter:v0.18.0"
+          imagePullPolicy: "IfNotPresent"
+          ports:
+            - containerPort: 9150
+              name: "http-metrics"
+          args:
+            - "--memcached.address=localhost:11211"
+            - "--web.listen-address=0.0.0.0:9150"
+          resources:
+            limits:
+              cpu: "1"
+              memory: "1Gi"
+            requests:
+              cpu: "1m"
+              memory: "20Mi"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - "ALL"
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            seccompProfile:
+              type: "RuntimeDefault"
+          readinessProbe:
+            failureThreshold: 3
+            httpGet:
+              path: "/metrics"
+              port: "http-metrics"
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            timeoutSeconds: 3
+          livenessProbe:
+            failureThreshold: 3
+            httpGet:
+              path: "/metrics"
+              port: "http-metrics"
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            timeoutSeconds: 5
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  name: "loki-ruler"
+  namespace: "loki"
+  labels:
+    helm.sh/chart: "loki-22.6.0"
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/version: "3.7.11"
+    app.kubernetes.io/component: "ruler"
+  annotations: null
+spec:
+  type: "ClusterIP"
+  publishNotReadyAddresses: true
+  ports:
+    - name: "http-metrics"
+      port: 3100
+      targetPort: "http-metrics"
+      protocol: "TCP"
+    - name: "grpc"
+      port: 9095
+      targetPort: "grpc"
+      protocol: "TCP"
+    - name: "grpclb"
+      port: 9096
+      targetPort: "grpc"
+      protocol: "TCP"
+  selector:
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/component: "ruler"
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  name: "loki-ruler-headless"
+  namespace: "loki"
+  labels:
+    helm.sh/chart: "loki-22.6.0"
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/version: "3.7.11"
+    app.kubernetes.io/component: "ruler"
+    prometheus.io/service-monitor: "false"
+    variant: "headless"
+  annotations: null
+spec:
+  clusterIP: "None"
+  type: "ClusterIP"
+  publishNotReadyAddresses: true
+  ports:
+    - name: "http-metrics"
+      port: 3100
+      targetPort: "http-metrics"
+      protocol: "TCP"
+    - name: "grpc"
+      port: 9095
+      targetPort: "grpc"
+      protocol: "TCP"
+    - name: "grpclb"
+      port: 9096
+      targetPort: "grpc"
+      protocol: "TCP"
+  selector:
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/component: "ruler"
+---
+apiVersion: "apps/v1"
+kind: "StatefulSet"
+metadata:
+  name: "loki-ruler"
+  namespace: "loki"
+  labels:
+    helm.sh/chart: "loki-22.6.0"
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/version: "3.7.11"
+    app.kubernetes.io/component: "ruler"
+spec:
+  replicas: 1
+  serviceName: "loki-ruler-headless"
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: "loki"
+      app.kubernetes.io/instance: "loki"
+      app.kubernetes.io/component: "ruler"
+  template:
+    metadata:
+      annotations:
+        checksum/config: "89500ed5eb78be194c503af21643c8d2675b6833c10b395486a970c2f21e6783"
+        kubectl.kubernetes.io/default-container: "ruler"
+      labels:
+        app.kubernetes.io/name: "loki"
+        app.kubernetes.io/instance: "loki"
+        app.kubernetes.io/component: "ruler"
+        app.kubernetes.io/part-of: "memberlist"
+    spec:
+      topologySpreadConstraints:
+        - labelSelector:
+            matchLabels:
+              app.kubernetes.io/component: "ruler"
+              app.kubernetes.io/instance: "loki"
+              app.kubernetes.io/name: "loki"
+          maxSkew: 1
+          topologyKey: "kubernetes.io/hostname"
+          whenUnsatisfiable: "ScheduleAnyway"
+      serviceAccountName: "loki"
+      enableServiceLinks: true
+      automountServiceAccountToken: true
+      securityContext:
+        fsGroup: 10001
+        fsGroupChangePolicy: "OnRootMismatch"
+        runAsGroup: 10001
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: "RuntimeDefault"
+      terminationGracePeriodSeconds: 300
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution: []
+      volumes:
+        - name: "temp"
+          emptyDir: {}
+        - name: "config"
+          configMap:
+            name: "loki"
+            items:
+              - key: "config.yaml"
+                path: "config.yaml"
+        - name: "runtime-config"
+          configMap:
+            name: "loki-runtime"
+        - name: "data"
+          emptyDir: {}
+        - name: "seaweedfs-sts-token"
+          projected:
+            sources:
+              - serviceAccountToken:
+                  audience: "sts.seaweedfs.com"
+                  expirationSeconds: 3600
+                  path: "token"
+      containers:
+        - name: "ruler"
+          image: "docker.io/grafana/loki:3.7.11"
+          imagePullPolicy: "IfNotPresent"
+          args:
+            - "-config.file=/etc/loki/config/config.yaml"
+            - "-config.expand-env=true"
+            - "-memberlist.advertise-addr=$(POD_IP)"
+            - "-target=ruler"
+          ports:
+            - name: "http-metrics"
+              containerPort: 3100
+              protocol: "TCP"
+            - name: "grpc"
+              containerPort: 9095
+              protocol: "TCP"
+            - name: "http-memberlist"
+              containerPort: 7946
+              protocol: "TCP"
+          env:
+            - name: "AWS_WEB_IDENTITY_TOKEN_FILE"
+              value: "/var/run/secrets/sts.seaweedfs.com/serviceaccount/token"
+            - name: "AWS_ROLE_ARN"
+              value: "arn:aws:iam::role/loki"
+            - name: "GOMEMLIMIT"
+              value: "435MiB"
+            - name: "GOGC"
+              value: "80"
+            - name: "POD_IP"
+              valueFrom:
+                fieldRef:
+                  fieldPath: "status.podIP"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - "ALL"
+            readOnlyRootFilesystem: true
+            seccompProfile:
+              type: "RuntimeDefault"
+          livenessProbe:
+            failureThreshold: 10
+            httpGet:
+              path: "/loki/api/v1/status/buildinfo"
+              port: "http-metrics"
+            periodSeconds: 30
+            successThreshold: 1
+            timeoutSeconds: 1
+          readinessProbe:
+            failureThreshold: 3
+            httpGet:
+              path: "/ready"
+              port: "http-metrics"
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 1
+          volumeMounts:
+            - name: "config"
+              mountPath: "/etc/loki/config"
+            - name: "runtime-config"
+              mountPath: "/etc/loki/runtime-config"
+            - name: "data"
+              mountPath: "/var/loki"
+            - name: "temp"
+              mountPath: "/tmp"
+            - mountPath: "/var/run/secrets/sts.seaweedfs.com/serviceaccount"
+              name: "seaweedfs-sts-token"
+              readOnly: true
+          resources:
+            limits:
+              cpu: "1"
+              memory: "512Mi"
+            requests:
+              cpu: "10m"
+              memory: "65Mi"
+---
+apiVersion: "v1"
+kind: "ConfigMap"
+metadata:
+  name: "loki-runtime"
+  namespace: "loki"
+  labels:
+    helm.sh/chart: "loki-22.6.0"
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/version: "3.7.11"
+data:
+  runtime-config.yaml: "{}\n"
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  name: "loki-memberlist"
+  namespace: "loki"
+  labels:
+    helm.sh/chart: "loki-22.6.0"
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/version: "3.7.11"
+  annotations: null
+spec:
+  type: "ClusterIP"
+  clusterIP: "None"
+  ports:
+    - name: "tcp"
+      port: 7946
+      targetPort: "http-memberlist"
+      protocol: "TCP"
+  selector:
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/part-of: "memberlist"
+---
+apiVersion: "v1"
+kind: "ServiceAccount"
+metadata:
+  name: "loki"
+  namespace: "loki"
+  labels:
+    helm.sh/chart: "loki-22.6.0"
+    app.kubernetes.io/name: "loki"
+    app.kubernetes.io/instance: "loki"
+    app.kubernetes.io/version: "3.7.11"
+automountServiceAccountToken: true
+---
+apiVersion: "networking.k8s.io/v1"
+kind: "NetworkPolicy"
+metadata:
+  name: "loki-gateway-ingress"
+  namespace: "loki"
+spec:
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "opentelemetry-collector"
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: "opentelemetry-collector"
+              app.kubernetes.io/instance: "opentelemetry-collector.default"
+              app.kubernetes.io/name: "default-collector"
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "opentelemetry-collector"
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: "opentelemetry-collector"
+              app.kubernetes.io/instance: "opentelemetry-collector.atomic"
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "opentelemetry-collector"
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: "opentelemetry-collector"
+              app.kubernetes.io/instance: "opentelemetry-collector.daemonset"
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "opentelemetry-collector"
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: "opentelemetry-collector"
+              app.kubernetes.io/instance: "opentelemetry-collector.vyos"
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "monitoring"
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/instance: "grafana"
+              app.kubernetes.io/name: "grafana"
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/component: "canary"
+              app.kubernetes.io/instance: "loki"
+              app.kubernetes.io/name: "loki"
+      ports:
+        - port: 8080
+          protocol: "TCP"
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "opentelemetry-collector"
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: "opentelemetry-collector"
+              app.kubernetes.io/instance: "opentelemetry-collector.prometheus"
+      ports:
+        - port: 4040
+          protocol: "TCP"
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/component: "gateway"
+      app.kubernetes.io/instance: "loki"
+      app.kubernetes.io/name: "loki"
+  policyTypes:
+    - "Ingress"

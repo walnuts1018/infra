@@ -1,0 +1,310 @@
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "pomerium-config"
+  namespace: "pomerium"
+spec:
+  refreshInterval: "1m"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword"
+  target:
+    name: "pomerium-config"
+    template:
+      engineVersion: "v2"
+      type: "Opaque"
+      data:
+        SHARED_SECRET: "{{ index . \"shared-secret\" }}"
+        COOKIE_SECRET: "{{ index . \"cookie-secret\" }}"
+        SIGNING_KEY: "{{ index . \"signing-key\" }}"
+        IDP_CLIENT_ID: "{{ index . \"client-id\" }}"
+        IDP_CLIENT_SECRET: "{{ index . \"client-secret\" }}"
+        DATABROKER_STORAGE_CONNECTION_STRING: "postgresql://pomerium:{{ index . \"database-password\" }}@postgresql-default-rw.databases.svc.cluster.local:5432/pomerium?sslmode=require"
+  data:
+    - secretKey: "shared-secret"
+      remoteRef:
+        key: "terraform-runtime-pomerium-shared-secret"
+        property: "password"
+    - secretKey: "cookie-secret"
+      remoteRef:
+        key: "terraform-runtime-pomerium-cookie-secret"
+        property: "password"
+    - secretKey: "signing-key"
+      remoteRef:
+        key: "terraform-runtime-pomerium-signing-key"
+        property: "password"
+    - secretKey: "database-password"
+      remoteRef:
+        key: "terraform-runtime-pomerium-database-password"
+        property: "password"
+    - secretKey: "client-id"
+      remoteRef:
+        key: "terraform-oidc-pomerium"
+        property: "client-id"
+    - secretKey: "client-secret"
+      remoteRef:
+        key: "terraform-oidc-pomerium"
+        property: "client-secret"
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  name: "pomerium"
+  namespace: "pomerium"
+  labels:
+    app: "pomerium"
+    app.kubernetes.io/name: "pomerium"
+spec:
+  selector:
+    app: "pomerium"
+    app.kubernetes.io/name: "pomerium"
+  ports:
+    - name: "http"
+      port: 8080
+      targetPort: "http"
+---
+apiVersion: "gateway.networking.k8s.io/v1"
+kind: "HTTPRoute"
+metadata:
+  name: "pomerium-auth"
+  namespace: "pomerium"
+spec:
+  parentRefs:
+    - name: "envoy-gateway"
+      namespace: "envoy-gateway-system"
+      sectionName: "https"
+  hostnames:
+    - "mcp-auth.walnuts.dev"
+  rules:
+    - matches:
+        - path:
+            type: "PathPrefix"
+            value: "/"
+      backendRefs:
+        - name: "pomerium"
+          port: 8080
+---
+apiVersion: "gateway.networking.k8s.io/v1"
+kind: "HTTPRoute"
+metadata:
+  name: "pomerium-horse-walnuts-dev"
+  namespace: "pomerium"
+spec:
+  parentRefs:
+    - name: "envoy-gateway"
+      namespace: "envoy-gateway-system"
+      sectionName: "https"
+  hostnames:
+    - "horse.walnuts.dev"
+  rules:
+    - matches:
+        - path:
+            type: "Exact"
+            value: "/mcp"
+      filters:
+        - type: "RequestHeaderModifier"
+          requestHeaderModifier:
+            remove:
+              - "Cookie"
+              - "X-Pomerium-Jwt-Assertion"
+              - "X-Pomerium-Claim-Horse-Zitadel-Subject"
+      timeouts:
+        request: "0s"
+        backendRequest: "0s"
+      backendRefs:
+        - name: "pomerium"
+          port: 8080
+    - matches:
+        - path:
+            type: "PathPrefix"
+            value: "/.well-known/oauth-protected-resource"
+        - path:
+            type: "Exact"
+            value: "/.well-known/oauth-authorization-server"
+        - path:
+            type: "PathPrefix"
+            value: "/.pomerium/mcp"
+        - path:
+            type: "Exact"
+            value: "/.pomerium/callback"
+        - path:
+            type: "Exact"
+            value: "/.pomerium/callback/"
+      backendRefs:
+        - name: "pomerium"
+          port: 8080
+---
+apiVersion: "networking.k8s.io/v1"
+kind: "NetworkPolicy"
+metadata:
+  name: "pomerium"
+  namespace: "pomerium"
+spec:
+  podSelector:
+    matchLabels:
+      app: "pomerium"
+      app.kubernetes.io/name: "pomerium"
+  policyTypes:
+    - "Ingress"
+    - "Egress"
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "envoy-gateway-system"
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: "proxy"
+              app.kubernetes.io/managed-by: "envoy-gateway"
+              app.kubernetes.io/name: "envoy"
+      ports:
+        - protocol: "TCP"
+          port: 8080
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "kube-system"
+          podSelector:
+            matchLabels:
+              k8s-app: "kube-dns"
+      ports:
+        - protocol: "UDP"
+          port: 53
+        - protocol: "TCP"
+          port: 53
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "databases"
+          podSelector:
+            matchLabels:
+              cnpg.io/cluster: "postgresql-default"
+              cnpg.io/instanceRole: "primary"
+      ports:
+        - protocol: "TCP"
+          port: 5432
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "envoy-gateway-system"
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: "proxy"
+              app.kubernetes.io/managed-by: "envoy-gateway"
+              app.kubernetes.io/name: "envoy"
+      ports:
+        - protocol: "TCP"
+          port: 10443
+    - to:
+        - ipBlock:
+            cidr: "0.0.0.0/0"
+            except:
+              - "10.0.0.0/8"
+              - "172.16.0.0/12"
+              - "192.168.0.0/16"
+        - ipBlock:
+            cidr: "::/0"
+            except:
+              - "fc00::/7"
+      ports:
+        - protocol: "TCP"
+          port: 443
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "horse"
+          podSelector:
+            matchLabels:
+              app: "horse-api"
+              app.kubernetes.io/name: "horse-api"
+      ports:
+        - protocol: "TCP"
+          port: 8081
+---
+apiVersion: "v1"
+kind: "ConfigMap"
+metadata:
+  name: "pomerium"
+  namespace: "pomerium"
+data:
+  config.yaml: "\"address\": \":8080\"\n\"authenticate_service_url\": \"https://mcp-auth.walnuts.dev\"\n\"cookie_expire\": \"5m\"\n\"cookie_name\": \"pomerium_mcp\"\n\"databroker_storage_type\": \"postgres\"\n\"idp_provider\": \"oidc\"\n\"idp_provider_url\": \"https://auth.walnuts.dev\"\n\"idp_scopes\":\n- \"openid\"\n- \"profile\"\n- \"email\"\n- \"offline_access\"\n\"insecure_server\": true\n\"jwt_claims_headers\":\n  \"X-Pomerium-Claim-Horse-Zitadel-Subject\": \"horse_zitadel_subject\"\n\"jwt_issuer_format\": \"uri\"\n\"mcp_allowed_client_id_domains\":\n- \"chatgpt.com\"\n- \"gemini.google.com\"\n- \"openai.com\"\n\"routes\":\n- \"from\": \"https://horse.walnuts.dev\"\n  \"mcp\":\n    \"server\":\n      \"max_request_bytes\": 65536\n  \"pass_identity_headers\": true\n  \"path\": \"/mcp\"\n  \"policy\":\n    \"allow\":\n      \"and\":\n      - \"authenticated_user\": true\n    \"deny\":\n      \"or\":\n      - \"mcp_tool\":\n          \"not_in\":\n          - \"apply_purchase_correction_proposals\"\n          - \"attach_purchase_evidence\"\n          - \"cancel_transfer\"\n          - \"confirm_purchases\"\n          - \"correct_purchase_timestamps\"\n          - \"create_purchase\"\n          - \"create_purchase_draft\"\n          - \"create_transfer\"\n          - \"delete_pending_purchases\"\n          - \"find_duplicate_candidates\"\n          - \"get_evidence_memos\"\n          - \"get_household_context\"\n          - \"get_merchant_spending\"\n          - \"get_purchase\"\n          - \"get_purchase_audit_summary\"\n          - \"get_settlement\"\n          - \"ignore_observation\"\n          - \"link_observation\"\n          - \"list_merchant_aliases\"\n          - \"list_pending_reviews\"\n          - \"list_purchase_correction_proposals\"\n          - \"list_unmatched_observations\"\n          - \"manage_burden_defaults\"\n          - \"manage_categories\"\n          - \"manage_merchant_aliases\"\n          - \"manage_payment_hints\"\n          - \"merge_purchases\"\n          - \"prepare_receipt_upload\"\n          - \"preview_purchase_correction_proposals\"\n          - \"preview_purchase_merge\"\n          - \"preview_purchase_review\"\n          - \"propose_purchase_corrections\"\n          - \"register_evidence\"\n          - \"register_observations\"\n          - \"reject_purchases\"\n          - \"search_items\"\n          - \"search_purchases\"\n          - \"search_transfers\"\n          - \"unlink_observation\"\n          - \"update_evidence_memos\"\n          - \"update_purchase\"\n          - \"update_purchase_memo\"\n          - \"list_reopenable_purchases\"\n          - \"reopen_purchases\"\n          - \"get_document\"\n          - \"list_documents\"\n          - \"rename_household\"\n          - \"prepare_document_download\"\n          - \"prepare_household_export\"\n          - \"preview_document_deletion\"\n          - \"delete_document\"\n          - \"accept_household_invitation\"\n          - \"apply_household_membership_change\"\n          - \"apply_statement_purchase_correction\"\n          - \"create_household\"\n          - \"create_household_invitation\"\n          - \"get_monthly_category_spending\"\n          - \"list_household_invitations\"\n          - \"list_loan_balances\"\n          - \"list_observation_link_targets\"\n          - \"preview_household_invitation\"\n          - \"preview_household_membership_change\"\n          - \"preview_statement_purchase_correction\"\n          - \"rename_household_member\"\n          - \"revoke_household_invitation\"\n          - \"withdraw_purchase_correction_proposal\"\n          - \"update_document_metadata\"\n          - \"update_transfer\"\n  \"preserve_host_header\": true\n  \"remove_request_headers\":\n  - \"Authorization\"\n  - \"Cookie\"\n  \"to\": \"http://horse-mcp.horse.svc.cluster.local:8081\"\n\"runtime_flags\":\n  \"mcp_dynamic_client_registration\": true\n\"services\": \"all\"\n\"xff_num_trusted_hops\": 1\n"
+---
+apiVersion: "apps/v1"
+kind: "Deployment"
+metadata:
+  name: "pomerium"
+  namespace: "pomerium"
+  labels:
+    app: "pomerium"
+    app.kubernetes.io/name: "pomerium"
+  annotations:
+    reloader.stakater.com/auto: "true"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: "pomerium"
+      app.kubernetes.io/name: "pomerium"
+  template:
+    metadata:
+      labels:
+        app: "pomerium"
+        app.kubernetes.io/name: "pomerium"
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: "RuntimeDefault"
+      containers:
+        - name: "pomerium"
+          image: "docker.io/pomerium/pomerium:v0.34.4@sha256:640d7a664424f34827b88309800043fa2cb16c3c5839ced7cb30a55ce2bf01b7"
+          args:
+            - "--config"
+            - "/pomerium/config.yaml"
+          ports:
+            - name: "http"
+              containerPort: 8080
+          envFrom:
+            - secretRef:
+                name: "pomerium-config"
+          volumeMounts:
+            - name: "config"
+              mountPath: "/pomerium"
+              readOnly: true
+            - name: "tmp"
+              mountPath: "/tmp"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - "ALL"
+          startupProbe:
+            httpGet:
+              path: "/ping"
+              port: "http"
+            periodSeconds: 2
+            failureThreshold: 45
+          readinessProbe:
+            httpGet:
+              path: "/ping"
+              port: "http"
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "128Mi"
+            limits:
+              memory: "512Mi"
+      volumes:
+        - name: "config"
+          configMap:
+            name: "pomerium"
+        - name: "tmp"
+          emptyDir:
+            sizeLimit: "128Mi"

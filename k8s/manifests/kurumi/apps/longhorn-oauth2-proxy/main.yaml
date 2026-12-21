@@ -1,0 +1,89 @@
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  namespace: "longhorn-system"
+  name: "longhorn-oauth2-proxy-secret-0a8aaf"
+spec:
+  refreshInterval: "1m"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword"
+  target:
+    name: "longhorn-oauth2-proxy-secret-0a8aaf"
+    template:
+      engineVersion: "v2"
+      type: "Opaque"
+  data:
+    - remoteRef:
+        key: "terraform-oidc-longhorn"
+        property: "longhorn-client-id"
+      secretKey: "client-id"
+    - remoteRef:
+        key: "terraform-oidc-longhorn"
+        property: "longhorn-client-secret"
+      secretKey: "client-secret"
+---
+apiVersion: "gateway.networking.k8s.io/v1"
+kind: "HTTPRoute"
+metadata:
+  name: "longhorn-oauth2-proxy"
+  namespace: "longhorn-system"
+spec:
+  hostnames:
+    - "longhorn.walnuts.dev"
+  parentRefs:
+    - name: "envoy-gateway"
+      namespace: "envoy-gateway-system"
+  rules:
+    - backendRefs:
+        - kind: "Service"
+          name: "longhorn-frontend"
+          port: 80
+          weight: 1
+---
+apiVersion: "gateway.envoyproxy.io/v1alpha1"
+kind: "SecurityPolicy"
+metadata:
+  name: "longhorn-oauth2-proxy"
+  namespace: "longhorn-system"
+spec:
+  authorization:
+    defaultAction: "Deny"
+    rules:
+      - action: "Allow"
+        principal:
+          jwt:
+            claims:
+              - name: "my:zitadel:grants"
+                valueType: "StringArray"
+                values:
+                  - "385243484069560521:longhorn-admin"
+            provider: "zitadel"
+  jwt:
+    providers:
+      - name: "zitadel"
+        audiences:
+          - "385243484069560521"
+        issuer: "https://auth.walnuts.dev"
+        remoteJWKS:
+          uri: "https://auth.walnuts.dev/oauth/v2/keys"
+  oidc:
+    clientIDRef:
+      name: "longhorn-oauth2-proxy-secret-0a8aaf"
+    clientSecret:
+      name: "longhorn-oauth2-proxy-secret-0a8aaf"
+    forwardAccessToken: true
+    logoutPath: "/oauth2/logout"
+    provider:
+      issuer: "https://auth.walnuts.dev"
+    scopes:
+      - "openid"
+      - "urn:zitadel:iam:org:project:id:385243484069560521:aud"
+      - "email"
+      - "profile"
+      - "offline_access"
+      - "urn:zitadel:iam:org:projects:roles"
+  targetRefs:
+    - kind: "HTTPRoute"
+      name: "longhorn-oauth2-proxy"
+      group: "gateway.networking.k8s.io"

@@ -1,0 +1,301 @@
+apiVersion: "v1"
+kind: "ConfigMap"
+metadata:
+  name: "ipu-envoy-config-7acc44"
+  namespace: "ipu"
+  labels:
+    app: "ipu"
+    app.kubernetes.io/name: "ipu"
+immutable: true
+data:
+  envoy.yaml: "admin:\n  address:\n    socket_address:\n      address: 127.0.0.1\n      port_value: 9901\nstatic_resources:\n  listeners:\n    - name: ipu\n      address:\n        socket_address:\n          address: 0.0.0.0\n          port_value: 8080\n      filter_chains:\n        - filters:\n            - name: envoy.filters.network.http_connection_manager\n              typed_config:\n                \"@type\": type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager\n                stat_prefix: ipu\n                normalize_path: true\n                merge_slashes: true\n                path_with_escaped_slashes_action: REJECT_REQUEST\n                access_log:\n                  - name: envoy.access_loggers.stdout\n                    typed_config:\n                      \"@type\": type.googleapis.com/envoy.extensions.access_loggers.stream.v3.StdoutAccessLog\n                      log_format:\n                        json_format:\n                          start_time: \"%START_TIME%\"\n                          method: \"%REQ(:METHOD)%\"\n                          status: \"%RESPONSE_CODE%\"\n                          response_flags: \"%RESPONSE_FLAGS%\"\n                          upstream_cluster: \"%UPSTREAM_CLUSTER%\"\n                          duration_ms: \"%DURATION%\"\n                          bytes_received: \"%BYTES_RECEIVED%\"\n                          bytes_sent: \"%BYTES_SENT%\"\n                route_config:\n                  name: ipu\n                  virtual_hosts:\n                    - name: ipu\n                      domains: [\"*\"]\n                      routes:\n                        - match:\n                            path: /livez\n                            headers:\n                              - name: \":method\"\n                                exact_match: GET\n                          direct_response:\n                            status: 200\n                        - match:\n                            path: /readyz\n                            headers:\n                              - name: \":method\"\n                                exact_match: GET\n                          direct_response:\n                            status: 200\n                        - match:\n                            path: /livez\n                            headers:\n                              - name: \":method\"\n                                exact_match: HEAD\n                          direct_response:\n                            status: 200\n                        - match:\n                            path: /readyz\n                            headers:\n                              - name: \":method\"\n                                exact_match: HEAD\n                          direct_response:\n                            status: 200\n                        - match:\n                            path: /\n                            headers:\n                              - name: \":method\"\n                                exact_match: GET\n                          route:\n                            cluster: seaweedfs_s3\n                            host_rewrite_literal: seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333\n                            regex_rewrite:\n                              pattern:\n                                regex: ^/$\n                              substitution: /ipu/index.html\n                          request_headers_to_remove: [authorization, cookie]\n                        - match:\n                            path: /\n                            headers:\n                              - name: \":method\"\n                                exact_match: HEAD\n                          route:\n                            cluster: seaweedfs_s3\n                            host_rewrite_literal: seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333\n                            regex_rewrite:\n                              pattern:\n                                regex: ^/$\n                              substitution: /ipu/index.html\n                          request_headers_to_remove: [authorization, cookie]\n                        - match:\n                            safe_regex:\n                              regex: ^/.+/$\n                            headers:\n                              - name: \":method\"\n                                exact_match: GET\n                          route:\n                            cluster: seaweedfs_s3\n                            host_rewrite_literal: seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333\n                            regex_rewrite:\n                              pattern:\n                                regex: ^/(.*)/$\n                              substitution: /ipu/\\1/index.html\n                          request_headers_to_remove: [authorization, cookie]\n                        - match:\n                            safe_regex:\n                              regex: ^/.+/$\n                            headers:\n                              - name: \":method\"\n                                exact_match: HEAD\n                          route:\n                            cluster: seaweedfs_s3\n                            host_rewrite_literal: seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333\n                            regex_rewrite:\n                              pattern:\n                                regex: ^/(.*)/$\n                              substitution: /ipu/\\1/index.html\n                          request_headers_to_remove: [authorization, cookie]\n                        - match:\n                            prefix: /\n                            headers:\n                              - name: \":method\"\n                                exact_match: GET\n                          route:\n                            cluster: seaweedfs_s3\n                            host_rewrite_literal: seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333\n                            prefix_rewrite: /ipu/\n                          request_headers_to_remove: [authorization, cookie]\n                        - match:\n                            prefix: /\n                            headers:\n                              - name: \":method\"\n                                exact_match: HEAD\n                          route:\n                            cluster: seaweedfs_s3\n                            host_rewrite_literal: seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333\n                            prefix_rewrite: /ipu/\n                          request_headers_to_remove: [authorization, cookie]\n                        - match:\n                            prefix: /\n                          direct_response:\n                            status: 405\n                            body:\n                              inline_string: Method Not Allowed\n                          response_headers_to_add:\n                            - header:\n                                key: allow\n                                value: GET, HEAD\n                              append_action: OVERWRITE_IF_EXISTS_OR_ADD\n                http_filters:\n                  - name: envoy.filters.http.router\n                    typed_config:\n                      \"@type\": type.googleapis.com/envoy.extensions.filters.http.router.v3.Router\n  clusters:\n    - name: seaweedfs_s3\n      type: STRICT_DNS\n      dns_lookup_family: V4_ONLY\n      connect_timeout: 5s\n      lb_policy: ROUND_ROBIN\n      load_assignment:\n        cluster_name: seaweedfs_s3\n        endpoints:\n          - lb_endpoints:\n              - endpoint:\n                  address:\n                    socket_address:\n                      address: seaweedfs-default-s3.seaweedfs.svc.cluster.local\n                      port_value: 8333\n      typed_extension_protocol_options:\n        envoy.extensions.upstreams.http.v3.HttpProtocolOptions:\n          \"@type\": type.googleapis.com/envoy.extensions.upstreams.http.v3.HttpProtocolOptions\n          explicit_http_config:\n            http_protocol_options: {}\n          http_filters:\n            - name: envoy.filters.http.aws_request_signing\n              typed_config:\n                \"@type\": type.googleapis.com/envoy.extensions.filters.http.aws_request_signing.v3.AwsRequestSigning\n                service_name: s3\n                region: us-east-1\n                use_unsigned_payload: true\n                credential_provider:\n                  custom_credential_provider_chain: true\n                  environment_credential_provider: {}\n            - name: envoy.filters.http.upstream_codec\n              typed_config:\n                \"@type\": type.googleapis.com/envoy.extensions.filters.http.upstream_codec.v3.UpstreamCodec\n"
+---
+apiVersion: "apps/v1"
+kind: "Deployment"
+metadata:
+  name: "ipu"
+  namespace: "ipu"
+  labels:
+    app: "ipu"
+    app.kubernetes.io/name: "ipu"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: "ipu"
+      app.kubernetes.io/name: "ipu"
+  strategy:
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+    type: "RollingUpdate"
+  template:
+    metadata:
+      labels:
+        app: "ipu"
+        app.kubernetes.io/name: "ipu"
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: "envoy"
+          args:
+            - "-c"
+            - "/etc/envoy/envoy.yaml"
+          command:
+            - "envoy"
+          env:
+            - name: "AWS_ACCESS_KEY_ID"
+              valueFrom:
+                secretKeyRef:
+                  name: "ipu-s3-credentials"
+                  key: "AWS_ACCESS_KEY_ID"
+            - name: "AWS_SECRET_ACCESS_KEY"
+              valueFrom:
+                secretKeyRef:
+                  name: "ipu-s3-credentials"
+                  key: "AWS_SECRET_ACCESS_KEY"
+          image: "docker.io/envoyproxy/envoy:distroless-v1.39.0@sha256:7877ad87afd7459e1bd2a077ff601fec7c93aeecd62e71664560d96328c62cf4"
+          imagePullPolicy: "IfNotPresent"
+          livenessProbe:
+            httpGet:
+              path: "/livez"
+              port: "http"
+          ports:
+            - name: "http"
+              containerPort: 8080
+              protocol: "TCP"
+          readinessProbe:
+            httpGet:
+              path: "/readyz"
+              port: "http"
+          resources:
+            limits:
+              memory: "256Mi"
+            requests:
+              cpu: "30m"
+              memory: "48Mi"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - "ALL"
+            runAsGroup: 65532
+            runAsNonRoot: true
+            runAsUser: 65532
+          volumeMounts:
+            - name: "envoy-config"
+              mountPath: "/etc/envoy"
+              readOnly: true
+            - name: "tmp"
+              mountPath: "/tmp"
+      securityContext:
+        fsGroup: 65532
+        fsGroupChangePolicy: "OnRootMismatch"
+        runAsGroup: 65532
+        runAsNonRoot: true
+        runAsUser: 65532
+        seccompProfile:
+          type: "RuntimeDefault"
+      serviceAccountName: "ipu"
+      volumes:
+        - name: "envoy-config"
+          configMap:
+            name: "ipu-envoy-config-7acc44"
+        - name: "tmp"
+          emptyDir: {}
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  namespace: "ipu"
+  name: "ipu-6e9593"
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  refreshInterval: "1m"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword"
+  target:
+    name: "ipu-6e9593"
+    template:
+      engineVersion: "v2"
+      type: "Opaque"
+  data:
+    - remoteRef:
+        key: "terraform-oidc-ipu"
+        property: "ipu-client-id"
+      secretKey: "client-id"
+    - remoteRef:
+        key: "terraform-oidc-ipu"
+        property: "ipu-client-secret"
+      secretKey: "client-secret"
+---
+apiVersion: "gateway.networking.k8s.io/v1"
+kind: "HTTPRoute"
+metadata:
+  name: "ipu"
+  namespace: "ipu"
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  hostnames:
+    - "ipu.walnuts.dev"
+  parentRefs:
+    - name: "envoy-gateway"
+      namespace: "envoy-gateway-system"
+  rules:
+    - backendRefs:
+        - name: "ipu"
+          port: 8080
+---
+apiVersion: "networking.k8s.io/v1"
+kind: "NetworkPolicy"
+metadata:
+  name: "ipu"
+  namespace: "ipu"
+spec:
+  egress:
+    - ports:
+        - port: 8333
+          protocol: "TCP"
+      to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "seaweedfs"
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: "s3"
+              app.kubernetes.io/instance: "seaweedfs-default"
+              app.kubernetes.io/managed-by: "seaweedfs-operator"
+              app.kubernetes.io/name: "seaweedfs"
+    - ports:
+        - port: 53
+          protocol: "UDP"
+        - port: 53
+          protocol: "TCP"
+      to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "kube-system"
+          podSelector:
+            matchLabels:
+              k8s-app: "kube-dns"
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "envoy-gateway-system"
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: "proxy"
+              app.kubernetes.io/managed-by: "envoy-gateway"
+              app.kubernetes.io/name: "envoy"
+      ports:
+        - port: 8080
+          protocol: "TCP"
+  podSelector:
+    matchLabels:
+      app: "ipu"
+      app.kubernetes.io/name: "ipu"
+  policyTypes:
+    - "Ingress"
+    - "Egress"
+---
+apiVersion: "gateway.envoyproxy.io/v1alpha1"
+kind: "SecurityPolicy"
+metadata:
+  name: "ipu"
+  namespace: "ipu"
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  authorization:
+    defaultAction: "Deny"
+    rules:
+      - name: "viewer"
+        action: "Allow"
+        principal:
+          jwt:
+            claims:
+              - name: "my:zitadel:grants"
+                valueType: "StringArray"
+                values:
+                  - "385244306220253385:viewer"
+            provider: "zitadel"
+  jwt:
+    providers:
+      - name: "zitadel"
+        audiences:
+          - "385244306622906793"
+        extractFrom:
+          cookies:
+            - "ipu-access-token"
+        issuer: "https://auth.walnuts.dev"
+        remoteJWKS:
+          uri: "https://auth.walnuts.dev/oauth/v2/keys"
+  oidc:
+    clientIDRef:
+      name: "ipu-6e9593"
+    clientSecret:
+      name: "ipu-6e9593"
+    cookieNames:
+      accessToken: "ipu-access-token"
+      idToken: "ipu-id-token"
+    disableTokenEncryption: false
+    forwardAccessToken: false
+    logoutPath: "/logout"
+    provider:
+      issuer: "https://auth.walnuts.dev"
+    redirectURL: "https://ipu.walnuts.dev/auth/callback"
+    scopes:
+      - "openid"
+      - "email"
+      - "profile"
+      - "offline_access"
+      - "urn:zitadel:iam:org:projects:roles"
+  targetRefs:
+    - kind: "HTTPRoute"
+      name: "ipu"
+      group: "gateway.networking.k8s.io"
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  name: "ipu"
+  namespace: "ipu"
+  labels:
+    app: "ipu"
+    app.kubernetes.io/name: "ipu"
+spec:
+  ports:
+    - name: "http"
+      port: 8080
+      protocol: "TCP"
+      targetPort: "http"
+  selector:
+    app: "ipu"
+    app.kubernetes.io/name: "ipu"
+  type: "ClusterIP"
+---
+apiVersion: "seaweed.seaweedfs.com/v1"
+kind: "ResourceReferenceGrant"
+metadata:
+  name: "seaweedfs-s3-credentials"
+  namespace: "ipu"
+spec:
+  from:
+    - kind: "S3Credentials"
+      namespace: "seaweedfs"
+      group: "seaweed.seaweedfs.com"
+  to:
+    - kind: "Secret"
+      group: ""
+---
+apiVersion: "v1"
+kind: "ServiceAccount"
+metadata:
+  name: "ipu"
+  namespace: "ipu"
+automountServiceAccountToken: false

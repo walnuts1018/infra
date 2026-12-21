@@ -1,0 +1,357 @@
+apiVersion: "velero.io/v1"
+kind: "BackupStorageLocation"
+metadata:
+  name: "biscuit"
+  namespace: "velero"
+  labels:
+    app.kubernetes.io/name: "velero"
+    app.kubernetes.io/instance: "velero"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/version: "1.18.2"
+    helm.sh/chart: "velero-12.2.6"
+spec:
+  credential:
+    name: "biscuit-velero-backup"
+    key: "credentials"
+  provider: "aws"
+  accessMode: "ReadWrite"
+  default: true
+  objectStorage:
+    bucket: "velero-backup"
+    caCertRef:
+      key: "ca.crt"
+      name: "biscuit-velero-backup"
+  config:
+    region: "us-east-1"
+    s3ForcePathStyle: "true"
+    s3Url: "https://192.168.16.10:443"
+---
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRoleBinding"
+metadata:
+  name: "velero-server"
+  labels:
+    app.kubernetes.io/component: "server"
+    app.kubernetes.io/name: "velero"
+    app.kubernetes.io/instance: "velero"
+    app.kubernetes.io/managed-by: "Helm"
+    helm.sh/chart: "velero-12.2.6"
+subjects:
+  - kind: "ServiceAccount"
+    namespace: "velero"
+    name: "velero-server"
+roleRef:
+  kind: "ClusterRole"
+  name: "cluster-admin"
+  apiGroup: "rbac.authorization.k8s.io"
+---
+apiVersion: "apps/v1"
+kind: "Deployment"
+metadata:
+  name: "velero"
+  namespace: "velero"
+  labels:
+    app.kubernetes.io/name: "velero"
+    app.kubernetes.io/instance: "velero"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/version: "1.18.2"
+    helm.sh/chart: "velero-12.2.6"
+    component: "velero"
+spec:
+  replicas: 1
+  strategy:
+    type: "Recreate"
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: "velero"
+      app.kubernetes.io/name: "velero"
+  template:
+    metadata:
+      labels:
+        name: "velero"
+        app.kubernetes.io/name: "velero"
+        app.kubernetes.io/instance: "velero"
+        app.kubernetes.io/managed-by: "Helm"
+        app.kubernetes.io/version: "1.18.2"
+        helm.sh/chart: "velero-12.2.6"
+      annotations: null
+    spec:
+      restartPolicy: "Always"
+      serviceAccountName: "velero-server"
+      automountServiceAccountToken: true
+      terminationGracePeriodSeconds: 3600
+      containers:
+        - name: "velero"
+          image: "docker.io/velero/velero:v1.18.2"
+          imagePullPolicy: "IfNotPresent"
+          ports:
+            - name: "http-monitoring"
+              containerPort: 8085
+          command:
+            - "/velero"
+          args:
+            - "server"
+            - "--uploader-type=kopia"
+            - "--fs-backup-timeout=12h"
+            - "--features=EnableCSI"
+            - "--repo-maintenance-job-configmap=velero-repo-maintenance"
+          resources:
+            limits:
+              cpu: "2"
+              memory: "2Gi"
+            requests:
+              cpu: "10m"
+              memory: "128Mi"
+          livenessProbe:
+            failureThreshold: 5
+            httpGet:
+              path: "/metrics"
+              port: "http-monitoring"
+              scheme: "HTTP"
+            initialDelaySeconds: 10
+            periodSeconds: 30
+            successThreshold: 1
+            timeoutSeconds: 5
+          readinessProbe:
+            failureThreshold: 5
+            httpGet:
+              path: "/metrics"
+              port: "http-monitoring"
+              scheme: "HTTP"
+            initialDelaySeconds: 10
+            periodSeconds: 30
+            successThreshold: 1
+            timeoutSeconds: 5
+          volumeMounts:
+            - name: "plugins"
+              mountPath: "/plugins"
+            - name: "scratch"
+              mountPath: "/scratch"
+          env:
+            - name: "VELERO_SCRATCH_DIR"
+              value: "/scratch"
+            - name: "VELERO_NAMESPACE"
+              valueFrom:
+                fieldRef:
+                  apiVersion: "v1"
+                  fieldPath: "metadata.namespace"
+            - name: "POD_NAME"
+              valueFrom:
+                fieldRef:
+                  apiVersion: "v1"
+                  fieldPath: "metadata.name"
+            - name: "LD_LIBRARY_PATH"
+              value: "/plugins"
+      dnsPolicy: "ClusterFirst"
+      initContainers:
+        - image: "velero/velero-plugin-for-aws:v1.15.0"
+          name: "velero-plugin-for-aws"
+          volumeMounts:
+            - mountPath: "/target"
+              name: "plugins"
+      volumes:
+        - name: "plugins"
+          emptyDir: {}
+        - name: "scratch"
+          emptyDir: {}
+---
+apiVersion: "v1"
+kind: "ConfigMap"
+metadata:
+  name: "velero-repo-maintenance"
+  namespace: "velero"
+  labels:
+    app.kubernetes.io/name: "velero"
+    app.kubernetes.io/instance: "velero"
+    app.kubernetes.io/managed-by: "Helm"
+    helm.sh/chart: "velero-12.2.6"
+data:
+  global: "{\n  \"keepLatestMaintenanceJobs\": 3\n}\n"
+---
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "Role"
+metadata:
+  name: "velero-server"
+  namespace: "velero"
+  labels:
+    app.kubernetes.io/component: "server"
+    app.kubernetes.io/name: "velero"
+    app.kubernetes.io/instance: "velero"
+    app.kubernetes.io/managed-by: "Helm"
+    helm.sh/chart: "velero-12.2.6"
+rules:
+  - apiGroups:
+      - "*"
+    resources:
+      - "*"
+    verbs:
+      - "*"
+---
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "RoleBinding"
+metadata:
+  name: "velero-server"
+  namespace: "velero"
+  labels:
+    app.kubernetes.io/component: "server"
+    app.kubernetes.io/name: "velero"
+    app.kubernetes.io/instance: "velero"
+    app.kubernetes.io/managed-by: "Helm"
+    helm.sh/chart: "velero-12.2.6"
+subjects:
+  - kind: "ServiceAccount"
+    namespace: "velero"
+    name: "velero-server"
+roleRef:
+  kind: "Role"
+  name: "velero-server"
+  apiGroup: "rbac.authorization.k8s.io"
+---
+apiVersion: "velero.io/v1"
+kind: "Schedule"
+metadata:
+  name: "velero-biscuit"
+  namespace: "velero"
+  labels:
+    app.kubernetes.io/name: "velero"
+    app.kubernetes.io/instance: "velero"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/version: "1.18.2"
+    helm.sh/chart: "velero-12.2.6"
+spec:
+  schedule: "10 17 * * *"
+  template:
+    csiSnapshotTimeout: "6h"
+    defaultVolumesToFsBackup: false
+    excludedNamespaceScopedResources:
+      - "secrets"
+    excludedNamespaces:
+      - "tempo"
+      - "monitoring"
+      - "logging"
+    itemOperationTimeout: "12h"
+    resourcePolicy:
+      kind: "ConfigMap"
+      name: "longhorn-snapshots"
+    snapshotVolumes: false
+    storageLocation: "biscuit"
+    ttl: "336h"
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  name: "velero"
+  namespace: "velero"
+  labels:
+    app.kubernetes.io/name: "velero"
+    app.kubernetes.io/instance: "velero"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/version: "1.18.2"
+    helm.sh/chart: "velero-12.2.6"
+spec:
+  type: "ClusterIP"
+  ports:
+    - name: "http-monitoring"
+      port: 8085
+      targetPort: "http-monitoring"
+  selector:
+    name: "velero"
+    app.kubernetes.io/name: "velero"
+    app.kubernetes.io/instance: "velero"
+---
+apiVersion: "v1"
+kind: "ServiceAccount"
+metadata:
+  name: "velero-server"
+  namespace: "velero"
+  labels:
+    app.kubernetes.io/name: "velero"
+    app.kubernetes.io/instance: "velero"
+    app.kubernetes.io/managed-by: "Helm"
+    helm.sh/chart: "velero-12.2.6"
+automountServiceAccountToken: true
+---
+apiVersion: "monitoring.coreos.com/v1"
+kind: "ServiceMonitor"
+metadata:
+  name: "velero"
+  labels:
+    app.kubernetes.io/name: "velero"
+    app.kubernetes.io/instance: "velero"
+    app.kubernetes.io/managed-by: "Helm"
+    helm.sh/chart: "velero-12.2.6"
+spec:
+  namespaceSelector:
+    matchNames:
+      - "velero"
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: "velero"
+      app.kubernetes.io/instance: "velero"
+  endpoints:
+    - port: "http-monitoring"
+      interval: "30s"
+      scrapeTimeout: "10s"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "biscuit-velero-backup"
+  namespace: "velero"
+spec:
+  secretStoreRef:
+    name: "onepassword"
+    kind: "ClusterSecretStore"
+  refreshInterval: "1m"
+  target:
+    name: "biscuit-velero-backup"
+    template:
+      engineVersion: "v2"
+      type: "Opaque"
+      data:
+        credentials: "[default]\naws_access_key_id = {{ .access_key }}\naws_secret_access_key = {{ .secret_key }}\n"
+        ca.crt: "{{ .ca_cert }}"
+  data:
+    - secretKey: "access_key"
+      remoteRef:
+        key: "biscuit-velero-backup"
+        property: "access_key"
+    - secretKey: "secret_key"
+      remoteRef:
+        key: "biscuit-velero-backup"
+        property: "secret_key"
+    - secretKey: "ca_cert"
+      remoteRef:
+        key: "biscuit-velero-backup"
+        property: "ca_cert"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "velero-repo-credentials"
+  namespace: "velero"
+spec:
+  secretStoreRef:
+    name: "onepassword"
+    kind: "ClusterSecretStore"
+  refreshInterval: "1m"
+  target:
+    name: "velero-repo-credentials"
+    creationPolicy: "Orphan"
+    deletionPolicy: "Retain"
+    template:
+      engineVersion: "v2"
+      type: "Opaque"
+  data:
+    - secretKey: "repository-password"
+      remoteRef:
+        key: "biscuit-velero-backup"
+        property: "repo_password"
+---
+apiVersion: "v1"
+kind: "ConfigMap"
+metadata:
+  name: "longhorn-snapshots"
+  namespace: "velero"
+data:
+  policy.yaml: "{\"version\":\"v1\",\"volumePolicies\":[{\"action\":{\"type\":\"skip\"},\"conditions\":{\"pvcLabels\":{\"biscuit-backup/exclude\":\"true\"}}},{\"action\":{\"type\":\"snapshot\"},\"conditions\":{\"csi\":{\"driver\":\"driver.longhorn.io\"}}}]}"
