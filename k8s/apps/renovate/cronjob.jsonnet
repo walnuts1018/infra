@@ -48,7 +48,7 @@ local externalSecret = import 'external-secret.jsonnet';
             containers: [
               (container) {
                 name: 'renovate',
-                image: 'ghcr.io/renovatebot/renovate:45.44.5@sha256:cd8c4b60e1fd612ad9d571919d31b55c8c628c1535fb3bd3801a8a105cf25d51',
+                image: 'ghcr.io/renovatebot/renovate:45.45.2@sha256:3daff37a86a67195061d33b473b0b7d5dadc654e8fd9dd4936b0e565bafc88d0',
                 resources: {
                   requests: {
                     cpu: '1',
