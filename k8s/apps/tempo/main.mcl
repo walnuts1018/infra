@@ -1,7 +1,26 @@
+import "std:helm" as helm
+import "std:manifest" as manifest
 import "../../cluster.mcl" as fleet
+import "../../components/storage.mcl" as retention
 
 param cluster: String
 
 include "./database.mcl"
+
+let namespace = manifest.loadOne("./app.json").namespace
+
+let chart =
+  repository: "https://grafana-community.github.io/helm-charts"
+  chart: "tempo-distributed"
+  version: "4.6.3"
+
+let options = fleet.helmOptions(fleet.clusters[cluster]) with:
+  releaseName: "tempo"
+  namespace: namespace
+  values: manifest.loadOne("./values.yaml")
+
+emit each retention.protect(helm.render(chart, options))
+
+include "./network.mcl"
 
 validate value cluster using fleet.target
