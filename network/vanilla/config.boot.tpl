@@ -1750,7 +1750,7 @@ protocols {
         neighbor 192.168.0.101 {
             peer-group "CILIUM"
         }
-        neighbor fd7e:bc2d:5f4a:100::15 {
+        neighbor fd7e:bc2d:5f4a:120::15 {
             peer-group "BISCUIT-V6"
         }
         neighbor fd7e:bc2d:5f4a:100::19 {
@@ -1793,7 +1793,7 @@ protocols {
             remote-as "65010"
             update-source "fd7e:bc2d:5f4a:100::1"
         }
-        neighbor 192.168.0.15 {
+        neighbor 192.168.120.15 {
             address-family {
                 ipv4-unicast {
                     route-map {
@@ -2007,7 +2007,7 @@ service {
             authoritative-domain {{ op://Network/vanilla/dns_authoritative_domain }} {
                 records {
                     a @ {
-                        address "192.168.0.14"
+                        address "192.168.110.14"
                         ttl "60"
                     }
                 }
@@ -2111,12 +2111,12 @@ system {
     name-server "{{ op://Network/vanilla/dns_public_ipv4_secondary }}"
     static-host-mapping {
         host-name cheese {
-            inet "192.168.0.14"
-            inet "fd7e:bc2d:5f4a:100::14"
+            inet "192.168.110.14"
+            inet "fd7e:bc2d:5f4a:110::14"
         }
         host-name eclair {
-            inet "192.168.0.15"
-            inet "fd7e:bc2d:5f4a:100::15"
+            inet "192.168.120.15"
+            inet "fd7e:bc2d:5f4a:120::15"
         }
     }
     option {

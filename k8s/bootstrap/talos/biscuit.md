@@ -25,8 +25,8 @@ tofu output -json boot_iso_urls | jq -er .eclair
 3. 表示された ISO で eclair のみ起動。Maintenance Mode のコンソールで IP と証明書の fingerprint を確認。以下は初回専用。`talosctl get disks` と `get links` の結果をコンソールと照合し、2台の対象ディスクの容量・WWID、NIC、USB 起動であることを確認。署名済み構成や既存パーティションの消去が必要なら、対象を人が再確認するまで進めない。OS の `wipe` は無効で、通常の apply で強制初期化はしません。
 
 ```sh
-talosctl -n 192.168.0.15 get disks --insecure -o yaml
-talosctl -n 192.168.0.15 get links --insecure
+talosctl -n 192.168.120.15 get disks --insecure -o yaml
+talosctl -n 192.168.120.15 get links --insecure
 tofu output -json machine_configurations | jq -er .eclair | talosctl validate --config /dev/stdin --mode metal --strict
 ```
 
@@ -35,7 +35,7 @@ tofu output -json machine_configurations | jq -er .eclair | talosctl validate --
 ```sh
 : "${ECLAIR_FINGERPRINT:?console fingerprint required}"
 tofu output -json machine_configurations | jq -er .eclair |
-  talosctl -n 192.168.0.15 apply-config --insecure --cert-fingerprint "$ECLAIR_FINGERPRINT" -f -
+  talosctl -n 192.168.120.15 apply-config --insecure --cert-fingerprint "$ECLAIR_FINGERPRINT" -f -
 ```
 
 SSD から再起動し Talos API が認証付きで応答することを確認してから通常の `tofu apply` を実行。初回の取得先は既存設定と別のディレクトリを使います。
@@ -44,11 +44,11 @@ SSD から再起動し Talos API が認証付きで応答することを確認�
 work="$(mktemp -d)"
 export TALOSCONFIG="$work/talosconfig"
 tofu output -raw talosconfig > "$TALOSCONFIG"
-talosctl -n 192.168.0.15 version
+talosctl -n 192.168.120.15 version
 tofu apply
-talosctl -n 192.168.0.15 get volumestatus
-talosctl -n 192.168.0.15 get mountstatus
-talosctl -n 192.168.0.15 kubeconfig "$work/kubeconfig" --force-context-name biscuit
+talosctl -n 192.168.120.15 get volumestatus
+talosctl -n 192.168.120.15 get mountstatus
+talosctl -n 192.168.120.15 kubeconfig "$work/kubeconfig" --force-context-name biscuit
 export KUBECONFIG="$work/kubeconfig:${KUBECONFIG:-$HOME/.kube/config}"
 kubectl --context biscuit config view --minify -o jsonpath='{.clusters[0].cluster.server}'
 kubectl --context berry get --raw=/readyz

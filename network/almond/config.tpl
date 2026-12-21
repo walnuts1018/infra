@@ -22,17 +22,19 @@ vlan 20
    exit
 vlan 100
    name "server"
-   untagged 5-22
+   untagged 6-9,11-22
    tagged 1,Trk1
    no ip address
    exit
 vlan 110
    name "berry"
+   untagged 10
    tagged Trk1
    no ip address
    exit
 vlan 120
    name "biscuit"
+   untagged 5
    tagged Trk1
    no ip address
    exit

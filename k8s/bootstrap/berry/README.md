@@ -109,10 +109,10 @@ k -n argocd rollout status deploy/argocd-agent-principal --timeout=300s
   cfg="$HOME/.kube/berry"
   tmp=$(mktemp -d "$HOME/.kube/.berry.XXXXXX")
   trap 'rm -rf -- "$tmp"' EXIT
-  ssh -o StrictHostKeyChecking=yes root@192.168.0.14 'cat /etc/rancher/k3s/k3s.yaml' > "$tmp/k3s"
+  ssh -o StrictHostKeyChecking=yes root@192.168.110.14 'cat /etc/rancher/k3s/k3s.yaml' > "$tmp/k3s"
   view() { mise exec -- kubectl --kubeconfig="$1" config view --raw -o json; }
   view "$tmp/k3s" | jq -e '
-    .clusters[0].cluster.server="https://192.168.0.14:6443" |
+    .clusters[0].cluster.server="https://192.168.110.14:6443" |
     .clusters[0].name="berry" | .users[0].name="berry" |
     .contexts[0].name="berry" | .contexts[0].context.cluster="berry" |
     .contexts[0].context.user="berry" | ."current-context"="berry"' > "$tmp/berry"
