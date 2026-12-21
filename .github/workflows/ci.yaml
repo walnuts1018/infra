@@ -56,6 +56,55 @@ jobs:
             --config-patch-control-plane @terraform/stacks/talos-biscuit/patches/eclair.yaml |
             talosctl validate --config /dev/stdin --mode metal --strict
 
+  publish-snapshot:
+    name: Publish rendered Kubernetes YAML
+    if: github.ref == 'refs/heads/main'
+    needs: [quality, mcl, berry-nix]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        id: token
+        with:
+          client-id: ${{ secrets.APP_ID }}
+          private-key: ${{ secrets.PRIVATE_KEY }}
+          permission-contents: write
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: snapshot
+          token: ${{ steps.token.outputs.token }}
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: mcl-snapshot
+          path: ${{ runner.temp }}/manifests
+
+      - name: Update the snapshot branch
+        run: |
+          set -euo pipefail
+          if [[ "$(git ls-remote origin refs/heads/main | cut -f1)" != "$GITHUB_SHA" ]]; then
+            echo 'A newer main commit will publish its own snapshot.'
+            exit 0
+          fi
+          mkdir -p k8s/manifests
+          rsync -a --delete "$RUNNER_TEMP/manifests/" k8s/manifests/
+          cat > k8s/manifests/README.md <<EOF
+          # Rendered Kubernetes manifests
+
+          These manifests were generated from main at \`$GITHUB_SHA\`. Browse the
+          cluster directories below for the expanded Kubernetes YAML, including Helm
+          resources. Secret documents are excluded and nested Secret data is omitted.
+          The manifests are for reference, not for deployment.
+
+          The older \`k8s/apps\` and \`k8s/helm\` directories on this branch are legacy snapshots.
+          EOF
+          git add -- k8s/manifests
+          if git diff --cached --quiet; then exit 0; fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m "snapshot: render Kubernetes manifests from ${GITHUB_SHA:0:12}"
+          git push origin HEAD:refs/heads/snapshot
+
   status-check:
     runs-on: ubuntu-slim
     timeout-minutes: 1
@@ -64,12 +113,17 @@ jobs:
       - quality
       - mcl
       - berry-nix
+      - publish-snapshot
     permissions: {}
     steps:
       - env:
           QUALITY: ${{ needs.quality.result }}
           MCL: ${{ needs.mcl.result }}
           BERRY_NIX: ${{ needs.berry-nix.result }}
+          PUBLISH: ${{ needs.publish-snapshot.result }}
+          EXPECTED_PUBLISH: ${{ github.ref == 'refs/heads/main' && 'success' || 'skipped' }}
         run: |
-          printf 'quality=%s mcl=%s berry-nix=%s\n' "$QUALITY" "$MCL" "$BERRY_NIX"
-          [[ "$QUALITY" == success && "$MCL" == success && "$BERRY_NIX" == success ]]
+          printf 'quality=%s mcl=%s berry-nix=%s publish=%s (expected %s)\n' \
+            "$QUALITY" "$MCL" "$BERRY_NIX" "$PUBLISH" "$EXPECTED_PUBLISH"
+          [[ "$QUALITY" == success && "$MCL" == success && "$BERRY_NIX" == success && \
+             "$PUBLISH" == "$EXPECTED_PUBLISH" ]]

@@ -2,6 +2,8 @@
 
 Kubernetes クラスタに適用される Manifest 群です。
 
+MCLやHelmの展開結果は、[`snapshot`ブランチの`k8s/manifests`](https://github.com/walnuts1018/infra/tree/snapshot/k8s/manifests)でクラスター別のKubernetes YAMLとして確認できます。
+
 ## ディレクトリ構成
 
 - `_argocd`: ArgoCD 用
