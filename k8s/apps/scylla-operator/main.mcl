@@ -1,0 +1,20 @@
+import "std:helm" as helm
+import "std:manifest" as manifest
+import "../../cluster.mcl" as fleet
+import "../../components/storage.mcl" as retention
+
+param cluster: String
+
+let namespace = manifest.loadOne("./app.json").namespace
+
+let chart =
+  repository: "https://scylla-operator-charts.storage.googleapis.com/stable"
+  chart: "scylla-operator"
+  version: "v1.24.0"
+
+let options = fleet.helmOptions(fleet.clusters[cluster]) with:
+  releaseName: "scylla-operator"
+  namespace: namespace
+  values: manifest.loadOne("./values.yaml")
+
+emit each retention.protect(helm.render(chart, options))

@@ -202,4 +202,22 @@ source = "https://raw.githubusercontent.com/cilium/cilium/v1.20.6/pkg/k8s/apis/c
 source = "https://raw.githubusercontent.com/cilium/cilium/v1.20.6/pkg/k8s/apis/cilium.io/client/crds/v2/ciliumloadbalancerippools.yaml"
 
 [[crd_schemas]]
+source = "https://raw.githubusercontent.com/cilium/cilium/v1.20.6/pkg/k8s/apis/cilium.io/client/crds/v2/ciliumnetworkpolicies.yaml"
+
+[[crd_schemas]]
 source = "https://raw.githubusercontent.com/cilium/cilium/v1.20.6/pkg/k8s/apis/cilium.io/client/crds/v2/ciliumclusterwidenetworkpolicies.yaml"
+
+[[validation.external_resources]]
+variant = "kurumi"
+api_version = "v1"
+kind = "Service"
+namespace = "default"
+name = "kubernetes"
+reason = "The API server reconciles the built-in Kubernetes Service"
+
+[[validation.external_resources]]
+variant = "kurumi"
+api_version = "storage.k8s.io/v1"
+kind = "StorageClass"
+name = "longhorn"
+reason = "Longhorn Manager creates the default class from the chart's longhorn-storageclass ConfigMap"
