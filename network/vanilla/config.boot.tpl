@@ -377,6 +377,24 @@ firewall {
                         address "192.168.0.0/16"
                     }
                 }
+                rule 258 {
+                    action "accept"
+                    description "berry to kurumi kube-apiserver cert-sync"
+                    destination {
+                        address "192.168.0.26/32"
+                        port "6443"
+                    }
+                    inbound-interface {
+                        name "eth0.110"
+                    }
+                    outbound-interface {
+                        name "eth0.100"
+                    }
+                    protocol "tcp"
+                    source {
+                        address "192.168.110.14/32"
+                    }
+                }
                 rule 300 {
                     action "accept"
                     description "fixed IPv4 WEB to ingress"
