@@ -1,16 +1,12 @@
 import "std:helm" as helm
 import "std:manifest" as manifest
 import "../../cluster.mcl" as fleet
+import "../../components/metrics-server.mcl" as metricsServer
 import "../../components/storage.mcl" as retention
 
 param cluster: String
 
 let namespace = manifest.loadOne("./app.json").namespace
-
-let chart =
-  repository: "https://kubernetes-sigs.github.io/metrics-server"
-  chart: "metrics-server"
-  version: "3.14.0"
 
 let values =
   args:
@@ -28,4 +24,4 @@ let options = fleet.helmOptions(fleet.clusters[cluster]) with:
   namespace: namespace
   values: values
 
-emit each retention.protect(helm.render(chart, options))
+emit each retention.protect(helm.render(metricsServer.chart, options))

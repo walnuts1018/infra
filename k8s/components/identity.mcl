@@ -1,0 +1,36 @@
+export let onepasswordStore =
+  kind: "ClusterSecretStore"
+  name: "onepassword"
+
+export fn ghcrLoginSecret(namespace: String) -> Map<String, Any>:
+  resource "external-secrets.io/v1/ExternalSecret":
+    metadata:
+      name: "ghcr-login-secret"
+      namespace: namespace
+    spec:
+      refreshInterval: "1h"
+      secretStoreRef: onepasswordStore
+      target:
+        name: "ghcr-login-secret"
+        template:
+          type: "kubernetes.io/dockerconfigjson"
+      data:
+        - secretKey: ".dockerconfigjson"
+          remoteRef:
+            key: "github"
+            property: ".dockerconfigjson"
+
+export fn onepasswordExternalSecret(name: String, namespace: String, data: List<Map<String, Any>>) -> Map<String, Any>:
+  resource "external-secrets.io/v1/ExternalSecret":
+    metadata:
+      name: name
+      namespace: namespace
+    spec:
+      refreshInterval: "1m"
+      secretStoreRef: onepasswordStore
+      target:
+        name: name
+        template:
+          engineVersion: "v2"
+          type: "Opaque"
+      data: data

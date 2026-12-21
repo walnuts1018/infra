@@ -1,23 +1,8 @@
+import "../../components/identity.mcl" as secrets
+
 param namespace: String
 
-emit resource "external-secrets.io/v1/ExternalSecret":
-  metadata:
-    name: "ghcr-login-secret"
-    namespace: namespace
-  spec:
-    refreshInterval: "1h"
-    secretStoreRef:
-      kind: "ClusterSecretStore"
-      name: "onepassword"
-    target:
-      name: "ghcr-login-secret"
-      template:
-        type: "kubernetes.io/dockerconfigjson"
-    data:
-      - secretKey: ".dockerconfigjson"
-        remoteRef:
-          key: "github"
-          property: ".dockerconfigjson"
+emit secrets.ghcrLoginSecret(namespace)
 
 emit resource "external-secrets.io/v1/ExternalSecret":
   metadata:

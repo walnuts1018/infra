@@ -1,3 +1,5 @@
+import "../../components/biscuit.mcl" as biscuit
+
 emit resource "external-secrets.io/v1/ExternalSecret":
   metadata:
     name: "misskey-396dc9"
@@ -31,33 +33,7 @@ emit resource "external-secrets.io/v1/ExternalSecret":
             target: "Data"
         type: "Opaque"
 
-emit resource "external-secrets.io/v1/ExternalSecret":
-  metadata:
-    name: "biscuit-misskey-backup"
-    namespace: "misskey"
-  spec:
-    data:
-      - remoteRef:
-          key: "biscuit-misskey-backup"
-          property: "access_key"
-        secretKey: "access_key"
-      - remoteRef:
-          key: "biscuit-misskey-backup"
-          property: "secret_key"
-        secretKey: "secret_key"
-      - remoteRef:
-          key: "biscuit-misskey-backup"
-          property: "ca_cert"
-        secretKey: "ca_cert"
-    refreshInterval: "1m"
-    secretStoreRef:
-      kind: "ClusterSecretStore"
-      name: "onepassword"
-    target:
-      name: "biscuit-misskey-backup"
-      template:
-        engineVersion: "v2"
-        type: "Opaque"
+emit biscuit.credentials(biscuit.buckets.misskey, "misskey")
 
 emit resource "external-secrets.io/v1/ExternalSecret":
   metadata:

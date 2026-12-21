@@ -1,0 +1,19 @@
+export let avoidSlowNodeAffinity =
+  nodeAffinity:
+    requiredDuringSchedulingIgnoredDuringExecution:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: "storage.walnuts.dev/slow"
+              operator: "DoesNotExist"
+
+export let ndots1 =
+  options:
+    - name: "ndots"
+      value: "1"
+
+export fn restrictedPodSecurityContext(uid: Int, gid: Int) -> Map<String, Any>:
+  runAsNonRoot: true
+  runAsUser: uid
+  runAsGroup: gid
+  seccompProfile:
+    type: "RuntimeDefault"

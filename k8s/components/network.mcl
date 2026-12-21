@@ -1,0 +1,67 @@
+export let envoyGatewayRef =
+  name: "envoy-gateway"
+  namespace: "envoy-gateway-system"
+
+export let envoyGatewayInternalRef =
+  name: "envoy-gateway-internal"
+  namespace: "envoy-gateway-system"
+
+export let envoyGatewayProxy =
+  namespaceSelector:
+    matchLabels:
+      "kubernetes.io/metadata.name": "envoy-gateway-system"
+  podSelector:
+    matchLabels:
+      "app.kubernetes.io/component": "proxy"
+      "app.kubernetes.io/managed-by": "envoy-gateway"
+      "app.kubernetes.io/name": "envoy"
+
+export let kubeDns =
+  namespaceSelector:
+    matchLabels:
+      "kubernetes.io/metadata.name": "kube-system"
+  podSelector:
+    matchLabels:
+      "k8s-app": "kube-dns"
+
+export let otelDefaultCollector =
+  namespaceSelector:
+    matchLabels:
+      "kubernetes.io/metadata.name": "opentelemetry-collector"
+  podSelector:
+    matchLabels:
+      "app.kubernetes.io/name": "default-collector"
+
+export let publicInternet =
+  - ipBlock:
+      cidr: "0.0.0.0/0"
+      except:
+        - "10.0.0.0/8"
+        - "172.16.0.0/12"
+        - "192.168.0.0/16"
+  - ipBlock:
+      cidr: "::/0"
+      except:
+        - "fc00::/7"
+
+export let dnsEgressRule =
+  to:
+    - kubeDns
+  ports:
+    - protocol: "UDP"
+      port: 53
+    - protocol: "TCP"
+      port: 53
+
+export let otelEgressRule =
+  to:
+    - otelDefaultCollector
+  ports:
+    - protocol: "TCP"
+      port: 4318
+
+export let publicHttpsEgressRule =
+  to: publicInternet
+  ports:
+    - protocol: "TCP"
+      port: 443
