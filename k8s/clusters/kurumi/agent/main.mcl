@@ -15,3 +15,68 @@ let options = fleet.helmOptions(fleet.clusters[cluster]) with:
         enabled: false
 
 emit each storage.protect(helm.render("../../../bootstrap/charts/agent", options))
+
+# berryからの証明書自動更新に使う最小権限SA。argocd Namespace内の指定オブジェクトの更新・対象Deploymentの再起動のみ許可する。
+emit resource "v1/ServiceAccount":
+  metadata:
+    name: "argocd-agent-cert-sync"
+    namespace: "argocd"
+
+emit resource "v1/Secret":
+  metadata:
+    name: "argocd-agent-cert-sync-token"
+    namespace: "argocd"
+    annotations:
+      "kubernetes.io/service-account.name": "argocd-agent-cert-sync"
+  type: "kubernetes.io/service-account-token"
+
+emit resource "rbac.authorization.k8s.io/v1/Role":
+  metadata:
+    name: "argocd-agent-cert-sync"
+    namespace: "argocd"
+  rules:
+    - apiGroups:
+        - ""
+      resources:
+        - "secrets"
+      resourceNames:
+        - "argocd-agent-ca"
+        - "argocd-agent-client-tls"
+        - "argocd-redis-tls"
+      verbs:
+        - "get"
+        - "patch"
+        - "update"
+    - apiGroups:
+        - ""
+      resources:
+        - "configmaps"
+      resourceNames:
+        - "berry-argocd-ca"
+      verbs:
+        - "get"
+        - "patch"
+        - "update"
+    - apiGroups:
+        - "apps"
+      resources:
+        - "deployments"
+      resourceNames:
+        - "argocd-agent-agent"
+        - "argocd-redis"
+      verbs:
+        - "get"
+        - "patch"
+
+emit resource "rbac.authorization.k8s.io/v1/RoleBinding":
+  metadata:
+    name: "argocd-agent-cert-sync"
+    namespace: "argocd"
+  roleRef:
+    apiGroup: "rbac.authorization.k8s.io"
+    kind: "Role"
+    name: "argocd-agent-cert-sync"
+  subjects:
+    - kind: "ServiceAccount"
+      name: "argocd-agent-cert-sync"
+      namespace: "argocd"

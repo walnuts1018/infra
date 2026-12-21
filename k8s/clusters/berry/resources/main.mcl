@@ -1,5 +1,7 @@
 import "../../../cluster.mcl" as fleet
+import "../../../components/security.mcl" as security
 import "std:manifest" as manifest
+import text "./_scripts/sync-agent-certs.py" as syncCertsScript
 
 param cluster: String
 
@@ -145,5 +147,115 @@ emit resource "networking.k8s.io/v1/NetworkPolicy":
             port: 9090
           - protocol: "TCP"
             port: 6379
+
+# kurumiとの証明書自動更新CronJobおよび最小権限RBAC。
+emit resource "v1/ServiceAccount":
+  metadata:
+    name: "argocd-agent-cert-sync"
+    namespace: "argocd"
+
+emit resource "rbac.authorization.k8s.io/v1/Role":
+  metadata:
+    name: "argocd-agent-cert-sync"
+    namespace: "argocd"
+  rules:
+    - apiGroups:
+        - ""
+      resources:
+        - "secrets"
+      resourceNames:
+        - "argocd-agent-ca"
+        - "berry-ui-issuer"
+        - "kurumi-client-tls"
+        - "kurumi-redis-tls"
+        - "kurumi-resource-tls"
+      verbs:
+        - "get"
+    - apiGroups:
+        - ""
+      resources:
+        - "secrets"
+      resourceNames:
+        - "cluster-kurumi"
+      verbs:
+        - "get"
+        - "patch"
+
+emit resource "rbac.authorization.k8s.io/v1/RoleBinding":
+  metadata:
+    name: "argocd-agent-cert-sync"
+    namespace: "argocd"
+  roleRef:
+    apiGroup: "rbac.authorization.k8s.io"
+    kind: "Role"
+    name: "argocd-agent-cert-sync"
+  subjects:
+    - kind: "ServiceAccount"
+      name: "argocd-agent-cert-sync"
+      namespace: "argocd"
+
+emit resource "v1/ConfigMap":
+  metadata:
+    name: "argocd-agent-cert-sync-script"
+    namespace: "argocd"
+  data:
+    "sync.py": syncCertsScript
+
+emit resource "batch/v1/CronJob":
+  metadata:
+    name: "argocd-agent-cert-sync"
+    namespace: "argocd"
+  spec:
+    schedule: "15 */6 * * *"
+    concurrencyPolicy: "Forbid"
+    successfulJobsHistoryLimit: 2
+    failedJobsHistoryLimit: 3
+    jobTemplate:
+      spec:
+        backoffLimit: 2
+        template:
+          metadata:
+            labels:
+              "app.kubernetes.io/name": "argocd-agent-cert-sync"
+          spec:
+            serviceAccountName: "argocd-agent-cert-sync"
+            restartPolicy: "Never"
+            securityContext:
+              runAsNonRoot: true
+              runAsUser: 65532
+              runAsGroup: 65532
+              seccompProfile:
+                type: "RuntimeDefault"
+            containers:
+              - name: "sync"
+                image: "python:3.14-alpine"
+                command:
+                  - "python3"
+                  - "/scripts/sync.py"
+                env:
+                  - name: "KURUMI_API_URL"
+                    value: "https://192.168.0.26:6443"
+                securityContext: security.restrictedContainer
+                resources:
+                  requests:
+                    cpu: "10m"
+                    memory: "32Mi"
+                  limits:
+                    memory: "128Mi"
+                volumeMounts:
+                  - name: "script"
+                    mountPath: "/scripts"
+                    readOnly: true
+                  - name: "kurumi-creds"
+                    mountPath: "/etc/kurumi"
+                    readOnly: true
+            volumes:
+              - name: "script"
+                configMap:
+                  name: "argocd-agent-cert-sync-script"
+              - name: "kurumi-creds"
+                secret:
+                  secretName: "kurumi-cert-sync-kubeconfig"
+                  defaultMode: 288
 
 validate value cluster using fleet.target
