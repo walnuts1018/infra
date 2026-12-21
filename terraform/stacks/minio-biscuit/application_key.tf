@@ -37,6 +37,17 @@ resource "b2_application_key" "biscuit_backup_recovery" {
   ]
 }
 
+resource "b2_application_key" "biscuit_backup_writer" {
+  key_name   = "biscuit-seaweedfs-backup-writer"
+  bucket_ids = [b2_bucket.biscuit_backup.id]
+  capabilities = [
+    "listBuckets",
+    "listFiles",
+    "readFiles",
+    "writeFiles",
+  ]
+}
+
 moved {
   from = b2_application_key.minio_biscuit_backup
   to   = b2_application_key.legacy_backup
