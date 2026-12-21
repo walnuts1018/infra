@@ -32,11 +32,39 @@ fn subjectNamespace(subject: Map<String, Any>, namespace: String) -> Map<String,
   else:
     subject
 
-fn controllerResource(resource: Map<String, Any>, namespace: String) -> Map<String, Any>:
-  if resource.kind == "Deployment" or resource.kind == "ServiceAccount":
-    withNamespace(resource, namespace)
+fn snapshotControllerContainer(container: Map<String, Any>) -> Map<String, Any>:
+  let existingArgs: List<String> = container.args
+  if container.name == "snapshot-controller":
+    container with:
+      args: lists.concat(
+        existingArgs,
+        ["--kube-api-qps=2", "--kube-api-burst=5", "--worker-threads=5", "--retry-interval-start=30s", "--retry-interval-max=30m"],
+      )
+      resources:
+        requests:
+          cpu: "10m"
+          memory: "64Mi"
   else:
-    resource
+    container
+
+fn snapshotControllerResource(resource: Map<String, Any>, namespace: String) -> Map<String, Any>:
+  withNamespace(resource, namespace) with:
+    spec:
+      template:
+        spec:
+          containers: lists.map(
+            resource.spec.template.spec.containers,
+            fn(container) => snapshotControllerContainer(container),
+          )
+
+fn controllerResource(resource: Map<String, Any>, namespace: String) -> Map<String, Any>:
+  if resource.kind == "Deployment":
+    snapshotControllerResource(resource, namespace)
+  else:
+    if resource.kind == "ServiceAccount":
+      withNamespace(resource, namespace)
+    else:
+      resource
 
 fn scoped(resource: Map<String, Any>, namespace: String) -> Map<String, Any>:
   if resource.kind == "ClusterRoleBinding":
