@@ -1,0 +1,20 @@
+import "std:helm" as helm
+import "std:manifest" as manifest
+import "../../cluster.mcl" as fleet
+import "../../components/storage.mcl" as retention
+
+param cluster: String
+
+let namespace = manifest.loadOne("./app.json").namespace
+
+let chart =
+  repository: "https://charts.jetstack.io"
+  chart: "cert-manager"
+  version: "v1.21.3"
+
+let options = fleet.helmOptions(fleet.clusters[cluster]) with:
+  releaseName: "cert-manager"
+  namespace: namespace
+  values: manifest.loadOne("./values.yaml")
+
+emit each retention.protect(helm.render(chart, options))
