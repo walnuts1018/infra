@@ -1,0 +1,232 @@
+emit resource "v1/ConfigMap":
+  data:
+    "probe.sh": "#!/bin/sh\nset -eu\numask 077\n\nmonitor_username=$(cat /run/secrets/username)\nmonitor_password=$(cat /run/secrets/password)\n\ncase \"$monitor_username\" in\n  ''|[!A-Za-z0-9_]*|*[!A-Za-z0-9_-]*)\n    echo 'monitor username contains unsupported characters' >&2\n    exit 1\n    ;;\nesac\n\ncarriage_return=$(printf '\\r')\ncase \"$monitor_password\" in\n  *'\n'*|*\"$carriage_return\"*)\n    echo 'monitor password contains unsupported line breaks' >&2\n    exit 1\n    ;;\nesac\n\nmonitor_username=$(printf '%s' \"$monitor_username\" | tr '[:upper:]' '[:lower:]')\nmkdir -p /run/probe-auth /tmp/www\nauth_file=/run/probe-auth/credentials\nprintf 'username = %s\\npassword = %s\\n' \"$monitor_username\" \"$monitor_password\" > \"$auth_file\"\nchmod 600 \"$auth_file\"\nunset monitor_password monitor_username\n\nwrite_metrics() {\n  smb_success=$1\n  tcp_success=$2\n  last_run=$3\n  tmp_file=/tmp/www/metrics.tmp\n  cat > \"$tmp_file\" <<EOF\n# HELP samba_smb_probe_success Whether the last authenticated read-only SMB share listing succeeded.\n# TYPE samba_smb_probe_success gauge\nsamba_smb_probe_success ${smb_success}\n# HELP samba_smb_probe_tcp_success Whether a TCP connection to the Samba service port succeeded.\n# TYPE samba_smb_probe_tcp_success gauge\nsamba_smb_probe_tcp_success ${tcp_success}\n# HELP samba_smb_probe_last_run_timestamp_seconds Unix timestamp of the last SMB probe.\n# TYPE samba_smb_probe_last_run_timestamp_seconds gauge\nsamba_smb_probe_last_run_timestamp_seconds ${last_run}\nEOF\n  mv \"$tmp_file\" /tmp/www/metrics\n}\n\nprobe_loop() {\n  while :; do\n    last_run=$(date +%s)\n    if nc -z -w 5 samba.samba.svc.cluster.local 445 >/dev/null 2>&1; then\n      tcp_success=1\n    else\n      tcp_success=0\n    fi\n    if timeout 15 smbclient -A \"$auth_file\" //samba.samba.svc.cluster.local/monitor -p 445 -t 10 -c 'ls' >/dev/null 2>&1; then\n      smb_success=1\n    else\n      smb_success=0\n    fi\n    write_metrics \"$smb_success\" \"$tcp_success\" \"$last_run\"\n    sleep 30\n  done\n}\n\nwrite_metrics 0 0 0\nprobe_loop &\nprobe_pid=$!\n\ncleanup() {\n  trap - EXIT HUP INT TERM\n  kill \"$probe_pid\" 2>/dev/null || true\n  wait \"$probe_pid\" 2>/dev/null || true\n  rm -f \"$auth_file\" /tmp/www/metrics.tmp /tmp/www/response\n}\ntrap cleanup EXIT\ntrap 'exit 0' HUP INT TERM\n\nwhile :; do\n  cp /tmp/www/metrics /tmp/www/response\n  content_length=$(wc -c < /tmp/www/response | tr -d '[:space:]')\n  {\n    printf 'HTTP/1.0 200 OK\\r\\nContent-Type: text/plain; version=0.0.4; charset=utf-8\\r\\nContent-Length: %s\\r\\nConnection: close\\r\\n\\r\\n' \"$content_length\"\n    cat /tmp/www/response\n  } | nc -l -p 9187 >/dev/null || true\n  rm -f /tmp/www/response\ndone\n"
+    "samba-entrypoint.sh": "#!/bin/sh\nset -eu\n\nmonitor_username=$(cat /run/secrets/username)\nmonitor_password=$(cat /run/secrets/password)\n\ncase \"$monitor_username\" in\n  ''|[!A-Za-z0-9_]*|*[!A-Za-z0-9_-]*)\n    echo 'monitor username contains unsupported characters' >&2\n    exit 1\n    ;;\nesac\n\nmonitor_username=$(printf '%s' \"$monitor_username\" | tr '[:upper:]' '[:lower:]')\ncarriage_return=$(printf '\\r')\ncase \"$monitor_password\" in\n  *'\n'*|*\"$carriage_return\"*)\n    echo 'monitor password contains unsupported line breaks' >&2\n    exit 1\n    ;;\nesac\n\nmonitor_share=\"[monitor]; path=/samba-share; valid users = ${monitor_username}; read only = yes; writable = no; browseable = no; available = yes\"\nunset carriage_return\n\nexec env \\\n  \"ACCOUNT_${monitor_username}=${monitor_password}\" \\\n  \"UID_${monitor_username}=1001\" \\\n  \"GROUPS_${monitor_username}=samba\" \\\n  \"SAMBA_VOLUME_CONFIG_monitor=${monitor_share}\" \\\n  /container/scripts/entrypoint.sh \"$@\"\n"
+  metadata:
+    name: "samba-monitor"
+    namespace: "samba"
+
+emit resource "apps/v1/Deployment":
+  metadata:
+    labels:
+      app: "samba-prober"
+      "app.kubernetes.io/name": "samba-prober"
+    name: "samba-prober"
+    namespace: "samba"
+  spec:
+    replicas: 1
+    selector:
+      matchLabels:
+        app: "samba-prober"
+        "app.kubernetes.io/name": "samba-prober"
+    template:
+      metadata:
+        annotations:
+          "checksum/samba-monitor-config": "9b506def2750e84e4fca84d607f43a21"
+        labels:
+          app: "samba-prober"
+          "app.kubernetes.io/name": "samba-prober"
+      spec:
+        automountServiceAccountToken: false
+        containers:
+          - command:
+              - "/bin/sh"
+              - "/config/probe.sh"
+            image: "ghcr.io/servercontainers/samba:a3.25.1-s4.23.14-r0@sha256:796bf849bc282a88fae49fd9a7afa4333d67d83e6583a011dd9f44898c494576"
+            imagePullPolicy: "IfNotPresent"
+            livenessProbe:
+              httpGet:
+                path: "/metrics"
+                port: "metrics"
+              initialDelaySeconds: 30
+              periodSeconds: 30
+              timeoutSeconds: 2
+            name: "prober"
+            ports:
+              - containerPort: 9187
+                name: "metrics"
+            readinessProbe:
+              httpGet:
+                path: "/metrics"
+                port: "metrics"
+              periodSeconds: 10
+              timeoutSeconds: 2
+            resources:
+              limits:
+                cpu: "100m"
+                memory: "256Mi"
+              requests:
+                cpu: "10m"
+                memory: "64Mi"
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop:
+                  - "ALL"
+              readOnlyRootFilesystem: true
+            volumeMounts:
+              - mountPath: "/config"
+                name: "probe-config"
+                readOnly: true
+              - mountPath: "/run/secrets"
+                name: "monitor-credentials"
+                readOnly: true
+              - mountPath: "/run/probe-auth"
+                name: "probe-auth"
+              - mountPath: "/tmp/www"
+                name: "metrics"
+        securityContext:
+          fsGroup: 1000
+          fsGroupChangePolicy: "OnRootMismatch"
+          runAsGroup: 1000
+          runAsNonRoot: true
+          runAsUser: 1000
+          seccompProfile:
+            type: "RuntimeDefault"
+        volumes:
+          - configMap:
+              name: "samba-monitor"
+            name: "probe-config"
+          - name: "monitor-credentials"
+            secret:
+              defaultMode: 288
+              items:
+                - key: "monitor-username"
+                  path: "username"
+                - key: "monitor-password"
+                  path: "password"
+              secretName: "samba-secret-886ec5"
+          - emptyDir:
+              medium: "Memory"
+              sizeLimit: "1Mi"
+            name: "probe-auth"
+          - emptyDir:
+              medium: "Memory"
+              sizeLimit: "1Mi"
+            name: "metrics"
+
+emit resource "apps/v1/StatefulSet":
+  metadata:
+    labels:
+      app: "samba"
+      "app.kubernetes.io/name": "samba"
+    name: "samba"
+    namespace: "samba"
+    annotations:
+      "argocd.argoproj.io/sync-options": "Prune=confirm,Delete=confirm"
+  spec:
+    replicas: 1
+    selector:
+      matchLabels:
+        app: "samba"
+        "app.kubernetes.io/name": "samba"
+    serviceName: "samba"
+    template:
+      metadata:
+        annotations:
+          "checksum/samba-monitor-config": "9b506def2750e84e4fca84d607f43a21"
+        labels:
+          app: "samba"
+          "app.kubernetes.io/name": "samba"
+      spec:
+        affinity:
+          nodeAffinity:
+            requiredDuringSchedulingIgnoredDuringExecution:
+              nodeSelectorTerms:
+                - matchExpressions:
+                    - key: "storage.walnuts.dev/slow"
+                      operator: "DoesNotExist"
+        containers:
+          - args:
+              - "runsvdir"
+              - "-P"
+              - "/container/config/runit"
+            command:
+              - "/bin/sh"
+              - "/config/samba-entrypoint.sh"
+            env:
+              - name: "ACCOUNT_samba"
+                valueFrom:
+                  secretKeyRef:
+                    key: "account-samba"
+                    name: "samba-secret-886ec5"
+              - name: "UID_samba"
+                value: "1000"
+              - name: "SAMBA_CONF_LOG_LEVEL"
+                value: "3"
+              - name: "WSDD2_DISABLE"
+                value: "1"
+              - name: "AVAHI_DISABLE"
+                value: "1"
+              - name: "GROUPS_samba"
+                value: "samba"
+              - name: "SAMBA_VOLUME_CONFIG_share"
+                value: "[share]; path=/samba-share; valid users = samba; public = no; read only = no; browseable = yes; available = yes"
+              - name: "SAMBA_GLOBAL_CONFIG_smb_SPACE_ports"
+                value: "10445 10139"
+            image: "ghcr.io/servercontainers/samba:a3.25.1-s4.23.14-r0@sha256:796bf849bc282a88fae49fd9a7afa4333d67d83e6583a011dd9f44898c494576"
+            imagePullPolicy: "IfNotPresent"
+            name: "samba"
+            ports:
+              - containerPort: 10445
+                name: "samba"
+            resources:
+              limits:
+                cpu: "1"
+                memory: "6Gi"
+              requests:
+                cpu: "10m"
+                memory: "128Mi"
+            volumeMounts:
+              - mountPath: "/samba-share"
+                name: "root"
+              - mountPath: "/config"
+                name: "monitor-entrypoint"
+                readOnly: true
+              - mountPath: "/run/secrets"
+                name: "monitor-credentials"
+                readOnly: true
+              - mountPath: "/samba-share/books"
+                name: "books"
+              - mountPath: "/samba-share/CameraRoll"
+                name: "camera-roll"
+              - mountPath: "/samba-share/mega"
+                name: "mega"
+              - mountPath: "/samba-share/movies"
+                name: "movies"
+              - mountPath: "/samba-share/musics"
+                name: "musics"
+        securityContext:
+          fsGroup: 1000
+          fsGroupChangePolicy: "OnRootMismatch"
+        volumes:
+          - configMap:
+              name: "samba-monitor"
+            name: "monitor-entrypoint"
+          - name: "monitor-credentials"
+            secret:
+              defaultMode: 288
+              items:
+                - key: "monitor-username"
+                  path: "username"
+                - key: "monitor-password"
+                  path: "password"
+              secretName: "samba-secret-886ec5"
+          - name: "root"
+            persistentVolumeClaim:
+              claimName: "root"
+          - name: "books"
+            persistentVolumeClaim:
+              claimName: "books"
+          - name: "camera-roll"
+            persistentVolumeClaim:
+              claimName: "camera-roll"
+          - name: "mega"
+            persistentVolumeClaim:
+              claimName: "mega"
+          - name: "movies"
+            persistentVolumeClaim:
+              claimName: "movies"
+          - name: "musics"
+            persistentVolumeClaim:
+              claimName: "musics"

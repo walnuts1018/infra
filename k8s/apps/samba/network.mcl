@@ -1,0 +1,131 @@
+emit resource "networking.k8s.io/v1/NetworkPolicy":
+  metadata:
+    name: "samba"
+    namespace: "samba"
+  spec:
+    egress:
+      - ports:
+          - port: 53
+            protocol: "UDP"
+          - port: 53
+            protocol: "TCP"
+        to:
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "kube-system"
+            podSelector:
+              matchLabels:
+                "k8s-app": "kube-dns"
+    ingress:
+      - from:
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "samba"
+            podSelector:
+              matchLabels:
+                app: "samba-prober"
+                "app.kubernetes.io/name": "samba-prober"
+        ports:
+          - port: 10445
+            protocol: "TCP"
+      - from:
+          - ipBlock:
+              cidr: "192.168.100.0/24"
+          - ipBlock:
+              cidr: "192.168.0.1/32"
+        ports:
+          - port: 10445
+            protocol: "TCP"
+    podSelector:
+      matchLabels:
+        app: "samba"
+        "app.kubernetes.io/name": "samba"
+    policyTypes:
+      - "Ingress"
+      - "Egress"
+
+emit resource "networking.k8s.io/v1/NetworkPolicy":
+  metadata:
+    name: "samba-prober"
+    namespace: "samba"
+  spec:
+    egress:
+      - ports:
+          - port: 10445
+            protocol: "TCP"
+        to:
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "samba"
+            podSelector:
+              matchLabels:
+                app: "samba"
+                "app.kubernetes.io/name": "samba"
+      - ports:
+          - port: 53
+            protocol: "UDP"
+          - port: 53
+            protocol: "TCP"
+        to:
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "kube-system"
+            podSelector:
+              matchLabels:
+                "k8s-app": "kube-dns"
+    ingress:
+      - from:
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "opentelemetry-collector"
+            podSelector:
+              matchLabels:
+                "app.kubernetes.io/name": "prometheus-collector"
+        ports:
+          - port: 9187
+            protocol: "TCP"
+    podSelector:
+      matchLabels:
+        app: "samba-prober"
+        "app.kubernetes.io/name": "samba-prober"
+    policyTypes:
+      - "Ingress"
+      - "Egress"
+
+emit resource "v1/Service":
+  metadata:
+    labels:
+      app: "samba-prober"
+      "app.kubernetes.io/name": "samba-prober"
+    name: "samba-prober"
+    namespace: "samba"
+  spec:
+    ports:
+      - name: "metrics"
+        port: 9187
+        protocol: "TCP"
+        targetPort: "metrics"
+    selector:
+      app: "samba-prober"
+      "app.kubernetes.io/name": "samba-prober"
+    type: "ClusterIP"
+
+emit resource "v1/Service":
+  metadata:
+    annotations:
+      "lbipam.cilium.io/ips": "192.168.12.132"
+    labels:
+      app: "samba"
+      "app.kubernetes.io/name": "samba"
+    name: "samba"
+    namespace: "samba"
+  spec:
+    externalTrafficPolicy: "Local"
+    ports:
+      - port: 445
+        protocol: "TCP"
+        targetPort: 10445
+    selector:
+      app: "samba"
+      "app.kubernetes.io/name": "samba"
+    type: "LoadBalancer"

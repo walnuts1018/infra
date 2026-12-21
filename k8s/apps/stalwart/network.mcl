@@ -1,0 +1,293 @@
+emit resource "gateway.envoyproxy.io/v1alpha1/BackendTrafficPolicy":
+  metadata:
+    name: "stalwart-proxy-protocol"
+    namespace: "stalwart"
+  spec:
+    proxyProtocol:
+      version: "V2"
+    targetRefs:
+      - group: "gateway.networking.k8s.io"
+        kind: "TCPRoute"
+        name: "stalwart-smtp"
+      - group: "gateway.networking.k8s.io"
+        kind: "TCPRoute"
+        name: "stalwart-smtps"
+      - group: "gateway.networking.k8s.io"
+        kind: "TCPRoute"
+        name: "stalwart-submission"
+      - group: "gateway.networking.k8s.io"
+        kind: "TCPRoute"
+        name: "stalwart-imaps"
+      - group: "gateway.networking.k8s.io"
+        kind: "HTTPRoute"
+        name: "stalwart"
+      - group: "gateway.networking.k8s.io"
+        kind: "HTTPRoute"
+        name: "stalwart-local"
+
+emit resource "cilium.io/v2/CiliumNetworkPolicy":
+  metadata:
+    name: "stalwart-egress"
+    namespace: "stalwart"
+  spec:
+    egress:
+      - toEndpoints:
+          - matchLabels:
+              "k8s:io.kubernetes.pod.namespace": "kube-system"
+              "k8s:k8s-app": "kube-dns"
+        toPorts:
+          - ports:
+              - port: "53"
+                protocol: "UDP"
+              - port: "53"
+                protocol: "TCP"
+      - toEndpoints:
+          - matchLabels:
+              "k8s:cnpg.io/cluster": "postgresql-default"
+              "k8s:cnpg.io/instanceRole": "primary"
+              "k8s:io.kubernetes.pod.namespace": "databases"
+        toPorts:
+          - ports:
+              - port: "5432"
+                protocol: "TCP"
+      - toEndpoints:
+          - matchLabels:
+              "k8s:io.kubernetes.pod.namespace": "stalwart"
+              "k8s:valkey.io/cluster": "stalwart-valkey"
+        toPorts:
+          - ports:
+              - port: "6379"
+                protocol: "TCP"
+      - toEndpoints:
+          - matchLabels:
+              "k8s:common.k8s.elastic.co/type": "elasticsearch"
+              "k8s:elasticsearch.k8s.elastic.co/cluster-name": "stalwart"
+              "k8s:io.kubernetes.pod.namespace": "stalwart"
+        toPorts:
+          - ports:
+              - port: "9200"
+                protocol: "TCP"
+      - toEndpoints:
+          - matchLabels:
+              "k8s:app.kubernetes.io/component": "s3"
+              "k8s:app.kubernetes.io/instance": "seaweedfs-default"
+              "k8s:app.kubernetes.io/name": "seaweedfs"
+              "k8s:io.kubernetes.pod.namespace": "seaweedfs"
+        toPorts:
+          - ports:
+              - port: "8333"
+                protocol: "TCP"
+      - toEndpoints:
+          - matchLabels:
+              "k8s:app.kubernetes.io/component": "proxy"
+              "k8s:app.kubernetes.io/managed-by": "envoy-gateway"
+              "k8s:app.kubernetes.io/name": "envoy"
+              "k8s:io.kubernetes.pod.namespace": "envoy-gateway-system"
+        toPorts:
+          - ports:
+              - port: "10443"
+                protocol: "TCP"
+      - toEndpoints:
+          - matchLabels:
+              "k8s:app.kubernetes.io/instance": "opentelemetry-collector.default"
+              "k8s:app.kubernetes.io/name": "default-collector"
+              "k8s:io.kubernetes.pod.namespace": "opentelemetry-collector"
+        toPorts:
+          - ports:
+              - port: "4317"
+                protocol: "TCP"
+      - toEntities:
+          - "world"
+        toPorts:
+          - ports:
+              - port: "25"
+                protocol: "TCP"
+              - port: "587"
+                protocol: "TCP"
+              - port: "443"
+                protocol: "TCP"
+    endpointSelector:
+      matchLabels:
+        "k8s:app": "stalwart"
+        "k8s:app.kubernetes.io/name": "stalwart"
+
+emit resource "gateway.networking.k8s.io/v1/HTTPRoute":
+  metadata:
+    name: "stalwart-local"
+    namespace: "stalwart"
+  spec:
+    hostnames:
+      - "stalwart.local.walnuts.dev"
+    parentRefs:
+      - name: "envoy-gateway-internal"
+        namespace: "envoy-gateway-system"
+    rules:
+      - backendRefs:
+          - kind: "Service"
+            name: "stalwart"
+            port: 8080
+            weight: 1
+        matches:
+          - path:
+              type: "PathPrefix"
+              value: "/"
+
+emit resource "gateway.networking.k8s.io/v1/HTTPRoute":
+  metadata:
+    name: "stalwart"
+    namespace: "stalwart"
+  spec:
+    hostnames:
+      - "autoconfig.walnuts.dev"
+      - "autodiscover.walnuts.dev"
+    parentRefs:
+      - name: "envoy-gateway"
+        namespace: "envoy-gateway-system"
+    rules:
+      - backendRefs:
+          - kind: "Service"
+            name: "stalwart"
+            port: 8080
+            weight: 1
+        matches:
+          - path:
+              type: "Exact"
+              value: "/.well-known/autoconfig/mail/config-v1.1.xml"
+          - path:
+              type: "Exact"
+              value: "/autodiscover/autodiscover.xml"
+          - path:
+              type: "Exact"
+              value: "/Autodiscover/Autodiscover.xml"
+          - path:
+              type: "Exact"
+              value: "/healthz/ready"
+
+emit resource "networking.k8s.io/v1/NetworkPolicy":
+  metadata:
+    name: "stalwart-ingress"
+    namespace: "stalwart"
+  spec:
+    ingress:
+      - from:
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "envoy-gateway-system"
+            podSelector:
+              matchLabels:
+                "app.kubernetes.io/component": "proxy"
+                "app.kubernetes.io/managed-by": "envoy-gateway"
+                "app.kubernetes.io/name": "envoy"
+        ports:
+          - port: 8080
+            protocol: "TCP"
+          - port: 443
+            protocol: "TCP"
+          - port: 25
+            protocol: "TCP"
+          - port: 465
+            protocol: "TCP"
+          - port: 587
+            protocol: "TCP"
+          - port: 993
+            protocol: "TCP"
+    podSelector:
+      matchLabels:
+        app: "stalwart"
+        "app.kubernetes.io/name": "stalwart"
+    policyTypes:
+      - "Ingress"
+
+emit resource "v1/Service":
+  metadata:
+    labels:
+      app: "stalwart"
+      "app.kubernetes.io/name": "stalwart"
+    name: "stalwart"
+    namespace: "stalwart"
+  spec:
+    ports:
+      - name: "http"
+        port: 8080
+        protocol: "TCP"
+        targetPort: "http"
+      - name: "https"
+        port: 443
+        protocol: "TCP"
+        targetPort: "https"
+      - name: "smtp"
+        port: 25
+        protocol: "TCP"
+        targetPort: "smtp"
+      - name: "smtps"
+        port: 465
+        protocol: "TCP"
+        targetPort: "smtps"
+      - name: "submission"
+        port: 587
+        protocol: "TCP"
+        targetPort: "submission"
+      - name: "imaps"
+        port: 993
+        protocol: "TCP"
+        targetPort: "imaps"
+    selector:
+      app: "stalwart"
+      "app.kubernetes.io/name": "stalwart"
+    type: "ClusterIP"
+
+emit resource "gateway.networking.k8s.io/v1/TCPRoute":
+  metadata:
+    name: "stalwart-smtp"
+    namespace: "stalwart"
+  spec:
+    parentRefs:
+      - name: "envoy-gateway"
+        namespace: "envoy-gateway-system"
+        sectionName: "smtp"
+    rules:
+      - backendRefs:
+          - name: "stalwart"
+            port: 25
+
+emit resource "gateway.networking.k8s.io/v1/TCPRoute":
+  metadata:
+    name: "stalwart-smtps"
+    namespace: "stalwart"
+  spec:
+    parentRefs:
+      - name: "envoy-gateway"
+        namespace: "envoy-gateway-system"
+        sectionName: "smtps"
+    rules:
+      - backendRefs:
+          - name: "stalwart"
+            port: 465
+
+emit resource "gateway.networking.k8s.io/v1/TCPRoute":
+  metadata:
+    name: "stalwart-submission"
+    namespace: "stalwart"
+  spec:
+    parentRefs:
+      - name: "envoy-gateway"
+        namespace: "envoy-gateway-system"
+        sectionName: "submission"
+    rules:
+      - backendRefs:
+          - name: "stalwart"
+            port: 587
+
+emit resource "gateway.networking.k8s.io/v1/TCPRoute":
+  metadata:
+    name: "stalwart-imaps"
+    namespace: "stalwart"
+  spec:
+    parentRefs:
+      - name: "envoy-gateway"
+        namespace: "envoy-gateway-system"
+        sectionName: "imaps"
+    rules:
+      - backendRefs:
+          - name: "stalwart"
+            port: 993

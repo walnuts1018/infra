@@ -1,0 +1,66 @@
+emit resource "cert-manager.io/v1/Certificate":
+  metadata:
+    name: "stalwart-mx"
+    namespace: "stalwart"
+  spec:
+    dnsNames:
+      - "mx.walnuts.dev"
+    issuerRef:
+      group: "cert-manager.io"
+      kind: "ClusterIssuer"
+      name: "letsencrypt-prod"
+    secretName: "stalwart-mx-tls"
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "stalwart-b99151"
+  spec:
+    data:
+      - remoteRef:
+          key: "postgres_passwords"
+          property: "stalwart"
+        secretKey: "postgres_password"
+      - remoteRef:
+          key: "terraform-ses"
+          property: "smtp-username"
+        secretKey: "ses_smtp_username"
+      - remoteRef:
+          key: "terraform-ses"
+          property: "smtp-password"
+        secretKey: "ses_smtp_password"
+    refreshInterval: "1m"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword"
+    target:
+      name: "stalwart-b99151"
+      template:
+        data:
+          postgres_password: "{{ .postgres_password }}"
+          ses_smtp_password: "{{ .ses_smtp_password }}"
+          ses_smtp_username: "{{ .ses_smtp_username }}"
+        engineVersion: "v2"
+        type: "Opaque"
+
+emit resource "v1/Secret":
+  metadata:
+    name: "stalwart-s3-credentials"
+    namespace: "stalwart"
+
+emit resource "seaweed.seaweedfs.com/v1/ResourceReferenceGrant":
+  metadata:
+    name: "seaweedfs-s3-credentials"
+    namespace: "stalwart"
+  spec:
+    from:
+      - group: "seaweed.seaweedfs.com"
+        kind: "S3Credentials"
+        namespace: "seaweedfs"
+    to:
+      - group: ""
+        kind: "Secret"
+
+emit resource "v1/ServiceAccount":
+  metadata:
+    name: "stalwart"
+    namespace: "stalwart"

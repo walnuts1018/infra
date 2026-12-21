@@ -1,0 +1,73 @@
+emit resource "gateway.networking.k8s.io/v1/HTTPRoute":
+  metadata:
+    name: "shumoku"
+    namespace: "netbox"
+  spec:
+    hostnames:
+      - "shumoku.walnuts.dev"
+    parentRefs:
+      - name: "envoy-gateway"
+        namespace: "envoy-gateway-system"
+    rules:
+      - backendRefs:
+          - name: "keda-add-ons-http-interceptor-proxy"
+            namespace: "keda"
+            port: 8080
+
+emit resource "gateway.networking.k8s.io/v1beta1/ReferenceGrant":
+  metadata:
+    name: "shumoku-allow-interceptor"
+    namespace: "keda"
+  spec:
+    from:
+      - group: "gateway.networking.k8s.io"
+        kind: "HTTPRoute"
+        namespace: "netbox"
+    to:
+      - group: ""
+        kind: "Service"
+        name: "keda-add-ons-http-interceptor-proxy"
+
+emit resource "gateway.envoyproxy.io/v1alpha1/SecurityPolicy":
+  metadata:
+    name: "shumoku"
+    namespace: "netbox"
+  spec:
+    authorization:
+      defaultAction: "Deny"
+      rules:
+        - action: "Allow"
+          name: "allow-walnuts"
+          principal:
+            jwt:
+              claims:
+                - name: "sub"
+                  values:
+                    - "237477703714865517"
+              provider: "zitadel"
+    jwt:
+      providers:
+        - issuer: "https://auth.walnuts.dev"
+          name: "zitadel"
+          audiences:
+            - "383952809537569106"
+          remoteJWKS:
+            uri: "https://auth.walnuts.dev/oauth/v2/keys"
+    oidc:
+      clientIDRef:
+        name: "shumoku-oidc-50ece6"
+      clientSecret:
+        name: "shumoku-oidc-50ece6"
+      forwardAccessToken: true
+      logoutPath: "/oauth2/logout"
+      provider:
+        issuer: "https://auth.walnuts.dev"
+      redirectURL: "https://shumoku.walnuts.dev/oauth2/callback"
+      scopes:
+        - "openid"
+        - "email"
+        - "profile"
+    targetRefs:
+      - group: "gateway.networking.k8s.io"
+        kind: "HTTPRoute"
+        name: "shumoku"

@@ -1,0 +1,257 @@
+emit resource "v1/ConfigMap":
+  data:
+    "bootstrap.sh": "#!/usr/bin/env bash\nset -Eeuo pipefail\nshopt -s dotglob nullglob\n\nsource=/source\ntarget=/target\nmarker=\"$target/.infra-webtop-bootstrap-v1\"\nlock=\"$target/.infra-webtop-bootstrap.lock\"\n\nif [[ -e \"$marker\" ]]; then\n  echo 'Webtop root filesystem is already bootstrapped; leaving it unchanged.'\n  exit 0\nfi\n\n[[ -d \"$source\" ]] || { echo 'Webtop image volume is missing.' >&2; exit 1; }\n[[ -d \"$target\" ]] || { echo 'Webtop root PVC is missing.' >&2; exit 1; }\n[[ -n \"${ROOTFS_IMAGE_REFERENCE:-}\" ]] || {\n  echo 'ROOTFS_IMAGE_REFERENCE is required.' >&2\n  exit 1\n}\n[[ \"$ROOTFS_IMAGE_REFERENCE\" == *@sha256:* ]] || {\n  echo 'ROOTFS_IMAGE_REFERENCE must include an immutable sha256 digest.' >&2\n  exit 1\n}\n[[ ! -e \"$source/.infra-webtop-bootstrap-v1\" ]] || {\n  echo 'The source image contains the reserved bootstrap marker.' >&2\n  exit 1\n}\n\nif ! mkdir \"$lock\"; then\n  echo 'Another bootstrap process or a stale bootstrap lock exists.' >&2\n  exit 1\nfi\ntrap 'rmdir \"$lock\" 2>/dev/null || true' EXIT\n\n# The marker may have appeared while this process acquired the lock.\nif [[ -e \"$marker\" ]]; then\n  echo 'Webtop root filesystem is already bootstrapped; leaving it unchanged.'\n  exit 0\nfi\n\nfor entry in \"$target\"/*; do\n  name=${entry##*/}\n  if [[ \"$name\" == '.infra-webtop-bootstrap.lock' ]]; then\n    continue\n  fi\n  if [[ \"$name\" == 'lost+found' && -d \"$entry\" && ! -L \"$entry\" ]] &&\n    [[ -z \"$(find \"$entry\" -mindepth 1 -maxdepth 1 -print -quit)\" ]]; then\n    continue\n  fi\n  printf 'Refusing to initialize a non-empty Webtop root PVC: %s\\n' \"$entry\" >&2\n  exit 1\ndone\n\ncp -a --preserve=all -- \"$source/.\" \"$target/\"\n\nfor path in etc usr var opt root home config defaults lsiopy; do\n  [[ -e \"$target/$path\" ]] || {\n    printf 'Copied Webtop root filesystem is missing /%s.\\n' \"$path\" >&2\n    exit 1\n  }\ndone\n[[ -x \"$target/init\" ]] || {\n  echo 'Copied Webtop root filesystem has no executable /init.' >&2\n  exit 1\n}\n\nsync\nmarker_tmp=\"$target/.infra-webtop-bootstrap-v1.$$\"\n{\n  printf 'source_image=%s\\n' \"$ROOTFS_IMAGE_REFERENCE\"\n  printf 'source_digest=%s\\n' \"${ROOTFS_IMAGE_REFERENCE##*@}\"\n  printf 'bootstrap_timestamp_utc=%s\\n' \"$(date -u +%Y-%m-%dT%H:%M:%SZ)\"\n} > \"$marker_tmp\"\nchmod 0444 \"$marker_tmp\"\nsync\nmv -- \"$marker_tmp\" \"$marker\"\nsync\n\necho 'Webtop root filesystem bootstrap completed.'\n"
+  immutable: true
+  metadata:
+    labels: {}
+    name: "webtop-bootstrap-6f35ba"
+    namespace: "webtop"
+
+emit resource "batch/v1/Job":
+  metadata:
+    labels:
+      app: "webtop-bootstrap"
+      "app.kubernetes.io/name": "webtop-bootstrap"
+    name: "webtop-bootstrap-086cf395cf"
+    namespace: "webtop"
+  spec:
+    activeDeadlineSeconds: 7200
+    backoffLimit: 0
+    template:
+      metadata:
+        labels:
+          app: "webtop-bootstrap"
+          "app.kubernetes.io/name": "webtop-bootstrap"
+      spec:
+        automountServiceAccountToken: false
+        containers:
+          - command:
+              - "/usr/bin/bash"
+              - "/scripts/bootstrap.sh"
+            env:
+              - name: "ROOTFS_IMAGE_REFERENCE"
+                value: "lscr.io/linuxserver/webtop:arch-kde@sha256:d55dd7f34fe70e9e39fb004e3f7ef5eb0fd74b24a771ba972a25a24ce24f65a6"
+            image: "debian:13.8-slim@sha256:353279db7fe205451ab3aaf24621c31ce51c344b72fc8a1e9e8003dc03833747"
+            imagePullPolicy: "IfNotPresent"
+            name: "bootstrap"
+            resources:
+              limits:
+                cpu: "2"
+                memory: "4Gi"
+              requests:
+                cpu: "500m"
+                memory: "1Gi"
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities:
+                add:
+                  - "CHOWN"
+                  - "DAC_OVERRIDE"
+                  - "FOWNER"
+                  - "SETFCAP"
+                  - "FSETID"
+                drop:
+                  - "ALL"
+              readOnlyRootFilesystem: true
+              runAsUser: 0
+            volumeMounts:
+              - mountPath: "/source"
+                name: "rootfs-source"
+                readOnly: true
+              - mountPath: "/target"
+                name: "rootfs-target"
+              - mountPath: "/scripts"
+                name: "bootstrap-scripts"
+                readOnly: true
+        restartPolicy: "Never"
+        securityContext:
+          seccompProfile:
+            type: "RuntimeDefault"
+        terminationGracePeriodSeconds: 30
+        volumes:
+          - image:
+              pullPolicy: "IfNotPresent"
+              reference: "lscr.io/linuxserver/webtop:arch-kde@sha256:d55dd7f34fe70e9e39fb004e3f7ef5eb0fd74b24a771ba972a25a24ce24f65a6"
+            name: "rootfs-source"
+          - name: "rootfs-target"
+            persistentVolumeClaim:
+              claimName: "webtop-root-cake"
+          - configMap:
+              defaultMode: 292
+              name: "webtop-bootstrap-6f35ba"
+            name: "bootstrap-scripts"
+
+emit resource "apps/v1/Deployment":
+  metadata:
+    annotations:
+      "argocd.argoproj.io/sync-wave": "1"
+    labels:
+      app: "webtop"
+      "app.kubernetes.io/name": "webtop"
+    name: "webtop"
+    namespace: "webtop"
+  spec:
+    replicas: 1
+    selector:
+      matchLabels:
+        app: "webtop"
+        "app.kubernetes.io/name": "webtop"
+    strategy:
+      type: "Recreate"
+    template:
+      metadata:
+        labels:
+          app: "webtop"
+          "app.kubernetes.io/name": "webtop"
+      spec:
+        automountServiceAccountToken: false
+        containers:
+          - command:
+              - "/bin/bash"
+              - "/launcher/runtime-launcher.sh"
+            env:
+              - name: "DISPLAY"
+                value: ":1"
+              - name: "HOME"
+                value: "/config"
+              - name: "PATH"
+                value: "/lsiopy/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+              - name: "PUID"
+                value: "1000"
+              - name: "PGID"
+                value: "1000"
+              - name: "PULSE_RUNTIME_PATH"
+                value: "/defaults"
+              - name: "TZ"
+                value: "Asia/Tokyo"
+              - name: "LC_ALL"
+                value: "ja_JP.UTF-8"
+              - name: "PIXELFLUX_WAYLAND"
+                value: "true"
+              - name: "START_DOCKER"
+                value: "false"
+              - name: "SELKIES_ENABLE_BASIC_AUTH"
+                value: "false"
+              - name: "SELKIES_MODE"
+                value: "webrtc"
+              - name: "SELKIES_ENABLE_DUAL_MODE"
+                value: "true"
+              - name: "SELKIES_WEBRTC_UDP_MUX_PORT"
+                value: "59000"
+              - name: "SELKIES_WEBRTC_PUBLIC_IP"
+                value: "111.100.165.117"
+              - name: "SELKIES_WEBRTC_ICE_LITE"
+                value: "true"
+              - name: "SELKIES_WEBRTC_TCP_MUX_PORT"
+                value: "0"
+              - name: "SELKIES_RTC_CONFIG_JSON"
+                value: "/tmp/rtc.json"
+              - name: "TITLE"
+                value: "Linux Desktop"
+              - name: "UMASK"
+                value: "022"
+            image: "debian:13.8-slim@sha256:353279db7fe205451ab3aaf24621c31ce51c344b72fc8a1e9e8003dc03833747"
+            imagePullPolicy: "IfNotPresent"
+            livenessProbe:
+              failureThreshold: 5
+              httpGet:
+                path: "/api/status"
+                port: "http"
+              periodSeconds: 60
+              timeoutSeconds: 10
+            name: "webtop"
+            ports:
+              - containerPort: 3000
+                name: "http"
+                protocol: "TCP"
+              - containerPort: 59000
+                name: "webrtc"
+                protocol: "UDP"
+            readinessProbe:
+              failureThreshold: 6
+              httpGet:
+                path: "/api/status"
+                port: "http"
+              periodSeconds: 10
+              timeoutSeconds: 5
+            resources:
+              limits:
+                cpu: "4"
+                memory: "8Gi"
+              requests:
+                cpu: "500m"
+                memory: "2Gi"
+            securityContext:
+              allowPrivilegeEscalation: true
+              appArmorProfile:
+                type: "Unconfined"
+              capabilities:
+                add:
+                  - "AUDIT_WRITE"
+                  - "SYS_ADMIN"
+                  - "SYS_CHROOT"
+                  - "CHOWN"
+                  - "DAC_OVERRIDE"
+                  - "FOWNER"
+                  - "FSETID"
+                  - "KILL"
+                  - "MKNOD"
+                  - "NET_BIND_SERVICE"
+                  - "NET_RAW"
+                  - "SETPCAP"
+                  - "SETUID"
+                  - "SETGID"
+                  - "SETFCAP"
+                drop:
+                  - "ALL"
+              readOnlyRootFilesystem: true
+              runAsUser: 0
+            startupProbe:
+              failureThreshold: 60
+              httpGet:
+                path: "/api/status"
+                port: "http"
+              periodSeconds: 10
+              timeoutSeconds: 5
+            volumeMounts:
+              - mountPath: "/sysroot"
+                name: "rootfs"
+              - mountPath: "/launcher"
+                name: "launcher"
+                readOnly: true
+              - mountPath: "/run"
+                name: "run"
+              - mountPath: "/tmp"
+                name: "tmp"
+              - mountPath: "/dev/shm"
+                name: "dev-shm"
+        securityContext:
+          seccompProfile:
+            type: "RuntimeDefault"
+        terminationGracePeriodSeconds: 30
+        volumes:
+          - name: "rootfs"
+            persistentVolumeClaim:
+              claimName: "webtop-root-cake"
+          - configMap:
+              defaultMode: 292
+              name: "webtop-launcher-e96fd2"
+            name: "launcher"
+          - emptyDir:
+              medium: "Memory"
+            name: "run"
+          - emptyDir: {}
+            name: "tmp"
+          - emptyDir:
+              medium: "Memory"
+              sizeLimit: "1Gi"
+            name: "dev-shm"
+
+emit resource "v1/ConfigMap":
+  data:
+    "runtime-launcher.sh": "#!/usr/bin/env bash\nset -Eeuo pipefail\n\nsysroot=/sysroot\nmarker=\"$sysroot/.infra-webtop-bootstrap-v1\"\n\nif [[ ! -f \"$marker\" ]]; then\n  echo 'Webtop root filesystem bootstrap marker is missing; refusing to start.' >&2\n  exit 1\nfi\n[[ -x \"$sysroot/init\" ]] || {\n  echo 'Webtop root filesystem has no executable /init.' >&2\n  exit 1\n}\n\nmount --make-rprivate /\n\nbind_tree() {\n  local source_path=$1\n  local target_path=$2\n  [[ -d \"$target_path\" ]] || {\n    printf 'Webtop root filesystem is missing mountpoint %s.\\n' \"$target_path\" >&2\n    exit 1\n  }\n  mount --rbind \"$source_path\" \"$target_path\"\n  mount --make-rslave \"$target_path\"\n}\n\ncat > /tmp/rtc.json <<'EOF'\n{\n  \"lifetimeDuration\": \"86400s\",\n  \"iceServers\": [],\n  \"blockStatus\": \"NOT_BLOCKED\",\n  \"iceTransportPolicy\": \"all\"\n}\nEOF\nchmod 0644 /tmp/rtc.json\nchown 0:0 /tmp/rtc.json\n\nbind_tree /proc \"$sysroot/proc\"\nbind_tree /sys \"$sysroot/sys\"\nbind_tree /dev \"$sysroot/dev\"\nbind_tree /run \"$sysroot/run\"\nbind_tree /tmp \"$sysroot/tmp\"\n\nmkdir -p \"$sysroot/run/infra-webtop-launcher\"\nmount --bind /launcher \"$sysroot/run/infra-webtop-launcher\"\n\nfor name in resolv.conf hosts hostname; do\n  source_path=\"/etc/$name\"\n  target_path=\"$sysroot/etc/$name\"\n  [[ -e \"$source_path\" ]] || {\n    printf 'Kubernetes-provided %s is missing.\\n' \"$source_path\" >&2\n    exit 1\n  }\n  if [[ -L \"$target_path\" ]]; then\n    rm -- \"$target_path\"\n  fi\n  [[ -e \"$target_path\" ]] || : > \"$target_path\"\n  mount --bind \"$source_path\" \"$target_path\"\ndone\n\nexec /usr/sbin/chroot \"$sysroot\" /init\n"
+  immutable: true
+  metadata:
+    labels: {}
+    name: "webtop-launcher-e96fd2"
+    namespace: "webtop"

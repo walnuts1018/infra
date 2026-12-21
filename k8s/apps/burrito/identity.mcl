@@ -1,0 +1,1209 @@
+emit resource "cert-manager.io/v1/Issuer":
+  metadata:
+    name: "terraform-selfsigned"
+    namespace: "cert-manager"
+  spec:
+    selfSigned: {}
+
+emit resource "cert-manager.io/v1/Certificate":
+  metadata:
+    name: "terraform-ca"
+    namespace: "cert-manager"
+  spec:
+    commonName: "terraform-runner-ca"
+    duration: "87600h"
+    isCA: true
+    issuerRef:
+      kind: "Issuer"
+      name: "terraform-selfsigned"
+    privateKey:
+      algorithm: "ECDSA"
+      rotationPolicy: "Never"
+      size: 256
+    renewBefore: "720h"
+    secretName: "terraform-ca"
+    usages:
+      - "cert sign"
+      - "crl sign"
+
+emit resource "cert-manager.io/v1/Certificate":
+  metadata:
+    name: "terraform-apps"
+    namespace: "terraform-runner-apps"
+  spec:
+    commonName: "terraform-apps"
+    duration: "24h"
+    issuerRef:
+      kind: "ClusterIssuer"
+      name: "terraform-ca"
+    privateKey:
+      algorithm: "ECDSA"
+      rotationPolicy: "Always"
+      size: 256
+    renewBefore: "8h"
+    secretName: "terraform-apps-certificate"
+    usages:
+      - "digital signature"
+      - "client auth"
+
+emit resource "cert-manager.io/v1/Certificate":
+  metadata:
+    name: "terraform-aws-sso"
+    namespace: "terraform-runner-aws-sso"
+  spec:
+    commonName: "terraform-aws-sso"
+    duration: "24h"
+    issuerRef:
+      kind: "ClusterIssuer"
+      name: "terraform-ca"
+    privateKey:
+      algorithm: "ECDSA"
+      rotationPolicy: "Always"
+      size: 256
+    renewBefore: "8h"
+    secretName: "terraform-aws-sso-certificate"
+    usages:
+      - "digital signature"
+      - "client auth"
+
+emit resource "cert-manager.io/v1/Certificate":
+  metadata:
+    name: "terraform-cloudflare"
+    namespace: "terraform-runner-cloudflare"
+  spec:
+    commonName: "terraform-cloudflare"
+    duration: "24h"
+    issuerRef:
+      kind: "ClusterIssuer"
+      name: "terraform-ca"
+    privateKey:
+      algorithm: "ECDSA"
+      rotationPolicy: "Always"
+      size: 256
+    renewBefore: "8h"
+    secretName: "terraform-cloudflare-certificate"
+    usages:
+      - "digital signature"
+      - "client auth"
+
+emit resource "cert-manager.io/v1/Certificate":
+  metadata:
+    name: "terraform-google-cloud"
+    namespace: "terraform-runner-google-cloud"
+  spec:
+    commonName: "terraform-google-cloud"
+    duration: "24h"
+    issuerRef:
+      kind: "ClusterIssuer"
+      name: "terraform-ca"
+    privateKey:
+      algorithm: "ECDSA"
+      rotationPolicy: "Always"
+      size: 256
+    renewBefore: "8h"
+    secretName: "terraform-google-cloud-certificate"
+    usages:
+      - "digital signature"
+      - "client auth"
+
+emit resource "cert-manager.io/v1/Certificate":
+  metadata:
+    name: "terraform-horse"
+    namespace: "terraform-runner-horse"
+  spec:
+    commonName: "terraform-horse"
+    duration: "24h"
+    issuerRef:
+      kind: "ClusterIssuer"
+      name: "terraform-ca"
+    privateKey:
+      algorithm: "ECDSA"
+      rotationPolicy: "Always"
+      size: 256
+    renewBefore: "8h"
+    secretName: "terraform-horse-certificate"
+    usages:
+      - "digital signature"
+      - "client auth"
+
+emit resource "cert-manager.io/v1/Certificate":
+  metadata:
+    name: "terraform-mcp-platform"
+    namespace: "terraform-runner-mcp-platform"
+  spec:
+    commonName: "terraform-mcp-platform"
+    duration: "24h"
+    issuerRef:
+      kind: "ClusterIssuer"
+      name: "terraform-ca"
+    privateKey:
+      algorithm: "ECDSA"
+      rotationPolicy: "Always"
+      size: 256
+    renewBefore: "8h"
+    secretName: "terraform-mcp-platform-certificate"
+    usages:
+      - "digital signature"
+      - "client auth"
+
+emit resource "cert-manager.io/v1/Certificate":
+  metadata:
+    name: "terraform-minio-biscuit"
+    namespace: "terraform-runner-minio-biscuit"
+  spec:
+    commonName: "terraform-minio-biscuit"
+    duration: "24h"
+    issuerRef:
+      kind: "ClusterIssuer"
+      name: "terraform-ca"
+    privateKey:
+      algorithm: "ECDSA"
+      rotationPolicy: "Always"
+      size: 256
+    renewBefore: "8h"
+    secretName: "terraform-minio-biscuit-certificate"
+    usages:
+      - "digital signature"
+      - "client auth"
+
+emit resource "cert-manager.io/v1/Certificate":
+  metadata:
+    name: "terraform-netbird"
+    namespace: "terraform-runner-netbird"
+  spec:
+    commonName: "terraform-netbird"
+    duration: "24h"
+    issuerRef:
+      kind: "ClusterIssuer"
+      name: "terraform-ca"
+    privateKey:
+      algorithm: "ECDSA"
+      rotationPolicy: "Always"
+      size: 256
+    renewBefore: "8h"
+    secretName: "terraform-netbird-certificate"
+    usages:
+      - "digital signature"
+      - "client auth"
+
+emit resource "cert-manager.io/v1/Certificate":
+  metadata:
+    name: "terraform-seaweedfs"
+    namespace: "terraform-runner-seaweedfs"
+  spec:
+    commonName: "terraform-seaweedfs"
+    duration: "24h"
+    issuerRef:
+      kind: "ClusterIssuer"
+      name: "terraform-ca"
+    privateKey:
+      algorithm: "ECDSA"
+      rotationPolicy: "Always"
+      size: 256
+    renewBefore: "8h"
+    secretName: "terraform-seaweedfs-certificate"
+    usages:
+      - "digital signature"
+      - "client auth"
+
+emit resource "cert-manager.io/v1/Certificate":
+  metadata:
+    name: "terraform-stalwart"
+    namespace: "terraform-runner-stalwart"
+  spec:
+    commonName: "terraform-stalwart"
+    duration: "24h"
+    issuerRef:
+      kind: "ClusterIssuer"
+      name: "terraform-ca"
+    privateKey:
+      algorithm: "ECDSA"
+      rotationPolicy: "Always"
+      size: 256
+    renewBefore: "8h"
+    secretName: "terraform-stalwart-certificate"
+    usages:
+      - "digital signature"
+      - "client auth"
+
+emit resource "cert-manager.io/v1/Certificate":
+  metadata:
+    name: "terraform-zitadel"
+    namespace: "terraform-runner-zitadel"
+  spec:
+    commonName: "terraform-zitadel"
+    duration: "24h"
+    issuerRef:
+      kind: "ClusterIssuer"
+      name: "terraform-ca"
+    privateKey:
+      algorithm: "ECDSA"
+      rotationPolicy: "Always"
+      size: 256
+    renewBefore: "8h"
+    secretName: "terraform-zitadel-certificate"
+    usages:
+      - "digital signature"
+      - "client auth"
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "burrito-datastore-encryption"
+    namespace: "terraform"
+  spec:
+    data:
+      - remoteRef:
+          key: "burrito"
+          property: "encryption_key"
+        secretKey: "encryption_key"
+    refreshInterval: "1h"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword-terraform-runner"
+    target:
+      name: "burrito-datastore-encryption"
+      template:
+        data:
+          BURRITO_DATASTORE_STORAGE_ENCRYPTION_KEY: "{{ .encryption_key }}"
+        engineVersion: "v2"
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    annotations:
+      "argocd.argoproj.io/sync-wave": "-2"
+    name: "burrito-oidc-gateway-14ea70"
+    namespace: "terraform"
+  spec:
+    data:
+      - remoteRef:
+          key: "terraform-oidc-burrito-gateway"
+          property: "client-id"
+        secretKey: "client-id"
+      - remoteRef:
+          key: "terraform-oidc-burrito-gateway"
+          property: "client-secret"
+        secretKey: "client-secret"
+    refreshInterval: "1m"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword"
+    target:
+      name: "burrito-oidc-gateway-14ea70"
+      template:
+        engineVersion: "v2"
+        type: "Opaque"
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    annotations:
+      "argocd.argoproj.io/sync-wave": "-2"
+    name: "burrito-oidc-server-b56f7c"
+    namespace: "terraform"
+  spec:
+    data:
+      - remoteRef:
+          key: "terraform-oidc-burrito-server"
+          property: "client-id"
+        secretKey: "BURRITO_SERVER_OIDC_CLIENTID"
+      - remoteRef:
+          key: "terraform-oidc-burrito-server"
+          property: "client-secret"
+        secretKey: "BURRITO_SERVER_OIDC_CLIENTSECRET"
+    refreshInterval: "1m"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword"
+    target:
+      name: "burrito-oidc-server-b56f7c"
+      template:
+        engineVersion: "v2"
+        type: "Opaque"
+
+emit resource "rbac.authorization.k8s.io/v1/RoleBinding":
+  metadata:
+    name: "burrito-apps"
+    namespace: "terraform-runner-apps"
+  roleRef:
+    apiGroup: "rbac.authorization.k8s.io"
+    kind: "ClusterRole"
+    name: "burrito-runner"
+  subjects:
+    - kind: "ServiceAccount"
+      name: "terraform-apps"
+      namespace: "terraform-runner-apps"
+
+emit resource "rbac.authorization.k8s.io/v1/RoleBinding":
+  metadata:
+    name: "burrito-aws-sso"
+    namespace: "terraform-runner-aws-sso"
+  roleRef:
+    apiGroup: "rbac.authorization.k8s.io"
+    kind: "ClusterRole"
+    name: "burrito-runner"
+  subjects:
+    - kind: "ServiceAccount"
+      name: "terraform-aws-sso"
+      namespace: "terraform-runner-aws-sso"
+
+emit resource "rbac.authorization.k8s.io/v1/RoleBinding":
+  metadata:
+    name: "burrito-cloudflare"
+    namespace: "terraform-runner-cloudflare"
+  roleRef:
+    apiGroup: "rbac.authorization.k8s.io"
+    kind: "ClusterRole"
+    name: "burrito-runner"
+  subjects:
+    - kind: "ServiceAccount"
+      name: "terraform-cloudflare"
+      namespace: "terraform-runner-cloudflare"
+
+emit resource "rbac.authorization.k8s.io/v1/RoleBinding":
+  metadata:
+    name: "burrito-google-cloud"
+    namespace: "terraform-runner-google-cloud"
+  roleRef:
+    apiGroup: "rbac.authorization.k8s.io"
+    kind: "ClusterRole"
+    name: "burrito-runner"
+  subjects:
+    - kind: "ServiceAccount"
+      name: "terraform-google-cloud"
+      namespace: "terraform-runner-google-cloud"
+
+emit resource "rbac.authorization.k8s.io/v1/RoleBinding":
+  metadata:
+    name: "burrito-horse"
+    namespace: "terraform-runner-horse"
+  roleRef:
+    apiGroup: "rbac.authorization.k8s.io"
+    kind: "ClusterRole"
+    name: "burrito-runner"
+  subjects:
+    - kind: "ServiceAccount"
+      name: "terraform-horse"
+      namespace: "terraform-runner-horse"
+
+emit resource "rbac.authorization.k8s.io/v1/RoleBinding":
+  metadata:
+    name: "burrito-mcp-platform"
+    namespace: "terraform-runner-mcp-platform"
+  roleRef:
+    apiGroup: "rbac.authorization.k8s.io"
+    kind: "ClusterRole"
+    name: "burrito-runner"
+  subjects:
+    - kind: "ServiceAccount"
+      name: "terraform-mcp-platform"
+      namespace: "terraform-runner-mcp-platform"
+
+emit resource "rbac.authorization.k8s.io/v1/RoleBinding":
+  metadata:
+    name: "burrito-minio-biscuit"
+    namespace: "terraform-runner-minio-biscuit"
+  roleRef:
+    apiGroup: "rbac.authorization.k8s.io"
+    kind: "ClusterRole"
+    name: "burrito-runner"
+  subjects:
+    - kind: "ServiceAccount"
+      name: "terraform-minio-biscuit"
+      namespace: "terraform-runner-minio-biscuit"
+
+emit resource "rbac.authorization.k8s.io/v1/RoleBinding":
+  metadata:
+    name: "burrito-netbird"
+    namespace: "terraform-runner-netbird"
+  roleRef:
+    apiGroup: "rbac.authorization.k8s.io"
+    kind: "ClusterRole"
+    name: "burrito-runner"
+  subjects:
+    - kind: "ServiceAccount"
+      name: "terraform-netbird"
+      namespace: "terraform-runner-netbird"
+
+emit resource "rbac.authorization.k8s.io/v1/RoleBinding":
+  metadata:
+    name: "burrito-seaweedfs"
+    namespace: "terraform-runner-seaweedfs"
+  roleRef:
+    apiGroup: "rbac.authorization.k8s.io"
+    kind: "ClusterRole"
+    name: "burrito-runner"
+  subjects:
+    - kind: "ServiceAccount"
+      name: "terraform-seaweedfs"
+      namespace: "terraform-runner-seaweedfs"
+
+emit resource "rbac.authorization.k8s.io/v1/RoleBinding":
+  metadata:
+    name: "burrito-stalwart"
+    namespace: "terraform-runner-stalwart"
+  roleRef:
+    apiGroup: "rbac.authorization.k8s.io"
+    kind: "ClusterRole"
+    name: "burrito-runner"
+  subjects:
+    - kind: "ServiceAccount"
+      name: "terraform-stalwart"
+      namespace: "terraform-runner-stalwart"
+
+emit resource "rbac.authorization.k8s.io/v1/RoleBinding":
+  metadata:
+    name: "burrito-zitadel"
+    namespace: "terraform-runner-zitadel"
+  roleRef:
+    apiGroup: "rbac.authorization.k8s.io"
+    kind: "ClusterRole"
+    name: "burrito-runner"
+  subjects:
+    - kind: "ServiceAccount"
+      name: "terraform-zitadel"
+      namespace: "terraform-runner-zitadel"
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "terraform-apps"
+    namespace: "terraform-runner-apps"
+  spec:
+    data:
+      - remoteRef:
+          key: "terraform-apps"
+          property: "state_passphrase"
+        secretKey: "state_passphrase"
+    refreshInterval: "1h"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword-terraform-runner"
+    target:
+      name: "terraform-apps"
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "terraform-aws-sso"
+    namespace: "terraform-runner-aws-sso"
+  spec:
+    data:
+      - remoteRef:
+          key: "terraform-aws-sso"
+          property: "state_passphrase"
+        secretKey: "state_passphrase"
+    refreshInterval: "1h"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword-terraform-runner"
+    target:
+      name: "terraform-aws-sso"
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "terraform-cloudflare"
+    namespace: "terraform-runner-cloudflare"
+  spec:
+    data:
+      - remoteRef:
+          key: "terraform-cloudflare"
+          property: "state_passphrase"
+        secretKey: "state_passphrase"
+    refreshInterval: "1h"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword-terraform-runner"
+    target:
+      name: "terraform-cloudflare"
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "terraform-google-cloud"
+    namespace: "terraform-runner-google-cloud"
+  spec:
+    data:
+      - remoteRef:
+          key: "terraform-google-cloud"
+          property: "state_passphrase"
+        secretKey: "state_passphrase"
+    refreshInterval: "1h"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword-terraform-runner"
+    target:
+      name: "terraform-google-cloud"
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "terraform-horse"
+    namespace: "terraform-runner-horse"
+  spec:
+    data:
+      - remoteRef:
+          key: "terraform-horse"
+          property: "state_passphrase"
+        secretKey: "state_passphrase"
+    refreshInterval: "1h"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword-terraform-runner"
+    target:
+      name: "terraform-horse"
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "terraform-mcp-platform"
+    namespace: "terraform-runner-mcp-platform"
+  spec:
+    data:
+      - remoteRef:
+          key: "terraform-mcp-platform"
+          property: "password"
+        secretKey: "state_passphrase"
+    refreshInterval: "1h"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword-terraform-runner"
+    target:
+      name: "terraform-mcp-platform"
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "terraform-minio-biscuit"
+    namespace: "terraform-runner-minio-biscuit"
+  spec:
+    data:
+      - remoteRef:
+          key: "terraform-minio-biscuit"
+          property: "state_passphrase"
+        secretKey: "state_passphrase"
+    refreshInterval: "1h"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword-terraform-runner"
+    target:
+      name: "terraform-minio-biscuit"
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "terraform-netbird"
+    namespace: "terraform-runner-netbird"
+  spec:
+    data:
+      - remoteRef:
+          key: "terraform-netbird"
+          property: "state_passphrase"
+        secretKey: "state_passphrase"
+    refreshInterval: "1h"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword-terraform-runner"
+    target:
+      name: "terraform-netbird"
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "terraform-seaweedfs"
+    namespace: "terraform-runner-seaweedfs"
+  spec:
+    data:
+      - remoteRef:
+          key: "terraform-seaweedfs"
+          property: "state_passphrase"
+        secretKey: "state_passphrase"
+    refreshInterval: "1h"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword-terraform-runner"
+    target:
+      name: "terraform-seaweedfs"
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "terraform-stalwart"
+    namespace: "terraform-runner-stalwart"
+  spec:
+    data:
+      - remoteRef:
+          key: "terraform-stalwart"
+          property: "state_passphrase"
+        secretKey: "state_passphrase"
+    refreshInterval: "1h"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword-terraform-runner"
+    target:
+      name: "terraform-stalwart"
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "terraform-zitadel"
+    namespace: "terraform-runner-zitadel"
+  spec:
+    data:
+      - remoteRef:
+          key: "terraform-zitadel"
+          property: "state_passphrase"
+        secretKey: "state_passphrase"
+      - remoteRef:
+          key: "terraform-zitadel"
+          property: "zitadel_google_idp_client_secret"
+        secretKey: "zitadel_google_idp_client_secret"
+    refreshInterval: "1h"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword-terraform-runner"
+    target:
+      name: "terraform-zitadel"
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "terraform-apps-provider"
+    namespace: "terraform-runner-apps"
+  spec:
+    data:
+      - remoteRef:
+          key: "terraform-runner-connect"
+          property: "token"
+        secretKey: "token"
+    refreshInterval: "1h"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword-terraform-runner"
+    target:
+      name: "terraform-apps-provider"
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "terraform-aws-sso-provider"
+    namespace: "terraform-runner-aws-sso"
+  spec:
+    data:
+      - remoteRef:
+          key: "terraform-runner-connect"
+          property: "token"
+        secretKey: "token"
+    refreshInterval: "1h"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword-terraform-runner"
+    target:
+      name: "terraform-aws-sso-provider"
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "terraform-cloudflare-provider"
+    namespace: "terraform-runner-cloudflare"
+  spec:
+    data:
+      - remoteRef:
+          key: "terraform-runner-connect"
+          property: "token"
+        secretKey: "token"
+    refreshInterval: "1h"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword-terraform-runner"
+    target:
+      name: "terraform-cloudflare-provider"
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "terraform-horse-provider"
+    namespace: "terraform-runner-horse"
+  spec:
+    data:
+      - remoteRef:
+          key: "terraform-runner-connect"
+          property: "token"
+        secretKey: "token"
+    refreshInterval: "1h"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword-terraform-runner"
+    target:
+      name: "terraform-horse-provider"
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "terraform-mcp-platform-provider"
+    namespace: "terraform-runner-mcp-platform"
+  spec:
+    data:
+      - remoteRef:
+          key: "terraform-runner-connect"
+          property: "token"
+        secretKey: "token"
+    refreshInterval: "1h"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword-terraform-runner"
+    target:
+      name: "terraform-mcp-platform-provider"
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "terraform-minio-biscuit-provider"
+    namespace: "terraform-runner-minio-biscuit"
+  spec:
+    data:
+      - remoteRef:
+          key: "terraform-runner-connect"
+          property: "token"
+        secretKey: "token"
+    refreshInterval: "1h"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword-terraform-runner"
+    target:
+      name: "terraform-minio-biscuit-provider"
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "terraform-netbird-provider"
+    namespace: "terraform-runner-netbird"
+  spec:
+    data:
+      - remoteRef:
+          key: "terraform-runner-connect"
+          property: "token"
+        secretKey: "token"
+    refreshInterval: "1h"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword-terraform-runner"
+    target:
+      name: "terraform-netbird-provider"
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "terraform-seaweedfs-provider"
+    namespace: "terraform-runner-seaweedfs"
+  spec:
+    data:
+      - remoteRef:
+          key: "terraform-runner-connect"
+          property: "token"
+        secretKey: "token"
+    refreshInterval: "1h"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword-terraform-runner"
+    target:
+      name: "terraform-seaweedfs-provider"
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "terraform-stalwart-provider"
+    namespace: "terraform-runner-stalwart"
+  spec:
+    data:
+      - remoteRef:
+          key: "terraform-runner-connect"
+          property: "token"
+        secretKey: "token"
+    refreshInterval: "1h"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword-terraform-runner"
+    target:
+      name: "terraform-stalwart-provider"
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "terraform-zitadel-provider"
+    namespace: "terraform-runner-zitadel"
+  spec:
+    data:
+      - remoteRef:
+          key: "terraform-runner-connect"
+          property: "token"
+        secretKey: "token"
+    refreshInterval: "1h"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword-terraform-runner"
+    target:
+      name: "terraform-zitadel-provider"
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "terraform-apps-aws-identity"
+    namespace: "terraform-runner-apps"
+  spec:
+    data:
+      - remoteRef:
+          key: "terraform-apps-aws-identity"
+          property: "trust-anchor-arn"
+        secretKey: "trust-anchor-arn"
+      - remoteRef:
+          key: "terraform-apps-aws-identity"
+          property: "profile-arn"
+        secretKey: "profile-arn"
+      - remoteRef:
+          key: "terraform-apps-aws-identity"
+          property: "role-arn"
+        secretKey: "role-arn"
+    refreshInterval: "1h"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword-terraform-runner"
+    target:
+      name: "terraform-apps-aws-identity"
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "terraform-aws-sso-aws-identity"
+    namespace: "terraform-runner-aws-sso"
+  spec:
+    data:
+      - remoteRef:
+          key: "terraform-aws-sso-aws-identity"
+          property: "trust-anchor-arn"
+        secretKey: "trust-anchor-arn"
+      - remoteRef:
+          key: "terraform-aws-sso-aws-identity"
+          property: "profile-arn"
+        secretKey: "profile-arn"
+      - remoteRef:
+          key: "terraform-aws-sso-aws-identity"
+          property: "role-arn"
+        secretKey: "role-arn"
+    refreshInterval: "1h"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword-terraform-runner"
+    target:
+      name: "terraform-aws-sso-aws-identity"
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "terraform-cloudflare-aws-identity"
+    namespace: "terraform-runner-cloudflare"
+  spec:
+    data:
+      - remoteRef:
+          key: "terraform-cloudflare-aws-identity"
+          property: "trust-anchor-arn"
+        secretKey: "trust-anchor-arn"
+      - remoteRef:
+          key: "terraform-cloudflare-aws-identity"
+          property: "profile-arn"
+        secretKey: "profile-arn"
+      - remoteRef:
+          key: "terraform-cloudflare-aws-identity"
+          property: "role-arn"
+        secretKey: "role-arn"
+    refreshInterval: "1h"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword-terraform-runner"
+    target:
+      name: "terraform-cloudflare-aws-identity"
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "terraform-google-cloud-aws-identity"
+    namespace: "terraform-runner-google-cloud"
+  spec:
+    data:
+      - remoteRef:
+          key: "terraform-google-cloud-aws-identity"
+          property: "trust-anchor-arn"
+        secretKey: "trust-anchor-arn"
+      - remoteRef:
+          key: "terraform-google-cloud-aws-identity"
+          property: "profile-arn"
+        secretKey: "profile-arn"
+      - remoteRef:
+          key: "terraform-google-cloud-aws-identity"
+          property: "role-arn"
+        secretKey: "role-arn"
+    refreshInterval: "1h"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword-terraform-runner"
+    target:
+      name: "terraform-google-cloud-aws-identity"
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "terraform-horse-aws-identity"
+    namespace: "terraform-runner-horse"
+  spec:
+    data:
+      - remoteRef:
+          key: "terraform-horse-aws-identity"
+          property: "trust-anchor-arn"
+        secretKey: "trust-anchor-arn"
+      - remoteRef:
+          key: "terraform-horse-aws-identity"
+          property: "profile-arn"
+        secretKey: "profile-arn"
+      - remoteRef:
+          key: "terraform-horse-aws-identity"
+          property: "role-arn"
+        secretKey: "role-arn"
+    refreshInterval: "1h"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword-terraform-runner"
+    target:
+      name: "terraform-horse-aws-identity"
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "terraform-mcp-platform-aws-identity"
+    namespace: "terraform-runner-mcp-platform"
+  spec:
+    data:
+      - remoteRef:
+          key: "terraform-mcp-platform-aws-identity"
+          property: "trust-anchor-arn"
+        secretKey: "trust-anchor-arn"
+      - remoteRef:
+          key: "terraform-mcp-platform-aws-identity"
+          property: "profile-arn"
+        secretKey: "profile-arn"
+      - remoteRef:
+          key: "terraform-mcp-platform-aws-identity"
+          property: "role-arn"
+        secretKey: "role-arn"
+    refreshInterval: "1h"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword-terraform-runner"
+    target:
+      name: "terraform-mcp-platform-aws-identity"
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "terraform-minio-biscuit-aws-identity"
+    namespace: "terraform-runner-minio-biscuit"
+  spec:
+    data:
+      - remoteRef:
+          key: "terraform-minio-biscuit-aws-identity"
+          property: "trust-anchor-arn"
+        secretKey: "trust-anchor-arn"
+      - remoteRef:
+          key: "terraform-minio-biscuit-aws-identity"
+          property: "profile-arn"
+        secretKey: "profile-arn"
+      - remoteRef:
+          key: "terraform-minio-biscuit-aws-identity"
+          property: "role-arn"
+        secretKey: "role-arn"
+    refreshInterval: "1h"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword-terraform-runner"
+    target:
+      name: "terraform-minio-biscuit-aws-identity"
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "terraform-netbird-aws-identity"
+    namespace: "terraform-runner-netbird"
+  spec:
+    data:
+      - remoteRef:
+          key: "terraform-netbird-aws-identity"
+          property: "trust-anchor-arn"
+        secretKey: "trust-anchor-arn"
+      - remoteRef:
+          key: "terraform-netbird-aws-identity"
+          property: "profile-arn"
+        secretKey: "profile-arn"
+      - remoteRef:
+          key: "terraform-netbird-aws-identity"
+          property: "role-arn"
+        secretKey: "role-arn"
+    refreshInterval: "1h"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword-terraform-runner"
+    target:
+      name: "terraform-netbird-aws-identity"
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "terraform-seaweedfs-aws-identity"
+    namespace: "terraform-runner-seaweedfs"
+  spec:
+    data:
+      - remoteRef:
+          key: "terraform-seaweedfs-aws-identity"
+          property: "trust-anchor-arn"
+        secretKey: "trust-anchor-arn"
+      - remoteRef:
+          key: "terraform-seaweedfs-aws-identity"
+          property: "profile-arn"
+        secretKey: "profile-arn"
+      - remoteRef:
+          key: "terraform-seaweedfs-aws-identity"
+          property: "role-arn"
+        secretKey: "role-arn"
+    refreshInterval: "1h"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword-terraform-runner"
+    target:
+      name: "terraform-seaweedfs-aws-identity"
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "terraform-stalwart-aws-identity"
+    namespace: "terraform-runner-stalwart"
+  spec:
+    data:
+      - remoteRef:
+          key: "terraform-stalwart-aws-identity"
+          property: "trust-anchor-arn"
+        secretKey: "trust-anchor-arn"
+      - remoteRef:
+          key: "terraform-stalwart-aws-identity"
+          property: "profile-arn"
+        secretKey: "profile-arn"
+      - remoteRef:
+          key: "terraform-stalwart-aws-identity"
+          property: "role-arn"
+        secretKey: "role-arn"
+    refreshInterval: "1h"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword-terraform-runner"
+    target:
+      name: "terraform-stalwart-aws-identity"
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "terraform-zitadel-aws-identity"
+    namespace: "terraform-runner-zitadel"
+  spec:
+    data:
+      - remoteRef:
+          key: "terraform-zitadel-aws-identity"
+          property: "trust-anchor-arn"
+        secretKey: "trust-anchor-arn"
+      - remoteRef:
+          key: "terraform-zitadel-aws-identity"
+          property: "profile-arn"
+        secretKey: "profile-arn"
+      - remoteRef:
+          key: "terraform-zitadel-aws-identity"
+          property: "role-arn"
+        secretKey: "role-arn"
+    refreshInterval: "1h"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword-terraform-runner"
+    target:
+      name: "terraform-zitadel-aws-identity"
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "terraform-google-cloud-wif"
+    namespace: "terraform-runner-google-cloud"
+  spec:
+    data:
+      - remoteRef:
+          key: "terraform-google-cloud-wif"
+          property: "notesPlain"
+        secretKey: "credentials.json"
+    refreshInterval: "1h"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword-terraform-runner"
+    target:
+      name: "terraform-google-cloud-wif"
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "terraform-horse-wif"
+    namespace: "terraform-runner-horse"
+  spec:
+    data:
+      - remoteRef:
+          key: "terraform-horse-wif"
+          property: "notesPlain"
+        secretKey: "credentials.json"
+    refreshInterval: "1h"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword-terraform-runner"
+    target:
+      name: "terraform-horse-wif"
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "seaweedfs-tofu-credentials"
+    namespace: "terraform"
+  spec:
+    data:
+      - remoteRef:
+          key: "terraform-provider-seaweedfs-s3"
+          property: "username"
+        secretKey: "accesskey"
+      - remoteRef:
+          key: "terraform-provider-seaweedfs-s3"
+          property: "password"
+        secretKey: "secretkey"
+    refreshInterval: "1h"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword-terraform-runner"
+    target:
+      name: "seaweedfs-tofu-credentials"
+
+emit resource "v1/ServiceAccount":
+  metadata:
+    name: "terraform-apps"
+    namespace: "terraform-runner-apps"
+
+emit resource "v1/ServiceAccount":
+  metadata:
+    name: "terraform-aws-sso"
+    namespace: "terraform-runner-aws-sso"
+
+emit resource "v1/ServiceAccount":
+  metadata:
+    name: "terraform-cloudflare"
+    namespace: "terraform-runner-cloudflare"
+
+emit resource "v1/ServiceAccount":
+  metadata:
+    name: "terraform-google-cloud"
+    namespace: "terraform-runner-google-cloud"
+
+emit resource "v1/ServiceAccount":
+  metadata:
+    name: "terraform-horse"
+    namespace: "terraform-runner-horse"
+
+emit resource "v1/ServiceAccount":
+  metadata:
+    name: "terraform-mcp-platform"
+    namespace: "terraform-runner-mcp-platform"
+
+emit resource "v1/ServiceAccount":
+  metadata:
+    name: "terraform-minio-biscuit"
+    namespace: "terraform-runner-minio-biscuit"
+
+emit resource "v1/ServiceAccount":
+  metadata:
+    name: "terraform-netbird"
+    namespace: "terraform-runner-netbird"
+
+emit resource "v1/ServiceAccount":
+  metadata:
+    name: "terraform-seaweedfs"
+    namespace: "terraform-runner-seaweedfs"
+
+emit resource "v1/ServiceAccount":
+  metadata:
+    name: "terraform-stalwart"
+    namespace: "terraform-runner-stalwart"
+
+emit resource "v1/ServiceAccount":
+  metadata:
+    name: "terraform-zitadel"
+    namespace: "terraform-runner-zitadel"
