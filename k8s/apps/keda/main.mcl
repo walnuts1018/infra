@@ -1,0 +1,23 @@
+import "std:helm" as helm
+import "std:manifest" as manifest
+import "../../cluster.mcl" as fleet
+import "../../components/storage.mcl" as retention
+
+param cluster: String
+
+let namespace = manifest.loadOne("./app.json").namespace
+
+let chart =
+  repository: "https://kedacore.github.io/charts"
+  chart: "keda"
+  version: "2.21.2"
+
+let baseValues: Map<String, Any> = manifest.loadOne("./values.yaml")
+
+let options = fleet.helmOptions(fleet.clusters[cluster]) with:
+  releaseName: "keda"
+  namespace: namespace
+  values: baseValues with:
+    clusterName: cluster
+
+emit each retention.protect(helm.render(chart, options))

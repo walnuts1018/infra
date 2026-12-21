@@ -1,0 +1,107 @@
+import "std:helm" as helm
+import "std:list" as lists
+import "std:manifest" as manifest
+import "../../cluster.mcl" as fleet
+
+param cluster: String
+
+let namespace = manifest.loadOne("./app.json").namespace
+
+let chart =
+  repository: "https://kubernetes-sigs.github.io/external-dns"
+  chart: "external-dns"
+  version: "1.24.0"
+
+let options = fleet.helmOptions(fleet.clusters[cluster]) with:
+  releaseName: "external-dns-cloudflare"
+  namespace: namespace
+  values: manifest.loadOne("./values.yaml")
+
+let rendered = helm.render(chart, options)
+
+emit each lists.filter(rendered, fn(item) => item.kind != "CustomResourceDefinition")
+
+emit resource "cilium.io/v2/CiliumNetworkPolicy":
+  metadata:
+    name: "external-dns-cloudflare-egress"
+    namespace: namespace
+  spec:
+    egress:
+      - toEndpoints:
+          - matchLabels:
+              "k8s:io.kubernetes.pod.namespace": "kube-system"
+              "k8s:k8s-app": "kube-dns"
+        toPorts:
+          - ports:
+              - port: "53"
+                protocol: "UDP"
+              - port: "53"
+                protocol: "TCP"
+      - toEntities:
+          - "kube-apiserver"
+        toPorts:
+          - ports:
+              - port: "443"
+                protocol: "TCP"
+              - port: "6443"
+                protocol: "TCP"
+      - toCIDRSet:
+          - cidr: "0.0.0.0/0"
+            except:
+              - "0.0.0.0/8"
+              - "10.0.0.0/8"
+              - "100.64.0.0/10"
+              - "127.0.0.0/8"
+              - "169.254.0.0/16"
+              - "172.16.0.0/12"
+              - "192.0.0.0/24"
+              - "192.0.2.0/24"
+              - "192.168.0.0/16"
+              - "198.18.0.0/15"
+              - "198.51.100.0/24"
+              - "203.0.113.0/24"
+              - "224.0.0.0/4"
+              - "240.0.0.0/4"
+          - cidr: "::/0"
+            except:
+              - "::/128"
+              - "::1/128"
+              - "64:ff9b::/96"
+              - "100::/64"
+              - "2001:db8::/32"
+              - "fc00::/7"
+              - "fe80::/10"
+              - "ff00::/8"
+        toPorts:
+          - ports:
+              - port: "443"
+                protocol: "TCP"
+    endpointSelector:
+      matchExpressions:
+        - key: "k8s:app.kubernetes.io/instance"
+          operator: "In"
+          values:
+            - "external-dns-cloudflare"
+            - "external-dns-direct"
+      matchLabels:
+        "k8s:app.kubernetes.io/name": "external-dns"
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    namespace: namespace
+    name: "external-dns-cloudflare"
+  spec:
+    refreshInterval: "1m"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword"
+    target:
+      name: "external-dns-cloudflare"
+      template:
+        engineVersion: "v2"
+        type: "Opaque"
+    data:
+      - remoteRef:
+          key: "external-dns"
+          property: "cloudflare_api_token"
+        secretKey: "cloudflare_api_token"
