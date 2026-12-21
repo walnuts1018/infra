@@ -19,6 +19,7 @@ local settings = import './settings.libsonnet';
       jwt_issuer_format: 'uri',
       jwt_claims_headers: { 'X-Pomerium-Claim-Horse-Zitadel-Subject': 'horse_zitadel_subject' },
       cookie_name: 'pomerium_mcp',
+      cookie_expire: '5m',
       runtime_flags: { mcp_dynamic_client_registration: true },
       mcp_allowed_client_id_domains: settings.allowedClientMetadataDomains,
       routes: [
