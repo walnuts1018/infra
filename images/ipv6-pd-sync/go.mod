@@ -7,8 +7,8 @@ require (
 	github.com/prometheus/client_golang v1.25.0
 	github.com/vishvananda/netlink v1.3.1
 	golang.org/x/sys v0.51.0
-	k8s.io/apimachinery v0.37.4
-	k8s.io/client-go v0.37.4
+	k8s.io/apimachinery v0.38.0
+	k8s.io/client-go v0.38.0
 	sigs.k8s.io/controller-runtime v0.25.3
 )
 
