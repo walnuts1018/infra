@@ -6,6 +6,7 @@ import (
 	"io"
 	"log/slog"
 	"os"
+	"path/filepath"
 
 	"github.com/google/subcommands"
 	"github.com/walnuts1018/infra/scripts/infrautil/lib"
@@ -31,6 +32,12 @@ func (n *namespaceCmd) Execute(_ context.Context, f *flag.FlagSet, _ ...any) sub
 	appJSONs, err := lib.GetAppJSON(n.appDir)
 	if err != nil {
 		slog.Error("failed to get app json", slog.Any("error", err))
+		return subcommands.ExitFailure
+	}
+
+	// k8s/namespaces/ is only produced by this command and is not tracked until the first run, so the directory may not exist yet.
+	if err := os.MkdirAll(filepath.Dir(n.outFilePath), 0o755); err != nil {
+		slog.Error("failed to create output directory", slog.Any("error", err))
 		return subcommands.ExitFailure
 	}
 
