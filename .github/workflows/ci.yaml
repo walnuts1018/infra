@@ -45,7 +45,8 @@ jobs:
 
   berry-nix:
     needs: berry-changes
-    if: github.event_name != 'pull_request' || needs.berry-changes.outputs.run-berry == 'true'
+    # !cancelled() suppresses the implicit success() check, so a skipped berry-changes on main does not skip berry-nix.
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.berry-changes.outputs.run-berry == 'true') }}
     uses: ./.github/workflows/berry-nix.yaml
 
   quality:
