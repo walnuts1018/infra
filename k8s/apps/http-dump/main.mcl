@@ -26,6 +26,9 @@ let deployment = resource "apps/v1/Deployment":
           "app.kubernetes.io/name": "http-dump"
       spec:
         automountServiceAccountToken: false
+        securityContext:
+          seccompProfile:
+            type: "RuntimeDefault"
         containers:
           - name: "http-dump"
             env:

@@ -19,6 +19,9 @@ emit resource "batch/v1/CronJob":
               app: "maps-update"
               "app.kubernetes.io/name": "maps-update"
           spec:
+            securityContext:
+              seccompProfile:
+                type: "RuntimeDefault"
             containers:
               - name: "rollout-restart"
                 args:
