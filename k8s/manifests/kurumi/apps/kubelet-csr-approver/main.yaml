@@ -1,154 +1,154 @@
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRole
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRole"
 metadata:
-  name: kubelet-csr-approver
+  name: "kubelet-csr-approver"
 rules:
   - apiGroups:
-      - certificates.k8s.io
+      - "certificates.k8s.io"
     resources:
-      - certificatesigningrequests
+      - "certificatesigningrequests"
     verbs:
-      - get
-      - list
-      - watch
+      - "get"
+      - "list"
+      - "watch"
   - apiGroups:
-      - certificates.k8s.io
+      - "certificates.k8s.io"
     resources:
-      - certificatesigningrequests/approval
+      - "certificatesigningrequests/approval"
     verbs:
-      - update
+      - "update"
   - apiGroups:
-      - certificates.k8s.io
+      - "certificates.k8s.io"
     resourceNames:
-      - kubernetes.io/kubelet-serving
+      - "kubernetes.io/kubelet-serving"
     resources:
-      - signers
+      - "signers"
     verbs:
-      - approve
+      - "approve"
 ---
-apiVersion: apps/v1
-kind: Deployment
+apiVersion: "apps/v1"
+kind: "Deployment"
 metadata:
+  name: "kubelet-csr-approver"
+  namespace: "kube-system"
   labels:
-    app.kubernetes.io/instance: kubelet-csr-approver
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: kubelet-csr-approver
-    app.kubernetes.io/version: v1.2.16
-    helm.sh/chart: kubelet-csr-approver-1.2.16
-  name: kubelet-csr-approver
-  namespace: kube-system
+    helm.sh/chart: "kubelet-csr-approver-1.2.16"
+    app.kubernetes.io/name: "kubelet-csr-approver"
+    app.kubernetes.io/instance: "kubelet-csr-approver"
+    app.kubernetes.io/version: "v1.2.16"
+    app.kubernetes.io/managed-by: "Helm"
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app.kubernetes.io/instance: kubelet-csr-approver
-      app.kubernetes.io/name: kubelet-csr-approver
+      app.kubernetes.io/name: "kubelet-csr-approver"
+      app.kubernetes.io/instance: "kubelet-csr-approver"
   template:
     metadata:
       labels:
-        app.kubernetes.io/instance: kubelet-csr-approver
-        app.kubernetes.io/name: kubelet-csr-approver
+        app.kubernetes.io/name: "kubelet-csr-approver"
+        app.kubernetes.io/instance: "kubelet-csr-approver"
     spec:
+      serviceAccountName: "kubelet-csr-approver"
+      securityContext: {}
       containers:
-        - args:
-            - -metrics-bind-address
-            - :8080
-            - -health-probe-bind-address
-            - :8081
-          env:
-            - name: PROVIDER_REGEX
-              value: ^(cake|hotate|lemon|rusk)$
-            - name: PROVIDER_IP_PREFIXES
-              value: 192.168.0.0/24
-            - name: BYPASS_DNS_RESOLUTION
-              value: "true"
-            - name: IGNORE_NON_SYSTEM_NODE
-              value: "true"
-            - name: ALLOWED_DNS_NAMES
-              value: "1"
-          image: ghcr.io/postfinance/kubelet-csr-approver:v1.2.16
-          imagePullPolicy: IfNotPresent
-          livenessProbe:
-            httpGet:
-              path: /healthz
-              port: 8081
-          name: kubelet-csr-approver
-          ports:
-            - containerPort: 8080
-              name: metrics
-              protocol: TCP
-          resources:
-            limits:
-              cpu: 500m
-              memory: 128Mi
-            requests:
-              cpu: 100m
-              memory: 64Mi
+        - name: "kubelet-csr-approver"
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
               drop:
-                - ALL
+                - "ALL"
             privileged: false
             readOnlyRootFilesystem: true
             runAsGroup: 65532
             runAsNonRoot: true
             runAsUser: 65532
             seccompProfile:
-              type: RuntimeDefault
-      securityContext: {}
-      serviceAccountName: kubelet-csr-approver
+              type: "RuntimeDefault"
+          image: "ghcr.io/postfinance/kubelet-csr-approver:v1.2.16"
+          imagePullPolicy: "IfNotPresent"
+          args:
+            - "-metrics-bind-address"
+            - ":8080"
+            - "-health-probe-bind-address"
+            - ":8081"
+          env:
+            - name: "PROVIDER_REGEX"
+              value: "^(cake|hotate|lemon|rusk)$"
+            - name: "PROVIDER_IP_PREFIXES"
+              value: "192.168.0.0/24"
+            - name: "BYPASS_DNS_RESOLUTION"
+              value: "true"
+            - name: "IGNORE_NON_SYSTEM_NODE"
+              value: "true"
+            - name: "ALLOWED_DNS_NAMES"
+              value: "1"
+          ports:
+            - name: "metrics"
+              containerPort: 8080
+              protocol: "TCP"
+          livenessProbe:
+            httpGet:
+              path: "/healthz"
+              port: 8081
+          resources:
+            limits:
+              cpu: "500m"
+              memory: "128Mi"
+            requests:
+              cpu: "100m"
+              memory: "64Mi"
       tolerations:
-        - effect: NoSchedule
-          key: node-role.kubernetes.io/control-plane
-          operator: Equal
+        - effect: "NoSchedule"
+          key: "node-role.kubernetes.io/control-plane"
+          operator: "Equal"
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRoleBinding
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRoleBinding"
 metadata:
-  name: kubelet-csr-approver
+  name: "kubelet-csr-approver"
 roleRef:
-  apiGroup: rbac.authorization.k8s.io
-  kind: ClusterRole
-  name: kubelet-csr-approver
+  apiGroup: "rbac.authorization.k8s.io"
+  kind: "ClusterRole"
+  name: "kubelet-csr-approver"
 subjects:
-  - kind: ServiceAccount
-    name: kubelet-csr-approver
-    namespace: kube-system
+  - kind: "ServiceAccount"
+    name: "kubelet-csr-approver"
+    namespace: "kube-system"
 ---
-apiVersion: v1
-kind: Service
+apiVersion: "v1"
+kind: "Service"
 metadata:
+  name: "kubelet-csr-approver"
+  namespace: "kube-system"
+  labels:
+    helm.sh/chart: "kubelet-csr-approver-1.2.16"
+    app.kubernetes.io/name: "kubelet-csr-approver"
+    app.kubernetes.io/instance: "kubelet-csr-approver"
+    app.kubernetes.io/version: "v1.2.16"
+    app.kubernetes.io/managed-by: "Helm"
   annotations:
     prometheus.io/port: "8080"
     prometheus.io/scrape: "true"
-  labels:
-    app.kubernetes.io/instance: kubelet-csr-approver
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: kubelet-csr-approver
-    app.kubernetes.io/version: v1.2.16
-    helm.sh/chart: kubelet-csr-approver-1.2.16
-  name: kubelet-csr-approver
-  namespace: kube-system
 spec:
+  type: "ClusterIP"
   ports:
-    - name: metrics
-      port: 8080
-      protocol: TCP
-      targetPort: metrics
+    - port: 8080
+      targetPort: "metrics"
+      protocol: "TCP"
+      name: "metrics"
   selector:
-    app.kubernetes.io/instance: kubelet-csr-approver
-    app.kubernetes.io/name: kubelet-csr-approver
-  type: ClusterIP
+    app.kubernetes.io/name: "kubelet-csr-approver"
+    app.kubernetes.io/instance: "kubelet-csr-approver"
 ---
-apiVersion: v1
-kind: ServiceAccount
+apiVersion: "v1"
+kind: "ServiceAccount"
 metadata:
+  name: "kubelet-csr-approver"
+  namespace: "kube-system"
   labels:
-    app.kubernetes.io/instance: kubelet-csr-approver
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: kubelet-csr-approver
-    app.kubernetes.io/version: v1.2.16
-    helm.sh/chart: kubelet-csr-approver-1.2.16
-  name: kubelet-csr-approver
-  namespace: kube-system
+    helm.sh/chart: "kubelet-csr-approver-1.2.16"
+    app.kubernetes.io/name: "kubelet-csr-approver"
+    app.kubernetes.io/instance: "kubelet-csr-approver"
+    app.kubernetes.io/version: "v1.2.16"
+    app.kubernetes.io/managed-by: "Helm"

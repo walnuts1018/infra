@@ -1,1002 +1,962 @@
-apiVersion: v1
+apiVersion: "v1"
+kind: "ConfigMap"
+metadata:
+  name: "blackbox-exporter-prometheus-blackbox-exporter"
+  namespace: "monitoring"
+  labels:
+    helm.sh/chart: "prometheus-blackbox-exporter-12.1.1"
+    app.kubernetes.io/name: "prometheus-blackbox-exporter"
+    app.kubernetes.io/instance: "blackbox-exporter"
+    app.kubernetes.io/version: "v0.30.0"
+    app.kubernetes.io/managed-by: "Helm"
 data:
-  blackbox.yaml: |
-    modules:
-      http_2xx:
-        http:
-          follow_redirects: true
-          preferred_ip_protocol: ip4
-          valid_http_versions:
-          - HTTP/1.1
-          - HTTP/2.0
-        prober: http
-        timeout: 5s
-      imaps:
-        prober: tcp
-        tcp:
-          preferred_ip_protocol: ip4
-          query_response:
-          - expect: ^\* OK
-          - send: "a1 CAPABILITY\r"
-          - expect: ^a1 OK
-          - send: "a2 LOGOUT\r"
-          tls: true
-          tls_config:
-            server_name: mx.walnuts.dev
-        timeout: 10s
-      smtp_starttls:
-        prober: tcp
-        tcp:
-          preferred_ip_protocol: ip4
-          query_response:
-          - expect: ^220
-          - send: "EHLO prober\r"
-          - expect: ^250-STARTTLS
-          - send: "STARTTLS\r"
-          - expect: ^220
-          - starttls: true
-          - send: "EHLO prober\r"
-          - expect: ^250
-          - send: "QUIT\r"
-          tls_config:
-            server_name: mx.walnuts.dev
-        timeout: 10s
-kind: ConfigMap
-metadata:
-  labels:
-    app.kubernetes.io/instance: blackbox-exporter
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: prometheus-blackbox-exporter
-    app.kubernetes.io/version: v0.30.0
-    helm.sh/chart: prometheus-blackbox-exporter-12.1.1
-  name: blackbox-exporter-prometheus-blackbox-exporter
-  namespace: monitoring
+  blackbox.yaml: "modules:\n  http_2xx:\n    http:\n      follow_redirects: true\n      preferred_ip_protocol: ip4\n      valid_http_versions:\n      - HTTP/1.1\n      - HTTP/2.0\n    prober: http\n    timeout: 5s\n  imaps:\n    prober: tcp\n    tcp:\n      preferred_ip_protocol: ip4\n      query_response:\n      - expect: ^\\* OK\n      - send: \"a1 CAPABILITY\\r\"\n      - expect: ^a1 OK\n      - send: \"a2 LOGOUT\\r\"\n      tls: true\n      tls_config:\n        server_name: mx.walnuts.dev\n    timeout: 10s\n  smtp_starttls:\n    prober: tcp\n    tcp:\n      preferred_ip_protocol: ip4\n      query_response:\n      - expect: ^220\n      - send: \"EHLO prober\\r\"\n      - expect: ^250-STARTTLS\n      - send: \"STARTTLS\\r\"\n      - expect: ^220\n      - starttls: true\n      - send: \"EHLO prober\\r\"\n      - expect: ^250\n      - send: \"QUIT\\r\"\n      tls_config:\n        server_name: mx.walnuts.dev\n    timeout: 10s\n"
 ---
-apiVersion: apps/v1
-kind: Deployment
+apiVersion: "apps/v1"
+kind: "Deployment"
 metadata:
+  name: "blackbox-exporter-prometheus-blackbox-exporter"
+  namespace: "monitoring"
   labels:
-    app.kubernetes.io/instance: blackbox-exporter
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: prometheus-blackbox-exporter
-    app.kubernetes.io/version: v0.30.0
-    helm.sh/chart: prometheus-blackbox-exporter-12.1.1
-  name: blackbox-exporter-prometheus-blackbox-exporter
-  namespace: monitoring
+    helm.sh/chart: "prometheus-blackbox-exporter-12.1.1"
+    app.kubernetes.io/name: "prometheus-blackbox-exporter"
+    app.kubernetes.io/instance: "blackbox-exporter"
+    app.kubernetes.io/version: "v0.30.0"
+    app.kubernetes.io/managed-by: "Helm"
 spec:
   replicas: 1
   revisionHistoryLimit: 10
   selector:
     matchLabels:
-      app.kubernetes.io/instance: blackbox-exporter
-      app.kubernetes.io/name: prometheus-blackbox-exporter
+      app.kubernetes.io/name: "prometheus-blackbox-exporter"
+      app.kubernetes.io/instance: "blackbox-exporter"
   strategy:
     rollingUpdate:
       maxSurge: 1
       maxUnavailable: 0
-    type: RollingUpdate
+    type: "RollingUpdate"
   template:
     metadata:
-      annotations:
-        checksum/config: 47e52a1e9f16c03fde834b56acc56d798cbd38d39f09c758b7ec839c7b34a53a
       labels:
-        app.kubernetes.io/instance: blackbox-exporter
-        app.kubernetes.io/managed-by: Helm
-        app.kubernetes.io/name: prometheus-blackbox-exporter
-        app.kubernetes.io/version: v0.30.0
+        app.kubernetes.io/instance: "blackbox-exporter"
+        app.kubernetes.io/managed-by: "Helm"
+        app.kubernetes.io/name: "prometheus-blackbox-exporter"
+        app.kubernetes.io/version: "v0.30.0"
+      annotations:
+        checksum/config: "47e52a1e9f16c03fde834b56acc56d798cbd38d39f09c758b7ec839c7b34a53a"
     spec:
       automountServiceAccountToken: false
+      serviceAccountName: "blackbox-exporter-prometheus-blackbox-exporter"
+      restartPolicy: "Always"
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: "RuntimeDefault"
       containers:
-        - args:
-            - --config.file=/config/blackbox.yaml
-          image: quay.io/prometheus/blackbox-exporter:v0.30.0
-          imagePullPolicy: IfNotPresent
-          livenessProbe:
-            failureThreshold: 3
-            httpGet:
-              path: /-/healthy
-              port: http
-          name: blackbox-exporter
-          ports:
-            - containerPort: 9115
-              name: http
-          readinessProbe:
-            httpGet:
-              path: /-/healthy
-              port: http
-          resources:
-            limits:
-              memory: 300Mi
-            requests:
-              cpu: 2m
-              memory: 39Mi
+        - name: "blackbox-exporter"
+          image: "quay.io/prometheus/blackbox-exporter:v0.30.0"
+          imagePullPolicy: "IfNotPresent"
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
               drop:
-                - ALL
+                - "ALL"
             readOnlyRootFilesystem: true
             runAsGroup: 1000
             runAsNonRoot: true
             runAsUser: 1000
             seccompProfile:
-              type: RuntimeDefault
+              type: "RuntimeDefault"
+          args:
+            - "--config.file=/config/blackbox.yaml"
+          resources:
+            limits:
+              memory: "300Mi"
+            requests:
+              cpu: "2m"
+              memory: "39Mi"
+          ports:
+            - containerPort: 9115
+              name: "http"
+          livenessProbe:
+            failureThreshold: 3
+            httpGet:
+              path: "/-/healthy"
+              port: "http"
+          readinessProbe:
+            httpGet:
+              path: "/-/healthy"
+              port: "http"
           volumeMounts:
-            - mountPath: /config
-              name: config
+            - mountPath: "/config"
+              name: "config"
       hostNetwork: false
-      restartPolicy: Always
-      securityContext:
-        runAsNonRoot: true
-        seccompProfile:
-          type: RuntimeDefault
-      serviceAccountName: blackbox-exporter-prometheus-blackbox-exporter
-      terminationGracePeriodSeconds: 30
       volumes:
-        - configMap:
-            name: blackbox-exporter-prometheus-blackbox-exporter
-          name: config
+        - name: "config"
+          configMap:
+            name: "blackbox-exporter-prometheus-blackbox-exporter"
 ---
-apiVersion: monitoring.coreos.com/v1
-kind: ServiceMonitor
+apiVersion: "monitoring.coreos.com/v1"
+kind: "ServiceMonitor"
 metadata:
+  name: "blackbox-exporter-prometheus-blackbox-exporter"
+  namespace: "monitoring"
   labels:
-    app.kubernetes.io/instance: blackbox-exporter
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: prometheus-blackbox-exporter
-    app.kubernetes.io/version: v0.30.0
-    helm.sh/chart: prometheus-blackbox-exporter-12.1.1
-  name: blackbox-exporter-prometheus-blackbox-exporter
-  namespace: monitoring
+    helm.sh/chart: "prometheus-blackbox-exporter-12.1.1"
+    app.kubernetes.io/name: "prometheus-blackbox-exporter"
+    app.kubernetes.io/instance: "blackbox-exporter"
+    app.kubernetes.io/version: "v0.30.0"
+    app.kubernetes.io/managed-by: "Helm"
 spec:
   endpoints:
-    - interval: 30s
-      path: /metrics
-      port: http
-      scheme: http
-      scrapeTimeout: 30s
-  jobLabel: blackbox-exporter
-  namespaceSelector:
-    matchNames:
-      - monitoring
+    - path: "/metrics"
+      interval: "30s"
+      scrapeTimeout: "30s"
+      scheme: "http"
+      port: "http"
+  jobLabel: "blackbox-exporter"
   selector:
     matchLabels:
-      app.kubernetes.io/instance: blackbox-exporter
-      app.kubernetes.io/name: prometheus-blackbox-exporter
+      app.kubernetes.io/name: "prometheus-blackbox-exporter"
+      app.kubernetes.io/instance: "blackbox-exporter"
+  namespaceSelector:
+    matchNames:
+      - "monitoring"
 ---
-apiVersion: v1
-kind: Service
+apiVersion: "v1"
+kind: "Service"
 metadata:
+  name: "blackbox-exporter-prometheus-blackbox-exporter"
+  namespace: "monitoring"
   labels:
-    app.kubernetes.io/instance: blackbox-exporter
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: prometheus-blackbox-exporter
-    app.kubernetes.io/version: v0.30.0
-    helm.sh/chart: prometheus-blackbox-exporter-12.1.1
-  name: blackbox-exporter-prometheus-blackbox-exporter
-  namespace: monitoring
+    helm.sh/chart: "prometheus-blackbox-exporter-12.1.1"
+    app.kubernetes.io/name: "prometheus-blackbox-exporter"
+    app.kubernetes.io/instance: "blackbox-exporter"
+    app.kubernetes.io/version: "v0.30.0"
+    app.kubernetes.io/managed-by: "Helm"
 spec:
+  type: "ClusterIP"
   ports:
-    - name: http
-      port: 9115
-      protocol: TCP
-      targetPort: http
+    - port: 9115
+      targetPort: "http"
+      protocol: "TCP"
+      name: "http"
   selector:
-    app.kubernetes.io/instance: blackbox-exporter
-    app.kubernetes.io/name: prometheus-blackbox-exporter
-  type: ClusterIP
+    app.kubernetes.io/name: "prometheus-blackbox-exporter"
+    app.kubernetes.io/instance: "blackbox-exporter"
 ---
-apiVersion: v1
+apiVersion: "v1"
+kind: "ServiceAccount"
+metadata:
+  name: "blackbox-exporter-prometheus-blackbox-exporter"
+  namespace: "monitoring"
+  labels:
+    helm.sh/chart: "prometheus-blackbox-exporter-12.1.1"
+    app.kubernetes.io/name: "prometheus-blackbox-exporter"
+    app.kubernetes.io/instance: "blackbox-exporter"
+    app.kubernetes.io/version: "v0.30.0"
+    app.kubernetes.io/managed-by: "Helm"
 automountServiceAccountToken: false
-kind: ServiceAccount
-metadata:
-  labels:
-    app.kubernetes.io/instance: blackbox-exporter
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: prometheus-blackbox-exporter
-    app.kubernetes.io/version: v0.30.0
-    helm.sh/chart: prometheus-blackbox-exporter-12.1.1
-  name: blackbox-exporter-prometheus-blackbox-exporter
-  namespace: monitoring
 ---
-apiVersion: monitoring.coreos.com/v1
-kind: ServiceMonitor
+apiVersion: "monitoring.coreos.com/v1"
+kind: "ServiceMonitor"
 metadata:
+  name: "blackbox-exporter-prometheus-blackbox-exporter-walnuts-dev"
+  namespace: "monitoring"
   labels:
-    app.kubernetes.io/instance: blackbox-exporter
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: prometheus-blackbox-exporter
-    app.kubernetes.io/version: v0.30.0
-    helm.sh/chart: prometheus-blackbox-exporter-12.1.1
-  name: blackbox-exporter-prometheus-blackbox-exporter-walnuts-dev
-  namespace: monitoring
+    helm.sh/chart: "prometheus-blackbox-exporter-12.1.1"
+    app.kubernetes.io/name: "prometheus-blackbox-exporter"
+    app.kubernetes.io/instance: "blackbox-exporter"
+    app.kubernetes.io/version: "v0.30.0"
+    app.kubernetes.io/managed-by: "Helm"
 spec:
   endpoints:
-    - honorTimestamps: true
-      interval: 30s
-      metricRelabelings:
-        - action: replace
-          replacement: https://walnuts.dev/healthz
-          sourceLabels:
-            - instance
-          targetLabel: instance
-        - action: replace
-          replacement: walnuts-dev
-          sourceLabels:
-            - target
-          targetLabel: target
+    - port: "http"
+      scheme: "http"
+      path: "/probe"
+      interval: "30s"
+      scrapeTimeout: "30s"
+      honorTimestamps: true
       params:
         module:
-          - http_2xx
+          - "http_2xx"
         target:
-          - https://walnuts.dev/healthz
-      path: /probe
-      port: http
-      scheme: http
-      scrapeTimeout: 30s
-  jobLabel: blackbox-exporter
-  namespaceSelector:
-    matchNames:
-      - monitoring
+          - "https://walnuts.dev/healthz"
+      metricRelabelings:
+        - sourceLabels:
+            - "instance"
+          targetLabel: "instance"
+          replacement: "https://walnuts.dev/healthz"
+          action: "replace"
+        - sourceLabels:
+            - "target"
+          targetLabel: "target"
+          replacement: "walnuts-dev"
+          action: "replace"
+  jobLabel: "blackbox-exporter"
   selector:
     matchLabels:
-      app.kubernetes.io/instance: blackbox-exporter
-      app.kubernetes.io/name: prometheus-blackbox-exporter
+      app.kubernetes.io/name: "prometheus-blackbox-exporter"
+      app.kubernetes.io/instance: "blackbox-exporter"
+  namespaceSelector:
+    matchNames:
+      - "monitoring"
 ---
-apiVersion: monitoring.coreos.com/v1
-kind: ServiceMonitor
+apiVersion: "monitoring.coreos.com/v1"
+kind: "ServiceMonitor"
 metadata:
+  name: "blackbox-exporter-prometheus-blackbox-exporter-blog"
+  namespace: "monitoring"
   labels:
-    app.kubernetes.io/instance: blackbox-exporter
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: prometheus-blackbox-exporter
-    app.kubernetes.io/version: v0.30.0
-    helm.sh/chart: prometheus-blackbox-exporter-12.1.1
-  name: blackbox-exporter-prometheus-blackbox-exporter-blog
-  namespace: monitoring
+    helm.sh/chart: "prometheus-blackbox-exporter-12.1.1"
+    app.kubernetes.io/name: "prometheus-blackbox-exporter"
+    app.kubernetes.io/instance: "blackbox-exporter"
+    app.kubernetes.io/version: "v0.30.0"
+    app.kubernetes.io/managed-by: "Helm"
 spec:
   endpoints:
-    - honorTimestamps: true
-      interval: 30s
-      metricRelabelings:
-        - action: replace
-          replacement: https://blog.walnuts.dev/
-          sourceLabels:
-            - instance
-          targetLabel: instance
-        - action: replace
-          replacement: blog
-          sourceLabels:
-            - target
-          targetLabel: target
+    - port: "http"
+      scheme: "http"
+      path: "/probe"
+      interval: "30s"
+      scrapeTimeout: "30s"
+      honorTimestamps: true
       params:
         module:
-          - http_2xx
+          - "http_2xx"
         target:
-          - https://blog.walnuts.dev/
-      path: /probe
-      port: http
-      scheme: http
-      scrapeTimeout: 30s
-  jobLabel: blackbox-exporter
-  namespaceSelector:
-    matchNames:
-      - monitoring
+          - "https://blog.walnuts.dev/"
+      metricRelabelings:
+        - sourceLabels:
+            - "instance"
+          targetLabel: "instance"
+          replacement: "https://blog.walnuts.dev/"
+          action: "replace"
+        - sourceLabels:
+            - "target"
+          targetLabel: "target"
+          replacement: "blog"
+          action: "replace"
+  jobLabel: "blackbox-exporter"
   selector:
     matchLabels:
-      app.kubernetes.io/instance: blackbox-exporter
-      app.kubernetes.io/name: prometheus-blackbox-exporter
+      app.kubernetes.io/name: "prometheus-blackbox-exporter"
+      app.kubernetes.io/instance: "blackbox-exporter"
+  namespaceSelector:
+    matchNames:
+      - "monitoring"
 ---
-apiVersion: monitoring.coreos.com/v1
-kind: ServiceMonitor
+apiVersion: "monitoring.coreos.com/v1"
+kind: "ServiceMonitor"
 metadata:
+  name: "blackbox-exporter-prometheus-blackbox-exporter-grafana"
+  namespace: "monitoring"
   labels:
-    app.kubernetes.io/instance: blackbox-exporter
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: prometheus-blackbox-exporter
-    app.kubernetes.io/version: v0.30.0
-    helm.sh/chart: prometheus-blackbox-exporter-12.1.1
-  name: blackbox-exporter-prometheus-blackbox-exporter-grafana
-  namespace: monitoring
+    helm.sh/chart: "prometheus-blackbox-exporter-12.1.1"
+    app.kubernetes.io/name: "prometheus-blackbox-exporter"
+    app.kubernetes.io/instance: "blackbox-exporter"
+    app.kubernetes.io/version: "v0.30.0"
+    app.kubernetes.io/managed-by: "Helm"
 spec:
   endpoints:
-    - honorTimestamps: true
-      interval: 30s
-      metricRelabelings:
-        - action: replace
-          replacement: https://grafana.walnuts.dev/healthz
-          sourceLabels:
-            - instance
-          targetLabel: instance
-        - action: replace
-          replacement: grafana
-          sourceLabels:
-            - target
-          targetLabel: target
+    - port: "http"
+      scheme: "http"
+      path: "/probe"
+      interval: "30s"
+      scrapeTimeout: "30s"
+      honorTimestamps: true
       params:
         module:
-          - http_2xx
+          - "http_2xx"
         target:
-          - https://grafana.walnuts.dev/healthz
-      path: /probe
-      port: http
-      scheme: http
-      scrapeTimeout: 30s
-  jobLabel: blackbox-exporter
-  namespaceSelector:
-    matchNames:
-      - monitoring
+          - "https://grafana.walnuts.dev/healthz"
+      metricRelabelings:
+        - sourceLabels:
+            - "instance"
+          targetLabel: "instance"
+          replacement: "https://grafana.walnuts.dev/healthz"
+          action: "replace"
+        - sourceLabels:
+            - "target"
+          targetLabel: "target"
+          replacement: "grafana"
+          action: "replace"
+  jobLabel: "blackbox-exporter"
   selector:
     matchLabels:
-      app.kubernetes.io/instance: blackbox-exporter
-      app.kubernetes.io/name: prometheus-blackbox-exporter
+      app.kubernetes.io/name: "prometheus-blackbox-exporter"
+      app.kubernetes.io/instance: "blackbox-exporter"
+  namespaceSelector:
+    matchNames:
+      - "monitoring"
 ---
-apiVersion: monitoring.coreos.com/v1
-kind: ServiceMonitor
+apiVersion: "monitoring.coreos.com/v1"
+kind: "ServiceMonitor"
 metadata:
+  name: "blackbox-exporter-prometheus-blackbox-exporter-oekaki-dengon-game"
+  namespace: "monitoring"
   labels:
-    app.kubernetes.io/instance: blackbox-exporter
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: prometheus-blackbox-exporter
-    app.kubernetes.io/version: v0.30.0
-    helm.sh/chart: prometheus-blackbox-exporter-12.1.1
-  name: blackbox-exporter-prometheus-blackbox-exporter-oekaki-dengon-game
-  namespace: monitoring
+    helm.sh/chart: "prometheus-blackbox-exporter-12.1.1"
+    app.kubernetes.io/name: "prometheus-blackbox-exporter"
+    app.kubernetes.io/instance: "blackbox-exporter"
+    app.kubernetes.io/version: "v0.30.0"
+    app.kubernetes.io/managed-by: "Helm"
 spec:
   endpoints:
-    - honorTimestamps: true
-      interval: 30s
-      metricRelabelings:
-        - action: replace
-          replacement: https://oekaki.walnuts.dev/public
-          sourceLabels:
-            - instance
-          targetLabel: instance
-        - action: replace
-          replacement: oekaki-dengon-game
-          sourceLabels:
-            - target
-          targetLabel: target
+    - port: "http"
+      scheme: "http"
+      path: "/probe"
+      interval: "30s"
+      scrapeTimeout: "30s"
+      honorTimestamps: true
       params:
         module:
-          - http_2xx
+          - "http_2xx"
         target:
-          - https://oekaki.walnuts.dev/public
-      path: /probe
-      port: http
-      scheme: http
-      scrapeTimeout: 30s
-  jobLabel: blackbox-exporter
-  namespaceSelector:
-    matchNames:
-      - monitoring
+          - "https://oekaki.walnuts.dev/public"
+      metricRelabelings:
+        - sourceLabels:
+            - "instance"
+          targetLabel: "instance"
+          replacement: "https://oekaki.walnuts.dev/public"
+          action: "replace"
+        - sourceLabels:
+            - "target"
+          targetLabel: "target"
+          replacement: "oekaki-dengon-game"
+          action: "replace"
+  jobLabel: "blackbox-exporter"
   selector:
     matchLabels:
-      app.kubernetes.io/instance: blackbox-exporter
-      app.kubernetes.io/name: prometheus-blackbox-exporter
+      app.kubernetes.io/name: "prometheus-blackbox-exporter"
+      app.kubernetes.io/instance: "blackbox-exporter"
+  namespaceSelector:
+    matchNames:
+      - "monitoring"
 ---
-apiVersion: monitoring.coreos.com/v1
-kind: ServiceMonitor
+apiVersion: "monitoring.coreos.com/v1"
+kind: "ServiceMonitor"
 metadata:
+  name: "blackbox-exporter-prometheus-blackbox-exporter-misskey"
+  namespace: "monitoring"
   labels:
-    app.kubernetes.io/instance: blackbox-exporter
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: prometheus-blackbox-exporter
-    app.kubernetes.io/version: v0.30.0
-    helm.sh/chart: prometheus-blackbox-exporter-12.1.1
-  name: blackbox-exporter-prometheus-blackbox-exporter-misskey
-  namespace: monitoring
+    helm.sh/chart: "prometheus-blackbox-exporter-12.1.1"
+    app.kubernetes.io/name: "prometheus-blackbox-exporter"
+    app.kubernetes.io/instance: "blackbox-exporter"
+    app.kubernetes.io/version: "v0.30.0"
+    app.kubernetes.io/managed-by: "Helm"
 spec:
   endpoints:
-    - honorTimestamps: true
-      interval: 30s
-      metricRelabelings:
-        - action: replace
-          replacement: https://misskey.walnuts.dev/healthz
-          sourceLabels:
-            - instance
-          targetLabel: instance
-        - action: replace
-          replacement: misskey
-          sourceLabels:
-            - target
-          targetLabel: target
+    - port: "http"
+      scheme: "http"
+      path: "/probe"
+      interval: "30s"
+      scrapeTimeout: "30s"
+      honorTimestamps: true
       params:
         module:
-          - http_2xx
+          - "http_2xx"
         target:
-          - https://misskey.walnuts.dev/healthz
-      path: /probe
-      port: http
-      scheme: http
-      scrapeTimeout: 30s
-  jobLabel: blackbox-exporter
-  namespaceSelector:
-    matchNames:
-      - monitoring
+          - "https://misskey.walnuts.dev/healthz"
+      metricRelabelings:
+        - sourceLabels:
+            - "instance"
+          targetLabel: "instance"
+          replacement: "https://misskey.walnuts.dev/healthz"
+          action: "replace"
+        - sourceLabels:
+            - "target"
+          targetLabel: "target"
+          replacement: "misskey"
+          action: "replace"
+  jobLabel: "blackbox-exporter"
   selector:
     matchLabels:
-      app.kubernetes.io/instance: blackbox-exporter
-      app.kubernetes.io/name: prometheus-blackbox-exporter
+      app.kubernetes.io/name: "prometheus-blackbox-exporter"
+      app.kubernetes.io/instance: "blackbox-exporter"
+  namespaceSelector:
+    matchNames:
+      - "monitoring"
 ---
-apiVersion: monitoring.coreos.com/v1
-kind: ServiceMonitor
+apiVersion: "monitoring.coreos.com/v1"
+kind: "ServiceMonitor"
 metadata:
+  name: "blackbox-exporter-prometheus-blackbox-exporter-seaweedfs"
+  namespace: "monitoring"
   labels:
-    app.kubernetes.io/instance: blackbox-exporter
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: prometheus-blackbox-exporter
-    app.kubernetes.io/version: v0.30.0
-    helm.sh/chart: prometheus-blackbox-exporter-12.1.1
-  name: blackbox-exporter-prometheus-blackbox-exporter-seaweedfs
-  namespace: monitoring
+    helm.sh/chart: "prometheus-blackbox-exporter-12.1.1"
+    app.kubernetes.io/name: "prometheus-blackbox-exporter"
+    app.kubernetes.io/instance: "blackbox-exporter"
+    app.kubernetes.io/version: "v0.30.0"
+    app.kubernetes.io/managed-by: "Helm"
 spec:
   endpoints:
-    - honorTimestamps: true
-      interval: 30s
-      metricRelabelings:
-        - action: replace
-          replacement: https://seaweedfs.walnuts.dev/misskey/files/b318bef0-983e-4f24-b7ee-9075ec17fc01.webp
-          sourceLabels:
-            - instance
-          targetLabel: instance
-        - action: replace
-          replacement: seaweedfs
-          sourceLabels:
-            - target
-          targetLabel: target
+    - port: "http"
+      scheme: "http"
+      path: "/probe"
+      interval: "30s"
+      scrapeTimeout: "30s"
+      honorTimestamps: true
       params:
         module:
-          - http_2xx
+          - "http_2xx"
         target:
-          - https://seaweedfs.walnuts.dev/misskey/files/b318bef0-983e-4f24-b7ee-9075ec17fc01.webp
-      path: /probe
-      port: http
-      scheme: http
-      scrapeTimeout: 30s
-  jobLabel: blackbox-exporter
-  namespaceSelector:
-    matchNames:
-      - monitoring
+          - "https://seaweedfs.walnuts.dev/misskey/files/b318bef0-983e-4f24-b7ee-9075ec17fc01.webp"
+      metricRelabelings:
+        - sourceLabels:
+            - "instance"
+          targetLabel: "instance"
+          replacement: "https://seaweedfs.walnuts.dev/misskey/files/b318bef0-983e-4f24-b7ee-9075ec17fc01.webp"
+          action: "replace"
+        - sourceLabels:
+            - "target"
+          targetLabel: "target"
+          replacement: "seaweedfs"
+          action: "replace"
+  jobLabel: "blackbox-exporter"
   selector:
     matchLabels:
-      app.kubernetes.io/instance: blackbox-exporter
-      app.kubernetes.io/name: prometheus-blackbox-exporter
+      app.kubernetes.io/name: "prometheus-blackbox-exporter"
+      app.kubernetes.io/instance: "blackbox-exporter"
+  namespaceSelector:
+    matchNames:
+      - "monitoring"
 ---
-apiVersion: monitoring.coreos.com/v1
-kind: ServiceMonitor
+apiVersion: "monitoring.coreos.com/v1"
+kind: "ServiceMonitor"
 metadata:
+  name: "blackbox-exporter-prometheus-blackbox-exporter-walnuk-front"
+  namespace: "monitoring"
   labels:
-    app.kubernetes.io/instance: blackbox-exporter
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: prometheus-blackbox-exporter
-    app.kubernetes.io/version: v0.30.0
-    helm.sh/chart: prometheus-blackbox-exporter-12.1.1
-  name: blackbox-exporter-prometheus-blackbox-exporter-walnuk-front
-  namespace: monitoring
+    helm.sh/chart: "prometheus-blackbox-exporter-12.1.1"
+    app.kubernetes.io/name: "prometheus-blackbox-exporter"
+    app.kubernetes.io/instance: "blackbox-exporter"
+    app.kubernetes.io/version: "v0.30.0"
+    app.kubernetes.io/managed-by: "Helm"
 spec:
   endpoints:
-    - honorTimestamps: true
-      interval: 30s
-      metricRelabelings:
-        - action: replace
-          replacement: https://waln.uk/
-          sourceLabels:
-            - instance
-          targetLabel: instance
-        - action: replace
-          replacement: walnuk-front
-          sourceLabels:
-            - target
-          targetLabel: target
+    - port: "http"
+      scheme: "http"
+      path: "/probe"
+      interval: "30s"
+      scrapeTimeout: "30s"
+      honorTimestamps: true
       params:
         module:
-          - http_2xx
+          - "http_2xx"
         target:
-          - https://waln.uk/
-      path: /probe
-      port: http
-      scheme: http
-      scrapeTimeout: 30s
-  jobLabel: blackbox-exporter
-  namespaceSelector:
-    matchNames:
-      - monitoring
+          - "https://waln.uk/"
+      metricRelabelings:
+        - sourceLabels:
+            - "instance"
+          targetLabel: "instance"
+          replacement: "https://waln.uk/"
+          action: "replace"
+        - sourceLabels:
+            - "target"
+          targetLabel: "target"
+          replacement: "walnuk-front"
+          action: "replace"
+  jobLabel: "blackbox-exporter"
   selector:
     matchLabels:
-      app.kubernetes.io/instance: blackbox-exporter
-      app.kubernetes.io/name: prometheus-blackbox-exporter
+      app.kubernetes.io/name: "prometheus-blackbox-exporter"
+      app.kubernetes.io/instance: "blackbox-exporter"
+  namespaceSelector:
+    matchNames:
+      - "monitoring"
 ---
-apiVersion: monitoring.coreos.com/v1
-kind: ServiceMonitor
+apiVersion: "monitoring.coreos.com/v1"
+kind: "ServiceMonitor"
 metadata:
+  name: "blackbox-exporter-prometheus-blackbox-exporter-walnuk-back"
+  namespace: "monitoring"
   labels:
-    app.kubernetes.io/instance: blackbox-exporter
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: prometheus-blackbox-exporter
-    app.kubernetes.io/version: v0.30.0
-    helm.sh/chart: prometheus-blackbox-exporter-12.1.1
-  name: blackbox-exporter-prometheus-blackbox-exporter-walnuk-back
-  namespace: monitoring
+    helm.sh/chart: "prometheus-blackbox-exporter-12.1.1"
+    app.kubernetes.io/name: "prometheus-blackbox-exporter"
+    app.kubernetes.io/instance: "blackbox-exporter"
+    app.kubernetes.io/version: "v0.30.0"
+    app.kubernetes.io/managed-by: "Helm"
 spec:
   endpoints:
-    - honorTimestamps: true
-      interval: 30s
-      metricRelabelings:
-        - action: replace
-          replacement: https://waln.uk/oDwHe
-          sourceLabels:
-            - instance
-          targetLabel: instance
-        - action: replace
-          replacement: walnuk-back
-          sourceLabels:
-            - target
-          targetLabel: target
+    - port: "http"
+      scheme: "http"
+      path: "/probe"
+      interval: "30s"
+      scrapeTimeout: "30s"
+      honorTimestamps: true
       params:
         module:
-          - http_2xx
+          - "http_2xx"
         target:
-          - https://waln.uk/oDwHe
-      path: /probe
-      port: http
-      scheme: http
-      scrapeTimeout: 30s
-  jobLabel: blackbox-exporter
-  namespaceSelector:
-    matchNames:
-      - monitoring
+          - "https://waln.uk/oDwHe"
+      metricRelabelings:
+        - sourceLabels:
+            - "instance"
+          targetLabel: "instance"
+          replacement: "https://waln.uk/oDwHe"
+          action: "replace"
+        - sourceLabels:
+            - "target"
+          targetLabel: "target"
+          replacement: "walnuk-back"
+          action: "replace"
+  jobLabel: "blackbox-exporter"
   selector:
     matchLabels:
-      app.kubernetes.io/instance: blackbox-exporter
-      app.kubernetes.io/name: prometheus-blackbox-exporter
+      app.kubernetes.io/name: "prometheus-blackbox-exporter"
+      app.kubernetes.io/instance: "blackbox-exporter"
+  namespaceSelector:
+    matchNames:
+      - "monitoring"
 ---
-apiVersion: monitoring.coreos.com/v1
-kind: ServiceMonitor
+apiVersion: "monitoring.coreos.com/v1"
+kind: "ServiceMonitor"
 metadata:
+  name: "blackbox-exporter-prometheus-blackbox-exporter-zitadel"
+  namespace: "monitoring"
   labels:
-    app.kubernetes.io/instance: blackbox-exporter
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: prometheus-blackbox-exporter
-    app.kubernetes.io/version: v0.30.0
-    helm.sh/chart: prometheus-blackbox-exporter-12.1.1
-  name: blackbox-exporter-prometheus-blackbox-exporter-zitadel
-  namespace: monitoring
+    helm.sh/chart: "prometheus-blackbox-exporter-12.1.1"
+    app.kubernetes.io/name: "prometheus-blackbox-exporter"
+    app.kubernetes.io/instance: "blackbox-exporter"
+    app.kubernetes.io/version: "v0.30.0"
+    app.kubernetes.io/managed-by: "Helm"
 spec:
   endpoints:
-    - honorTimestamps: true
-      interval: 30s
-      metricRelabelings:
-        - action: replace
-          replacement: https://auth.walnuts.dev/healthz
-          sourceLabels:
-            - instance
-          targetLabel: instance
-        - action: replace
-          replacement: zitadel
-          sourceLabels:
-            - target
-          targetLabel: target
+    - port: "http"
+      scheme: "http"
+      path: "/probe"
+      interval: "30s"
+      scrapeTimeout: "30s"
+      honorTimestamps: true
       params:
         module:
-          - http_2xx
+          - "http_2xx"
         target:
-          - https://auth.walnuts.dev/healthz
-      path: /probe
-      port: http
-      scheme: http
-      scrapeTimeout: 30s
-  jobLabel: blackbox-exporter
-  namespaceSelector:
-    matchNames:
-      - monitoring
+          - "https://auth.walnuts.dev/healthz"
+      metricRelabelings:
+        - sourceLabels:
+            - "instance"
+          targetLabel: "instance"
+          replacement: "https://auth.walnuts.dev/healthz"
+          action: "replace"
+        - sourceLabels:
+            - "target"
+          targetLabel: "target"
+          replacement: "zitadel"
+          action: "replace"
+  jobLabel: "blackbox-exporter"
   selector:
     matchLabels:
-      app.kubernetes.io/instance: blackbox-exporter
-      app.kubernetes.io/name: prometheus-blackbox-exporter
+      app.kubernetes.io/name: "prometheus-blackbox-exporter"
+      app.kubernetes.io/instance: "blackbox-exporter"
+  namespaceSelector:
+    matchNames:
+      - "monitoring"
 ---
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
+apiVersion: "networking.k8s.io/v1"
+kind: "NetworkPolicy"
 metadata:
-  name: blackbox-exporter
-  namespace: monitoring
+  name: "blackbox-exporter"
+  namespace: "monitoring"
 spec:
   egress:
     - ports:
         - port: 10025
-          protocol: TCP
+          protocol: "TCP"
         - port: 10993
-          protocol: TCP
+          protocol: "TCP"
       to:
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: envoy-gateway-system
+              kubernetes.io/metadata.name: "envoy-gateway-system"
           podSelector:
             matchLabels:
-              app.kubernetes.io/component: proxy
-              app.kubernetes.io/managed-by: envoy-gateway
-              app.kubernetes.io/name: envoy
+              app.kubernetes.io/component: "proxy"
+              app.kubernetes.io/managed-by: "envoy-gateway"
+              app.kubernetes.io/name: "envoy"
     - ports:
         - port: 53
-          protocol: UDP
+          protocol: "UDP"
         - port: 53
-          protocol: TCP
+          protocol: "TCP"
       to:
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: kube-system
+              kubernetes.io/metadata.name: "kube-system"
           podSelector:
             matchLabels:
-              k8s-app: kube-dns
+              k8s-app: "kube-dns"
     - ports:
         - port: 8080
-          protocol: TCP
+          protocol: "TCP"
       to:
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: mcl-website
+              kubernetes.io/metadata.name: "mcl-website"
           podSelector:
             matchLabels:
-              app: mcl-playground-api
-              app.kubernetes.io/name: mcl-playground-api
+              app: "mcl-playground-api"
+              app.kubernetes.io/name: "mcl-playground-api"
     - ports:
         - port: 80
-          protocol: TCP
+          protocol: "TCP"
         - port: 443
-          protocol: TCP
+          protocol: "TCP"
       to:
         - ipBlock:
-            cidr: 0.0.0.0/0
+            cidr: "0.0.0.0/0"
             except:
-              - 0.0.0.0/8
-              - 10.0.0.0/8
-              - 100.64.0.0/10
-              - 127.0.0.0/8
-              - 169.254.0.0/16
-              - 172.16.0.0/12
-              - 192.0.0.0/24
-              - 192.0.2.0/24
-              - 192.168.0.0/16
-              - 198.18.0.0/15
-              - 198.51.100.0/24
-              - 203.0.113.0/24
-              - 224.0.0.0/4
-              - 240.0.0.0/4
+              - "0.0.0.0/8"
+              - "10.0.0.0/8"
+              - "100.64.0.0/10"
+              - "127.0.0.0/8"
+              - "169.254.0.0/16"
+              - "172.16.0.0/12"
+              - "192.0.0.0/24"
+              - "192.0.2.0/24"
+              - "192.168.0.0/16"
+              - "198.18.0.0/15"
+              - "198.51.100.0/24"
+              - "203.0.113.0/24"
+              - "224.0.0.0/4"
+              - "240.0.0.0/4"
         - ipBlock:
-            cidr: ::/0
+            cidr: "::/0"
             except:
-              - ::/128
-              - ::1/128
-              - 64:ff9b::/96
-              - 100::/64
-              - 2001:db8::/32
-              - fc00::/7
-              - fe80::/10
-              - ff00::/8
+              - "::/128"
+              - "::1/128"
+              - "64:ff9b::/96"
+              - "100::/64"
+              - "2001:db8::/32"
+              - "fc00::/7"
+              - "fe80::/10"
+              - "ff00::/8"
   ingress:
     - from:
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: opentelemetry-collector
+              kubernetes.io/metadata.name: "opentelemetry-collector"
           podSelector:
             matchLabels:
-              app.kubernetes.io/component: opentelemetry-collector
-              app.kubernetes.io/instance: opentelemetry-collector.prometheus
+              app.kubernetes.io/component: "opentelemetry-collector"
+              app.kubernetes.io/instance: "opentelemetry-collector.prometheus"
       ports:
         - port: 9115
-          protocol: TCP
+          protocol: "TCP"
   podSelector:
     matchLabels:
-      app.kubernetes.io/instance: blackbox-exporter
-      app.kubernetes.io/name: prometheus-blackbox-exporter
+      app.kubernetes.io/instance: "blackbox-exporter"
+      app.kubernetes.io/name: "prometheus-blackbox-exporter"
   policyTypes:
-    - Ingress
-    - Egress
+    - "Ingress"
+    - "Egress"
 ---
-apiVersion: monitoring.coreos.com/v1
-kind: PrometheusRule
+apiVersion: "monitoring.coreos.com/v1"
+kind: "PrometheusRule"
 metadata:
+  name: "blackbox-alerts-horse"
+  namespace: "monitoring"
   labels:
-    release: prometheus-stack
-  name: blackbox-alerts-horse
-  namespace: monitoring
+    release: "prometheus-stack"
 spec:
   groups:
-    - name: horse.public-probe
+    - name: "horse.public-probe"
       rules:
-        - alert: HorsePublicProbeFailed
+        - alert: "HorsePublicProbeFailed"
           annotations:
-            description: The Blackbox probe for {{ $labels.instance }} has failed continuously for 5 minutes.
-            summary: Horse public health probe is failing
-          expr: probe_success{target="horse"} == 0
-          for: 5m
+            description: "The Blackbox probe for {{ $labels.instance }} has failed continuously for 5 minutes."
+            summary: "Horse public health probe is failing"
+          expr: "probe_success{target=\"horse\"} == 0"
+          for: "5m"
           labels:
-            severity: warning
+            severity: "warning"
 ---
-apiVersion: monitoring.coreos.com/v1
-kind: ServiceMonitor
+apiVersion: "monitoring.coreos.com/v1"
+kind: "ServiceMonitor"
 metadata:
-  name: blackbox-alerts-coder
-  namespace: monitoring
+  name: "blackbox-alerts-coder"
+  namespace: "monitoring"
 spec:
   endpoints:
     - honorTimestamps: true
-      interval: 30s
+      interval: "30s"
       metricRelabelings:
-        - action: replace
-          replacement: https://coder.walnuts.dev/healthz
+        - action: "replace"
+          replacement: "https://coder.walnuts.dev/healthz"
           sourceLabels:
-            - instance
-          targetLabel: instance
-        - action: replace
-          replacement: coder
+            - "instance"
+          targetLabel: "instance"
+        - action: "replace"
+          replacement: "coder"
           sourceLabels:
-            - target
-          targetLabel: target
+            - "target"
+          targetLabel: "target"
       params:
         module:
-          - http_2xx
+          - "http_2xx"
         target:
-          - https://coder.walnuts.dev/healthz
-      path: /probe
-      port: http
-      scheme: http
-      scrapeTimeout: 30s
-  jobLabel: blackbox-exporter
+          - "https://coder.walnuts.dev/healthz"
+      path: "/probe"
+      port: "http"
+      scheme: "http"
+      scrapeTimeout: "30s"
+  jobLabel: "blackbox-exporter"
   namespaceSelector:
     matchNames:
-      - monitoring
+      - "monitoring"
   selector:
     matchLabels:
-      app.kubernetes.io/instance: blackbox-exporter
-      app.kubernetes.io/name: prometheus-blackbox-exporter
+      app.kubernetes.io/instance: "blackbox-exporter"
+      app.kubernetes.io/name: "prometheus-blackbox-exporter"
 ---
-apiVersion: monitoring.coreos.com/v1
-kind: ServiceMonitor
+apiVersion: "monitoring.coreos.com/v1"
+kind: "ServiceMonitor"
 metadata:
-  name: blackbox-alerts-horse
-  namespace: monitoring
+  name: "blackbox-alerts-horse"
+  namespace: "monitoring"
 spec:
   endpoints:
     - honorTimestamps: true
-      interval: 30s
+      interval: "30s"
       metricRelabelings:
-        - action: replace
-          replacement: https://horse.walnuts.dev/healthz
+        - action: "replace"
+          replacement: "https://horse.walnuts.dev/healthz"
           sourceLabels:
-            - instance
-          targetLabel: instance
-        - action: replace
-          replacement: horse
+            - "instance"
+          targetLabel: "instance"
+        - action: "replace"
+          replacement: "horse"
           sourceLabels:
-            - target
-          targetLabel: target
+            - "target"
+          targetLabel: "target"
       params:
         module:
-          - http_2xx
+          - "http_2xx"
         target:
-          - https://horse.walnuts.dev/healthz
-      path: /probe
-      port: http
-      scheme: http
-      scrapeTimeout: 30s
-  jobLabel: blackbox-exporter
+          - "https://horse.walnuts.dev/healthz"
+      path: "/probe"
+      port: "http"
+      scheme: "http"
+      scrapeTimeout: "30s"
+  jobLabel: "blackbox-exporter"
   namespaceSelector:
     matchNames:
-      - monitoring
+      - "monitoring"
   selector:
     matchLabels:
-      app.kubernetes.io/instance: blackbox-exporter
-      app.kubernetes.io/name: prometheus-blackbox-exporter
+      app.kubernetes.io/instance: "blackbox-exporter"
+      app.kubernetes.io/name: "prometheus-blackbox-exporter"
 ---
-apiVersion: monitoring.coreos.com/v1
-kind: ServiceMonitor
+apiVersion: "monitoring.coreos.com/v1"
+kind: "ServiceMonitor"
 metadata:
-  name: blackbox-alerts-mcl-playground
-  namespace: monitoring
+  name: "blackbox-alerts-mcl-playground"
+  namespace: "monitoring"
 spec:
   endpoints:
     - honorTimestamps: true
-      interval: 30s
+      interval: "30s"
       metricRelabelings:
-        - action: replace
-          replacement: http://mcl-playground-api.mcl-website.svc.cluster.local:8080/healthz
+        - action: "replace"
+          replacement: "http://mcl-playground-api.mcl-website.svc.cluster.local:8080/healthz"
           sourceLabels:
-            - instance
-          targetLabel: instance
-        - action: replace
-          replacement: mcl-playground-api
+            - "instance"
+          targetLabel: "instance"
+        - action: "replace"
+          replacement: "mcl-playground-api"
           sourceLabels:
-            - target
-          targetLabel: target
+            - "target"
+          targetLabel: "target"
       params:
         module:
-          - http_2xx
+          - "http_2xx"
         target:
-          - http://mcl-playground-api.mcl-website.svc.cluster.local:8080/healthz
-      path: /probe
-      port: http
-      scheme: http
-      scrapeTimeout: 10s
+          - "http://mcl-playground-api.mcl-website.svc.cluster.local:8080/healthz"
+      path: "/probe"
+      port: "http"
+      scheme: "http"
+      scrapeTimeout: "10s"
     - honorTimestamps: true
-      interval: 30s
+      interval: "30s"
       metricRelabelings:
-        - action: replace
-          replacement: https://mcl.walnuts.dev/playground/
+        - action: "replace"
+          replacement: "https://mcl.walnuts.dev/playground/"
           sourceLabels:
-            - instance
-          targetLabel: instance
-        - action: replace
-          replacement: mcl-playground-website
+            - "instance"
+          targetLabel: "instance"
+        - action: "replace"
+          replacement: "mcl-playground-website"
           sourceLabels:
-            - target
-          targetLabel: target
+            - "target"
+          targetLabel: "target"
       params:
         module:
-          - http_2xx
+          - "http_2xx"
         target:
-          - https://mcl.walnuts.dev/playground/
-      path: /probe
-      port: http
-      scheme: http
-      scrapeTimeout: 10s
-  jobLabel: blackbox-exporter
+          - "https://mcl.walnuts.dev/playground/"
+      path: "/probe"
+      port: "http"
+      scheme: "http"
+      scrapeTimeout: "10s"
+  jobLabel: "blackbox-exporter"
   namespaceSelector:
     matchNames:
-      - monitoring
+      - "monitoring"
   selector:
     matchLabels:
-      app.kubernetes.io/instance: blackbox-exporter
-      app.kubernetes.io/name: prometheus-blackbox-exporter
+      app.kubernetes.io/instance: "blackbox-exporter"
+      app.kubernetes.io/name: "prometheus-blackbox-exporter"
 ---
-apiVersion: monitoring.coreos.com/v1
-kind: ServiceMonitor
+apiVersion: "monitoring.coreos.com/v1"
+kind: "ServiceMonitor"
 metadata:
-  name: blackbox-alerts-picca
-  namespace: monitoring
+  name: "blackbox-alerts-picca"
+  namespace: "monitoring"
 spec:
   endpoints:
     - honorTimestamps: true
-      interval: 30s
+      interval: "30s"
       metricRelabelings:
-        - action: replace
-          replacement: https://picca.walnuts.dev/api/health
+        - action: "replace"
+          replacement: "https://picca.walnuts.dev/api/health"
           sourceLabels:
-            - instance
-          targetLabel: instance
-        - action: replace
-          replacement: picca
+            - "instance"
+          targetLabel: "instance"
+        - action: "replace"
+          replacement: "picca"
           sourceLabels:
-            - target
-          targetLabel: target
+            - "target"
+          targetLabel: "target"
       params:
         module:
-          - http_2xx
+          - "http_2xx"
         target:
-          - https://picca.walnuts.dev/api/health
-      path: /probe
-      port: http
-      scheme: http
-      scrapeTimeout: 30s
-  jobLabel: blackbox-exporter
+          - "https://picca.walnuts.dev/api/health"
+      path: "/probe"
+      port: "http"
+      scheme: "http"
+      scrapeTimeout: "30s"
+  jobLabel: "blackbox-exporter"
   namespaceSelector:
     matchNames:
-      - monitoring
+      - "monitoring"
   selector:
     matchLabels:
-      app.kubernetes.io/instance: blackbox-exporter
-      app.kubernetes.io/name: prometheus-blackbox-exporter
+      app.kubernetes.io/instance: "blackbox-exporter"
+      app.kubernetes.io/name: "prometheus-blackbox-exporter"
 ---
-apiVersion: monitoring.coreos.com/v1
-kind: ServiceMonitor
+apiVersion: "monitoring.coreos.com/v1"
+kind: "ServiceMonitor"
 metadata:
-  name: blackbox-alerts-stalwart
-  namespace: monitoring
+  name: "blackbox-alerts-stalwart"
+  namespace: "monitoring"
 spec:
   endpoints:
     - honorTimestamps: true
-      interval: 30s
+      interval: "30s"
       metricRelabelings:
-        - action: replace
-          replacement: https://autoconfig.walnuts.dev/healthz/ready
+        - action: "replace"
+          replacement: "https://autoconfig.walnuts.dev/healthz/ready"
           sourceLabels:
-            - instance
-          targetLabel: instance
-        - action: replace
-          replacement: stalwart
+            - "instance"
+          targetLabel: "instance"
+        - action: "replace"
+          replacement: "stalwart"
           sourceLabels:
-            - target
-          targetLabel: target
+            - "target"
+          targetLabel: "target"
       params:
         module:
-          - http_2xx
+          - "http_2xx"
         target:
-          - https://autoconfig.walnuts.dev/healthz/ready
-      path: /probe
-      port: http
-      scheme: http
-      scrapeTimeout: 30s
-  jobLabel: blackbox-exporter
+          - "https://autoconfig.walnuts.dev/healthz/ready"
+      path: "/probe"
+      port: "http"
+      scheme: "http"
+      scrapeTimeout: "30s"
+  jobLabel: "blackbox-exporter"
   namespaceSelector:
     matchNames:
-      - monitoring
+      - "monitoring"
   selector:
     matchLabels:
-      app.kubernetes.io/instance: blackbox-exporter
-      app.kubernetes.io/name: prometheus-blackbox-exporter
+      app.kubernetes.io/instance: "blackbox-exporter"
+      app.kubernetes.io/name: "prometheus-blackbox-exporter"
 ---
-apiVersion: monitoring.coreos.com/v1
-kind: ServiceMonitor
+apiVersion: "monitoring.coreos.com/v1"
+kind: "ServiceMonitor"
 metadata:
-  name: blackbox-alerts-stalwart-imaps
-  namespace: monitoring
+  name: "blackbox-alerts-stalwart-imaps"
+  namespace: "monitoring"
 spec:
   endpoints:
     - honorTimestamps: true
-      interval: 30s
+      interval: "30s"
       metricRelabelings:
-        - action: replace
-          replacement: envoy-envoy-gateway-system-envoy-gateway-dc2b3bc0.envoy-gateway-system.svc.cluster.local:993
+        - action: "replace"
+          replacement: "envoy-envoy-gateway-system-envoy-gateway-dc2b3bc0.envoy-gateway-system.svc.cluster.local:993"
           sourceLabels:
-            - instance
-          targetLabel: instance
-        - action: replace
-          replacement: stalwart-imaps
+            - "instance"
+          targetLabel: "instance"
+        - action: "replace"
+          replacement: "stalwart-imaps"
           sourceLabels:
-            - target
-          targetLabel: target
+            - "target"
+          targetLabel: "target"
       params:
         module:
-          - imaps
+          - "imaps"
         target:
-          - envoy-envoy-gateway-system-envoy-gateway-dc2b3bc0.envoy-gateway-system.svc.cluster.local:993
-      path: /probe
-      port: http
-      scheme: http
-      scrapeTimeout: 30s
-  jobLabel: blackbox-exporter
+          - "envoy-envoy-gateway-system-envoy-gateway-dc2b3bc0.envoy-gateway-system.svc.cluster.local:993"
+      path: "/probe"
+      port: "http"
+      scheme: "http"
+      scrapeTimeout: "30s"
+  jobLabel: "blackbox-exporter"
   namespaceSelector:
     matchNames:
-      - monitoring
+      - "monitoring"
   selector:
     matchLabels:
-      app.kubernetes.io/instance: blackbox-exporter
-      app.kubernetes.io/name: prometheus-blackbox-exporter
+      app.kubernetes.io/instance: "blackbox-exporter"
+      app.kubernetes.io/name: "prometheus-blackbox-exporter"
 ---
-apiVersion: monitoring.coreos.com/v1
-kind: ServiceMonitor
+apiVersion: "monitoring.coreos.com/v1"
+kind: "ServiceMonitor"
 metadata:
-  name: blackbox-alerts-stalwart-smtp
-  namespace: monitoring
+  name: "blackbox-alerts-stalwart-smtp"
+  namespace: "monitoring"
 spec:
   endpoints:
     - honorTimestamps: true
-      interval: 30s
+      interval: "30s"
       metricRelabelings:
-        - action: replace
-          replacement: envoy-envoy-gateway-system-envoy-gateway-dc2b3bc0.envoy-gateway-system.svc.cluster.local:25
+        - action: "replace"
+          replacement: "envoy-envoy-gateway-system-envoy-gateway-dc2b3bc0.envoy-gateway-system.svc.cluster.local:25"
           sourceLabels:
-            - instance
-          targetLabel: instance
-        - action: replace
-          replacement: stalwart-smtp
+            - "instance"
+          targetLabel: "instance"
+        - action: "replace"
+          replacement: "stalwart-smtp"
           sourceLabels:
-            - target
-          targetLabel: target
+            - "target"
+          targetLabel: "target"
       params:
         module:
-          - smtp_starttls
+          - "smtp_starttls"
         target:
-          - envoy-envoy-gateway-system-envoy-gateway-dc2b3bc0.envoy-gateway-system.svc.cluster.local:25
-      path: /probe
-      port: http
-      scheme: http
-      scrapeTimeout: 30s
-  jobLabel: blackbox-exporter
+          - "envoy-envoy-gateway-system-envoy-gateway-dc2b3bc0.envoy-gateway-system.svc.cluster.local:25"
+      path: "/probe"
+      port: "http"
+      scheme: "http"
+      scrapeTimeout: "30s"
+  jobLabel: "blackbox-exporter"
   namespaceSelector:
     matchNames:
-      - monitoring
+      - "monitoring"
   selector:
     matchLabels:
-      app.kubernetes.io/instance: blackbox-exporter
-      app.kubernetes.io/name: prometheus-blackbox-exporter
+      app.kubernetes.io/instance: "blackbox-exporter"
+      app.kubernetes.io/name: "prometheus-blackbox-exporter"

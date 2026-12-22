@@ -1,108 +1,108 @@
-apiVersion: v1
-kind: ServiceAccount
+apiVersion: "v1"
+kind: "ServiceAccount"
 metadata:
+  name: "argo-workflows-crd-install"
+  namespace: "argo-workflows"
   labels:
-    app: crds
-    app.kubernetes.io/component: crds
-    app.kubernetes.io/instance: argo-workflows
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: argo-workflows-crd-install
-    app.kubernetes.io/part-of: argo-workflows
-    helm.sh/chart: argo-workflows-2.0.22
-  name: argo-workflows-crd-install
-  namespace: argo-workflows
+    helm.sh/chart: "argo-workflows-2.0.22"
+    app.kubernetes.io/name: "argo-workflows-crd-install"
+    app.kubernetes.io/instance: "argo-workflows"
+    app.kubernetes.io/component: "crds"
+    app: "crds"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/part-of: "argo-workflows"
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRole
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRole"
 metadata:
+  name: "argo-workflows-crd-install"
   labels:
-    app: crds
-    app.kubernetes.io/component: crds
-    app.kubernetes.io/instance: argo-workflows
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: argo-workflows-crd-install
-    app.kubernetes.io/part-of: argo-workflows
-    helm.sh/chart: argo-workflows-2.0.22
-  name: argo-workflows-crd-install
+    helm.sh/chart: "argo-workflows-2.0.22"
+    app.kubernetes.io/name: "argo-workflows-crd-install"
+    app.kubernetes.io/instance: "argo-workflows"
+    app.kubernetes.io/component: "crds"
+    app: "crds"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/part-of: "argo-workflows"
 rules:
   - apiGroups:
-      - apiextensions.k8s.io
+      - "apiextensions.k8s.io"
     resources:
-      - customresourcedefinitions
+      - "customresourcedefinitions"
     verbs:
-      - create
-      - get
-      - list
-      - patch
-      - update
+      - "create"
+      - "get"
+      - "list"
+      - "patch"
+      - "update"
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRoleBinding
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRoleBinding"
 metadata:
+  name: "argo-workflows-crd-install"
   labels:
-    app: crds
-    app.kubernetes.io/component: crds
-    app.kubernetes.io/instance: argo-workflows
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: argo-workflows-crd-install
-    app.kubernetes.io/part-of: argo-workflows
-    helm.sh/chart: argo-workflows-2.0.22
-  name: argo-workflows-crd-install
-roleRef:
-  apiGroup: rbac.authorization.k8s.io
-  kind: ClusterRole
-  name: argo-workflows-crd-install
+    helm.sh/chart: "argo-workflows-2.0.22"
+    app.kubernetes.io/name: "argo-workflows-crd-install"
+    app.kubernetes.io/instance: "argo-workflows"
+    app.kubernetes.io/component: "crds"
+    app: "crds"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/part-of: "argo-workflows"
 subjects:
-  - kind: ServiceAccount
-    name: argo-workflows-crd-install
-    namespace: argo-workflows
+  - kind: "ServiceAccount"
+    name: "argo-workflows-crd-install"
+    namespace: "argo-workflows"
+roleRef:
+  apiGroup: "rbac.authorization.k8s.io"
+  kind: "ClusterRole"
+  name: "argo-workflows-crd-install"
 ---
-apiVersion: batch/v1
-kind: Job
+apiVersion: "batch/v1"
+kind: "Job"
 metadata:
+  name: "argo-workflows-crd-install"
+  namespace: "argo-workflows"
   labels:
-    app: crds
-    app.kubernetes.io/component: crds
-    app.kubernetes.io/instance: argo-workflows
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: argo-workflows-crd-install
-    app.kubernetes.io/part-of: argo-workflows
-    helm.sh/chart: argo-workflows-2.0.22
-  name: argo-workflows-crd-install
-  namespace: argo-workflows
+    helm.sh/chart: "argo-workflows-2.0.22"
+    app.kubernetes.io/name: "argo-workflows-crd-install"
+    app.kubernetes.io/instance: "argo-workflows"
+    app.kubernetes.io/component: "crds"
+    app: "crds"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/part-of: "argo-workflows"
 spec:
-  backoffLimit: 3
   template:
     metadata:
       labels:
-        app: crds
-        app.kubernetes.io/component: crds
-        app.kubernetes.io/instance: argo-workflows
-        app.kubernetes.io/managed-by: Helm
-        app.kubernetes.io/name: argo-workflows-crd-install
-        app.kubernetes.io/part-of: argo-workflows
-        helm.sh/chart: argo-workflows-2.0.22
+        helm.sh/chart: "argo-workflows-2.0.22"
+        app.kubernetes.io/name: "argo-workflows-crd-install"
+        app.kubernetes.io/instance: "argo-workflows"
+        app.kubernetes.io/component: "crds"
+        app: "crds"
+        app.kubernetes.io/managed-by: "Helm"
+        app.kubernetes.io/part-of: "argo-workflows"
     spec:
+      serviceAccountName: "argo-workflows-crd-install"
+      volumes:
+        - name: "tmp"
+          emptyDir: {}
       containers:
-        - image: quay.io/argoproj/argo-workflows-crdinstaller:v4.1.7
-          imagePullPolicy: IfNotPresent
-          name: apply
+        - name: "apply"
+          image: "quay.io/argoproj/argo-workflows-crdinstaller:v4.1.7"
+          imagePullPolicy: "IfNotPresent"
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
               drop:
-                - ALL
+                - "ALL"
             readOnlyRootFilesystem: true
             runAsGroup: 8737
             runAsNonRoot: true
             runAsUser: 8737
             seccompProfile:
-              type: RuntimeDefault
+              type: "RuntimeDefault"
           volumeMounts:
-            - mountPath: /tmp
-              name: tmp
-      restartPolicy: Never
-      serviceAccountName: argo-workflows-crd-install
-      volumes:
-        - emptyDir: {}
-          name: tmp
+            - name: "tmp"
+              mountPath: "/tmp"
+      restartPolicy: "Never"
+  backoffLimit: 3

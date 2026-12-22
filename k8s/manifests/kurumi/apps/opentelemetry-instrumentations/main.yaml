@@ -1,33 +1,33 @@
-apiVersion: opentelemetry.io/v1alpha1
-kind: Instrumentation
+apiVersion: "opentelemetry.io/v1alpha1"
+kind: "Instrumentation"
 metadata:
-  name: default
-  namespace: opentelemetry-collector
+  namespace: "opentelemetry-collector"
+  name: "default"
 spec:
   dotnet:
     env:
-      - name: OTEL_EXPORTER_OTLP_ENDPOINT
-        value: http://default-collector.opentelemetry-collector.svc.cluster.local:4318
+      - name: "OTEL_EXPORTER_OTLP_ENDPOINT"
+        value: "http://default-collector.opentelemetry-collector.svc.cluster.local:4318"
   exporter:
-    endpoint: http://default-collector.opentelemetry-collector.svc.cluster.local:4317
+    endpoint: "http://default-collector.opentelemetry-collector.svc.cluster.local:4317"
   go:
     env:
-      - name: OTEL_EXPORTER_OTLP_ENDPOINT
-        value: http://default-collector.opentelemetry-collector.svc.cluster.local:4318
+      - name: "OTEL_EXPORTER_OTLP_ENDPOINT"
+        value: "http://default-collector.opentelemetry-collector.svc.cluster.local:4318"
     resourceRequirements:
       limits:
-        cpu: 500m
-        memory: 512Mi
+        cpu: "500m"
+        memory: "512Mi"
       requests:
-        cpu: 50m
-        memory: 32Mi
+        cpu: "50m"
+        memory: "32Mi"
   propagators:
-    - tracecontext
-    - baggage
+    - "tracecontext"
+    - "baggage"
   python:
     env:
-      - name: OTEL_EXPORTER_OTLP_ENDPOINT
-        value: http://default-collector.opentelemetry-collector.svc.cluster.local:4318
+      - name: "OTEL_EXPORTER_OTLP_ENDPOINT"
+        value: "http://default-collector.opentelemetry-collector.svc.cluster.local:4318"
   sampler:
     argument: "1"
-    type: parentbased_traceidratio
+    type: "parentbased_traceidratio"

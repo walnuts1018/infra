@@ -1,219 +1,219 @@
-apiVersion: cilium.io/v2
-kind: CiliumLoadBalancerIPPool
+apiVersion: "cilium.io/v2"
+kind: "CiliumLoadBalancerIPPool"
 metadata:
-  name: biscuit-backup
+  name: "biscuit-backup"
 spec:
   blocks:
-    - start: 192.168.16.10
-      stop: 192.168.16.10
-    - cidr: fd7e:bc2d:5f4a:2300::10/128
+    - start: "192.168.16.10"
+      stop: "192.168.16.10"
+    - cidr: "fd7e:bc2d:5f4a:2300::10/128"
   serviceSelector:
     matchLabels:
       walnuts.dev/biscuit-backup: "true"
 ---
-apiVersion: cilium.io/v2
-kind: CiliumBGPAdvertisement
+apiVersion: "cilium.io/v2"
+kind: "CiliumBGPAdvertisement"
 metadata:
+  name: "biscuit-backup"
   labels:
-    bgp.cilium.io/advertise: biscuit-backup
-  name: biscuit-backup
+    bgp.cilium.io/advertise: "biscuit-backup"
 spec:
   advertisements:
-    - advertisementType: Service
+    - advertisementType: "Service"
+      service:
+        addresses:
+          - "LoadBalancerIP"
       selector:
         matchLabels:
           walnuts.dev/biscuit-backup: "true"
-      service:
-        addresses:
-          - LoadBalancerIP
 ---
-apiVersion: cilium.io/v2
-kind: CiliumBGPPeerConfig
+apiVersion: "cilium.io/v2"
+kind: "CiliumBGPPeerConfig"
 metadata:
-  name: vanilla
+  name: "vanilla"
 spec:
-  authSecretRef: cilium-bgp-auth
-  families:
-    - advertisements:
-        matchLabels:
-          bgp.cilium.io/advertise: biscuit-backup
-      afi: ipv4
-      safi: unicast
+  authSecretRef: "cilium-bgp-auth"
   timers:
     holdTimeSeconds: 9
     keepAliveTimeSeconds: 3
----
-apiVersion: cilium.io/v2
-kind: CiliumBGPPeerConfig
-metadata:
-  name: vanilla-v6
-spec:
-  authSecretRef: cilium-bgp-auth
   families:
-    - advertisements:
+    - afi: "ipv4"
+      safi: "unicast"
+      advertisements:
         matchLabels:
-          bgp.cilium.io/advertise: biscuit-backup
-      afi: ipv6
-      safi: unicast
+          bgp.cilium.io/advertise: "biscuit-backup"
+---
+apiVersion: "cilium.io/v2"
+kind: "CiliumBGPPeerConfig"
+metadata:
+  name: "vanilla-v6"
+spec:
+  authSecretRef: "cilium-bgp-auth"
   timers:
     holdTimeSeconds: 9
     keepAliveTimeSeconds: 3
+  families:
+    - afi: "ipv6"
+      safi: "unicast"
+      advertisements:
+        matchLabels:
+          bgp.cilium.io/advertise: "biscuit-backup"
 ---
-apiVersion: cilium.io/v2
-kind: CiliumBGPClusterConfig
+apiVersion: "cilium.io/v2"
+kind: "CiliumBGPClusterConfig"
 metadata:
-  name: biscuit
+  name: "biscuit"
 spec:
-  bgpInstances:
-    - localASN: 65020
-      name: server-vlan
-      peers:
-        - name: vanilla
-          peerASN: 65001
-          peerAddress: 192.168.120.1
-          peerConfigRef:
-            name: vanilla
-        - name: vanilla-v6
-          peerASN: 65001
-          peerAddress: fd7e:bc2d:5f4a:120::1
-          peerConfigRef:
-            name: vanilla-v6
   nodeSelector:
     matchLabels:
-      kubernetes.io/hostname: eclair
+      kubernetes.io/hostname: "eclair"
+  bgpInstances:
+    - name: "server-vlan"
+      localASN: 65020
+      peers:
+        - name: "vanilla"
+          peerASN: 65001
+          peerAddress: "192.168.120.1"
+          peerConfigRef:
+            name: "vanilla"
+        - name: "vanilla-v6"
+          peerASN: 65001
+          peerAddress: "fd7e:bc2d:5f4a:120::1"
+          peerConfigRef:
+            name: "vanilla-v6"
 ---
-apiVersion: cilium.io/v2
-kind: CiliumBGPNodeConfigOverride
+apiVersion: "cilium.io/v2"
+kind: "CiliumBGPNodeConfigOverride"
 metadata:
-  name: eclair
+  name: "eclair"
 spec:
   bgpInstances:
-    - name: server-vlan
+    - name: "server-vlan"
       peers:
-        - localAddress: fd7e:bc2d:5f4a:120::15
-          name: vanilla-v6
+        - name: "vanilla-v6"
+          localAddress: "fd7e:bc2d:5f4a:120::15"
 ---
-apiVersion: cilium.io/v2
-kind: CiliumClusterwideNetworkPolicy
+apiVersion: "cilium.io/v2"
+kind: "CiliumClusterwideNetworkPolicy"
 metadata:
-  name: talos-host-ingress
+  name: "talos-host-ingress"
 spec:
+  nodeSelector:
+    matchLabels:
+      walnuts.dev/host-firewall: "enabled"
   ingress:
     - fromEntities:
-        - host
+        - "host"
     - fromCIDR:
-        - ::/0
+        - "::/0"
       icmps:
         - fields:
-            - family: IPv6
+            - family: "IPv6"
               type: 1
-            - family: IPv6
+            - family: "IPv6"
               type: 2
-            - family: IPv6
+            - family: "IPv6"
               type: 3
-            - family: IPv6
+            - family: "IPv6"
               type: 4
-            - family: IPv6
+            - family: "IPv6"
               type: 134
-            - family: IPv6
+            - family: "IPv6"
               type: 135
-            - family: IPv6
+            - family: "IPv6"
               type: 136
     - fromCIDR:
-        - 192.168.120.1/32
-        - fd7e:bc2d:5f4a:120::1/128
+        - "192.168.120.1/32"
+        - "fd7e:bc2d:5f4a:120::1/128"
       toPorts:
         - ports:
             - port: "179"
-              protocol: TCP
+              protocol: "TCP"
     - fromCIDR:
-        - 192.168.100.4/32
-        - 192.168.100.6/32
-        - 192.168.100.7/32
-        - 192.168.20.2/32
-        - 192.168.120.15/32
-        - fd7e:bc2d:5f4a:120::15/128
+        - "192.168.100.4/32"
+        - "192.168.100.6/32"
+        - "192.168.100.7/32"
+        - "192.168.20.2/32"
+        - "192.168.120.15/32"
+        - "fd7e:bc2d:5f4a:120::15/128"
       toPorts:
         - ports:
             - port: "50000"
-              protocol: TCP
+              protocol: "TCP"
     - fromCIDR:
-        - 192.168.100.4/32
-        - 192.168.100.6/32
-        - 192.168.100.7/32
-        - 192.168.20.2/32
-        - 192.168.120.15/32
-        - fd7e:bc2d:5f4a:120::15/128
-        - 10.245.0.0/16
-        - fd7e:bc2d:5f4a:2100::/56
+        - "192.168.100.4/32"
+        - "192.168.100.6/32"
+        - "192.168.100.7/32"
+        - "192.168.20.2/32"
+        - "192.168.120.15/32"
+        - "fd7e:bc2d:5f4a:120::15/128"
+        - "10.245.0.0/16"
+        - "fd7e:bc2d:5f4a:2100::/56"
       toPorts:
         - ports:
             - port: "6443"
-              protocol: TCP
+              protocol: "TCP"
     - fromCIDR:
-        - 192.168.120.1/32
+        - "192.168.120.1/32"
       toPorts:
         - ports:
             - port: "68"
-              protocol: UDP
+              protocol: "UDP"
     - fromEndpoints:
         - matchExpressions:
-            - key: k8s:io.kubernetes.pod.namespace
-              operator: In
+            - key: "k8s:io.kubernetes.pod.namespace"
+              operator: "In"
               values:
-                - kube-system
-                - cilium-system
-                - argocd
-                - opentelemetry-collector
-                - kube-state-metrics
-                - seaweedfs
+                - "kube-system"
+                - "cilium-system"
+                - "argocd"
+                - "opentelemetry-collector"
+                - "kube-state-metrics"
+                - "seaweedfs"
       toPorts:
         - ports:
             - port: "6443"
-              protocol: TCP
+              protocol: "TCP"
     - fromEndpoints:
         - matchExpressions:
-            - key: k8s:io.kubernetes.pod.namespace
-              operator: In
+            - key: "k8s:io.kubernetes.pod.namespace"
+              operator: "In"
               values:
-                - kube-system
-                - opentelemetry-collector
+                - "kube-system"
+                - "opentelemetry-collector"
       toPorts:
         - ports:
             - port: "10250"
-              protocol: TCP
+              protocol: "TCP"
     - fromCIDR:
-        - 192.168.120.15/32
-        - fd7e:bc2d:5f4a:120::15/128
+        - "192.168.120.15/32"
+        - "fd7e:bc2d:5f4a:120::15/128"
       toPorts:
         - ports:
             - port: "2379"
-              protocol: TCP
+              protocol: "TCP"
             - port: "2380"
-              protocol: TCP
+              protocol: "TCP"
             - port: "50001"
-              protocol: TCP
+              protocol: "TCP"
             - port: "10250"
-              protocol: TCP
+              protocol: "TCP"
     - fromEndpoints:
         - matchExpressions:
-            - key: k8s:io.kubernetes.pod.namespace
-              operator: In
+            - key: "k8s:io.kubernetes.pod.namespace"
+              operator: "In"
               values:
-                - cilium-system
+                - "cilium-system"
       toPorts:
         - ports:
             - port: "4244"
-              protocol: TCP
+              protocol: "TCP"
     - fromCIDR:
-        - 192.168.120.15/32
-        - fd7e:bc2d:5f4a:120::15/128
-        - 10.245.0.0/16
-        - fd7e:bc2d:5f4a:2100::/56
+        - "192.168.120.15/32"
+        - "fd7e:bc2d:5f4a:120::15/128"
+        - "10.245.0.0/16"
+        - "fd7e:bc2d:5f4a:2100::/56"
       toPorts:
         - ports:
             - port: "4244"
-              protocol: TCP
-  nodeSelector:
-    matchLabels:
-      walnuts.dev/host-firewall: enabled
+              protocol: "TCP"

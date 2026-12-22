@@ -1,311 +1,311 @@
-apiVersion: apps/v1
-kind: Deployment
+apiVersion: "apps/v1"
+kind: "Deployment"
 metadata:
+  name: "actions-runner-controller-gha-rs-controller"
+  namespace: "arc-systems"
   labels:
-    actions.github.com/controller-service-account-name: actions-runner-controller-gha-rs-controller
-    actions.github.com/controller-service-account-namespace: arc-systems
-    app.kubernetes.io/instance: actions-runner-controller
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: gha-rs-controller
-    app.kubernetes.io/namespace: arc-systems
-    app.kubernetes.io/part-of: gha-rs-controller
-    app.kubernetes.io/version: 0.15.1
-    helm.sh/chart: gha-rs-controller-0.15.1
-  name: actions-runner-controller-gha-rs-controller
-  namespace: arc-systems
+    helm.sh/chart: "gha-rs-controller-0.15.1"
+    app.kubernetes.io/name: "gha-rs-controller"
+    app.kubernetes.io/namespace: "arc-systems"
+    app.kubernetes.io/instance: "actions-runner-controller"
+    app.kubernetes.io/version: "0.15.1"
+    app.kubernetes.io/part-of: "gha-rs-controller"
+    app.kubernetes.io/managed-by: "Helm"
+    actions.github.com/controller-service-account-namespace: "arc-systems"
+    actions.github.com/controller-service-account-name: "actions-runner-controller-gha-rs-controller"
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app.kubernetes.io/instance: actions-runner-controller
-      app.kubernetes.io/name: gha-rs-controller
-      app.kubernetes.io/namespace: arc-systems
+      app.kubernetes.io/name: "gha-rs-controller"
+      app.kubernetes.io/namespace: "arc-systems"
+      app.kubernetes.io/instance: "actions-runner-controller"
   template:
     metadata:
       annotations:
-        kubectl.kubernetes.io/default-container: manager
+        kubectl.kubernetes.io/default-container: "manager"
       labels:
-        app.kubernetes.io/component: controller-manager
-        app.kubernetes.io/instance: actions-runner-controller
-        app.kubernetes.io/name: gha-rs-controller
-        app.kubernetes.io/namespace: arc-systems
-        app.kubernetes.io/part-of: gha-rs-controller
-        app.kubernetes.io/version: 0.15.1
+        app.kubernetes.io/part-of: "gha-rs-controller"
+        app.kubernetes.io/component: "controller-manager"
+        app.kubernetes.io/version: "0.15.1"
+        app.kubernetes.io/name: "gha-rs-controller"
+        app.kubernetes.io/namespace: "arc-systems"
+        app.kubernetes.io/instance: "actions-runner-controller"
     spec:
+      serviceAccountName: "actions-runner-controller-gha-rs-controller"
       containers:
-        - args:
-            - --auto-scaling-runner-set-only
-            - --log-level=info
-            - --log-format=json
-            - --autoscaling-runner-set-max-concurrent-reconciles=2
-            - --autoscaling-listener-max-concurrent-reconciles=2
-            - --ephemeral-runner-set-max-concurrent-reconciles=2
-            - --ephemeral-runner-max-concurrent-reconciles=4
-            - --listener-metrics-addr=:8080
-            - --listener-metrics-endpoint=/metrics
-            - --metrics-addr=:8080
-            - --exclude-label-propagation-prefix=argocd.argoproj.io/instance
+        - name: "manager"
+          image: "ghcr.io/actions/gha-runner-scale-set-controller:0.15.1"
+          imagePullPolicy: "IfNotPresent"
+          args:
+            - "--auto-scaling-runner-set-only"
+            - "--log-level=info"
+            - "--log-format=json"
+            - "--autoscaling-runner-set-max-concurrent-reconciles=2"
+            - "--autoscaling-listener-max-concurrent-reconciles=2"
+            - "--ephemeral-runner-set-max-concurrent-reconciles=2"
+            - "--ephemeral-runner-max-concurrent-reconciles=4"
+            - "--listener-metrics-addr=:8080"
+            - "--listener-metrics-endpoint=/metrics"
+            - "--metrics-addr=:8080"
+            - "--exclude-label-propagation-prefix=argocd.argoproj.io/instance"
           command:
-            - /manager
-          env:
-            - name: CONTROLLER_MANAGER_CONTAINER_IMAGE
-              value: ghcr.io/actions/gha-runner-scale-set-controller:0.15.1
-            - name: CONTROLLER_MANAGER_POD_NAMESPACE
-              valueFrom:
-                fieldRef:
-                  fieldPath: metadata.namespace
-          image: ghcr.io/actions/gha-runner-scale-set-controller:0.15.1
-          imagePullPolicy: IfNotPresent
-          name: manager
+            - "/manager"
           ports:
             - containerPort: 8080
-              name: metrics
-              protocol: TCP
+              protocol: "TCP"
+              name: "metrics"
+          env:
+            - name: "CONTROLLER_MANAGER_CONTAINER_IMAGE"
+              value: "ghcr.io/actions/gha-runner-scale-set-controller:0.15.1"
+            - name: "CONTROLLER_MANAGER_POD_NAMESPACE"
+              valueFrom:
+                fieldRef:
+                  fieldPath: "metadata.namespace"
           resources:
             limits:
-              memory: 512Mi
+              memory: "512Mi"
             requests:
-              cpu: 5m
-              memory: 52Mi
+              cpu: "5m"
+              memory: "52Mi"
           volumeMounts:
-            - mountPath: /tmp
-              name: tmp
-      serviceAccountName: actions-runner-controller-gha-rs-controller
+            - mountPath: "/tmp"
+              name: "tmp"
       terminationGracePeriodSeconds: 35
+      volumes:
+        - name: "tmp"
+          emptyDir: {}
       topologySpreadConstraints:
         - labelSelector:
             matchLabels:
-              app.kubernetes.io/instance: actions-runner-controller
-              app.kubernetes.io/name: gha-rs-controller
+              app.kubernetes.io/instance: "actions-runner-controller"
+              app.kubernetes.io/name: "gha-rs-controller"
           maxSkew: 1
-          topologyKey: kubernetes.io/hostname
-          whenUnsatisfiable: ScheduleAnyway
-      volumes:
-        - emptyDir: {}
-          name: tmp
+          topologyKey: "kubernetes.io/hostname"
+          whenUnsatisfiable: "ScheduleAnyway"
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRole
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRole"
 metadata:
-  name: actions-runner-controller-gha-rs-controller
+  name: "actions-runner-controller-gha-rs-controller"
 rules:
   - apiGroups:
-      - actions.github.com
+      - "actions.github.com"
     resources:
-      - autoscalingrunnersets
+      - "autoscalingrunnersets"
     verbs:
-      - create
-      - delete
-      - get
-      - list
-      - patch
-      - update
-      - watch
+      - "create"
+      - "delete"
+      - "get"
+      - "list"
+      - "patch"
+      - "update"
+      - "watch"
   - apiGroups:
-      - actions.github.com
+      - "actions.github.com"
     resources:
-      - autoscalingrunnersets/finalizers
+      - "autoscalingrunnersets/finalizers"
     verbs:
-      - patch
-      - update
+      - "patch"
+      - "update"
   - apiGroups:
-      - actions.github.com
+      - "actions.github.com"
     resources:
-      - autoscalingrunnersets/status
+      - "autoscalingrunnersets/status"
     verbs:
-      - get
-      - patch
-      - update
+      - "get"
+      - "patch"
+      - "update"
   - apiGroups:
-      - actions.github.com
+      - "actions.github.com"
     resources:
-      - autoscalinglisteners
+      - "autoscalinglisteners"
     verbs:
-      - create
-      - delete
-      - get
-      - list
-      - patch
-      - update
-      - watch
+      - "create"
+      - "delete"
+      - "get"
+      - "list"
+      - "patch"
+      - "update"
+      - "watch"
   - apiGroups:
-      - actions.github.com
+      - "actions.github.com"
     resources:
-      - autoscalinglisteners/status
+      - "autoscalinglisteners/status"
     verbs:
-      - get
-      - patch
-      - update
+      - "get"
+      - "patch"
+      - "update"
   - apiGroups:
-      - actions.github.com
+      - "actions.github.com"
     resources:
-      - autoscalinglisteners/finalizers
+      - "autoscalinglisteners/finalizers"
     verbs:
-      - patch
-      - update
+      - "patch"
+      - "update"
   - apiGroups:
-      - actions.github.com
+      - "actions.github.com"
     resources:
-      - ephemeralrunnersets
+      - "ephemeralrunnersets"
     verbs:
-      - create
-      - delete
-      - get
-      - list
-      - patch
-      - update
-      - watch
+      - "create"
+      - "delete"
+      - "get"
+      - "list"
+      - "patch"
+      - "update"
+      - "watch"
   - apiGroups:
-      - actions.github.com
+      - "actions.github.com"
     resources:
-      - ephemeralrunnersets/status
+      - "ephemeralrunnersets/status"
     verbs:
-      - get
-      - patch
-      - update
+      - "get"
+      - "patch"
+      - "update"
   - apiGroups:
-      - actions.github.com
+      - "actions.github.com"
     resources:
-      - ephemeralrunnersets/finalizers
+      - "ephemeralrunnersets/finalizers"
     verbs:
-      - patch
-      - update
+      - "patch"
+      - "update"
   - apiGroups:
-      - actions.github.com
+      - "actions.github.com"
     resources:
-      - ephemeralrunners
+      - "ephemeralrunners"
     verbs:
-      - create
-      - delete
-      - get
-      - list
-      - patch
-      - update
-      - watch
+      - "create"
+      - "delete"
+      - "get"
+      - "list"
+      - "patch"
+      - "update"
+      - "watch"
   - apiGroups:
-      - actions.github.com
+      - "actions.github.com"
     resources:
-      - ephemeralrunners/finalizers
+      - "ephemeralrunners/finalizers"
     verbs:
-      - patch
-      - update
+      - "patch"
+      - "update"
   - apiGroups:
-      - actions.github.com
+      - "actions.github.com"
     resources:
-      - ephemeralrunners/status
+      - "ephemeralrunners/status"
     verbs:
-      - get
-      - patch
-      - update
-  - apiGroups:
-      - ""
-    resources:
-      - pods
-    verbs:
-      - list
-      - watch
+      - "get"
+      - "patch"
+      - "update"
   - apiGroups:
       - ""
     resources:
-      - serviceaccounts
+      - "pods"
     verbs:
-      - list
-      - watch
+      - "list"
+      - "watch"
   - apiGroups:
-      - rbac.authorization.k8s.io
+      - ""
     resources:
-      - rolebindings
+      - "serviceaccounts"
     verbs:
-      - list
-      - watch
+      - "list"
+      - "watch"
   - apiGroups:
-      - rbac.authorization.k8s.io
+      - "rbac.authorization.k8s.io"
     resources:
-      - roles
+      - "rolebindings"
     verbs:
-      - list
-      - watch
-      - patch
+      - "list"
+      - "watch"
+  - apiGroups:
+      - "rbac.authorization.k8s.io"
+    resources:
+      - "roles"
+    verbs:
+      - "list"
+      - "watch"
+      - "patch"
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRoleBinding
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRoleBinding"
 metadata:
-  name: actions-runner-controller-gha-rs-controller
+  name: "actions-runner-controller-gha-rs-controller"
 roleRef:
-  apiGroup: rbac.authorization.k8s.io
-  kind: ClusterRole
-  name: actions-runner-controller-gha-rs-controller
+  apiGroup: "rbac.authorization.k8s.io"
+  kind: "ClusterRole"
+  name: "actions-runner-controller-gha-rs-controller"
 subjects:
-  - kind: ServiceAccount
-    name: actions-runner-controller-gha-rs-controller
-    namespace: arc-systems
+  - kind: "ServiceAccount"
+    name: "actions-runner-controller-gha-rs-controller"
+    namespace: "arc-systems"
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: Role
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "Role"
 metadata:
-  name: actions-runner-controller-gha-rs-controller-listener
-  namespace: arc-systems
+  name: "actions-runner-controller-gha-rs-controller-listener"
+  namespace: "arc-systems"
 rules:
   - apiGroups:
       - ""
     resources:
-      - pods
+      - "pods"
     verbs:
-      - create
-      - delete
-      - get
-      - patch
+      - "create"
+      - "delete"
+      - "get"
+      - "patch"
   - apiGroups:
       - ""
     resources:
-      - pods/status
+      - "pods/status"
     verbs:
-      - get
+      - "get"
   - apiGroups:
       - ""
     resources:
-      - secrets
+      - "secrets"
     verbs:
-      - create
-      - delete
-      - get
-      - patch
-      - update
+      - "create"
+      - "delete"
+      - "get"
+      - "patch"
+      - "update"
   - apiGroups:
       - ""
     resources:
-      - serviceaccounts
+      - "serviceaccounts"
     verbs:
-      - create
-      - delete
-      - get
-      - patch
-      - update
+      - "create"
+      - "delete"
+      - "get"
+      - "patch"
+      - "update"
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: RoleBinding
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "RoleBinding"
 metadata:
-  name: actions-runner-controller-gha-rs-controller-listener
-  namespace: arc-systems
+  name: "actions-runner-controller-gha-rs-controller-listener"
+  namespace: "arc-systems"
 roleRef:
-  apiGroup: rbac.authorization.k8s.io
-  kind: Role
-  name: actions-runner-controller-gha-rs-controller-listener
+  apiGroup: "rbac.authorization.k8s.io"
+  kind: "Role"
+  name: "actions-runner-controller-gha-rs-controller-listener"
 subjects:
-  - kind: ServiceAccount
-    name: actions-runner-controller-gha-rs-controller
-    namespace: arc-systems
+  - kind: "ServiceAccount"
+    name: "actions-runner-controller-gha-rs-controller"
+    namespace: "arc-systems"
 ---
-apiVersion: v1
-kind: ServiceAccount
+apiVersion: "v1"
+kind: "ServiceAccount"
 metadata:
+  name: "actions-runner-controller-gha-rs-controller"
+  namespace: "arc-systems"
   labels:
-    app.kubernetes.io/instance: actions-runner-controller
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: gha-rs-controller
-    app.kubernetes.io/namespace: arc-systems
-    app.kubernetes.io/part-of: gha-rs-controller
-    app.kubernetes.io/version: 0.15.1
-    helm.sh/chart: gha-rs-controller-0.15.1
-  name: actions-runner-controller-gha-rs-controller
-  namespace: arc-systems
+    helm.sh/chart: "gha-rs-controller-0.15.1"
+    app.kubernetes.io/name: "gha-rs-controller"
+    app.kubernetes.io/namespace: "arc-systems"
+    app.kubernetes.io/instance: "actions-runner-controller"
+    app.kubernetes.io/version: "0.15.1"
+    app.kubernetes.io/part-of: "gha-rs-controller"
+    app.kubernetes.io/managed-by: "Helm"

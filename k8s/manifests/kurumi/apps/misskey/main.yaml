@@ -1,654 +1,626 @@
-apiVersion: barmancloud.cnpg.io/v1
-kind: ObjectStore
+apiVersion: "barmancloud.cnpg.io/v1"
+kind: "ObjectStore"
 metadata:
+  name: "biscuit-store"
+  namespace: "misskey"
   annotations:
-    argocd.argoproj.io/sync-options: Prune=confirm,Delete=confirm
-  name: biscuit-store
-  namespace: misskey
+    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
 spec:
   configuration:
     data:
-      compression: bzip2
-    destinationPath: s3://misskey-backup/
+      compression: "bzip2"
+    destinationPath: "s3://misskey-backup/"
     endpointCA:
-      key: ca_cert
-      name: biscuit-misskey-backup
-    endpointURL: https://192.168.16.10:443
+      key: "ca_cert"
+      name: "biscuit-misskey-backup"
+    endpointURL: "https://192.168.16.10:443"
     s3Credentials:
       accessKeyId:
-        key: access_key
-        name: biscuit-misskey-backup
+        key: "access_key"
+        name: "biscuit-misskey-backup"
       secretAccessKey:
-        key: secret_key
-        name: biscuit-misskey-backup
+        key: "secret_key"
+        name: "biscuit-misskey-backup"
     wal:
-      compression: xz
+      compression: "xz"
   instanceSidecarConfiguration:
     env:
-      - name: AWS_REGION
-        value: us-east-1
-      - name: AWS_DEFAULT_REGION
-        value: us-east-1
-  retentionPolicy: 7d
+      - name: "AWS_REGION"
+        value: "us-east-1"
+      - name: "AWS_DEFAULT_REGION"
+        value: "us-east-1"
+  retentionPolicy: "7d"
 ---
-apiVersion: postgresql.cnpg.io/v1
-kind: ScheduledBackup
+apiVersion: "postgresql.cnpg.io/v1"
+kind: "ScheduledBackup"
 metadata:
+  name: "misskey-postgresql-backup"
   annotations:
-    argocd.argoproj.io/sync-options: Prune=confirm,Delete=confirm
-  name: misskey-postgresql-backup
+    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
 spec:
-  backupOwnerReference: self
+  backupOwnerReference: "self"
   cluster:
-    name: misskey-postgresql
-  method: plugin
+    name: "misskey-postgresql"
+  method: "plugin"
   pluginConfiguration:
-    name: barman-cloud.cloudnative-pg.io
-  schedule: 0 0 18 */3 * *
+    name: "barman-cloud.cloudnative-pg.io"
+  schedule: "0 0 18 */3 * *"
 ---
-apiVersion: postgresql.cnpg.io/v1
-kind: Cluster
+apiVersion: "postgresql.cnpg.io/v1"
+kind: "Cluster"
 metadata:
+  name: "misskey-postgresql"
   annotations:
-    argocd.argoproj.io/sync-options: Prune=confirm,Delete=confirm
-  name: misskey-postgresql
+    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
 spec:
   affinity:
     nodeAffinity:
       requiredDuringSchedulingIgnoredDuringExecution:
         nodeSelectorTerms:
           - matchExpressions:
-              - key: storage.walnuts.dev/slow
-                operator: DoesNotExist
+              - key: "storage.walnuts.dev/slow"
+                operator: "DoesNotExist"
   bootstrap:
     initdb:
-      database: misskey
-      owner: misskey
+      database: "misskey"
+      owner: "misskey"
       secret:
-        name: misskey-db-password-0bfec8
+        name: "misskey-db-password-0bfec8"
   imageCatalogRef:
-    apiGroup: postgresql.cnpg.io
-    kind: ClusterImageCatalog
+    apiGroup: "postgresql.cnpg.io"
+    kind: "ClusterImageCatalog"
     major: 18
-    name: standard
+    name: "standard"
   instances: 1
   plugins:
     - isWALArchiver: true
-      name: barman-cloud.cloudnative-pg.io
+      name: "barman-cloud.cloudnative-pg.io"
       parameters:
-        barmanObjectName: biscuit-store
+        barmanObjectName: "biscuit-store"
   resources:
     limits:
       cpu: "2"
-      memory: 4Gi
+      memory: "4Gi"
     requests:
-      cpu: 12m
-      memory: 600Mi
+      cpu: "12m"
+      memory: "600Mi"
   storage:
-    size: 10Gi
-    storageClass: local-path
+    size: "10Gi"
+    storageClass: "local-path"
   superuserSecret:
-    name: superuser-secret
+    name: "superuser-secret"
 ---
-apiVersion: external-secrets.io/v1
-kind: ExternalSecret
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
 metadata:
-  name: misskey-396dc9
+  name: "misskey-396dc9"
 spec:
   data:
     - remoteRef:
-        key: misskey
-        property: dbpassword
-      secretKey: dbPassword
+        key: "misskey"
+        property: "dbpassword"
+      secretKey: "dbPassword"
     - remoteRef:
-        key: redis
-        property: password
-      secretKey: redisPassword
-  refreshInterval: 1m
+        key: "redis"
+        property: "password"
+      secretKey: "redisPassword"
+  refreshInterval: "1m"
   secretStoreRef:
-    kind: ClusterSecretStore
-    name: onepassword
+    kind: "ClusterSecretStore"
+    name: "onepassword"
   target:
-    name: misskey-396dc9
+    name: "misskey-396dc9"
     template:
       data:
-        dbPassword: '{{ .dbPassword }}'
-        redisPassword: '{{ .redisPassword }}'
-      engineVersion: v2
+        dbPassword: "{{ .dbPassword }}"
+        redisPassword: "{{ .redisPassword }}"
+      engineVersion: "v2"
       templateFrom:
         - configMap:
             items:
-              - key: default.yml
-                templateAs: Values
-            name: misskey
-          target: Data
-      type: Opaque
+              - key: "default.yml"
+                templateAs: "Values"
+            name: "misskey"
+          target: "Data"
+      type: "Opaque"
 ---
-apiVersion: external-secrets.io/v1
-kind: ExternalSecret
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
 metadata:
-  name: biscuit-misskey-backup
-  namespace: misskey
+  name: "biscuit-misskey-backup"
+  namespace: "misskey"
 spec:
-  data:
-    - remoteRef:
-        key: biscuit-misskey-backup
-        property: access_key
-      secretKey: access_key
-    - remoteRef:
-        key: biscuit-misskey-backup
-        property: secret_key
-      secretKey: secret_key
-    - remoteRef:
-        key: biscuit-misskey-backup
-        property: ca_cert
-      secretKey: ca_cert
-  refreshInterval: 1m
   secretStoreRef:
-    kind: ClusterSecretStore
-    name: onepassword
+    name: "onepassword"
+    kind: "ClusterSecretStore"
+  refreshInterval: "1m"
   target:
-    name: biscuit-misskey-backup
+    name: "biscuit-misskey-backup"
     template:
-      engineVersion: v2
-      type: Opaque
+      engineVersion: "v2"
+      type: "Opaque"
+  data:
+    - secretKey: "access_key"
+      remoteRef:
+        key: "biscuit-misskey-backup"
+        property: "access_key"
+    - secretKey: "secret_key"
+      remoteRef:
+        key: "biscuit-misskey-backup"
+        property: "secret_key"
+    - secretKey: "ca_cert"
+      remoteRef:
+        key: "biscuit-misskey-backup"
+        property: "ca_cert"
 ---
-apiVersion: external-secrets.io/v1
-kind: ExternalSecret
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
 metadata:
-  name: misskey-db-password-0bfec8
+  name: "misskey-db-password-0bfec8"
 spec:
   data:
     - remoteRef:
-        key: misskey
-        property: dbpassword
-      secretKey: password
-  refreshInterval: 1m
+        key: "misskey"
+        property: "dbpassword"
+      secretKey: "password"
+  refreshInterval: "1m"
   secretStoreRef:
-    kind: ClusterSecretStore
-    name: onepassword
+    kind: "ClusterSecretStore"
+    name: "onepassword"
   target:
-    name: misskey-db-password-0bfec8
+    name: "misskey-db-password-0bfec8"
     template:
       data:
-        password: '{{ .password }}'
-        username: misskey
-      engineVersion: v2
-      type: kubernetes.io/basic-auth
+        password: "{{ .password }}"
+        username: "misskey"
+      engineVersion: "v2"
+      type: "kubernetes.io/basic-auth"
 ---
-apiVersion: monitoring.coreos.com/v1
-kind: PodMonitor
+apiVersion: "monitoring.coreos.com/v1"
+kind: "PodMonitor"
 metadata:
   labels:
-    app: misskey
-    app.kubernetes.io/name: misskey
-  name: cnpg-cluster-instance
-  namespace: misskey
+    app: "misskey"
+    app.kubernetes.io/name: "misskey"
+  name: "cnpg-cluster-instance"
+  namespace: "misskey"
 spec:
   podMetricsEndpoints:
-    - interval: 30s
-      path: /metrics
-      port: metrics
+    - interval: "30s"
+      path: "/metrics"
+      port: "metrics"
   selector:
     matchLabels:
-      cnpg.io/cluster: misskey-postgresql
-      cnpg.io/podRole: instance
+      cnpg.io/cluster: "misskey-postgresql"
+      cnpg.io/podRole: "instance"
 ---
-apiVersion: gateway.networking.k8s.io/v1
-kind: HTTPRoute
+apiVersion: "gateway.networking.k8s.io/v1"
+kind: "HTTPRoute"
 metadata:
   annotations:
     external-dns-cloudflare.alpha.kubernetes.io/cloudflare-proxied: "true"
-  name: misskey-usercontent
-  namespace: misskey
+  name: "misskey-usercontent"
+  namespace: "misskey"
 spec:
   hostnames:
-    - misskeyusercontent.walnuts.dev
+    - "misskeyusercontent.walnuts.dev"
   parentRefs:
-    - name: envoy-gateway
-      namespace: envoy-gateway-system
+    - name: "envoy-gateway"
+      namespace: "envoy-gateway-system"
   rules:
     - backendRefs:
-        - kind: Service
-          name: seaweedfs-default-s3
-          namespace: seaweedfs
+        - kind: "Service"
+          name: "seaweedfs-default-s3"
+          namespace: "seaweedfs"
           port: 8333
           weight: 1
       filters:
-        - type: URLRewrite
+        - type: "URLRewrite"
           urlRewrite:
-            hostname: seaweedfs.local.walnuts.dev
+            hostname: "seaweedfs.local.walnuts.dev"
             path:
-              replacePrefixMatch: /misskey/files
-              type: ReplacePrefixMatch
+              replacePrefixMatch: "/misskey/files"
+              type: "ReplacePrefixMatch"
         - requestHeaderModifier:
             add:
-              - name: X-Forwarded-Prefix
-                value: /files
-          type: RequestHeaderModifier
+              - name: "X-Forwarded-Prefix"
+                value: "/files"
+          type: "RequestHeaderModifier"
       matches:
         - path:
-            type: PathPrefix
-            value: /files
+            type: "PathPrefix"
+            value: "/files"
 ---
-apiVersion: gateway.networking.k8s.io/v1
-kind: HTTPRoute
+apiVersion: "gateway.networking.k8s.io/v1"
+kind: "HTTPRoute"
 metadata:
   annotations:
     external-dns-cloudflare.alpha.kubernetes.io/cloudflare-proxied: "true"
-  name: misskey
-  namespace: misskey
+  name: "misskey"
+  namespace: "misskey"
 spec:
   hostnames:
-    - misskey.walnuts.dev
+    - "misskey.walnuts.dev"
   parentRefs:
-    - name: envoy-gateway
-      namespace: envoy-gateway-system
+    - name: "envoy-gateway"
+      namespace: "envoy-gateway-system"
   rules:
     - backendRefs:
-        - kind: Service
-          name: misskey
+        - kind: "Service"
+          name: "misskey"
           port: 8080
           weight: 1
       matches:
         - path:
-            type: PathPrefix
-            value: /
+            type: "PathPrefix"
+            value: "/"
 ---
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
+apiVersion: "networking.k8s.io/v1"
+kind: "NetworkPolicy"
 metadata:
-  name: misskey-ingress
-  namespace: misskey
+  name: "misskey-ingress"
+  namespace: "misskey"
 spec:
   ingress:
     - from:
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: envoy-gateway-system
+              kubernetes.io/metadata.name: "envoy-gateway-system"
           podSelector:
             matchLabels:
-              app.kubernetes.io/component: proxy
-              app.kubernetes.io/managed-by: envoy-gateway
-              app.kubernetes.io/name: envoy
+              app.kubernetes.io/component: "proxy"
+              app.kubernetes.io/managed-by: "envoy-gateway"
+              app.kubernetes.io/name: "envoy"
       ports:
         - port: 3000
-          protocol: TCP
+          protocol: "TCP"
   podSelector:
     matchLabels:
-      app: misskey
-      app.kubernetes.io/name: misskey
+      app: "misskey"
+      app.kubernetes.io/name: "misskey"
   policyTypes:
-    - Ingress
+    - "Ingress"
 ---
-apiVersion: gateway.networking.k8s.io/v1beta1
-kind: ReferenceGrant
+apiVersion: "gateway.networking.k8s.io/v1beta1"
+kind: "ReferenceGrant"
 metadata:
-  name: misskey
-  namespace: seaweedfs
+  name: "misskey"
+  namespace: "seaweedfs"
 spec:
   from:
-    - group: gateway.networking.k8s.io
-      kind: HTTPRoute
-      namespace: misskey
+    - group: "gateway.networking.k8s.io"
+      kind: "HTTPRoute"
+      namespace: "misskey"
   to:
     - group: ""
-      kind: Service
+      kind: "Service"
 ---
-apiVersion: v1
-kind: Service
+apiVersion: "v1"
+kind: "Service"
 metadata:
   labels:
-    app: misskey
-    app.kubernetes.io/name: misskey
-  name: misskey
-  namespace: misskey
+    app: "misskey"
+    app.kubernetes.io/name: "misskey"
+  name: "misskey"
+  namespace: "misskey"
 spec:
   ports:
     - port: 8080
-      protocol: TCP
+      protocol: "TCP"
       targetPort: 3000
   selector:
-    app: misskey
-    app.kubernetes.io/name: misskey
-  type: ClusterIP
+    app: "misskey"
+    app.kubernetes.io/name: "misskey"
+  type: "ClusterIP"
 ---
-apiVersion: v1
-kind: Service
+apiVersion: "v1"
+kind: "Service"
 metadata:
   labels:
-    app: misskey-valkey
-    app.kubernetes.io/name: misskey-valkey
-  name: misskey-valkey-headless
-  namespace: misskey
+    app: "misskey-valkey"
+    app.kubernetes.io/name: "misskey-valkey"
+  name: "misskey-valkey-headless"
+  namespace: "misskey"
 spec:
-  clusterIP: None
+  clusterIP: "None"
   ports:
-    - name: valkey
+    - name: "valkey"
       port: 6379
-      targetPort: valkey
+      targetPort: "valkey"
   selector:
-    app: misskey-valkey
-    app.kubernetes.io/name: misskey-valkey
+    app: "misskey-valkey"
+    app.kubernetes.io/name: "misskey-valkey"
 ---
-apiVersion: v1
-kind: Service
+apiVersion: "v1"
+kind: "Service"
 metadata:
   labels:
-    app: misskey-valkey
-    app.kubernetes.io/name: misskey-valkey
-  name: misskey-valkey
-  namespace: misskey
+    app: "misskey-valkey"
+    app.kubernetes.io/name: "misskey-valkey"
+  name: "misskey-valkey"
+  namespace: "misskey"
 spec:
   ports:
-    - name: valkey
+    - name: "valkey"
       port: 6379
-      targetPort: valkey
+      targetPort: "valkey"
   selector:
-    app: misskey-valkey
-    app.kubernetes.io/name: misskey-valkey
+    app: "misskey-valkey"
+    app.kubernetes.io/name: "misskey-valkey"
 ---
-apiVersion: v1
+apiVersion: "v1"
+kind: "ConfigMap"
 data:
-  default.yml: |
-    url: https://misskey.walnuts.dev
-    port: 3000
-    db:
-      host: misskey-postgresql-rw
-      port: 5432
-      db: misskey
-      user: misskey
-      pass: "{{ .dbPassword }}"
-    dbReplications: false
-    # dbSlaves:
-    # - host: misskey-postgresql-r
-    #   port: 5432
-    #   db: misskey
-    #   user: misskey
-    #   pass: "{{ .dbPassword }}"
-    redis:
-      host: misskey-valkey
-      port: 6379
-      pass: "{{ .redisPassword }}"
-    id: 'aidx'
-    proxyBypassHosts:
-    - api.deepl.com
-    - api-free.deepl.com
-    - www.recaptcha.net
-    - hcaptcha.com
-    - challenges.cloudflare.com
-    proxyRemoteFiles: true
-    signToActivityPubGet: true
-kind: ConfigMap
+  default.yml: "url: https://misskey.walnuts.dev\nport: 3000\ndb:\n  host: misskey-postgresql-rw\n  port: 5432\n  db: misskey\n  user: misskey\n  pass: \"{{ .dbPassword }}\"\ndbReplications: false\n# dbSlaves:\n# - host: misskey-postgresql-r\n#   port: 5432\n#   db: misskey\n#   user: misskey\n#   pass: \"{{ .dbPassword }}\"\nredis:\n  host: misskey-valkey\n  port: 6379\n  pass: \"{{ .redisPassword }}\"\nid: 'aidx'\nproxyBypassHosts:\n- api.deepl.com\n- api-free.deepl.com\n- www.recaptcha.net\n- hcaptcha.com\n- challenges.cloudflare.com\nproxyRemoteFiles: true\nsignToActivityPubGet: true\n"
 metadata:
   labels:
-    app: misskey
-    app.kubernetes.io/name: misskey
-  name: misskey
-  namespace: misskey
+    app: "misskey"
+    app.kubernetes.io/name: "misskey"
+  name: "misskey"
+  namespace: "misskey"
 ---
-apiVersion: apps/v1
-kind: Deployment
+apiVersion: "apps/v1"
+kind: "Deployment"
 metadata:
   labels:
-    app: misskey
-    app.kubernetes.io/name: misskey
-  name: misskey
-  namespace: misskey
+    app: "misskey"
+    app.kubernetes.io/name: "misskey"
+  name: "misskey"
+  namespace: "misskey"
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app: misskey
-      app.kubernetes.io/name: misskey
+      app: "misskey"
+      app.kubernetes.io/name: "misskey"
   strategy:
-    type: Recreate
+    type: "Recreate"
   template:
     metadata:
       labels:
-        app: misskey
-        app.kubernetes.io/name: misskey
+        app: "misskey"
+        app.kubernetes.io/name: "misskey"
     spec:
       containers:
         - env:
-            - name: POSTGRES_USER
-              value: misskey
-            - name: POSTGRES_DB
-              value: misskey
-            - name: POSTGRES_PASSWORD
+            - name: "POSTGRES_USER"
+              value: "misskey"
+            - name: "POSTGRES_DB"
+              value: "misskey"
+            - name: "POSTGRES_PASSWORD"
               valueFrom:
                 secretKeyRef:
-                  key: dbPassword
-                  name: misskey-396dc9
-          image: misskey/misskey:2026.12.0@sha256:b8ab7fe234c70c4f43db6c615e296a1cea388fb050430dd7cb980f2793f87db6
-          imagePullPolicy: IfNotPresent
+                  key: "dbPassword"
+                  name: "misskey-396dc9"
+          image: "misskey/misskey:2026.12.0@sha256:b8ab7fe234c70c4f43db6c615e296a1cea388fb050430dd7cb980f2793f87db6"
+          imagePullPolicy: "IfNotPresent"
           livenessProbe:
             httpGet:
-              path: /healthz
+              path: "/healthz"
               port: 3000
             initialDelaySeconds: 3
             periodSeconds: 3
-          name: misskey
+          name: "misskey"
           ports:
             - containerPort: 3000
           resizePolicy:
-            - resourceName: cpu
-              restartPolicy: NotRequired
-            - resourceName: memory
-              restartPolicy: RestartContainer
+            - resourceName: "cpu"
+              restartPolicy: "NotRequired"
+            - resourceName: "memory"
+              restartPolicy: "RestartContainer"
           resources:
             limits:
-              memory: 2Gi
+              memory: "2Gi"
             requests:
-              cpu: 100m
-              memory: 840Mi
+              cpu: "100m"
+              memory: "840Mi"
           securityContext:
             capabilities:
               add:
-                - NET_BIND_SERVICE
+                - "NET_BIND_SERVICE"
               drop:
-                - all
+                - "all"
             readOnlyRootFilesystem: false
             seccompProfile:
-              type: RuntimeDefault
+              type: "RuntimeDefault"
           startupProbe:
             failureThreshold: 30
             httpGet:
-              path: /healthz
+              path: "/healthz"
               port: 3000
             periodSeconds: 10
           volumeMounts:
-            - mountPath: /misskey/files
-              name: misskey-files
-            - mountPath: /misskey/.config
-              name: misskey-config
+            - mountPath: "/misskey/files"
+              name: "misskey-files"
+            - mountPath: "/misskey/.config"
+              name: "misskey-config"
               readOnly: true
-            - mountPath: /tmp
-              name: tmp
+            - mountPath: "/tmp"
+              name: "tmp"
       initContainers:
         - command:
-            - pnpm
-            - run
-            - init
-          image: misskey/misskey:2026.12.0@sha256:b8ab7fe234c70c4f43db6c615e296a1cea388fb050430dd7cb980f2793f87db6
-          imagePullPolicy: IfNotPresent
-          name: misskey-init
+            - "pnpm"
+            - "run"
+            - "init"
+          image: "misskey/misskey:2026.12.0@sha256:b8ab7fe234c70c4f43db6c615e296a1cea388fb050430dd7cb980f2793f87db6"
+          imagePullPolicy: "IfNotPresent"
+          name: "misskey-init"
           securityContext:
             capabilities:
               add:
-                - NET_BIND_SERVICE
+                - "NET_BIND_SERVICE"
               drop:
-                - all
+                - "all"
             readOnlyRootFilesystem: false
             seccompProfile:
-              type: RuntimeDefault
+              type: "RuntimeDefault"
           volumeMounts:
-            - mountPath: /misskey/files
-              name: misskey-files
-            - mountPath: /misskey/.config
-              name: misskey-config
+            - mountPath: "/misskey/files"
+              name: "misskey-files"
+            - mountPath: "/misskey/.config"
+              name: "misskey-config"
               readOnly: true
       securityContext:
         fsGroup: 991
-        fsGroupChangePolicy: OnRootMismatch
+        fsGroupChangePolicy: "OnRootMismatch"
       tolerations:
-        - key: node.walnuts.dev/untrusted
-          operator: Exists
+        - key: "node.walnuts.dev/untrusted"
+          operator: "Exists"
       volumes:
-        - name: misskey-config
+        - name: "misskey-config"
           secret:
-            secretName: misskey-396dc9
+            secretName: "misskey-396dc9"
         - emptyDir: {}
-          name: tmp
+          name: "tmp"
         - emptyDir: {}
-          name: misskey-files
+          name: "misskey-files"
 ---
-apiVersion: policy/v1
-kind: PodDisruptionBudget
+apiVersion: "policy/v1"
+kind: "PodDisruptionBudget"
 metadata:
   labels:
-    app: misskey
-    app.kubernetes.io/name: misskey
-  name: misskey
-  namespace: misskey
+    app: "misskey"
+    app.kubernetes.io/name: "misskey"
+  name: "misskey"
+  namespace: "misskey"
 spec:
   minAvailable: 1
   selector:
     matchLabels:
-      app: misskey
-      app.kubernetes.io/name: misskey
+      app: "misskey"
+      app.kubernetes.io/name: "misskey"
 ---
-apiVersion: apps/v1
-kind: StatefulSet
+apiVersion: "apps/v1"
+kind: "StatefulSet"
 metadata:
-  annotations:
-    argocd.argoproj.io/sync-options: Prune=confirm,Delete=confirm
   labels:
-    app: misskey-valkey
-    app.kubernetes.io/name: misskey-valkey
-  name: misskey-valkey
-  namespace: misskey
+    app: "misskey-valkey"
+    app.kubernetes.io/name: "misskey-valkey"
+  name: "misskey-valkey"
+  namespace: "misskey"
+  annotations:
+    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
 spec:
   persistentVolumeClaimRetentionPolicy:
-    whenDeleted: Retain
-    whenScaled: Retain
+    whenDeleted: "Retain"
+    whenScaled: "Retain"
   replicas: 1
   selector:
     matchLabels:
-      app: misskey-valkey
-      app.kubernetes.io/name: misskey-valkey
-  serviceName: misskey-valkey-headless
+      app: "misskey-valkey"
+      app.kubernetes.io/name: "misskey-valkey"
+  serviceName: "misskey-valkey-headless"
   template:
     metadata:
       labels:
-        app: misskey-valkey
-        app.kubernetes.io/name: misskey-valkey
+        app: "misskey-valkey"
+        app.kubernetes.io/name: "misskey-valkey"
     spec:
       affinity:
         nodeAffinity:
           requiredDuringSchedulingIgnoredDuringExecution:
             nodeSelectorTerms:
               - matchExpressions:
-                  - key: storage.walnuts.dev/slow
-                    operator: DoesNotExist
+                  - key: "storage.walnuts.dev/slow"
+                    operator: "DoesNotExist"
       containers:
         - args:
-            - --maxmemory-policy
-            - noeviction
-            - --appendonly
+            - "--maxmemory-policy"
+            - "noeviction"
+            - "--appendonly"
             - "yes"
-            - --appendfsync
-            - everysec
-            - --rdbcompression
+            - "--appendfsync"
+            - "everysec"
+            - "--rdbcompression"
             - "no"
-            - --requirepass
-            - $(REDIS_PASSWORD)
+            - "--requirepass"
+            - "$(REDIS_PASSWORD)"
           command:
-            - valkey-server
+            - "valkey-server"
           env:
-            - name: REDIS_PASSWORD
+            - name: "REDIS_PASSWORD"
               valueFrom:
                 secretKeyRef:
-                  key: redisPassword
-                  name: misskey-396dc9
-          image: valkey/valkey:9.2.2@sha256:1789cb9924bde095461d6d1f4543deefa5929aaff7808a86f4b8f0f275a60b91
-          imagePullPolicy: IfNotPresent
+                  key: "redisPassword"
+                  name: "misskey-396dc9"
+          image: "valkey/valkey:9.2.2@sha256:1789cb9924bde095461d6d1f4543deefa5929aaff7808a86f4b8f0f275a60b91"
+          imagePullPolicy: "IfNotPresent"
           livenessProbe:
             exec:
               command:
-                - sh
-                - -c
-                - valkey-cli -a "$REDIS_PASSWORD" ping
+                - "sh"
+                - "-c"
+                - "valkey-cli -a \"$REDIS_PASSWORD\" ping"
             initialDelaySeconds: 15
             periodSeconds: 10
-          name: valkey
+          name: "valkey"
           ports:
             - containerPort: 6379
-              name: valkey
+              name: "valkey"
           readinessProbe:
             exec:
               command:
-                - sh
-                - -c
-                - valkey-cli -a "$REDIS_PASSWORD" ping
+                - "sh"
+                - "-c"
+                - "valkey-cli -a \"$REDIS_PASSWORD\" ping"
             initialDelaySeconds: 5
             periodSeconds: 5
           resources:
             limits:
-              cpu: 100m
-              memory: 256Mi
+              cpu: "100m"
+              memory: "256Mi"
             requests:
-              cpu: 5m
-              memory: 16Mi
+              cpu: "5m"
+              memory: "16Mi"
           securityContext:
             capabilities:
               add:
-                - NET_BIND_SERVICE
+                - "NET_BIND_SERVICE"
               drop:
-                - all
+                - "all"
             readOnlyRootFilesystem: true
             seccompProfile:
-              type: RuntimeDefault
+              type: "RuntimeDefault"
           volumeMounts:
-            - mountPath: /data
-              name: data
+            - mountPath: "/data"
+              name: "data"
       securityContext:
         fsGroup: 999
-        fsGroupChangePolicy: OnRootMismatch
+        fsGroupChangePolicy: "OnRootMismatch"
   volumeClaimTemplates:
     - metadata:
-        name: data
+        name: "data"
       spec:
         accessModes:
-          - ReadWriteOnce
+          - "ReadWriteOnce"
         resources:
           requests:
-            storage: 1Gi
-        storageClassName: longhorn
+            storage: "1Gi"
+        storageClassName: "longhorn"
 ---
-apiVersion: autoscaling.k8s.io/v1
-kind: VerticalPodAutoscaler
+apiVersion: "autoscaling.k8s.io/v1"
+kind: "VerticalPodAutoscaler"
 metadata:
   labels:
-    app: misskey
-    app.kubernetes.io/name: misskey
-  name: misskey
-  namespace: misskey
+    app: "misskey"
+    app.kubernetes.io/name: "misskey"
+  name: "misskey"
+  namespace: "misskey"
 spec:
   resourcePolicy:
     containerPolicies:
-      - containerName: misskey
+      - containerName: "misskey"
         controlledResources:
-          - memory
+          - "memory"
         maxAllowed:
-          cpu: 500m
-          memory: 2Gi
+          cpu: "500m"
+          memory: "2Gi"
         minAllowed:
-          cpu: 50m
-          memory: 256Mi
+          cpu: "50m"
+          memory: "256Mi"
   targetRef:
-    apiVersion: apps/v1
-    kind: Deployment
-    name: misskey
+    apiVersion: "apps/v1"
+    kind: "Deployment"
+    name: "misskey"
   updatePolicy:
-    updateMode: Auto
+    updateMode: "Auto"

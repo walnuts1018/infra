@@ -1,1283 +1,1271 @@
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRole
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRole"
 metadata:
+  name: "nvidia-gpu-operator-node-feature-discovery"
   labels:
-    app.kubernetes.io/instance: nvidia-gpu-operator
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: node-feature-discovery
-    app.kubernetes.io/version: v0.20.1
-    helm.sh/chart: node-feature-discovery-0.20.1
-  name: nvidia-gpu-operator-node-feature-discovery
+    helm.sh/chart: "node-feature-discovery-0.20.1"
+    app.kubernetes.io/name: "node-feature-discovery"
+    app.kubernetes.io/instance: "nvidia-gpu-operator"
+    app.kubernetes.io/version: "v0.20.1"
+    app.kubernetes.io/managed-by: "Helm"
 rules:
   - apiGroups:
       - ""
     resources:
-      - namespaces
+      - "namespaces"
     verbs:
-      - watch
-      - list
+      - "watch"
+      - "list"
   - apiGroups:
       - ""
     resources:
-      - nodes
-      - nodes/status
+      - "nodes"
+      - "nodes/status"
     verbs:
-      - get
-      - patch
-      - update
-      - list
+      - "get"
+      - "patch"
+      - "update"
+      - "list"
   - apiGroups:
-      - nfd.k8s-sigs.io
+      - "nfd.k8s-sigs.io"
     resources:
-      - nodefeatures
-      - nodefeaturerules
-      - nodefeaturegroups
+      - "nodefeatures"
+      - "nodefeaturerules"
+      - "nodefeaturegroups"
     verbs:
-      - get
-      - list
-      - watch
+      - "get"
+      - "list"
+      - "watch"
   - apiGroups:
-      - nfd.k8s-sigs.io
+      - "nfd.k8s-sigs.io"
     resources:
-      - nodefeaturegroups/status
+      - "nodefeaturegroups/status"
     verbs:
-      - patch
-      - update
+      - "patch"
+      - "update"
   - apiGroups:
-      - coordination.k8s.io
+      - "coordination.k8s.io"
     resources:
-      - leases
+      - "leases"
     verbs:
-      - create
+      - "create"
   - apiGroups:
-      - coordination.k8s.io
+      - "coordination.k8s.io"
+    resources:
+      - "leases"
     resourceNames:
-      - nfd-master.nfd.kubernetes.io
-    resources:
-      - leases
+      - "nfd-master.nfd.kubernetes.io"
     verbs:
-      - get
-      - update
+      - "get"
+      - "update"
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRole
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRole"
 metadata:
+  name: "nvidia-gpu-operator-node-feature-discovery-gc"
   labels:
-    app.kubernetes.io/instance: nvidia-gpu-operator
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: node-feature-discovery
-    app.kubernetes.io/version: v0.20.1
-    helm.sh/chart: node-feature-discovery-0.20.1
-  name: nvidia-gpu-operator-node-feature-discovery-gc
+    helm.sh/chart: "node-feature-discovery-0.20.1"
+    app.kubernetes.io/name: "node-feature-discovery"
+    app.kubernetes.io/instance: "nvidia-gpu-operator"
+    app.kubernetes.io/version: "v0.20.1"
+    app.kubernetes.io/managed-by: "Helm"
 rules:
   - apiGroups:
       - ""
     resources:
-      - nodes
+      - "nodes"
     verbs:
-      - list
-      - watch
+      - "list"
+      - "watch"
   - apiGroups:
-      - topology.node.k8s.io
+      - "topology.node.k8s.io"
     resources:
-      - noderesourcetopologies
+      - "noderesourcetopologies"
     verbs:
-      - delete
-      - list
+      - "delete"
+      - "list"
   - apiGroups:
-      - nfd.k8s-sigs.io
+      - "nfd.k8s-sigs.io"
     resources:
-      - nodefeatures
+      - "nodefeatures"
     verbs:
-      - delete
-      - list
+      - "delete"
+      - "list"
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRoleBinding
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRoleBinding"
 metadata:
+  name: "nvidia-gpu-operator-node-feature-discovery"
   labels:
-    app.kubernetes.io/instance: nvidia-gpu-operator
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: node-feature-discovery
-    app.kubernetes.io/version: v0.20.1
-    helm.sh/chart: node-feature-discovery-0.20.1
-  name: nvidia-gpu-operator-node-feature-discovery
+    helm.sh/chart: "node-feature-discovery-0.20.1"
+    app.kubernetes.io/name: "node-feature-discovery"
+    app.kubernetes.io/instance: "nvidia-gpu-operator"
+    app.kubernetes.io/version: "v0.20.1"
+    app.kubernetes.io/managed-by: "Helm"
 roleRef:
-  apiGroup: rbac.authorization.k8s.io
-  kind: ClusterRole
-  name: nvidia-gpu-operator-node-feature-discovery
+  apiGroup: "rbac.authorization.k8s.io"
+  kind: "ClusterRole"
+  name: "nvidia-gpu-operator-node-feature-discovery"
 subjects:
-  - kind: ServiceAccount
-    name: node-feature-discovery
-    namespace: nvidia-gpu-operator
+  - kind: "ServiceAccount"
+    name: "node-feature-discovery"
+    namespace: "nvidia-gpu-operator"
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRoleBinding
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRoleBinding"
 metadata:
+  name: "nvidia-gpu-operator-node-feature-discovery-gc"
   labels:
-    app.kubernetes.io/instance: nvidia-gpu-operator
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: node-feature-discovery
-    app.kubernetes.io/version: v0.20.1
-    helm.sh/chart: node-feature-discovery-0.20.1
-  name: nvidia-gpu-operator-node-feature-discovery-gc
+    helm.sh/chart: "node-feature-discovery-0.20.1"
+    app.kubernetes.io/name: "node-feature-discovery"
+    app.kubernetes.io/instance: "nvidia-gpu-operator"
+    app.kubernetes.io/version: "v0.20.1"
+    app.kubernetes.io/managed-by: "Helm"
 roleRef:
-  apiGroup: rbac.authorization.k8s.io
-  kind: ClusterRole
-  name: nvidia-gpu-operator-node-feature-discovery-gc
+  apiGroup: "rbac.authorization.k8s.io"
+  kind: "ClusterRole"
+  name: "nvidia-gpu-operator-node-feature-discovery-gc"
 subjects:
-  - kind: ServiceAccount
-    name: node-feature-discovery
-    namespace: nvidia-gpu-operator
+  - kind: "ServiceAccount"
+    name: "node-feature-discovery"
+    namespace: "nvidia-gpu-operator"
 ---
-apiVersion: apps/v1
-kind: Deployment
+apiVersion: "apps/v1"
+kind: "Deployment"
 metadata:
+  name: "nvidia-gpu-operator-node-feature-discovery-master"
+  namespace: "nvidia-gpu-operator"
   labels:
-    app.kubernetes.io/instance: nvidia-gpu-operator
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: node-feature-discovery
-    app.kubernetes.io/version: v0.20.1
-    helm.sh/chart: node-feature-discovery-0.20.1
-    role: master
-  name: nvidia-gpu-operator-node-feature-discovery-master
-  namespace: nvidia-gpu-operator
+    helm.sh/chart: "node-feature-discovery-0.20.1"
+    app.kubernetes.io/name: "node-feature-discovery"
+    app.kubernetes.io/instance: "nvidia-gpu-operator"
+    app.kubernetes.io/version: "v0.20.1"
+    app.kubernetes.io/managed-by: "Helm"
+    role: "master"
 spec:
   replicas: 1
   revisionHistoryLimit: null
   selector:
     matchLabels:
-      app.kubernetes.io/instance: nvidia-gpu-operator
-      app.kubernetes.io/name: node-feature-discovery
-      role: master
+      app.kubernetes.io/name: "node-feature-discovery"
+      app.kubernetes.io/instance: "nvidia-gpu-operator"
+      role: "master"
   template:
     metadata:
-      annotations:
-        checksum/config: 122de9f398cdc1f76bc7c5bf49fa02ff45b1226b225d8ecf664e05e5d55561da
       labels:
-        app.kubernetes.io/instance: nvidia-gpu-operator
-        app.kubernetes.io/name: node-feature-discovery
-        role: master
+        app.kubernetes.io/name: "node-feature-discovery"
+        app.kubernetes.io/instance: "nvidia-gpu-operator"
+        role: "master"
+      annotations:
+        checksum/config: "122de9f398cdc1f76bc7c5bf49fa02ff45b1226b225d8ecf664e05e5d55561da"
     spec:
+      dnsPolicy: "ClusterFirstWithHostNet"
+      priorityClassName: "system-node-critical"
+      imagePullSecrets: null
+      serviceAccountName: "node-feature-discovery"
+      enableServiceLinks: false
+      securityContext: {}
+      hostNetwork: false
+      containers:
+        - name: "master"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - "ALL"
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+          image: "registry.k8s.io/nfd/node-feature-discovery:v0.20.1"
+          imagePullPolicy: "IfNotPresent"
+          startupProbe:
+            httpGet:
+              path: "/healthz"
+              port: "http"
+            failureThreshold: 30
+          livenessProbe:
+            httpGet:
+              path: "/healthz"
+              port: "http"
+          readinessProbe:
+            httpGet:
+              path: "/healthz"
+              port: "http"
+            failureThreshold: 10
+          ports:
+            - containerPort: 8080
+              name: "http"
+          env:
+            - name: "NODE_NAME"
+              valueFrom:
+                fieldRef:
+                  fieldPath: "spec.nodeName"
+          command:
+            - "nfd-master"
+          resources:
+            limits:
+              memory: "4Gi"
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+          args:
+            - "-port=8080"
+          volumeMounts:
+            - name: "nfd-master-conf"
+              mountPath: "/etc/kubernetes/node-feature-discovery"
+              readOnly: true
+      volumes:
+        - name: "nfd-master-conf"
+          configMap:
+            name: "nvidia-gpu-operator-node-feature-discovery-master-conf"
+            items:
+              - key: "nfd-master.conf"
+                path: "nfd-master.conf"
       affinity:
         nodeAffinity:
           preferredDuringSchedulingIgnoredDuringExecution:
             - preference:
                 matchExpressions:
-                  - key: node-role.kubernetes.io/control-plane
-                    operator: In
+                  - key: "node-role.kubernetes.io/control-plane"
+                    operator: "In"
                     values:
                       - ""
               weight: 1
-      containers:
-        - args:
-            - -port=8080
-          command:
-            - nfd-master
-          env:
-            - name: NODE_NAME
-              valueFrom:
-                fieldRef:
-                  fieldPath: spec.nodeName
-          image: registry.k8s.io/nfd/node-feature-discovery:v0.20.1
-          imagePullPolicy: IfNotPresent
-          livenessProbe:
-            httpGet:
-              path: /healthz
-              port: http
-          name: master
-          ports:
-            - containerPort: 8080
-              name: http
-          readinessProbe:
-            failureThreshold: 10
-            httpGet:
-              path: /healthz
-              port: http
-          resources:
-            limits:
-              memory: 4Gi
-            requests:
-              cpu: 100m
-              memory: 128Mi
-          securityContext:
-            allowPrivilegeEscalation: false
-            capabilities:
-              drop:
-                - ALL
-            readOnlyRootFilesystem: true
-            runAsNonRoot: true
-          startupProbe:
-            failureThreshold: 30
-            httpGet:
-              path: /healthz
-              port: http
-          volumeMounts:
-            - mountPath: /etc/kubernetes/node-feature-discovery
-              name: nfd-master-conf
-              readOnly: true
-      dnsPolicy: ClusterFirstWithHostNet
-      enableServiceLinks: false
-      hostNetwork: false
-      imagePullSecrets: null
-      priorityClassName: system-node-critical
-      securityContext: {}
-      serviceAccountName: node-feature-discovery
       tolerations:
-        - effect: NoSchedule
-          key: node-role.kubernetes.io/control-plane
-          operator: Equal
+        - effect: "NoSchedule"
+          key: "node-role.kubernetes.io/control-plane"
+          operator: "Equal"
           value: ""
-      volumes:
-        - configMap:
-            items:
-              - key: nfd-master.conf
-                path: nfd-master.conf
-            name: nvidia-gpu-operator-node-feature-discovery-master-conf
-          name: nfd-master-conf
 ---
-apiVersion: apps/v1
-kind: Deployment
+apiVersion: "apps/v1"
+kind: "Deployment"
 metadata:
+  name: "nvidia-gpu-operator-node-feature-discovery-gc"
+  namespace: "nvidia-gpu-operator"
   labels:
-    app.kubernetes.io/instance: nvidia-gpu-operator
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: node-feature-discovery
-    app.kubernetes.io/version: v0.20.1
-    helm.sh/chart: node-feature-discovery-0.20.1
-    role: gc
-  name: nvidia-gpu-operator-node-feature-discovery-gc
-  namespace: nvidia-gpu-operator
+    helm.sh/chart: "node-feature-discovery-0.20.1"
+    app.kubernetes.io/name: "node-feature-discovery"
+    app.kubernetes.io/instance: "nvidia-gpu-operator"
+    app.kubernetes.io/version: "v0.20.1"
+    app.kubernetes.io/managed-by: "Helm"
+    role: "gc"
 spec:
   replicas: 1
   revisionHistoryLimit: null
   selector:
     matchLabels:
-      app.kubernetes.io/instance: nvidia-gpu-operator
-      app.kubernetes.io/name: node-feature-discovery
-      role: gc
+      app.kubernetes.io/name: "node-feature-discovery"
+      app.kubernetes.io/instance: "nvidia-gpu-operator"
+      role: "gc"
   template:
     metadata:
       labels:
-        app.kubernetes.io/instance: nvidia-gpu-operator
-        app.kubernetes.io/name: node-feature-discovery
-        role: gc
+        app.kubernetes.io/name: "node-feature-discovery"
+        app.kubernetes.io/instance: "nvidia-gpu-operator"
+        role: "gc"
     spec:
+      serviceAccountName: "node-feature-discovery"
+      dnsPolicy: "ClusterFirstWithHostNet"
+      priorityClassName: "system-node-critical"
+      imagePullSecrets: null
+      securityContext: {}
+      hostNetwork: false
       containers:
-        - args:
-            - -gc-interval=1h
-            - -port=8080
-          command:
-            - nfd-gc
-          env:
-            - name: NODE_NAME
-              valueFrom:
-                fieldRef:
-                  fieldPath: spec.nodeName
-          image: registry.k8s.io/nfd/node-feature-discovery:v0.20.1
-          imagePullPolicy: IfNotPresent
+        - name: "gc"
+          image: "registry.k8s.io/nfd/node-feature-discovery:v0.20.1"
+          imagePullPolicy: "IfNotPresent"
           livenessProbe:
             httpGet:
-              path: /healthz
-              port: http
+              path: "/healthz"
+              port: "http"
             initialDelaySeconds: 10
-          name: gc
-          ports:
-            - containerPort: 8080
-              name: http
           readinessProbe:
             httpGet:
-              path: /healthz
-              port: http
+              path: "/healthz"
+              port: "http"
             initialDelaySeconds: 5
+          env:
+            - name: "NODE_NAME"
+              valueFrom:
+                fieldRef:
+                  fieldPath: "spec.nodeName"
+          command:
+            - "nfd-gc"
+          args:
+            - "-gc-interval=1h"
+            - "-port=8080"
           resources:
             limits:
-              memory: 1Gi
+              memory: "1Gi"
             requests:
-              cpu: 10m
-              memory: 128Mi
+              cpu: "10m"
+              memory: "128Mi"
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
               drop:
-                - ALL
+                - "ALL"
             readOnlyRootFilesystem: true
             runAsNonRoot: true
-      dnsPolicy: ClusterFirstWithHostNet
-      hostNetwork: false
-      imagePullSecrets: null
-      priorityClassName: system-node-critical
-      securityContext: {}
-      serviceAccountName: node-feature-discovery
+          ports:
+            - name: "http"
+              containerPort: 8080
 ---
-apiVersion: v1
+apiVersion: "v1"
+kind: "ConfigMap"
+metadata:
+  name: "nvidia-gpu-operator-node-feature-discovery-master-conf"
+  namespace: "nvidia-gpu-operator"
+  labels:
+    helm.sh/chart: "node-feature-discovery-0.20.1"
+    app.kubernetes.io/name: "node-feature-discovery"
+    app.kubernetes.io/instance: "nvidia-gpu-operator"
+    app.kubernetes.io/version: "v0.20.1"
+    app.kubernetes.io/managed-by: "Helm"
 data:
-  nfd-master.conf: |-
-    extraLabelNs:
-    - nvidia.com
-kind: ConfigMap
-metadata:
-  labels:
-    app.kubernetes.io/instance: nvidia-gpu-operator
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: node-feature-discovery
-    app.kubernetes.io/version: v0.20.1
-    helm.sh/chart: node-feature-discovery-0.20.1
-  name: nvidia-gpu-operator-node-feature-discovery-master-conf
-  namespace: nvidia-gpu-operator
+  nfd-master.conf: "extraLabelNs:\n- nvidia.com"
 ---
-apiVersion: v1
+apiVersion: "v1"
+kind: "ConfigMap"
+metadata:
+  name: "nvidia-gpu-operator-node-feature-discovery-worker-conf"
+  namespace: "nvidia-gpu-operator"
+  labels:
+    helm.sh/chart: "node-feature-discovery-0.20.1"
+    app.kubernetes.io/name: "node-feature-discovery"
+    app.kubernetes.io/instance: "nvidia-gpu-operator"
+    app.kubernetes.io/version: "v0.20.1"
+    app.kubernetes.io/managed-by: "Helm"
 data:
-  nfd-worker.conf: |-
-    sources:
-      pci:
-        deviceClassWhitelist:
-        - "02"
-        - "0200"
-        - "0207"
-        - "0300"
-        - "0302"
-        deviceLabelFields:
-        - vendor
-kind: ConfigMap
-metadata:
-  labels:
-    app.kubernetes.io/instance: nvidia-gpu-operator
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: node-feature-discovery
-    app.kubernetes.io/version: v0.20.1
-    helm.sh/chart: node-feature-discovery-0.20.1
-  name: nvidia-gpu-operator-node-feature-discovery-worker-conf
-  namespace: nvidia-gpu-operator
+  nfd-worker.conf: "sources:\n  pci:\n    deviceClassWhitelist:\n    - \"02\"\n    - \"0200\"\n    - \"0207\"\n    - \"0300\"\n    - \"0302\"\n    deviceLabelFields:\n    - vendor"
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: Role
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "Role"
 metadata:
+  name: "nvidia-gpu-operator-node-feature-discovery-worker"
+  namespace: "nvidia-gpu-operator"
   labels:
-    app.kubernetes.io/instance: nvidia-gpu-operator
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: node-feature-discovery
-    app.kubernetes.io/version: v0.20.1
-    helm.sh/chart: node-feature-discovery-0.20.1
-  name: nvidia-gpu-operator-node-feature-discovery-worker
-  namespace: nvidia-gpu-operator
+    helm.sh/chart: "node-feature-discovery-0.20.1"
+    app.kubernetes.io/name: "node-feature-discovery"
+    app.kubernetes.io/instance: "nvidia-gpu-operator"
+    app.kubernetes.io/version: "v0.20.1"
+    app.kubernetes.io/managed-by: "Helm"
 rules:
   - apiGroups:
-      - nfd.k8s-sigs.io
+      - "nfd.k8s-sigs.io"
     resources:
-      - nodefeatures
+      - "nodefeatures"
     verbs:
-      - create
-      - get
-      - update
-      - delete
+      - "create"
+      - "get"
+      - "update"
+      - "delete"
   - apiGroups:
       - ""
     resources:
-      - pods
+      - "pods"
     verbs:
-      - get
+      - "get"
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: RoleBinding
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "RoleBinding"
 metadata:
+  name: "nvidia-gpu-operator-node-feature-discovery-worker"
+  namespace: "nvidia-gpu-operator"
   labels:
-    app.kubernetes.io/instance: nvidia-gpu-operator
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: node-feature-discovery
-    app.kubernetes.io/version: v0.20.1
-    helm.sh/chart: node-feature-discovery-0.20.1
-  name: nvidia-gpu-operator-node-feature-discovery-worker
-  namespace: nvidia-gpu-operator
+    helm.sh/chart: "node-feature-discovery-0.20.1"
+    app.kubernetes.io/name: "node-feature-discovery"
+    app.kubernetes.io/instance: "nvidia-gpu-operator"
+    app.kubernetes.io/version: "v0.20.1"
+    app.kubernetes.io/managed-by: "Helm"
 roleRef:
-  apiGroup: rbac.authorization.k8s.io
-  kind: Role
-  name: nvidia-gpu-operator-node-feature-discovery-worker
+  apiGroup: "rbac.authorization.k8s.io"
+  kind: "Role"
+  name: "nvidia-gpu-operator-node-feature-discovery-worker"
 subjects:
-  - kind: ServiceAccount
-    name: node-feature-discovery
-    namespace: nvidia-gpu-operator
+  - kind: "ServiceAccount"
+    name: "node-feature-discovery"
+    namespace: "nvidia-gpu-operator"
 ---
-apiVersion: v1
-kind: ServiceAccount
+apiVersion: "v1"
+kind: "ServiceAccount"
 metadata:
+  name: "node-feature-discovery"
+  namespace: "nvidia-gpu-operator"
   labels:
-    app.kubernetes.io/instance: nvidia-gpu-operator
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: node-feature-discovery
-    app.kubernetes.io/version: v0.20.1
-    helm.sh/chart: node-feature-discovery-0.20.1
-  name: node-feature-discovery
-  namespace: nvidia-gpu-operator
+    helm.sh/chart: "node-feature-discovery-0.20.1"
+    app.kubernetes.io/name: "node-feature-discovery"
+    app.kubernetes.io/instance: "nvidia-gpu-operator"
+    app.kubernetes.io/version: "v0.20.1"
+    app.kubernetes.io/managed-by: "Helm"
 ---
-apiVersion: apps/v1
-kind: DaemonSet
+apiVersion: "apps/v1"
+kind: "DaemonSet"
 metadata:
+  name: "nvidia-gpu-operator-node-feature-discovery-worker"
+  namespace: "nvidia-gpu-operator"
   labels:
-    app.kubernetes.io/instance: nvidia-gpu-operator
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: node-feature-discovery
-    app.kubernetes.io/version: v0.20.1
-    helm.sh/chart: node-feature-discovery-0.20.1
-    role: worker
-  name: nvidia-gpu-operator-node-feature-discovery-worker
-  namespace: nvidia-gpu-operator
+    helm.sh/chart: "node-feature-discovery-0.20.1"
+    app.kubernetes.io/name: "node-feature-discovery"
+    app.kubernetes.io/instance: "nvidia-gpu-operator"
+    app.kubernetes.io/version: "v0.20.1"
+    app.kubernetes.io/managed-by: "Helm"
+    role: "worker"
 spec:
   revisionHistoryLimit: null
+  updateStrategy:
+    rollingUpdate:
+      maxUnavailable: "10%"
   selector:
     matchLabels:
-      app.kubernetes.io/instance: nvidia-gpu-operator
-      app.kubernetes.io/name: node-feature-discovery
-      role: worker
+      app.kubernetes.io/name: "node-feature-discovery"
+      app.kubernetes.io/instance: "nvidia-gpu-operator"
+      role: "worker"
   template:
     metadata:
-      annotations:
-        checksum/config: 3a7322003c1151297679a342a77dbdfc2c93cfe205451477d462ae9b678c4bb4
       labels:
-        app.kubernetes.io/instance: nvidia-gpu-operator
-        app.kubernetes.io/name: node-feature-discovery
-        role: worker
+        app.kubernetes.io/name: "node-feature-discovery"
+        app.kubernetes.io/instance: "nvidia-gpu-operator"
+        role: "worker"
+      annotations:
+        checksum/config: "3a7322003c1151297679a342a77dbdfc2c93cfe205451477d462ae9b678c4bb4"
     spec:
+      dnsPolicy: "ClusterFirstWithHostNet"
+      priorityClassName: "system-node-critical"
+      imagePullSecrets: null
+      serviceAccountName: "node-feature-discovery"
+      securityContext: {}
+      hostNetwork: false
       containers:
-        - args:
-            - -owner-refs=pod,ds
-            - -port=8080
-          command:
-            - nfd-worker
-          env:
-            - name: NODE_NAME
-              valueFrom:
-                fieldRef:
-                  fieldPath: spec.nodeName
-            - name: POD_NAME
-              valueFrom:
-                fieldRef:
-                  fieldPath: metadata.name
-            - name: POD_UID
-              valueFrom:
-                fieldRef:
-                  fieldPath: metadata.uid
-          image: registry.k8s.io/nfd/node-feature-discovery:v0.20.1
-          imagePullPolicy: IfNotPresent
-          livenessProbe:
-            httpGet:
-              path: /healthz
-              port: http
-            initialDelaySeconds: 10
-          name: worker
-          ports:
-            - containerPort: 8080
-              name: http
-          readinessProbe:
-            failureThreshold: 10
-            httpGet:
-              path: /healthz
-              port: http
-            initialDelaySeconds: 5
-          resources:
-            limits:
-              memory: 512Mi
-            requests:
-              cpu: 5m
-              memory: 64Mi
+        - name: "worker"
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
               drop:
-                - ALL
+                - "ALL"
             readOnlyRootFilesystem: true
             runAsNonRoot: true
+          image: "registry.k8s.io/nfd/node-feature-discovery:v0.20.1"
+          imagePullPolicy: "IfNotPresent"
+          livenessProbe:
+            httpGet:
+              path: "/healthz"
+              port: "http"
+            initialDelaySeconds: 10
+          readinessProbe:
+            httpGet:
+              path: "/healthz"
+              port: "http"
+            initialDelaySeconds: 5
+            failureThreshold: 10
+          env:
+            - name: "NODE_NAME"
+              valueFrom:
+                fieldRef:
+                  fieldPath: "spec.nodeName"
+            - name: "POD_NAME"
+              valueFrom:
+                fieldRef:
+                  fieldPath: "metadata.name"
+            - name: "POD_UID"
+              valueFrom:
+                fieldRef:
+                  fieldPath: "metadata.uid"
+          resources:
+            limits:
+              memory: "512Mi"
+            requests:
+              cpu: "5m"
+              memory: "64Mi"
+          command:
+            - "nfd-worker"
+          args:
+            - "-owner-refs=pod,ds"
+            - "-port=8080"
+          ports:
+            - containerPort: 8080
+              name: "http"
           volumeMounts:
-            - mountPath: /host-boot
-              name: host-boot
+            - name: "host-boot"
+              mountPath: "/host-boot"
               readOnly: true
-            - mountPath: /host-etc/os-release
-              name: host-os-release
+            - name: "host-os-release"
+              mountPath: "/host-etc/os-release"
               readOnly: true
-            - mountPath: /host-sys
-              name: host-sys
+            - name: "host-sys"
+              mountPath: "/host-sys"
               readOnly: true
-            - mountPath: /host-usr/lib
-              name: host-usr-lib
+            - name: "host-usr-lib"
+              mountPath: "/host-usr/lib"
               readOnly: true
-            - mountPath: /host-lib
-              name: host-lib
+            - name: "host-lib"
+              mountPath: "/host-lib"
               readOnly: true
-            - mountPath: /host-proc/swaps
-              name: host-proc-swaps
+            - name: "host-proc-swaps"
+              mountPath: "/host-proc/swaps"
               readOnly: true
-            - mountPath: /etc/kubernetes/node-feature-discovery/features.d/
-              name: features-d
+            - name: "features-d"
+              mountPath: "/etc/kubernetes/node-feature-discovery/features.d/"
               readOnly: true
-            - mountPath: /etc/kubernetes/node-feature-discovery
-              name: nfd-worker-conf
+            - name: "nfd-worker-conf"
+              mountPath: "/etc/kubernetes/node-feature-discovery"
               readOnly: true
-      dnsPolicy: ClusterFirstWithHostNet
-      hostNetwork: false
-      imagePullSecrets: null
-      priorityClassName: system-node-critical
-      securityContext: {}
-      serviceAccountName: node-feature-discovery
-      tolerations:
-        - effect: NoSchedule
-          key: node-role.kubernetes.io/control-plane
-          operator: Equal
-          value: ""
-        - effect: NoSchedule
-          key: nvidia.com/gpu
-          operator: Exists
       volumes:
-        - hostPath:
-            path: /boot
-          name: host-boot
-        - hostPath:
-            path: /etc/os-release
-          name: host-os-release
-        - hostPath:
-            path: /sys
-          name: host-sys
-        - hostPath:
-            path: /usr/lib
-          name: host-usr-lib
-        - hostPath:
-            path: /lib
-          name: host-lib
-        - hostPath:
-            path: /proc/swaps
-          name: host-proc-swaps
-        - hostPath:
-            path: /etc/kubernetes/node-feature-discovery/features.d/
-          name: features-d
-        - configMap:
+        - name: "host-boot"
+          hostPath:
+            path: "/boot"
+        - name: "host-os-release"
+          hostPath:
+            path: "/etc/os-release"
+        - name: "host-sys"
+          hostPath:
+            path: "/sys"
+        - name: "host-usr-lib"
+          hostPath:
+            path: "/usr/lib"
+        - name: "host-lib"
+          hostPath:
+            path: "/lib"
+        - name: "host-proc-swaps"
+          hostPath:
+            path: "/proc/swaps"
+        - name: "features-d"
+          hostPath:
+            path: "/etc/kubernetes/node-feature-discovery/features.d/"
+        - name: "nfd-worker-conf"
+          configMap:
+            name: "nvidia-gpu-operator-node-feature-discovery-worker-conf"
             items:
-              - key: nfd-worker.conf
-                path: nfd-worker.conf
-            name: nvidia-gpu-operator-node-feature-discovery-worker-conf
-          name: nfd-worker-conf
-  updateStrategy:
-    rollingUpdate:
-      maxUnavailable: 10%
+              - key: "nfd-worker.conf"
+                path: "nfd-worker.conf"
+      tolerations:
+        - effect: "NoSchedule"
+          key: "node-role.kubernetes.io/control-plane"
+          operator: "Equal"
+          value: ""
+        - effect: "NoSchedule"
+          key: "nvidia.com/gpu"
+          operator: "Exists"
 ---
-apiVersion: nvidia.com/v1
-kind: ClusterPolicy
+apiVersion: "nvidia.com/v1"
+kind: "ClusterPolicy"
 metadata:
+  name: "cluster-policy"
   labels:
-    app.kubernetes.io/component: gpu-operator
-    app.kubernetes.io/instance: nvidia-gpu-operator
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: gpu-operator
-    app.kubernetes.io/version: v26.7.3
-    helm.sh/chart: gpu-operator-v26.7.3
-  name: cluster-policy
+    app.kubernetes.io/name: "gpu-operator"
+    helm.sh/chart: "gpu-operator-v26.7.3"
+    app.kubernetes.io/instance: "nvidia-gpu-operator"
+    app.kubernetes.io/version: "v26.7.3"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/component: "gpu-operator"
 spec:
-  ccManager:
-    defaultMode: "on"
-    enabled: true
-    image: k8s-cc-manager
-    imagePullPolicy: IfNotPresent
-    repository: nvcr.io/nvidia/cloud-native
-    version: v0.4.5
-  cdi:
-    enabled: true
+  hostPaths:
+    rootFS: "/"
+    driverInstallDir: "/run/nvidia/driver"
+  operator:
+    runtimeClass: "nvidia"
   daemonsets:
     labels:
-      app.kubernetes.io/managed-by: gpu-operator
-      helm.sh/chart: gpu-operator-v26.7.3
-    priorityClassName: system-node-critical
+      helm.sh/chart: "gpu-operator-v26.7.3"
+      app.kubernetes.io/managed-by: "gpu-operator"
+    tolerations:
+      - effect: "NoSchedule"
+        key: "nvidia.com/gpu"
+        operator: "Exists"
+    priorityClassName: "system-node-critical"
+    updateStrategy: "RollingUpdate"
     rollingUpdate:
       maxUnavailable: "1"
-    tolerations:
-      - effect: NoSchedule
-        key: nvidia.com/gpu
-        operator: Exists
-    updateStrategy: RollingUpdate
-  dcgm:
+  validator:
+    repository: "nvcr.io/nvidia"
+    image: "gpu-operator"
+    version: "v26.7.3"
+    imagePullPolicy: "IfNotPresent"
+    plugin:
+      env: []
+    cuda:
+      env:
+        - name: "WITH_WORKLOAD"
+          value: "false"
+  mig:
+    strategy: "single"
+  psa:
     enabled: false
-    image: dcgm
-    imagePullPolicy: IfNotPresent
-    repository: nvcr.io/nvidia/cloud-native
-    version: 4.7.0-ubuntu24.04
-  dcgmExporter:
+  cdi:
     enabled: true
-    image: dcgm-exporter
-    imagePullPolicy: IfNotPresent
-    repository: nvcr.io/nvidia/k8s
-    service:
-      internalTrafficPolicy: Cluster
-    serviceMonitor:
-      additionalLabels: {}
-      enabled: true
-      honorLabels: false
-      interval: 15s
-      relabelings: []
-      scrapeTimeout: 10s
-    version: 4.7.0-4.9.0-distroless
-  devicePlugin:
-    enabled: true
-    image: k8s-device-plugin
-    imagePullPolicy: IfNotPresent
-    repository: nvcr.io/nvidia
-    version: v0.20.2
   driver:
-    certConfig:
-      name: ""
     enabled: true
-    image: driver
-    imagePullPolicy: IfNotPresent
-    kernelModuleConfig:
-      name: ""
-    kernelModuleType: proprietary
-    licensingConfig:
-      nlsEnabled: true
-      secretName: ""
-    manager:
-      image: k8s-driver-manager
-      imagePullPolicy: IfNotPresent
-      repository: nvcr.io/nvidia/cloud-native
-      version: v0.12.1
-    rdma:
-      enabled: false
-      useHostMofed: false
-    repoConfig:
-      configMapName: ""
-    repository: nvcr.io/nvidia
+    useNvidiaDriverCRD: false
+    kernelModuleType: "proprietary"
+    usePrecompiled: false
+    repository: "nvcr.io/nvidia"
+    image: "driver"
+    version: "580.159.04"
+    imagePullPolicy: "IfNotPresent"
     startupProbe:
       failureThreshold: 120
       initialDelaySeconds: 60
       periodSeconds: 10
       timeoutSeconds: 60
+    rdma:
+      enabled: false
+      useHostMofed: false
+    manager:
+      repository: "nvcr.io/nvidia/cloud-native"
+      image: "k8s-driver-manager"
+      version: "v0.12.1"
+      imagePullPolicy: "IfNotPresent"
+    repoConfig:
+      configMapName: ""
+    certConfig:
+      name: ""
+    licensingConfig:
+      nlsEnabled: true
+      secretName: ""
+    virtualTopology:
+      config: ""
+    kernelModuleConfig:
+      name: ""
     upgradePolicy:
       autoUpgrade: true
-      drain:
+      maxParallelUpgrades: 1
+      maxUnavailable: "25%"
+      waitForCompletion:
+        timeoutSeconds: 0
+      podDeletion:
+        force: false
+        timeoutSeconds: 300
         deleteEmptyDir: false
+      drain:
         enable: false
         force: false
         timeoutSeconds: 300
-      maxParallelUpgrades: 1
-      maxUnavailable: 25%
-      podDeletion:
         deleteEmptyDir: false
-        force: false
-        timeoutSeconds: 300
-      waitForCompletion:
-        timeoutSeconds: 0
-    useNvidiaDriverCRD: false
-    usePrecompiled: false
-    version: 580.159.04
-    virtualTopology:
-      config: ""
-  gdrcopy:
-    enabled: false
-    image: gdrdrv
-    imagePullPolicy: IfNotPresent
-    repository: nvcr.io/nvidia/cloud-native
-    version: v2.6
-  gds:
-    enabled: false
-    image: nvidia-fs
-    imagePullPolicy: IfNotPresent
-    repository: nvcr.io/nvidia/cloud-native
-    version: 2.29.4
-  gfd:
-    enabled: true
-    image: k8s-device-plugin
-    imagePullPolicy: IfNotPresent
-    repository: nvcr.io/nvidia
-    version: v0.20.2
-  hostPaths:
-    driverInstallDir: /run/nvidia/driver
-    rootFS: /
-  kataManager:
-    enabled: false
-    imagePullPolicy: IfNotPresent
-  kataSandboxDevicePlugin:
-    enabled: true
-    image: nvidia-sandbox-device-plugin
-    imagePullPolicy: IfNotPresent
-    repository: nvcr.io/nvidia/cloud-native
-    version: v0.0.7
-  mig:
-    strategy: single
-  migManager:
-    config:
-      default: all-disabled
-    enabled: true
-    gpuClientsConfig:
-      name: ""
-    image: k8s-mig-manager
-    imagePullPolicy: IfNotPresent
-    repository: nvcr.io/nvidia/cloud-native
-    version: v0.15.2
-  nodeStatusExporter:
-    enabled: false
-    image: gpu-operator
-    imagePullPolicy: IfNotPresent
-    repository: nvcr.io/nvidia
-    version: v26.7.3
-  operator:
-    runtimeClass: nvidia
-  psa:
-    enabled: false
-  sandboxDevicePlugin:
-    enabled: true
-    image: kubevirt-gpu-device-plugin
-    imagePullPolicy: IfNotPresent
-    repository: nvcr.io/nvidia
-    version: v1.6.1
-  sandboxWorkloads:
-    defaultWorkload: container
-    enabled: false
-    mode: kubevirt
-  toolkit:
-    enabled: true
-    image: container-toolkit
-    imagePullPolicy: IfNotPresent
-    installDir: /usr/local/nvidia
-    repository: nvcr.io/nvidia/k8s
-    version: v1.20.2
-  validator:
-    cuda:
-      env:
-        - name: WITH_WORKLOAD
-          value: "false"
-    image: gpu-operator
-    imagePullPolicy: IfNotPresent
-    plugin:
-      env: []
-    repository: nvcr.io/nvidia
-    version: v26.7.3
-  vfioManager:
-    driverManager:
-      image: k8s-driver-manager
-      imagePullPolicy: IfNotPresent
-      repository: nvcr.io/nvidia/cloud-native
-      version: v0.12.1
-    enabled: true
-    image: k8s-driver-manager
-    imagePullPolicy: IfNotPresent
-    repository: nvcr.io/nvidia/cloud-native
-    version: v0.12.1
-  vgpuDeviceManager:
-    config:
-      default: default
-      name: ""
-    enabled: true
-    image: vgpu-device-manager
-    imagePullPolicy: IfNotPresent
-    repository: nvcr.io/nvidia/cloud-native
-    version: v0.5.2
   vgpuManager:
-    driverManager:
-      image: k8s-driver-manager
-      imagePullPolicy: IfNotPresent
-      repository: nvcr.io/nvidia/cloud-native
-      version: v0.12.1
     enabled: false
-    image: vgpu-manager
-    imagePullPolicy: IfNotPresent
+    image: "vgpu-manager"
+    imagePullPolicy: "IfNotPresent"
     kernelModuleConfig:
       name: ""
+    driverManager:
+      repository: "nvcr.io/nvidia/cloud-native"
+      image: "k8s-driver-manager"
+      version: "v0.12.1"
+      imagePullPolicy: "IfNotPresent"
+  kataManager:
+    enabled: false
+    imagePullPolicy: "IfNotPresent"
+  vfioManager:
+    enabled: true
+    repository: "nvcr.io/nvidia/cloud-native"
+    image: "k8s-driver-manager"
+    version: "v0.12.1"
+    imagePullPolicy: "IfNotPresent"
+    driverManager:
+      repository: "nvcr.io/nvidia/cloud-native"
+      image: "k8s-driver-manager"
+      version: "v0.12.1"
+      imagePullPolicy: "IfNotPresent"
+  vgpuDeviceManager:
+    enabled: true
+    repository: "nvcr.io/nvidia/cloud-native"
+    image: "vgpu-device-manager"
+    version: "v0.5.2"
+    imagePullPolicy: "IfNotPresent"
+    config:
+      default: "default"
+      name: ""
+  ccManager:
+    enabled: true
+    defaultMode: "on"
+    repository: "nvcr.io/nvidia/cloud-native"
+    image: "k8s-cc-manager"
+    version: "v0.4.5"
+    imagePullPolicy: "IfNotPresent"
+  toolkit:
+    enabled: true
+    repository: "nvcr.io/nvidia/k8s"
+    image: "container-toolkit"
+    version: "v1.20.2"
+    imagePullPolicy: "IfNotPresent"
+    installDir: "/usr/local/nvidia"
+  devicePlugin:
+    enabled: true
+    repository: "nvcr.io/nvidia"
+    image: "k8s-device-plugin"
+    version: "v0.20.2"
+    imagePullPolicy: "IfNotPresent"
+  dcgm:
+    enabled: false
+    repository: "nvcr.io/nvidia/cloud-native"
+    image: "dcgm"
+    version: "4.7.0-ubuntu24.04"
+    imagePullPolicy: "IfNotPresent"
+  dcgmExporter:
+    enabled: true
+    repository: "nvcr.io/nvidia/k8s"
+    image: "dcgm-exporter"
+    version: "4.7.0-4.9.0-distroless"
+    imagePullPolicy: "IfNotPresent"
+    serviceMonitor:
+      additionalLabels: {}
+      enabled: true
+      honorLabels: false
+      interval: "15s"
+      relabelings: []
+      scrapeTimeout: "10s"
+    service:
+      internalTrafficPolicy: "Cluster"
+  gfd:
+    enabled: true
+    repository: "nvcr.io/nvidia"
+    image: "k8s-device-plugin"
+    version: "v0.20.2"
+    imagePullPolicy: "IfNotPresent"
+  migManager:
+    enabled: true
+    repository: "nvcr.io/nvidia/cloud-native"
+    image: "k8s-mig-manager"
+    version: "v0.15.2"
+    imagePullPolicy: "IfNotPresent"
+    config:
+      default: "all-disabled"
+    gpuClientsConfig:
+      name: ""
+  nodeStatusExporter:
+    enabled: false
+    repository: "nvcr.io/nvidia"
+    image: "gpu-operator"
+    version: "v26.7.3"
+    imagePullPolicy: "IfNotPresent"
+  gds:
+    enabled: false
+    repository: "nvcr.io/nvidia/cloud-native"
+    image: "nvidia-fs"
+    version: "2.29.4"
+    imagePullPolicy: "IfNotPresent"
+  gdrcopy:
+    enabled: false
+    repository: "nvcr.io/nvidia/cloud-native"
+    image: "gdrdrv"
+    version: "v2.6"
+    imagePullPolicy: "IfNotPresent"
+  sandboxWorkloads:
+    enabled: false
+    defaultWorkload: "container"
+    mode: "kubevirt"
+  sandboxDevicePlugin:
+    enabled: true
+    repository: "nvcr.io/nvidia"
+    image: "kubevirt-gpu-device-plugin"
+    version: "v1.6.1"
+    imagePullPolicy: "IfNotPresent"
+  kataSandboxDevicePlugin:
+    enabled: true
+    repository: "nvcr.io/nvidia/cloud-native"
+    image: "nvidia-sandbox-device-plugin"
+    version: "v0.0.7"
+    imagePullPolicy: "IfNotPresent"
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRole
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRole"
 metadata:
+  name: "gpu-operator"
   labels:
-    app.kubernetes.io/component: gpu-operator
-    app.kubernetes.io/instance: nvidia-gpu-operator
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: gpu-operator
-    app.kubernetes.io/version: v26.7.3
-    helm.sh/chart: gpu-operator-v26.7.3
-  name: gpu-operator
+    app.kubernetes.io/name: "gpu-operator"
+    helm.sh/chart: "gpu-operator-v26.7.3"
+    app.kubernetes.io/instance: "nvidia-gpu-operator"
+    app.kubernetes.io/version: "v26.7.3"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/component: "gpu-operator"
 rules:
   - apiGroups:
-      - config.openshift.io
+      - "config.openshift.io"
     resources:
-      - clusterversions
-      - proxies
+      - "clusterversions"
+      - "proxies"
     verbs:
-      - get
-      - list
-      - watch
+      - "get"
+      - "list"
+      - "watch"
   - apiGroups:
-      - image.openshift.io
+      - "image.openshift.io"
     resources:
-      - imagestreams
+      - "imagestreams"
     verbs:
-      - get
-      - list
-      - watch
+      - "get"
+      - "list"
+      - "watch"
   - apiGroups:
-      - security.openshift.io
+      - "security.openshift.io"
     resources:
-      - securitycontextconstraints
+      - "securitycontextconstraints"
     verbs:
-      - create
-      - get
-      - list
-      - watch
-      - update
-      - patch
-      - delete
-      - use
+      - "create"
+      - "get"
+      - "list"
+      - "watch"
+      - "update"
+      - "patch"
+      - "delete"
+      - "use"
   - apiGroups:
-      - rbac.authorization.k8s.io
+      - "rbac.authorization.k8s.io"
     resources:
-      - clusterroles
-      - clusterrolebindings
+      - "clusterroles"
+      - "clusterrolebindings"
     verbs:
-      - create
-      - get
-      - list
-      - watch
-      - update
-      - patch
-      - delete
-  - apiGroups:
-      - ""
-    resources:
-      - nodes
-    verbs:
-      - get
-      - list
-      - watch
-      - update
-      - patch
+      - "create"
+      - "get"
+      - "list"
+      - "watch"
+      - "update"
+      - "patch"
+      - "delete"
   - apiGroups:
       - ""
     resources:
-      - namespaces
+      - "nodes"
     verbs:
-      - get
-      - list
-      - watch
-      - update
-      - patch
+      - "get"
+      - "list"
+      - "watch"
+      - "update"
+      - "patch"
   - apiGroups:
       - ""
     resources:
-      - events
+      - "namespaces"
     verbs:
-      - create
-      - get
-      - list
-      - watch
-      - delete
-      - patch
-  - apiGroups:
-      - events.k8s.io
-    resources:
-      - events
-    verbs:
-      - create
-      - patch
+      - "get"
+      - "list"
+      - "watch"
+      - "update"
+      - "patch"
   - apiGroups:
       - ""
     resources:
-      - pods
+      - "events"
     verbs:
-      - get
-      - list
-      - watch
+      - "create"
+      - "get"
+      - "list"
+      - "watch"
+      - "delete"
+      - "patch"
+  - apiGroups:
+      - "events.k8s.io"
+    resources:
+      - "events"
+    verbs:
+      - "create"
+      - "patch"
   - apiGroups:
       - ""
     resources:
-      - pods/eviction
+      - "pods"
     verbs:
-      - create
-  - apiGroups:
-      - apps
-    resources:
-      - daemonsets
-    verbs:
-      - get
-      - list
-      - watch
-  - apiGroups:
-      - nvidia.com
-    resources:
-      - clusterpolicies
-      - clusterpolicies/finalizers
-      - clusterpolicies/status
-      - gpuclusters
-      - gpuclusters/finalizers
-      - gpuclusters/status
-      - nvidiadrivers
-      - nvidiadrivers/finalizers
-      - nvidiadrivers/status
-    verbs:
-      - create
-      - get
-      - list
-      - watch
-      - update
-      - patch
-      - delete
-      - deletecollection
-  - apiGroups:
-      - scheduling.k8s.io
-    resources:
-      - priorityclasses
-    verbs:
-      - get
-      - list
-      - watch
-      - create
-  - apiGroups:
-      - node.k8s.io
-    resources:
-      - runtimeclasses
-    verbs:
-      - get
-      - list
-      - create
-      - update
-      - watch
-      - delete
-  - apiGroups:
-      - apiextensions.k8s.io
-    resources:
-      - customresourcedefinitions
-    verbs:
-      - get
-      - list
-      - watch
-      - update
-      - patch
-      - create
-  - apiGroups:
-      - resource.nvidia.com
-    resources:
-      - computedomains
-      - computedomains/status
-    verbs:
-      - get
-      - list
-      - watch
-      - update
-      - patch
-  - apiGroups:
-      - resource.nvidia.com
-    resources:
-      - computedomaincliques
-    verbs:
-      - get
-      - list
-      - watch
-      - create
-      - update
-      - patch
-      - delete
-  - apiGroups:
-      - coordination.k8s.io
-    resources:
-      - leases
-    verbs:
-      - get
-      - create
-      - update
-  - apiGroups:
-      - resource.k8s.io
-    resources:
-      - resourceclaims
-    verbs:
-      - get
-      - list
-      - watch
-  - apiGroups:
-      - resource.k8s.io
-    resources:
-      - resourceclaimtemplates
-      - deviceclasses
-      - resourceslices
-    verbs:
-      - get
-      - list
-      - watch
-      - create
-      - update
-      - delete
+      - "get"
+      - "list"
+      - "watch"
   - apiGroups:
       - ""
     resources:
-      - pods
+      - "pods/eviction"
     verbs:
-      - get
-      - list
-      - watch
-      - patch
+      - "create"
   - apiGroups:
-      - admissionregistration.k8s.io
+      - "apps"
     resources:
-      - validatingadmissionpolicies
-      - validatingadmissionpolicybindings
+      - "daemonsets"
     verbs:
-      - get
-      - list
-      - watch
-      - create
-      - update
-      - delete
+      - "get"
+      - "list"
+      - "watch"
+  - apiGroups:
+      - "nvidia.com"
+    resources:
+      - "clusterpolicies"
+      - "clusterpolicies/finalizers"
+      - "clusterpolicies/status"
+      - "gpuclusters"
+      - "gpuclusters/finalizers"
+      - "gpuclusters/status"
+      - "nvidiadrivers"
+      - "nvidiadrivers/finalizers"
+      - "nvidiadrivers/status"
+    verbs:
+      - "create"
+      - "get"
+      - "list"
+      - "watch"
+      - "update"
+      - "patch"
+      - "delete"
+      - "deletecollection"
+  - apiGroups:
+      - "scheduling.k8s.io"
+    resources:
+      - "priorityclasses"
+    verbs:
+      - "get"
+      - "list"
+      - "watch"
+      - "create"
+  - apiGroups:
+      - "node.k8s.io"
+    resources:
+      - "runtimeclasses"
+    verbs:
+      - "get"
+      - "list"
+      - "create"
+      - "update"
+      - "watch"
+      - "delete"
+  - apiGroups:
+      - "apiextensions.k8s.io"
+    resources:
+      - "customresourcedefinitions"
+    verbs:
+      - "get"
+      - "list"
+      - "watch"
+      - "update"
+      - "patch"
+      - "create"
+  - apiGroups:
+      - "resource.nvidia.com"
+    resources:
+      - "computedomains"
+      - "computedomains/status"
+    verbs:
+      - "get"
+      - "list"
+      - "watch"
+      - "update"
+      - "patch"
+  - apiGroups:
+      - "resource.nvidia.com"
+    resources:
+      - "computedomaincliques"
+    verbs:
+      - "get"
+      - "list"
+      - "watch"
+      - "create"
+      - "update"
+      - "patch"
+      - "delete"
+  - apiGroups:
+      - "coordination.k8s.io"
+    resources:
+      - "leases"
+    verbs:
+      - "get"
+      - "create"
+      - "update"
+  - apiGroups:
+      - "resource.k8s.io"
+    resources:
+      - "resourceclaims"
+    verbs:
+      - "get"
+      - "list"
+      - "watch"
+  - apiGroups:
+      - "resource.k8s.io"
+    resources:
+      - "resourceclaimtemplates"
+      - "deviceclasses"
+      - "resourceslices"
+    verbs:
+      - "get"
+      - "list"
+      - "watch"
+      - "create"
+      - "update"
+      - "delete"
+  - apiGroups:
+      - ""
+    resources:
+      - "pods"
+    verbs:
+      - "get"
+      - "list"
+      - "watch"
+      - "patch"
+  - apiGroups:
+      - "admissionregistration.k8s.io"
+    resources:
+      - "validatingadmissionpolicies"
+      - "validatingadmissionpolicybindings"
+    verbs:
+      - "get"
+      - "list"
+      - "watch"
+      - "create"
+      - "update"
+      - "delete"
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRoleBinding
+kind: "ClusterRoleBinding"
+apiVersion: "rbac.authorization.k8s.io/v1"
 metadata:
+  name: "gpu-operator"
   labels:
-    app.kubernetes.io/component: gpu-operator
-    app.kubernetes.io/instance: nvidia-gpu-operator
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: gpu-operator
-    app.kubernetes.io/version: v26.7.3
-    helm.sh/chart: gpu-operator-v26.7.3
-  name: gpu-operator
-roleRef:
-  apiGroup: rbac.authorization.k8s.io
-  kind: ClusterRole
-  name: gpu-operator
+    app.kubernetes.io/name: "gpu-operator"
+    helm.sh/chart: "gpu-operator-v26.7.3"
+    app.kubernetes.io/instance: "nvidia-gpu-operator"
+    app.kubernetes.io/version: "v26.7.3"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/component: "gpu-operator"
 subjects:
-  - kind: ServiceAccount
-    name: gpu-operator
-    namespace: nvidia-gpu-operator
+  - kind: "ServiceAccount"
+    name: "gpu-operator"
+    namespace: "nvidia-gpu-operator"
+roleRef:
+  kind: "ClusterRole"
+  name: "gpu-operator"
+  apiGroup: "rbac.authorization.k8s.io"
 ---
-apiVersion: apps/v1
-kind: Deployment
+apiVersion: "apps/v1"
+kind: "Deployment"
 metadata:
+  name: "gpu-operator"
+  namespace: "nvidia-gpu-operator"
   labels:
-    app.kubernetes.io/component: gpu-operator
-    app.kubernetes.io/instance: nvidia-gpu-operator
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: gpu-operator
-    app.kubernetes.io/version: v26.7.3
-    helm.sh/chart: gpu-operator-v26.7.3
+    app.kubernetes.io/name: "gpu-operator"
+    helm.sh/chart: "gpu-operator-v26.7.3"
+    app.kubernetes.io/instance: "nvidia-gpu-operator"
+    app.kubernetes.io/version: "v26.7.3"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/component: "gpu-operator"
     nvidia.com/gpu-driver-upgrade-drain.skip: "true"
-  name: gpu-operator
-  namespace: nvidia-gpu-operator
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app: gpu-operator
-      app.kubernetes.io/component: gpu-operator
+      app.kubernetes.io/component: "gpu-operator"
+      app: "gpu-operator"
   template:
     metadata:
-      annotations:
-        openshift.io/scc: restricted-readonly
       labels:
-        app: gpu-operator
-        app.kubernetes.io/component: gpu-operator
-        app.kubernetes.io/instance: nvidia-gpu-operator
-        app.kubernetes.io/managed-by: Helm
-        app.kubernetes.io/name: gpu-operator
-        app.kubernetes.io/version: v26.7.3
-        helm.sh/chart: gpu-operator-v26.7.3
+        app.kubernetes.io/name: "gpu-operator"
+        helm.sh/chart: "gpu-operator-v26.7.3"
+        app.kubernetes.io/instance: "nvidia-gpu-operator"
+        app.kubernetes.io/version: "v26.7.3"
+        app.kubernetes.io/managed-by: "Helm"
+        app.kubernetes.io/component: "gpu-operator"
+        app: "gpu-operator"
         nvidia.com/gpu-driver-upgrade-drain.skip: "true"
+      annotations:
+        openshift.io/scc: "restricted-readonly"
     spec:
-      affinity:
-        nodeAffinity:
-          preferredDuringSchedulingIgnoredDuringExecution:
-            - preference:
-                matchExpressions:
-                  - key: node-role.kubernetes.io/control-plane
-                    operator: In
-                    values:
-                      - ""
-              weight: 1
+      serviceAccountName: "gpu-operator"
+      priorityClassName: "system-node-critical"
       containers:
-        - args:
-            - --leader-elect
-            - --zap-time-encoding=epoch
-            - --zap-log-level=info
+        - name: "gpu-operator"
+          image: "nvcr.io/nvidia/gpu-operator:v26.7.3"
+          imagePullPolicy: "IfNotPresent"
           command:
-            - gpu-operator
+            - "gpu-operator"
+          args:
+            - "--leader-elect"
+            - "--zap-time-encoding=epoch"
+            - "--zap-log-level=info"
           env:
-            - name: WATCH_NAMESPACE
+            - name: "WATCH_NAMESPACE"
               value: ""
-            - name: OPERATOR_NAMESPACE
+            - name: "OPERATOR_NAMESPACE"
               valueFrom:
                 fieldRef:
-                  fieldPath: metadata.namespace
-            - name: DRIVER_MANAGER_IMAGE
-              value: nvcr.io/nvidia/cloud-native/k8s-driver-manager:v0.12.1
-            - name: VALIDATOR_IMAGE
-              value: nvcr.io/nvidia/gpu-operator:v26.7.3
-          image: nvcr.io/nvidia/gpu-operator:v26.7.3
-          imagePullPolicy: IfNotPresent
+                  fieldPath: "metadata.namespace"
+            - name: "DRIVER_MANAGER_IMAGE"
+              value: "nvcr.io/nvidia/cloud-native/k8s-driver-manager:v0.12.1"
+            - name: "VALIDATOR_IMAGE"
+              value: "nvcr.io/nvidia/gpu-operator:v26.7.3"
           livenessProbe:
             httpGet:
-              path: /healthz
+              path: "/healthz"
               port: 8081
             initialDelaySeconds: 15
             periodSeconds: 20
-          name: gpu-operator
-          ports:
-            - containerPort: 8080
-              name: metrics
           readinessProbe:
             httpGet:
-              path: /readyz
+              path: "/readyz"
               port: 8081
             initialDelaySeconds: 5
             periodSeconds: 10
           resources:
             limits:
-              cpu: 500m
-              memory: 350Mi
+              cpu: "500m"
+              memory: "350Mi"
             requests:
-              cpu: 100m
-              memory: 100Mi
+              cpu: "100m"
+              memory: "100Mi"
+          ports:
+            - name: "metrics"
+              containerPort: 8080
       nodeSelector:
-        kubernetes.io/os: linux
-      priorityClassName: system-node-critical
-      serviceAccountName: gpu-operator
+        kubernetes.io/os: "linux"
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - preference:
+                matchExpressions:
+                  - key: "node-role.kubernetes.io/control-plane"
+                    operator: "In"
+                    values:
+                      - ""
+              weight: 1
       tolerations:
-        - effect: NoSchedule
-          key: node-role.kubernetes.io/control-plane
-          operator: Equal
+        - effect: "NoSchedule"
+          key: "node-role.kubernetes.io/control-plane"
+          operator: "Equal"
           value: ""
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: Role
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "Role"
 metadata:
+  name: "gpu-operator"
+  namespace: "nvidia-gpu-operator"
   labels:
-    app.kubernetes.io/component: gpu-operator
-    app.kubernetes.io/instance: nvidia-gpu-operator
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: gpu-operator
-    app.kubernetes.io/version: v26.7.3
-    helm.sh/chart: gpu-operator-v26.7.3
-  name: gpu-operator
-  namespace: nvidia-gpu-operator
+    app.kubernetes.io/name: "gpu-operator"
+    helm.sh/chart: "gpu-operator-v26.7.3"
+    app.kubernetes.io/instance: "nvidia-gpu-operator"
+    app.kubernetes.io/version: "v26.7.3"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/component: "gpu-operator"
 rules:
   - apiGroups:
-      - rbac.authorization.k8s.io
+      - "rbac.authorization.k8s.io"
     resources:
-      - roles
-      - rolebindings
+      - "roles"
+      - "rolebindings"
     verbs:
-      - create
-      - get
-      - list
-      - watch
-      - update
-      - patch
-      - delete
+      - "create"
+      - "get"
+      - "list"
+      - "watch"
+      - "update"
+      - "patch"
+      - "delete"
   - apiGroups:
-      - apps
+      - "apps"
     resources:
-      - controllerrevisions
+      - "controllerrevisions"
     verbs:
-      - get
-      - list
-      - watch
+      - "get"
+      - "list"
+      - "watch"
   - apiGroups:
-      - apps
+      - "apps"
     resources:
-      - daemonsets
+      - "daemonsets"
     verbs:
-      - create
-      - get
-      - list
-      - watch
-      - update
-      - patch
-      - delete
+      - "create"
+      - "get"
+      - "list"
+      - "watch"
+      - "update"
+      - "patch"
+      - "delete"
   - apiGroups:
-      - apps
+      - "apps"
     resources:
-      - deployments
+      - "deployments"
     verbs:
-      - create
-      - get
-      - list
-      - watch
-      - update
-      - patch
-      - delete
+      - "create"
+      - "get"
+      - "list"
+      - "watch"
+      - "update"
+      - "patch"
+      - "delete"
   - apiGroups:
       - ""
     resources:
-      - configmaps
-      - endpoints
-      - pods
-      - pods/eviction
-      - secrets
-      - services
-      - services/finalizers
-      - serviceaccounts
+      - "configmaps"
+      - "endpoints"
+      - "pods"
+      - "pods/eviction"
+      - "secrets"
+      - "services"
+      - "services/finalizers"
+      - "serviceaccounts"
     verbs:
-      - create
-      - get
-      - list
-      - watch
-      - update
-      - patch
-      - delete
+      - "create"
+      - "get"
+      - "list"
+      - "watch"
+      - "update"
+      - "patch"
+      - "delete"
   - apiGroups:
-      - coordination.k8s.io
+      - "coordination.k8s.io"
     resources:
-      - leases
+      - "leases"
     verbs:
-      - get
-      - list
-      - watch
-      - create
-      - update
-      - patch
-      - delete
+      - "get"
+      - "list"
+      - "watch"
+      - "create"
+      - "update"
+      - "patch"
+      - "delete"
   - apiGroups:
-      - monitoring.coreos.com
+      - "monitoring.coreos.com"
     resources:
-      - servicemonitors
-      - prometheusrules
+      - "servicemonitors"
+      - "prometheusrules"
     verbs:
-      - get
-      - list
-      - create
-      - watch
-      - update
-      - delete
+      - "get"
+      - "list"
+      - "create"
+      - "watch"
+      - "update"
+      - "delete"
   - apiGroups:
-      - nfd.k8s-sigs.io
+      - "nfd.k8s-sigs.io"
     resources:
-      - nodefeatures
+      - "nodefeatures"
     verbs:
-      - get
-      - list
-      - watch
-      - create
-      - update
-      - delete
+      - "get"
+      - "list"
+      - "watch"
+      - "create"
+      - "update"
+      - "delete"
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: RoleBinding
+kind: "RoleBinding"
+apiVersion: "rbac.authorization.k8s.io/v1"
 metadata:
+  name: "gpu-operator"
+  namespace: "nvidia-gpu-operator"
   labels:
-    app.kubernetes.io/component: gpu-operator
-    app.kubernetes.io/instance: nvidia-gpu-operator
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: gpu-operator
-    app.kubernetes.io/version: v26.7.3
-    helm.sh/chart: gpu-operator-v26.7.3
-  name: gpu-operator
-  namespace: nvidia-gpu-operator
-roleRef:
-  apiGroup: rbac.authorization.k8s.io
-  kind: Role
-  name: gpu-operator
+    app.kubernetes.io/name: "gpu-operator"
+    helm.sh/chart: "gpu-operator-v26.7.3"
+    app.kubernetes.io/instance: "nvidia-gpu-operator"
+    app.kubernetes.io/version: "v26.7.3"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/component: "gpu-operator"
 subjects:
-  - kind: ServiceAccount
-    name: gpu-operator
-    namespace: nvidia-gpu-operator
+  - kind: "ServiceAccount"
+    name: "gpu-operator"
+    namespace: "nvidia-gpu-operator"
+roleRef:
+  kind: "Role"
+  name: "gpu-operator"
+  apiGroup: "rbac.authorization.k8s.io"
 ---
-apiVersion: v1
-kind: ServiceAccount
+apiVersion: "v1"
+kind: "ServiceAccount"
 metadata:
+  name: "gpu-operator"
+  namespace: "nvidia-gpu-operator"
   labels:
-    app.kubernetes.io/component: gpu-operator
-    app.kubernetes.io/instance: nvidia-gpu-operator
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: gpu-operator
-    app.kubernetes.io/version: v26.7.3
-    helm.sh/chart: gpu-operator-v26.7.3
-  name: gpu-operator
-  namespace: nvidia-gpu-operator
+    app.kubernetes.io/name: "gpu-operator"
+    helm.sh/chart: "gpu-operator-v26.7.3"
+    app.kubernetes.io/instance: "nvidia-gpu-operator"
+    app.kubernetes.io/version: "v26.7.3"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/component: "gpu-operator"

@@ -1,183 +1,183 @@
-apiVersion: apps/v1
-kind: Deployment
+apiVersion: "apps/v1"
+kind: "Deployment"
 metadata:
+  name: "mcl-website"
+  namespace: "mcl-website"
   labels:
-    app: mcl-website
-    app.kubernetes.io/name: mcl-website
-  name: mcl-website
-  namespace: mcl-website
+    app: "mcl-website"
+    app.kubernetes.io/name: "mcl-website"
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app: mcl-website
-      app.kubernetes.io/name: mcl-website
+      app: "mcl-website"
+      app.kubernetes.io/name: "mcl-website"
   template:
     metadata:
       labels:
-        app: mcl-website
-        app.kubernetes.io/name: mcl-website
+        app: "mcl-website"
+        app.kubernetes.io/name: "mcl-website"
     spec:
       automountServiceAccountToken: false
       containers:
-        - image: ghcr.io/manifest-configuration-language/website:main@sha256:a96959064e5e45213c8c35f20cbb50a5b73d92239d005866daefb0ff596d44ba
-          imagePullPolicy: IfNotPresent
+        - name: "website"
+          image: "ghcr.io/manifest-configuration-language/website:main@sha256:a96959064e5e45213c8c35f20cbb50a5b73d92239d005866daefb0ff596d44ba"
+          imagePullPolicy: "IfNotPresent"
           livenessProbe:
             httpGet:
-              path: /
-              port: http
-          name: website
+              path: "/"
+              port: "http"
           ports:
-            - containerPort: 8080
-              name: http
+            - name: "http"
+              containerPort: 8080
           readinessProbe:
             httpGet:
-              path: /
-              port: http
+              path: "/"
+              port: "http"
           resources:
             limits:
-              memory: 128Mi
+              memory: "128Mi"
             requests:
-              cpu: 10m
-              memory: 32Mi
+              cpu: "10m"
+              memory: "32Mi"
           securityContext:
             allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
             capabilities:
               drop:
-                - ALL
-            readOnlyRootFilesystem: true
+                - "ALL"
           volumeMounts:
-            - mountPath: /tmp
-              name: tmp
+            - name: "tmp"
+              mountPath: "/tmp"
       imagePullSecrets:
-        - name: ghcr-login-secret
+        - name: "ghcr-login-secret"
       securityContext:
         fsGroup: 101
         runAsGroup: 101
         runAsNonRoot: true
         runAsUser: 101
         seccompProfile:
-          type: RuntimeDefault
+          type: "RuntimeDefault"
       volumes:
-        - emptyDir: {}
-          name: tmp
+        - name: "tmp"
+          emptyDir: {}
 ---
-apiVersion: gateway.networking.k8s.io/v1
-kind: HTTPRoute
+apiVersion: "gateway.networking.k8s.io/v1"
+kind: "HTTPRoute"
 metadata:
+  name: "mcl-website"
+  namespace: "mcl-website"
   annotations:
     external-dns-cloudflare.alpha.kubernetes.io/cloudflare-proxied: "true"
-  name: mcl-website
-  namespace: mcl-website
 spec:
   hostnames:
-    - mcl.walnuts.dev
+    - "mcl.walnuts.dev"
   parentRefs:
-    - name: envoy-gateway
-      namespace: envoy-gateway-system
+    - name: "envoy-gateway"
+      namespace: "envoy-gateway-system"
   rules:
     - backendRefs:
-        - kind: Service
-          name: mcl-playground-api
+        - kind: "Service"
+          name: "mcl-playground-api"
           port: 8080
           weight: 1
       matches:
         - path:
-            type: PathPrefix
-            value: /api/playground/snippets
+            type: "PathPrefix"
+            value: "/api/playground/snippets"
     - backendRefs:
-        - kind: Service
-          name: mcl-website
+        - kind: "Service"
+          name: "mcl-website"
           port: 8080
           weight: 1
       matches:
         - path:
-            type: PathPrefix
-            value: /
+            type: "PathPrefix"
+            value: "/"
 ---
-apiVersion: gateway.networking.k8s.io/v1
-kind: HTTPRoute
+apiVersion: "gateway.networking.k8s.io/v1"
+kind: "HTTPRoute"
 metadata:
+  name: "direct-ipv6"
+  namespace: "mcl-website"
   annotations:
-    external-dns-direct.alpha.kubernetes.io/cloudflare-proxied: "false"
-    external-dns-direct.alpha.kubernetes.io/ttl: "60"
     walnuts.dev/direct-ipv6: "true"
-  name: direct-ipv6
-  namespace: mcl-website
+    external-dns-direct.alpha.kubernetes.io/ttl: "60"
+    external-dns-direct.alpha.kubernetes.io/cloudflare-proxied: "false"
 spec:
   hostnames:
-    - ipv6.walnuts.dev
+    - "ipv6.walnuts.dev"
   parentRefs:
-    - name: direct-ipv6
-      namespace: envoy-gateway-system
-      sectionName: https
+    - name: "direct-ipv6"
+      namespace: "envoy-gateway-system"
+      sectionName: "https"
   rules:
     - backendRefs:
-        - kind: Service
-          name: mcl-website
+        - kind: "Service"
+          name: "mcl-website"
           port: 8080
 ---
-apiVersion: gateway.networking.k8s.io/v1
-kind: HTTPRoute
+apiVersion: "gateway.networking.k8s.io/v1"
+kind: "HTTPRoute"
 metadata:
-  name: direct-ipv6-redirect
-  namespace: mcl-website
+  name: "direct-ipv6-redirect"
+  namespace: "mcl-website"
 spec:
   hostnames:
-    - ipv6.walnuts.dev
+    - "ipv6.walnuts.dev"
   parentRefs:
-    - name: direct-ipv6
-      namespace: envoy-gateway-system
-      sectionName: http
+    - name: "direct-ipv6"
+      namespace: "envoy-gateway-system"
+      sectionName: "http"
   rules:
     - filters:
-        - requestRedirect:
+        - type: "RequestRedirect"
+          requestRedirect:
+            scheme: "https"
             port: 443
-            scheme: https
             statusCode: 301
-          type: RequestRedirect
 ---
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
+apiVersion: "networking.k8s.io/v1"
+kind: "NetworkPolicy"
 metadata:
-  name: mcl-website-ingress
-  namespace: mcl-website
+  name: "mcl-website-ingress"
+  namespace: "mcl-website"
 spec:
   ingress:
     - from:
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: envoy-gateway-system
+              kubernetes.io/metadata.name: "envoy-gateway-system"
           podSelector:
             matchLabels:
-              app.kubernetes.io/component: proxy
-              app.kubernetes.io/managed-by: envoy-gateway
-              app.kubernetes.io/name: envoy
+              app.kubernetes.io/component: "proxy"
+              app.kubernetes.io/managed-by: "envoy-gateway"
+              app.kubernetes.io/name: "envoy"
       ports:
         - port: 8080
-          protocol: TCP
+          protocol: "TCP"
   podSelector:
     matchLabels:
-      app: mcl-website
-      app.kubernetes.io/name: mcl-website
+      app: "mcl-website"
+      app.kubernetes.io/name: "mcl-website"
   policyTypes:
-    - Ingress
+    - "Ingress"
 ---
-apiVersion: v1
-kind: Service
+apiVersion: "v1"
+kind: "Service"
 metadata:
+  name: "mcl-website"
+  namespace: "mcl-website"
   labels:
-    app: mcl-website
-    app.kubernetes.io/name: mcl-website
-  name: mcl-website
-  namespace: mcl-website
+    app: "mcl-website"
+    app.kubernetes.io/name: "mcl-website"
 spec:
   ports:
-    - name: http
+    - name: "http"
       port: 8080
-      protocol: TCP
-      targetPort: http
+      protocol: "TCP"
+      targetPort: "http"
   selector:
-    app: mcl-website
-    app.kubernetes.io/name: mcl-website
-  type: ClusterIP
+    app: "mcl-website"
+    app.kubernetes.io/name: "mcl-website"
+  type: "ClusterIP"

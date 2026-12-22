@@ -1,191 +1,191 @@
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRoleBinding
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRoleBinding"
 metadata:
-  name: otel-atomic-collector
+  name: "otel-atomic-collector"
 roleRef:
-  apiGroup: rbac.authorization.k8s.io
-  kind: ClusterRole
-  name: otel-atomic-collector
+  apiGroup: "rbac.authorization.k8s.io"
+  kind: "ClusterRole"
+  name: "otel-atomic-collector"
 subjects:
-  - kind: ServiceAccount
-    name: otel-atomic-collector
-    namespace: opentelemetry-collector
+  - kind: "ServiceAccount"
+    name: "otel-atomic-collector"
+    namespace: "opentelemetry-collector"
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRole
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRole"
 metadata:
-  name: otel-atomic-collector
+  name: "otel-atomic-collector"
 rules:
   - apiGroups:
       - ""
     resources:
-      - events
-      - namespaces
-      - nodes
-      - pods
-      - replicationcontrollers
-      - resourcequotas
-      - services
+      - "events"
+      - "namespaces"
+      - "nodes"
+      - "pods"
+      - "replicationcontrollers"
+      - "resourcequotas"
+      - "services"
     verbs:
-      - list
-      - watch
+      - "list"
+      - "watch"
   - apiGroups:
-      - apps
+      - "apps"
     resources:
-      - daemonsets
-      - deployments
-      - replicasets
-      - statefulsets
+      - "daemonsets"
+      - "deployments"
+      - "replicasets"
+      - "statefulsets"
     verbs:
-      - list
-      - watch
+      - "list"
+      - "watch"
   - apiGroups:
-      - batch
+      - "batch"
     resources:
-      - jobs
-      - cronjobs
+      - "jobs"
+      - "cronjobs"
     verbs:
-      - list
-      - watch
+      - "list"
+      - "watch"
   - apiGroups:
-      - autoscaling
+      - "autoscaling"
     resources:
-      - horizontalpodautoscalers
+      - "horizontalpodautoscalers"
     verbs:
-      - list
-      - watch
+      - "list"
+      - "watch"
 ---
-apiVersion: opentelemetry.io/v1beta1
-kind: OpenTelemetryCollector
+apiVersion: "opentelemetry.io/v1beta1"
+kind: "OpenTelemetryCollector"
 metadata:
-  name: atomic
-  namespace: opentelemetry-collector
+  name: "atomic"
+  namespace: "opentelemetry-collector"
 spec:
   config:
     exporters:
       debug:
-        verbosity: detailed
+        verbosity: "detailed"
       file:
-        format: json
-        path: /tmp/debug.json
+        format: "json"
+        path: "/tmp/debug.json"
       otlp_grpc/mackerel:
-        compression: gzip
-        endpoint: otlp.mackerelio.com:4317
+        compression: "gzip"
+        endpoint: "otlp.mackerelio.com:4317"
         headers:
-          Mackerel-Api-Key: ${env:MACKEREL_APIKEY}
+          Mackerel-Api-Key: "${env:MACKEREL_APIKEY}"
         sending_queue:
           batch:
-            flush_timeout: 10s
+            flush_timeout: "10s"
             max_size: 5000
             min_size: 5000
       otlp_grpc/pyroscope:
-        endpoint: http://pyroscope.pyroscope.svc.cluster.local:4317
+        endpoint: "http://pyroscope.pyroscope.svc.cluster.local:4317"
         sending_queue:
           batch:
-            flush_timeout: 10s
+            flush_timeout: "10s"
             max_size: 5000
             min_size: 5000
         tls:
           insecure: true
       otlp_grpc/tempo:
-        endpoint: tempo-gateway.tempo.svc.cluster.local:4317
+        endpoint: "tempo-gateway.tempo.svc.cluster.local:4317"
         sending_queue:
           batch:
-            flush_timeout: 10s
+            flush_timeout: "10s"
             max_size: 5000
             min_size: 5000
         tls:
           insecure: true
       otlp_http/loki:
-        endpoint: http://loki-gateway.loki.svc.cluster.local/otlp
+        endpoint: "http://loki-gateway.loki.svc.cluster.local/otlp"
         retry_on_failure:
           enabled: true
-          initial_interval: 1s
-          max_elapsed_time: 0s
-          max_interval: 30s
+          initial_interval: "1s"
+          max_elapsed_time: "0s"
+          max_interval: "30s"
         sending_queue:
           batch:
-            flush_timeout: 500ms
+            flush_timeout: "500ms"
             max_size: 1048576
             min_size: 524288
-            sizer: bytes
+            sizer: "bytes"
           block_on_overflow: true
           enabled: true
           num_consumers: 4
           queue_size: 50000
-          sizer: items
+          sizer: "items"
           wait_for_result: false
-        timeout: 5s
+        timeout: "5s"
         tls:
           insecure: true
       otlp_http/mackerel:
-        endpoint: https://otlp-vaxila.mackerelio.com
+        endpoint: "https://otlp-vaxila.mackerelio.com"
         headers:
-          Accept: '*/*'
-          Mackerel-Api-Key: ${env:MACKEREL_APIKEY}
+          Accept: "*/*"
+          Mackerel-Api-Key: "${env:MACKEREL_APIKEY}"
         sending_queue:
           batch:
-            flush_timeout: 10s
+            flush_timeout: "10s"
             max_size: 5000
             min_size: 5000
       prometheus_remote_write/victoriametrics:
-        endpoint: http://vmagent-victoria-metrics-agent.victoria-metrics.svc.cluster.local:8429/api/v1/write
+        endpoint: "http://vmagent-victoria-metrics-agent.victoria-metrics.svc.cluster.local:8429/api/v1/write"
         resource_to_telemetry_conversion:
           enabled: true
-        timeout: 30s
+        timeout: "30s"
     processors:
-      k8s_attributes:
-        auth_type: serviceAccount
-        extract:
-          metadata:
-            - k8s.cluster.uid
-        pod_association:
-          - sources:
-              - from: resource_attribute
-                name: k8s.pod.ip
-          - sources:
-              - from: resource_attribute
-                name: k8s.pod.uid
-          - sources:
-              - from: connection
-      memory_limiter:
-        check_interval: 1s
-        limit_mib: 900
-        spike_limit_percentage: 15
       probabilistic_sampler/mackerel:
-        attribute_source: record
+        attribute_source: "record"
         fail_closed: true
-        from_attribute: _sample_key
+        from_attribute: "_sample_key"
         hash_seed: 1018
-        mode: hash_seed
+        mode: "hash_seed"
         sampling_percentage: 1
       resource/cluster_name:
         attributes:
-          - action: upsert
-            key: k8s.cluster.name
-            value: kurumi
+          - action: "upsert"
+            key: "k8s.cluster.name"
+            value: "kurumi"
+      transform/add_sample_key:
+        error_mode: "ignore"
+        log_statements:
+          - "set(log.attributes[\"_sample_key\"], UUID())"
+      transform/remove_sample_key:
+        error_mode: "ignore"
+        log_statements:
+          - "delete_key(log.attributes, \"_sample_key\")"
+      k8s_attributes:
+        auth_type: "serviceAccount"
+        extract:
+          metadata:
+            - "k8s.cluster.uid"
+        pod_association:
+          - sources:
+              - from: "resource_attribute"
+                name: "k8s.pod.ip"
+          - sources:
+              - from: "resource_attribute"
+                name: "k8s.pod.uid"
+          - sources:
+              - from: "connection"
+      memory_limiter:
+        check_interval: "1s"
+        limit_mib: 900
+        spike_limit_percentage: 15
       resource/k8s-events-receiver:
         attributes:
-          - action: upsert
-            key: service.name
-            value: k8s-events-receiver
-          - action: upsert
-            key: service.namespace
-            value: k8s-events-receiver
-      transform/add_sample_key:
-        error_mode: ignore
-        log_statements:
-          - set(log.attributes["_sample_key"], UUID())
-      transform/remove_sample_key:
-        error_mode: ignore
-        log_statements:
-          - delete_key(log.attributes, "_sample_key")
+          - action: "upsert"
+            key: "service.name"
+            value: "k8s-events-receiver"
+          - action: "upsert"
+            key: "service.namespace"
+            value: "k8s-events-receiver"
     receivers:
       k8s_cluster:
         allocatable_types_to_report:
-          - cpu
-          - memory
-        auth_type: serviceAccount
+          - "cpu"
+          - "memory"
+        auth_type: "serviceAccount"
         metrics:
           k8s.container.status.reason:
             enabled: true
@@ -196,291 +196,291 @@ spec:
           k8s.pod.status_reason:
             enabled: true
         node_conditions_to_report:
-          - Ready
-          - MemoryPressure
+          - "Ready"
+          - "MemoryPressure"
         resource_attributes:
           k8s.container.status.last_terminated_reason:
             enabled: true
           k8s.deployment.name:
             enabled: true
       k8s_events:
-        auth_type: serviceAccount
+        auth_type: "serviceAccount"
         namespaces: []
       prometheus:
         config:
           scrape_configs:
-            - job_name: otel-collector
-              scrape_interval: 30s
+            - job_name: "otel-collector"
+              scrape_interval: "30s"
               static_configs:
                 - targets:
-                    - 0.0.0.0:8888
+                    - "0.0.0.0:8888"
     service:
       pipelines:
         logs:
           exporters:
-            - otlp_http/loki
+            - "otlp_http/loki"
           processors:
-            - memory_limiter
-            - k8s_attributes
-            - resource/k8s-events-receiver
-            - resource/cluster_name
+            - "memory_limiter"
+            - "k8s_attributes"
+            - "resource/k8s-events-receiver"
+            - "resource/cluster_name"
           receivers:
-            - k8s_events
+            - "k8s_events"
         metrics:
           exporters:
-            - prometheus_remote_write/victoriametrics
+            - "prometheus_remote_write/victoriametrics"
           processors:
-            - memory_limiter
-            - k8s_attributes
-            - resource/cluster_name
+            - "memory_limiter"
+            - "k8s_attributes"
+            - "resource/cluster_name"
           receivers:
-            - k8s_cluster
-            - prometheus
+            - "k8s_cluster"
+            - "prometheus"
   env:
-    - name: K8S_NODE_IP
+    - name: "K8S_NODE_IP"
       valueFrom:
         fieldRef:
-          fieldPath: status.hostIP
-    - name: MACKEREL_APIKEY
+          fieldPath: "status.hostIP"
+    - name: "MACKEREL_APIKEY"
       valueFrom:
         secretKeyRef:
-          key: mackerel-api-key
-          name: opentelemetry-collectors-acaba9
-  image: ghcr.io/open-telemetry/opentelemetry-collector-releases/opentelemetry-collector-contrib:0.167.0@sha256:f563e1c93442c64c14b6922c9ec92ef611b74af509987e17014e685d64f2b8d0
-  managementState: managed
-  mode: statefulset
+          key: "mackerel-api-key"
+          name: "opentelemetry-collectors-acaba9"
+  image: "ghcr.io/open-telemetry/opentelemetry-collector-releases/opentelemetry-collector-contrib:0.167.0@sha256:f563e1c93442c64c14b6922c9ec92ef611b74af509987e17014e685d64f2b8d0"
+  managementState: "managed"
+  mode: "statefulset"
   replicas: 1
   resources:
     limits:
-      cpu: 500m
-      memory: 2Gi
+      cpu: "500m"
+      memory: "2Gi"
     requests:
-      cpu: 30m
-      memory: 128Mi
-  serviceAccount: otel-atomic-collector
+      cpu: "30m"
+      memory: "128Mi"
+  serviceAccount: "otel-atomic-collector"
   tolerations:
-    - key: node.walnuts.dev/untrusted
-      operator: Exists
+    - key: "node.walnuts.dev/untrusted"
+      operator: "Exists"
   volumeMounts:
-    - mountPath: /tmp
-      name: tmp
+    - mountPath: "/tmp"
+      name: "tmp"
   volumes:
     - emptyDir: {}
-      name: tmp
+      name: "tmp"
 ---
-apiVersion: v1
-kind: ServiceAccount
+apiVersion: "v1"
+kind: "ServiceAccount"
 metadata:
-  name: otel-atomic-collector
-  namespace: opentelemetry-collector
+  name: "otel-atomic-collector"
+  namespace: "opentelemetry-collector"
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRoleBinding
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRoleBinding"
 metadata:
-  name: otel-daemonset-collector
+  name: "otel-daemonset-collector"
 roleRef:
-  apiGroup: rbac.authorization.k8s.io
-  kind: ClusterRole
-  name: otel-daemonset-collector
+  apiGroup: "rbac.authorization.k8s.io"
+  kind: "ClusterRole"
+  name: "otel-daemonset-collector"
 subjects:
-  - kind: ServiceAccount
-    name: otel-daemonset-collector
-    namespace: opentelemetry-collector
+  - kind: "ServiceAccount"
+    name: "otel-daemonset-collector"
+    namespace: "opentelemetry-collector"
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRole
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRole"
 metadata:
-  name: otel-daemonset-collector
+  name: "otel-daemonset-collector"
 rules:
   - apiGroups:
       - ""
     resources:
-      - pods
-      - namespaces
+      - "pods"
+      - "namespaces"
     verbs:
-      - list
-      - watch
+      - "list"
+      - "watch"
   - apiGroups:
-      - apps
+      - "apps"
     resources:
-      - replicasets
+      - "replicasets"
     verbs:
-      - list
-      - watch
-  - apiGroups:
-      - ""
-    resources:
-      - nodes/stats
-      - nodes/pods
-    verbs:
-      - get
+      - "list"
+      - "watch"
   - apiGroups:
       - ""
     resources:
-      - persistentvolumes
-      - persistentvolumeclaims
+      - "nodes/stats"
+      - "nodes/pods"
     verbs:
-      - get
+      - "get"
+  - apiGroups:
+      - ""
+    resources:
+      - "persistentvolumes"
+      - "persistentvolumeclaims"
+    verbs:
+      - "get"
 ---
-apiVersion: opentelemetry.io/v1beta1
-kind: OpenTelemetryCollector
+apiVersion: "opentelemetry.io/v1beta1"
+kind: "OpenTelemetryCollector"
 metadata:
-  name: daemonset
-  namespace: opentelemetry-collector
+  name: "daemonset"
+  namespace: "opentelemetry-collector"
 spec:
   config:
     exporters:
       debug:
-        verbosity: detailed
+        verbosity: "detailed"
       file:
-        format: json
-        path: /tmp/debug.json
+        format: "json"
+        path: "/tmp/debug.json"
       otlp_grpc/mackerel:
-        compression: gzip
-        endpoint: otlp.mackerelio.com:4317
+        compression: "gzip"
+        endpoint: "otlp.mackerelio.com:4317"
         headers:
-          Mackerel-Api-Key: ${env:MACKEREL_APIKEY}
+          Mackerel-Api-Key: "${env:MACKEREL_APIKEY}"
         sending_queue:
           batch:
-            flush_timeout: 10s
+            flush_timeout: "10s"
             max_size: 5000
             min_size: 5000
       otlp_grpc/pyroscope:
-        endpoint: http://pyroscope.pyroscope.svc.cluster.local:4317
+        endpoint: "http://pyroscope.pyroscope.svc.cluster.local:4317"
         sending_queue:
           batch:
-            flush_timeout: 10s
+            flush_timeout: "10s"
             max_size: 5000
             min_size: 5000
         tls:
           insecure: true
       otlp_grpc/tempo:
-        endpoint: tempo-gateway.tempo.svc.cluster.local:4317
+        endpoint: "tempo-gateway.tempo.svc.cluster.local:4317"
         sending_queue:
           batch:
-            flush_timeout: 10s
+            flush_timeout: "10s"
             max_size: 5000
             min_size: 5000
         tls:
           insecure: true
       otlp_http/loki:
-        endpoint: http://loki-gateway.loki.svc.cluster.local/otlp
+        endpoint: "http://loki-gateway.loki.svc.cluster.local/otlp"
         retry_on_failure:
           enabled: true
-          initial_interval: 1s
-          max_elapsed_time: 0s
-          max_interval: 30s
+          initial_interval: "1s"
+          max_elapsed_time: "0s"
+          max_interval: "30s"
         sending_queue:
           batch:
-            flush_timeout: 500ms
+            flush_timeout: "500ms"
             max_size: 1048576
             min_size: 524288
-            sizer: bytes
+            sizer: "bytes"
           block_on_overflow: true
           enabled: true
           num_consumers: 4
           queue_size: 50000
-          sizer: items
+          sizer: "items"
           wait_for_result: false
-        timeout: 5s
+        timeout: "5s"
         tls:
           insecure: true
       otlp_http/mackerel:
-        endpoint: https://otlp-vaxila.mackerelio.com
+        endpoint: "https://otlp-vaxila.mackerelio.com"
         headers:
-          Accept: '*/*'
-          Mackerel-Api-Key: ${env:MACKEREL_APIKEY}
+          Accept: "*/*"
+          Mackerel-Api-Key: "${env:MACKEREL_APIKEY}"
         sending_queue:
           batch:
-            flush_timeout: 10s
+            flush_timeout: "10s"
             max_size: 5000
             min_size: 5000
       prometheus_remote_write/victoriametrics:
-        endpoint: http://vmagent-victoria-metrics-agent.victoria-metrics.svc.cluster.local:8429/api/v1/write
+        endpoint: "http://vmagent-victoria-metrics-agent.victoria-metrics.svc.cluster.local:8429/api/v1/write"
         resource_to_telemetry_conversion:
           enabled: true
-        timeout: 30s
+        timeout: "30s"
     processors:
-      k8s_attributes:
-        auth_type: serviceAccount
-        extract:
-          metadata:
-            - k8s.namespace.name
-            - k8s.pod.name
-            - k8s.pod.start_time
-            - k8s.pod.uid
-            - k8s.deployment.name
-            - k8s.deployment.uid
-            - k8s.node.name
-            - k8s.cluster.uid
-            - k8s.cronjob.name
-            - k8s.job.name
-            - k8s.daemonset.name
-            - k8s.daemonset.uid
-            - k8s.statefulset.name
-            - k8s.statefulset.uid
-            - container.id
-        filter:
-          node_from_env_var: K8S_NODE_NAME
-        pod_association:
-          - sources:
-              - from: resource_attribute
-                name: k8s.pod.ip
-          - sources:
-              - from: resource_attribute
-                name: k8s.pod.uid
-          - sources:
-              - from: connection
-      memory_limiter:
-        check_interval: 1s
-        limit_mib: 2000
-        spike_limit_percentage: 15
       probabilistic_sampler/mackerel:
-        attribute_source: record
+        attribute_source: "record"
         fail_closed: true
-        from_attribute: _sample_key
+        from_attribute: "_sample_key"
         hash_seed: 1018
-        mode: hash_seed
+        mode: "hash_seed"
         sampling_percentage: 1
       resource/cluster_name:
         attributes:
-          - action: upsert
-            key: k8s.cluster.name
-            value: kurumi
+          - action: "upsert"
+            key: "k8s.cluster.name"
+            value: "kurumi"
+      transform/add_sample_key:
+        error_mode: "ignore"
+        log_statements:
+          - "set(log.attributes[\"_sample_key\"], UUID())"
+      transform/remove_sample_key:
+        error_mode: "ignore"
+        log_statements:
+          - "delete_key(log.attributes, \"_sample_key\")"
+      k8s_attributes:
+        auth_type: "serviceAccount"
+        extract:
+          metadata:
+            - "k8s.namespace.name"
+            - "k8s.pod.name"
+            - "k8s.pod.start_time"
+            - "k8s.pod.uid"
+            - "k8s.deployment.name"
+            - "k8s.deployment.uid"
+            - "k8s.node.name"
+            - "k8s.cluster.uid"
+            - "k8s.cronjob.name"
+            - "k8s.job.name"
+            - "k8s.daemonset.name"
+            - "k8s.daemonset.uid"
+            - "k8s.statefulset.name"
+            - "k8s.statefulset.uid"
+            - "container.id"
+        filter:
+          node_from_env_var: "K8S_NODE_NAME"
+        pod_association:
+          - sources:
+              - from: "resource_attribute"
+                name: "k8s.pod.ip"
+          - sources:
+              - from: "resource_attribute"
+                name: "k8s.pod.uid"
+          - sources:
+              - from: "connection"
+      memory_limiter:
+        check_interval: "1s"
+        limit_mib: 2000
+        spike_limit_percentage: 15
       resource_detection:
         detectors:
-          - env
+          - "env"
         override: false
-        timeout: 15s
-      transform/add_sample_key:
-        error_mode: ignore
-        log_statements:
-          - set(log.attributes["_sample_key"], UUID())
+        timeout: "15s"
       transform/jsonparse:
-        error_mode: ignore
+        error_mode: "ignore"
         log_statements:
-          - context: log
+          - context: "log"
             statements:
-              - merge_maps(cache, ParseJSON(body), "upsert") where IsMatch(body, "^\\{")
-              - set(body, cache["msg"]) where cache["msg"] != nil
-              - delete_key(cache, "msg")
-              - truncate_all(cache, 1024)
-              - limit(cache, 100, [])
-              - merge_maps(resource.attributes, cache, "insert")
-      transform/remove_sample_key:
-        error_mode: ignore
-        log_statements:
-          - delete_key(log.attributes, "_sample_key")
+              - "merge_maps(cache, ParseJSON(body), \"upsert\") where IsMatch(body, \"^\\\\{\")"
+              - "set(body, cache[\"msg\"]) where cache[\"msg\"] != nil"
+              - "delete_key(cache, \"msg\")"
+              - "truncate_all(cache, 1024)"
+              - "limit(cache, 100, [])"
+              - "merge_maps(resource.attributes, cache, \"insert\")"
     receivers:
       file_log:
         include:
-          - /var/log/pods/*/*/*.log
+          - "/var/log/pods/*/*/*.log"
         include_file_path: true
         operators:
-          - id: container-parser
-            type: container
+          - id: "container-parser"
+            type: "container"
       host_metrics:
-        collection_interval: 10s
+        collection_interval: "10s"
         scrapers:
           cpu:
             metrics:
@@ -497,133 +497,133 @@ spec:
               system.uptime:
                 enabled: true
       kubelet_stats:
-        auth_type: serviceAccount
-        ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
-        collection_interval: 10s
-        endpoint: ${env:K8S_NODE_IP}:10250
+        auth_type: "serviceAccount"
+        ca_file: "/var/run/secrets/kubernetes.io/serviceaccount/ca.crt"
+        collection_interval: "10s"
+        endpoint: "${env:K8S_NODE_IP}:10250"
         extra_metadata_labels:
-          - k8s.volume.type
+          - "k8s.volume.type"
         k8s_api_config:
-          auth_type: serviceAccount
+          auth_type: "serviceAccount"
         metric_groups:
-          - node
-          - pod
-          - container
-          - volume
+          - "node"
+          - "pod"
+          - "container"
+          - "volume"
     service:
       pipelines:
         logs:
           exporters:
-            - otlp_http/loki
+            - "otlp_http/loki"
           processors:
-            - memory_limiter
-            - k8s_attributes
-            - resource/cluster_name
+            - "memory_limiter"
+            - "k8s_attributes"
+            - "resource/cluster_name"
           receivers:
-            - file_log
+            - "file_log"
         logs/mackerel:
           exporters:
-            - otlp_http/mackerel
+            - "otlp_http/mackerel"
           processors:
-            - memory_limiter
-            - k8s_attributes
-            - resource/cluster_name
-            - transform/add_sample_key
-            - probabilistic_sampler/mackerel
-            - transform/remove_sample_key
+            - "memory_limiter"
+            - "k8s_attributes"
+            - "resource/cluster_name"
+            - "transform/add_sample_key"
+            - "probabilistic_sampler/mackerel"
+            - "transform/remove_sample_key"
           receivers:
-            - file_log
+            - "file_log"
         metrics:
           exporters:
-            - prometheus_remote_write/victoriametrics
+            - "prometheus_remote_write/victoriametrics"
           processors:
-            - memory_limiter
-            - k8s_attributes
-            - resource_detection
-            - resource/cluster_name
+            - "memory_limiter"
+            - "k8s_attributes"
+            - "resource_detection"
+            - "resource/cluster_name"
           receivers:
-            - host_metrics
-            - kubelet_stats
+            - "host_metrics"
+            - "kubelet_stats"
   env:
-    - name: K8S_NODE_IP
+    - name: "K8S_NODE_IP"
       valueFrom:
         fieldRef:
-          fieldPath: status.hostIP
-    - name: K8S_NODE_NAME
+          fieldPath: "status.hostIP"
+    - name: "K8S_NODE_NAME"
       valueFrom:
         fieldRef:
-          fieldPath: spec.nodeName
-    - name: MACKEREL_APIKEY
+          fieldPath: "spec.nodeName"
+    - name: "MACKEREL_APIKEY"
       valueFrom:
         secretKeyRef:
-          key: mackerel-api-key
-          name: opentelemetry-collectors-acaba9
-    - name: OTEL_RESOURCE_ATTRIBUTES
-      value: k8s.node.name=$(K8S_NODE_NAME),k8s.node.ip=$(K8S_NODE_IP)
-  image: ghcr.io/open-telemetry/opentelemetry-collector-releases/opentelemetry-collector-contrib:0.167.0@sha256:f563e1c93442c64c14b6922c9ec92ef611b74af509987e17014e685d64f2b8d0
-  managementState: managed
-  mode: daemonset
+          key: "mackerel-api-key"
+          name: "opentelemetry-collectors-acaba9"
+    - name: "OTEL_RESOURCE_ATTRIBUTES"
+      value: "k8s.node.name=$(K8S_NODE_NAME),k8s.node.ip=$(K8S_NODE_IP)"
+  image: "ghcr.io/open-telemetry/opentelemetry-collector-releases/opentelemetry-collector-contrib:0.167.0@sha256:f563e1c93442c64c14b6922c9ec92ef611b74af509987e17014e685d64f2b8d0"
+  managementState: "managed"
+  mode: "daemonset"
   resources:
     limits:
-      cpu: 500m
+      cpu: "500m"
     requests:
-      cpu: 100m
-      memory: 150Mi
+      cpu: "100m"
+      memory: "150Mi"
   securityContext:
     runAsGroup: 0
     runAsUser: 0
-  serviceAccount: otel-daemonset-collector
+  serviceAccount: "otel-daemonset-collector"
   volumeMounts:
-    - mountPath: /var/log/pods
-      name: varlogpods
+    - mountPath: "/var/log/pods"
+      name: "varlogpods"
       readOnly: true
-    - mountPath: /tmp
-      name: tmp
+    - mountPath: "/tmp"
+      name: "tmp"
   volumes:
     - hostPath:
-        path: /var/log/pods
-      name: varlogpods
+        path: "/var/log/pods"
+      name: "varlogpods"
     - emptyDir: {}
-      name: tmp
+      name: "tmp"
 ---
-apiVersion: v1
-kind: ServiceAccount
+apiVersion: "v1"
+kind: "ServiceAccount"
 metadata:
-  name: otel-daemonset-collector
-  namespace: opentelemetry-collector
+  name: "otel-daemonset-collector"
+  namespace: "opentelemetry-collector"
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRoleBinding
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRoleBinding"
 metadata:
-  name: otel-default-collector
+  name: "otel-default-collector"
 roleRef:
-  apiGroup: rbac.authorization.k8s.io
-  kind: ClusterRole
-  name: otel-default-collector
+  apiGroup: "rbac.authorization.k8s.io"
+  kind: "ClusterRole"
+  name: "otel-default-collector"
 subjects:
-  - kind: ServiceAccount
-    name: otel-default-collector
-    namespace: opentelemetry-collector
+  - kind: "ServiceAccount"
+    name: "otel-default-collector"
+    namespace: "opentelemetry-collector"
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRole
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRole"
 metadata:
-  name: otel-default-collector
+  name: "otel-default-collector"
 rules:
   - apiGroups:
       - ""
     resources:
-      - namespaces
-      - pods
+      - "namespaces"
+      - "pods"
     verbs:
-      - list
-      - watch
+      - "list"
+      - "watch"
 ---
-apiVersion: opentelemetry.io/v1beta1
-kind: OpenTelemetryCollector
+apiVersion: "opentelemetry.io/v1beta1"
+kind: "OpenTelemetryCollector"
 metadata:
-  name: default
-  namespace: opentelemetry-collector
+  name: "default"
+  namespace: "opentelemetry-collector"
 spec:
   autoscaler:
     maxReplicas: 5
@@ -633,153 +633,153 @@ spec:
     connectors:
       span_metrics:
         dimensions:
-          - default: GET
-            name: http.method
-          - name: http.host
-          - name: http.path
-          - name: http.target
-          - name: http.status_code
+          - default: "GET"
+            name: "http.method"
+          - name: "http.host"
+          - name: "http.path"
+          - name: "http.target"
+          - name: "http.status_code"
         histogram:
           explicit:
             buckets:
-              - 1ms
-              - 10ms
-              - 100ms
-              - 200ms
-              - 400ms
-              - 800ms
-              - 1s
-        metrics_flush_interval: 15s
+              - "1ms"
+              - "10ms"
+              - "100ms"
+              - "200ms"
+              - "400ms"
+              - "800ms"
+              - "1s"
+        metrics_flush_interval: "15s"
     exporters:
       debug:
-        verbosity: detailed
+        verbosity: "detailed"
       file:
-        format: json
-        path: /tmp/debug.json
+        format: "json"
+        path: "/tmp/debug.json"
       otlp_grpc/mackerel:
-        compression: gzip
-        endpoint: otlp.mackerelio.com:4317
+        compression: "gzip"
+        endpoint: "otlp.mackerelio.com:4317"
         headers:
-          Mackerel-Api-Key: ${env:MACKEREL_APIKEY}
+          Mackerel-Api-Key: "${env:MACKEREL_APIKEY}"
         sending_queue:
           batch:
-            flush_timeout: 10s
+            flush_timeout: "10s"
             max_size: 5000
             min_size: 5000
       otlp_grpc/pyroscope:
-        endpoint: http://pyroscope.pyroscope.svc.cluster.local:4317
+        endpoint: "http://pyroscope.pyroscope.svc.cluster.local:4317"
         sending_queue:
           batch:
-            flush_timeout: 10s
+            flush_timeout: "10s"
             max_size: 5000
             min_size: 5000
         tls:
           insecure: true
       otlp_grpc/tempo:
-        endpoint: tempo-gateway.tempo.svc.cluster.local:4317
+        endpoint: "tempo-gateway.tempo.svc.cluster.local:4317"
         sending_queue:
           batch:
-            flush_timeout: 10s
+            flush_timeout: "10s"
             max_size: 5000
             min_size: 5000
         tls:
           insecure: true
       otlp_http/loki:
-        endpoint: http://loki-gateway.loki.svc.cluster.local/otlp
+        endpoint: "http://loki-gateway.loki.svc.cluster.local/otlp"
         retry_on_failure:
           enabled: true
-          initial_interval: 1s
-          max_elapsed_time: 0s
-          max_interval: 30s
+          initial_interval: "1s"
+          max_elapsed_time: "0s"
+          max_interval: "30s"
         sending_queue:
           batch:
-            flush_timeout: 500ms
+            flush_timeout: "500ms"
             max_size: 1048576
             min_size: 524288
-            sizer: bytes
+            sizer: "bytes"
           block_on_overflow: true
           enabled: true
           num_consumers: 4
           queue_size: 50000
-          sizer: items
+          sizer: "items"
           wait_for_result: false
-        timeout: 5s
+        timeout: "5s"
         tls:
           insecure: true
       otlp_http/mackerel:
-        endpoint: https://otlp-vaxila.mackerelio.com
+        endpoint: "https://otlp-vaxila.mackerelio.com"
         headers:
-          Accept: '*/*'
-          Mackerel-Api-Key: ${env:MACKEREL_APIKEY}
+          Accept: "*/*"
+          Mackerel-Api-Key: "${env:MACKEREL_APIKEY}"
         sending_queue:
           batch:
-            flush_timeout: 10s
+            flush_timeout: "10s"
             max_size: 5000
             min_size: 5000
       prometheus_remote_write/victoriametrics:
-        endpoint: http://vmagent-victoria-metrics-agent.victoria-metrics.svc.cluster.local:8429/api/v1/write
+        endpoint: "http://vmagent-victoria-metrics-agent.victoria-metrics.svc.cluster.local:8429/api/v1/write"
         resource_to_telemetry_conversion:
           enabled: true
-        timeout: 30s
+        timeout: "30s"
     processors:
-      k8s_attributes:
-        auth_type: serviceAccount
-        extract:
-          metadata:
-            - k8s.cluster.uid
-      memory_limiter:
-        check_interval: 5s
-        limit_mib: 2000
-        spike_limit_percentage: 15
       probabilistic_sampler/mackerel:
-        attribute_source: record
+        attribute_source: "record"
         fail_closed: true
-        from_attribute: _sample_key
+        from_attribute: "_sample_key"
         hash_seed: 1018
-        mode: hash_seed
+        mode: "hash_seed"
         sampling_percentage: 1
       resource/cluster_name:
         attributes:
-          - action: upsert
-            key: k8s.cluster.name
-            value: kurumi
+          - action: "upsert"
+            key: "k8s.cluster.name"
+            value: "kurumi"
       transform/add_sample_key:
-        error_mode: ignore
+        error_mode: "ignore"
         log_statements:
-          - set(log.attributes["_sample_key"], UUID())
-      transform/picca_identity:
-        error_mode: ignore
-        log_statements:
-          - delete_key(resource.attributes, "user.id")
-          - delete_key(resource.attributes, "user.email")
-          - delete_key(log.attributes, "user.id")
-          - delete_key(log.attributes, "user.email")
-          - delete_key(scope.attributes, "user.id")
-          - delete_key(scope.attributes, "user.email")
-          - set(resource.attributes["user.id"], otelcol.client.metadata["x-picca-authenticated-user-id"]) where otelcol.client.metadata["x-picca-authenticated-user-id"] != nil
-          - set(resource.attributes["user.email"], otelcol.client.metadata["x-picca-authenticated-user-email"]) where otelcol.client.metadata["x-picca-authenticated-user-email"] != nil
-        metric_statements:
-          - delete_key(resource.attributes, "user.id")
-          - delete_key(resource.attributes, "user.email")
-          - delete_key(datapoint.attributes, "user.id")
-          - delete_key(datapoint.attributes, "user.email")
-          - delete_key(scope.attributes, "user.id")
-          - delete_key(scope.attributes, "user.email")
-          - set(resource.attributes["user.id"], otelcol.client.metadata["x-picca-authenticated-user-id"]) where otelcol.client.metadata["x-picca-authenticated-user-id"] != nil
-          - set(resource.attributes["user.email"], otelcol.client.metadata["x-picca-authenticated-user-email"]) where otelcol.client.metadata["x-picca-authenticated-user-email"] != nil
-        trace_statements:
-          - delete_key(resource.attributes, "user.id")
-          - delete_key(resource.attributes, "user.email")
-          - delete_key(span.attributes, "user.id")
-          - delete_key(span.attributes, "user.email")
-          - delete_key(scope.attributes, "user.id")
-          - delete_key(scope.attributes, "user.email")
-          - set(resource.attributes["user.id"], otelcol.client.metadata["x-picca-authenticated-user-id"]) where otelcol.client.metadata["x-picca-authenticated-user-id"] != nil
-          - set(resource.attributes["user.email"], otelcol.client.metadata["x-picca-authenticated-user-email"]) where otelcol.client.metadata["x-picca-authenticated-user-email"] != nil
+          - "set(log.attributes[\"_sample_key\"], UUID())"
       transform/remove_sample_key:
-        error_mode: ignore
+        error_mode: "ignore"
         log_statements:
-          - delete_key(log.attributes, "_sample_key")
+          - "delete_key(log.attributes, \"_sample_key\")"
+      k8s_attributes:
+        auth_type: "serviceAccount"
+        extract:
+          metadata:
+            - "k8s.cluster.uid"
+      memory_limiter:
+        check_interval: "5s"
+        limit_mib: 2000
+        spike_limit_percentage: 15
+      transform/picca_identity:
+        error_mode: "ignore"
+        log_statements:
+          - "delete_key(resource.attributes, \"user.id\")"
+          - "delete_key(resource.attributes, \"user.email\")"
+          - "delete_key(log.attributes, \"user.id\")"
+          - "delete_key(log.attributes, \"user.email\")"
+          - "delete_key(scope.attributes, \"user.id\")"
+          - "delete_key(scope.attributes, \"user.email\")"
+          - "set(resource.attributes[\"user.id\"], otelcol.client.metadata[\"x-picca-authenticated-user-id\"]) where otelcol.client.metadata[\"x-picca-authenticated-user-id\"] != nil"
+          - "set(resource.attributes[\"user.email\"], otelcol.client.metadata[\"x-picca-authenticated-user-email\"]) where otelcol.client.metadata[\"x-picca-authenticated-user-email\"] != nil"
+        metric_statements:
+          - "delete_key(resource.attributes, \"user.id\")"
+          - "delete_key(resource.attributes, \"user.email\")"
+          - "delete_key(datapoint.attributes, \"user.id\")"
+          - "delete_key(datapoint.attributes, \"user.email\")"
+          - "delete_key(scope.attributes, \"user.id\")"
+          - "delete_key(scope.attributes, \"user.email\")"
+          - "set(resource.attributes[\"user.id\"], otelcol.client.metadata[\"x-picca-authenticated-user-id\"]) where otelcol.client.metadata[\"x-picca-authenticated-user-id\"] != nil"
+          - "set(resource.attributes[\"user.email\"], otelcol.client.metadata[\"x-picca-authenticated-user-email\"]) where otelcol.client.metadata[\"x-picca-authenticated-user-email\"] != nil"
+        trace_statements:
+          - "delete_key(resource.attributes, \"user.id\")"
+          - "delete_key(resource.attributes, \"user.email\")"
+          - "delete_key(span.attributes, \"user.id\")"
+          - "delete_key(span.attributes, \"user.email\")"
+          - "delete_key(scope.attributes, \"user.id\")"
+          - "delete_key(scope.attributes, \"user.email\")"
+          - "set(resource.attributes[\"user.id\"], otelcol.client.metadata[\"x-picca-authenticated-user-id\"]) where otelcol.client.metadata[\"x-picca-authenticated-user-id\"] != nil"
+          - "set(resource.attributes[\"user.email\"], otelcol.client.metadata[\"x-picca-authenticated-user-email\"]) where otelcol.client.metadata[\"x-picca-authenticated-user-email\"] != nil"
     receivers:
       otlp:
         protocols:
@@ -791,318 +791,318 @@ spec:
       pipelines:
         logs:
           exporters:
-            - otlp_http/loki
+            - "otlp_http/loki"
           processors:
-            - memory_limiter
-            - k8s_attributes
-            - transform/picca_identity
-            - resource/cluster_name
+            - "memory_limiter"
+            - "k8s_attributes"
+            - "transform/picca_identity"
+            - "resource/cluster_name"
           receivers:
-            - otlp
+            - "otlp"
         logs/mackerel:
           exporters:
-            - otlp_http/mackerel
+            - "otlp_http/mackerel"
           processors:
-            - memory_limiter
-            - k8s_attributes
-            - transform/picca_identity
-            - resource/cluster_name
-            - probabilistic_sampler/mackerel
+            - "memory_limiter"
+            - "k8s_attributes"
+            - "transform/picca_identity"
+            - "resource/cluster_name"
+            - "probabilistic_sampler/mackerel"
           receivers:
-            - otlp
+            - "otlp"
         metrics:
           exporters:
-            - prometheus_remote_write/victoriametrics
+            - "prometheus_remote_write/victoriametrics"
           processors:
-            - memory_limiter
-            - k8s_attributes
-            - transform/picca_identity
-            - resource/cluster_name
+            - "memory_limiter"
+            - "k8s_attributes"
+            - "transform/picca_identity"
+            - "resource/cluster_name"
           receivers:
-            - otlp
-            - span_metrics
+            - "otlp"
+            - "span_metrics"
         traces:
           exporters:
-            - otlp_grpc/tempo
-            - span_metrics
+            - "otlp_grpc/tempo"
+            - "span_metrics"
           processors:
-            - memory_limiter
-            - k8s_attributes
-            - transform/picca_identity
-            - resource/cluster_name
+            - "memory_limiter"
+            - "k8s_attributes"
+            - "transform/picca_identity"
+            - "resource/cluster_name"
           receivers:
-            - otlp
+            - "otlp"
   env:
-    - name: K8S_NODE_IP
+    - name: "K8S_NODE_IP"
       valueFrom:
         fieldRef:
-          fieldPath: status.hostIP
-    - name: K8S_NODE_NAME
+          fieldPath: "status.hostIP"
+    - name: "K8S_NODE_NAME"
       valueFrom:
         fieldRef:
-          fieldPath: spec.nodeName
-    - name: MACKEREL_APIKEY
+          fieldPath: "spec.nodeName"
+    - name: "MACKEREL_APIKEY"
       valueFrom:
         secretKeyRef:
-          key: mackerel-api-key
-          name: opentelemetry-collectors-acaba9
-  image: ghcr.io/open-telemetry/opentelemetry-collector-releases/opentelemetry-collector-contrib:0.167.0@sha256:f563e1c93442c64c14b6922c9ec92ef611b74af509987e17014e685d64f2b8d0
-  managementState: managed
-  mode: deployment
+          key: "mackerel-api-key"
+          name: "opentelemetry-collectors-acaba9"
+  image: "ghcr.io/open-telemetry/opentelemetry-collector-releases/opentelemetry-collector-contrib:0.167.0@sha256:f563e1c93442c64c14b6922c9ec92ef611b74af509987e17014e685d64f2b8d0"
+  managementState: "managed"
+  mode: "deployment"
   resources:
     limits:
       cpu: "1"
-      memory: 2Gi
+      memory: "2Gi"
     requests:
-      cpu: 4m
-      memory: 156Mi
-  serviceAccount: otel-default-collector
+      cpu: "4m"
+      memory: "156Mi"
+  serviceAccount: "otel-default-collector"
   volumeMounts:
-    - mountPath: /tmp
-      name: tmp
+    - mountPath: "/tmp"
+      name: "tmp"
   volumes:
     - emptyDir: {}
-      name: tmp
+      name: "tmp"
 ---
-apiVersion: v1
-kind: ServiceAccount
+apiVersion: "v1"
+kind: "ServiceAccount"
 metadata:
-  name: otel-default-collector
-  namespace: opentelemetry-collector
+  name: "otel-default-collector"
+  namespace: "opentelemetry-collector"
 ---
-apiVersion: external-secrets.io/v1
-kind: ExternalSecret
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
 metadata:
-  name: opentelemetry-collectors-acaba9
-  namespace: opentelemetry-collector
+  name: "opentelemetry-collectors-acaba9"
+  namespace: "opentelemetry-collector"
 spec:
   data:
     - remoteRef:
-        key: mackerel
-        property: api-key
-      secretKey: mackerel-api-key
-  refreshInterval: 1m
+        key: "mackerel"
+        property: "api-key"
+      secretKey: "mackerel-api-key"
+  refreshInterval: "1m"
   secretStoreRef:
-    kind: ClusterSecretStore
-    name: onepassword
+    kind: "ClusterSecretStore"
+    name: "onepassword"
   target:
-    name: opentelemetry-collectors-acaba9
+    name: "opentelemetry-collectors-acaba9"
     template:
-      engineVersion: v2
-      type: Opaque
+      engineVersion: "v2"
+      type: "Opaque"
 ---
-apiVersion: monitoring.coreos.com/v1
-kind: ServiceMonitor
+apiVersion: "monitoring.coreos.com/v1"
+kind: "ServiceMonitor"
 metadata:
-  name: otel-collector-self
-  namespace: opentelemetry-collector
+  name: "otel-collector-self"
+  namespace: "opentelemetry-collector"
 spec:
   endpoints:
-    - interval: 30s
-      path: /metrics
-      port: monitoring
-  jobLabel: app.kubernetes.io/name
+    - interval: "30s"
+      path: "/metrics"
+      port: "monitoring"
+  jobLabel: "app.kubernetes.io/name"
   selector:
     matchLabels:
-      operator.opentelemetry.io/collector-service-type: monitoring
+      operator.opentelemetry.io/collector-service-type: "monitoring"
 ---
-apiVersion: monitoring.coreos.com/v1
-kind: ServiceMonitor
+apiVersion: "monitoring.coreos.com/v1"
+kind: "ServiceMonitor"
 metadata:
-  name: otel-targetallocator-self
-  namespace: opentelemetry-collector
+  name: "otel-targetallocator-self"
+  namespace: "opentelemetry-collector"
 spec:
   endpoints:
-    - interval: 30s
-      path: /metrics
-      port: targetallocation
+    - interval: "30s"
+      path: "/metrics"
+      port: "targetallocation"
   selector:
     matchLabels:
-      app.kubernetes.io/name: prometheus-targetallocator
+      app.kubernetes.io/name: "prometheus-targetallocator"
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRoleBinding
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRoleBinding"
 metadata:
-  name: otel-prometheus-targetallocator
+  name: "otel-prometheus-targetallocator"
 roleRef:
-  apiGroup: rbac.authorization.k8s.io
-  kind: ClusterRole
-  name: otel-prometheus-targetallocator
+  apiGroup: "rbac.authorization.k8s.io"
+  kind: "ClusterRole"
+  name: "otel-prometheus-targetallocator"
 subjects:
-  - kind: ServiceAccount
-    name: otel-prometheus-targetallocator
-    namespace: opentelemetry-collector
+  - kind: "ServiceAccount"
+    name: "otel-prometheus-targetallocator"
+    namespace: "opentelemetry-collector"
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRole
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRole"
 metadata:
-  name: otel-prometheus-targetallocator
+  name: "otel-prometheus-targetallocator"
 rules:
   - apiGroups:
       - ""
     resources:
-      - namespaces
-      - nodes
-      - pods
-      - services
+      - "namespaces"
+      - "nodes"
+      - "pods"
+      - "services"
     verbs:
-      - get
-      - list
-      - watch
+      - "get"
+      - "list"
+      - "watch"
   - apiGroups:
       - ""
     resources:
-      - configmaps
+      - "configmaps"
     verbs:
-      - get
+      - "get"
   - apiGroups:
-      - discovery.k8s.io
+      - "discovery.k8s.io"
     resources:
-      - endpointslices
+      - "endpointslices"
     verbs:
-      - get
-      - list
-      - watch
+      - "get"
+      - "list"
+      - "watch"
   - apiGroups:
-      - monitoring.coreos.com
+      - "monitoring.coreos.com"
     resources:
-      - servicemonitors
-      - podmonitors
-      - probes
-      - scrapeconfigs
+      - "servicemonitors"
+      - "podmonitors"
+      - "probes"
+      - "scrapeconfigs"
     verbs:
-      - get
-      - list
-      - watch
+      - "get"
+      - "list"
+      - "watch"
   - apiGroups:
-      - networking.k8s.io
+      - "networking.k8s.io"
     resources:
-      - ingresses
+      - "ingresses"
     verbs:
-      - get
-      - list
-      - watch
+      - "get"
+      - "list"
+      - "watch"
 ---
-apiVersion: opentelemetry.io/v1beta1
-kind: OpenTelemetryCollector
+apiVersion: "opentelemetry.io/v1beta1"
+kind: "OpenTelemetryCollector"
 metadata:
-  name: prometheus
-  namespace: opentelemetry-collector
+  name: "prometheus"
+  namespace: "opentelemetry-collector"
 spec:
   config:
     exporters:
       debug:
-        verbosity: detailed
+        verbosity: "detailed"
       file:
-        format: json
-        path: /tmp/debug.json
+        format: "json"
+        path: "/tmp/debug.json"
       otlp_grpc/mackerel:
-        compression: gzip
-        endpoint: otlp.mackerelio.com:4317
+        compression: "gzip"
+        endpoint: "otlp.mackerelio.com:4317"
         headers:
-          Mackerel-Api-Key: ${env:MACKEREL_APIKEY}
+          Mackerel-Api-Key: "${env:MACKEREL_APIKEY}"
         sending_queue:
           batch:
-            flush_timeout: 10s
+            flush_timeout: "10s"
             max_size: 5000
             min_size: 5000
       otlp_grpc/pyroscope:
-        endpoint: http://pyroscope.pyroscope.svc.cluster.local:4317
+        endpoint: "http://pyroscope.pyroscope.svc.cluster.local:4317"
         sending_queue:
           batch:
-            flush_timeout: 10s
+            flush_timeout: "10s"
             max_size: 5000
             min_size: 5000
         tls:
           insecure: true
       otlp_grpc/tempo:
-        endpoint: tempo-gateway.tempo.svc.cluster.local:4317
+        endpoint: "tempo-gateway.tempo.svc.cluster.local:4317"
         sending_queue:
           batch:
-            flush_timeout: 10s
+            flush_timeout: "10s"
             max_size: 5000
             min_size: 5000
         tls:
           insecure: true
       otlp_http/loki:
-        endpoint: http://loki-gateway.loki.svc.cluster.local/otlp
+        endpoint: "http://loki-gateway.loki.svc.cluster.local/otlp"
         retry_on_failure:
           enabled: true
-          initial_interval: 1s
-          max_elapsed_time: 0s
-          max_interval: 30s
+          initial_interval: "1s"
+          max_elapsed_time: "0s"
+          max_interval: "30s"
         sending_queue:
           batch:
-            flush_timeout: 500ms
+            flush_timeout: "500ms"
             max_size: 1048576
             min_size: 524288
-            sizer: bytes
+            sizer: "bytes"
           block_on_overflow: true
           enabled: true
           num_consumers: 4
           queue_size: 50000
-          sizer: items
+          sizer: "items"
           wait_for_result: false
-        timeout: 5s
+        timeout: "5s"
         tls:
           insecure: true
       otlp_http/mackerel:
-        endpoint: https://otlp-vaxila.mackerelio.com
+        endpoint: "https://otlp-vaxila.mackerelio.com"
         headers:
-          Accept: '*/*'
-          Mackerel-Api-Key: ${env:MACKEREL_APIKEY}
+          Accept: "*/*"
+          Mackerel-Api-Key: "${env:MACKEREL_APIKEY}"
         sending_queue:
           batch:
-            flush_timeout: 10s
+            flush_timeout: "10s"
             max_size: 5000
             min_size: 5000
       prometheus_remote_write/victoriametrics:
-        disable_scope_info: true
-        endpoint: http://vmagent-victoria-metrics-agent.victoria-metrics.svc.cluster.local:8429/api/v1/write
+        endpoint: "http://vmagent-victoria-metrics-agent.victoria-metrics.svc.cluster.local:8429/api/v1/write"
         resource_to_telemetry_conversion:
           enabled: false
+        timeout: "30s"
+        disable_scope_info: true
         target_info:
           enabled: false
-        timeout: 30s
     processors:
-      k8s_attributes:
-        auth_type: serviceAccount
-        extract:
-          metadata:
-            - k8s.cluster.uid
-        pod_association:
-          - sources:
-              - from: resource_attribute
-                name: k8s.pod.ip
-          - sources:
-              - from: resource_attribute
-                name: k8s.pod.uid
-          - sources:
-              - from: connection
-      memory_limiter:
-        check_interval: 1s
-        limit_mib: 3500
-        spike_limit_mib: 200
       probabilistic_sampler/mackerel:
-        attribute_source: record
+        attribute_source: "record"
         fail_closed: true
-        from_attribute: _sample_key
+        from_attribute: "_sample_key"
         hash_seed: 1018
-        mode: hash_seed
+        mode: "hash_seed"
         sampling_percentage: 1
       resource/cluster_name:
         attributes:
-          - action: upsert
-            key: k8s.cluster.name
-            value: kurumi
+          - action: "upsert"
+            key: "k8s.cluster.name"
+            value: "kurumi"
       transform/add_sample_key:
-        error_mode: ignore
+        error_mode: "ignore"
         log_statements:
-          - set(log.attributes["_sample_key"], UUID())
+          - "set(log.attributes[\"_sample_key\"], UUID())"
       transform/remove_sample_key:
-        error_mode: ignore
+        error_mode: "ignore"
         log_statements:
-          - delete_key(log.attributes, "_sample_key")
+          - "delete_key(log.attributes, \"_sample_key\")"
+      k8s_attributes:
+        auth_type: "serviceAccount"
+        extract:
+          metadata:
+            - "k8s.cluster.uid"
+        pod_association:
+          - sources:
+              - from: "resource_attribute"
+                name: "k8s.pod.ip"
+          - sources:
+              - from: "resource_attribute"
+                name: "k8s.pod.uid"
+          - sources:
+              - from: "connection"
+      memory_limiter:
+        check_interval: "1s"
+        limit_mib: 3500
+        spike_limit_mib: 200
     receivers:
       prometheus:
         config:
@@ -1111,23 +1111,23 @@ spec:
       pipelines:
         metrics:
           exporters:
-            - prometheus_remote_write/victoriametrics
+            - "prometheus_remote_write/victoriametrics"
           processors:
-            - memory_limiter
+            - "memory_limiter"
           receivers:
-            - prometheus
-  image: ghcr.io/open-telemetry/opentelemetry-collector-releases/opentelemetry-collector-contrib:0.167.0@sha256:f563e1c93442c64c14b6922c9ec92ef611b74af509987e17014e685d64f2b8d0
-  managementState: managed
-  mode: statefulset
+            - "prometheus"
+  image: "ghcr.io/open-telemetry/opentelemetry-collector-releases/opentelemetry-collector-contrib:0.167.0@sha256:f563e1c93442c64c14b6922c9ec92ef611b74af509987e17014e685d64f2b8d0"
+  managementState: "managed"
+  mode: "statefulset"
   replicas: 2
   resources:
     limits:
-      cpu: 1500m
-      memory: 4Gi
+      cpu: "1500m"
+      memory: "4Gi"
     requests:
-      cpu: 250m
-      memory: 1Gi
-  serviceAccount: otel-prometheus-collector
+      cpu: "250m"
+      memory: "1Gi"
+  serviceAccount: "otel-prometheus-collector"
   targetAllocator:
     enabled: true
     mtls:
@@ -1138,428 +1138,428 @@ spec:
       enabled: true
       podMonitorSelector:
         matchExpressions:
-          - key: walnuts.dev/scraped-by
-            operator: NotIn
+          - key: "walnuts.dev/scraped-by"
+            operator: "NotIn"
             values:
-              - prometheus
+              - "prometheus"
       serviceMonitorSelector:
         matchExpressions:
-          - key: walnuts.dev/scraped-by
-            operator: NotIn
+          - key: "walnuts.dev/scraped-by"
+            operator: "NotIn"
             values:
-              - prometheus
+              - "prometheus"
     resources:
       limits:
         cpu: "2"
-        memory: 3Gi
+        memory: "3Gi"
       requests:
-        cpu: 10m
-        memory: 167Mi
+        cpu: "10m"
+        memory: "167Mi"
     securityContext:
       allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
       capabilities:
         drop:
-          - ALL
-      readOnlyRootFilesystem: true
+          - "ALL"
       runAsGroup: 65532
       runAsNonRoot: true
       runAsUser: 65532
       seccompProfile:
-        type: RuntimeDefault
-    serviceAccount: otel-prometheus-targetallocator
+        type: "RuntimeDefault"
+    serviceAccount: "otel-prometheus-targetallocator"
   tolerations:
-    - key: node.walnuts.dev/untrusted
-      operator: Exists
+    - key: "node.walnuts.dev/untrusted"
+      operator: "Exists"
   volumeMounts:
-    - mountPath: /tmp
-      name: tmp
-    - mountPath: /etc/otel/kubernetes
-      name: kubernetes-ca
+    - mountPath: "/tmp"
+      name: "tmp"
+    - mountPath: "/etc/otel/kubernetes"
+      name: "kubernetes-ca"
       readOnly: true
   volumes:
     - emptyDir: {}
-      name: tmp
+      name: "tmp"
     - configMap:
         items:
-          - key: ca.crt
-            path: ca.crt
-        name: kube-root-ca.crt
-      name: kubernetes-ca
+          - key: "ca.crt"
+            path: "ca.crt"
+        name: "kube-root-ca.crt"
+      name: "kubernetes-ca"
 ---
-apiVersion: v1
+apiVersion: "v1"
+kind: "ServiceAccount"
 automountServiceAccountToken: false
-kind: ServiceAccount
 metadata:
-  name: otel-prometheus-collector
-  namespace: opentelemetry-collector
+  name: "otel-prometheus-collector"
+  namespace: "opentelemetry-collector"
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: RoleBinding
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "RoleBinding"
 metadata:
-  name: otel-prometheus-targetallocator-secrets
-  namespace: opentelemetry-collector
+  name: "otel-prometheus-targetallocator-secrets"
+  namespace: "opentelemetry-collector"
 roleRef:
-  apiGroup: rbac.authorization.k8s.io
-  kind: Role
-  name: otel-prometheus-targetallocator-secrets
+  apiGroup: "rbac.authorization.k8s.io"
+  kind: "Role"
+  name: "otel-prometheus-targetallocator-secrets"
 subjects:
-  - kind: ServiceAccount
-    name: otel-prometheus-targetallocator
-    namespace: opentelemetry-collector
+  - kind: "ServiceAccount"
+    name: "otel-prometheus-targetallocator"
+    namespace: "opentelemetry-collector"
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: Role
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "Role"
 metadata:
-  name: otel-prometheus-targetallocator-secrets
-  namespace: opentelemetry-collector
+  name: "otel-prometheus-targetallocator-secrets"
+  namespace: "opentelemetry-collector"
 rules:
   - apiGroups:
       - ""
     resources:
-      - secrets
+      - "secrets"
     verbs:
-      - get
-      - list
-      - watch
+      - "get"
+      - "list"
+      - "watch"
 ---
-apiVersion: v1
-kind: ServiceAccount
+apiVersion: "v1"
+kind: "ServiceAccount"
 metadata:
-  name: otel-prometheus-targetallocator
-  namespace: opentelemetry-collector
+  name: "otel-prometheus-targetallocator"
+  namespace: "opentelemetry-collector"
 ---
-apiVersion: external-secrets.io/v1
-kind: ExternalSecret
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
 metadata:
-  name: biscuit-capacity-ca
-  namespace: opentelemetry-collector
+  name: "biscuit-capacity-ca"
+  namespace: "opentelemetry-collector"
 spec:
-  data:
-    - remoteRef:
-        key: biscuit-velero-backup
-        property: ca_cert
-      secretKey: ca.crt
   secretStoreRef:
-    kind: ClusterSecretStore
-    name: onepassword
+    name: "onepassword"
+    kind: "ClusterSecretStore"
   target:
-    name: biscuit-capacity-ca
+    name: "biscuit-capacity-ca"
+  data:
+    - secretKey: "ca.crt"
+      remoteRef:
+        key: "biscuit-velero-backup"
+        property: "ca_cert"
 ---
-apiVersion: opentelemetry.io/v1beta1
-kind: OpenTelemetryCollector
+apiVersion: "opentelemetry.io/v1beta1"
+kind: "OpenTelemetryCollector"
 metadata:
-  name: vyos
-  namespace: opentelemetry-collector
+  name: "vyos"
+  namespace: "opentelemetry-collector"
 spec:
   config:
     exporters:
       debug:
-        verbosity: detailed
+        verbosity: "detailed"
       file:
-        format: json
-        path: /tmp/debug.json
+        format: "json"
+        path: "/tmp/debug.json"
       otlp_grpc/mackerel:
-        compression: gzip
-        endpoint: otlp.mackerelio.com:4317
+        compression: "gzip"
+        endpoint: "otlp.mackerelio.com:4317"
         headers:
-          Mackerel-Api-Key: ${env:MACKEREL_APIKEY}
+          Mackerel-Api-Key: "${env:MACKEREL_APIKEY}"
         sending_queue:
           batch:
-            flush_timeout: 10s
+            flush_timeout: "10s"
             max_size: 5000
             min_size: 5000
       otlp_grpc/pyroscope:
-        endpoint: http://pyroscope.pyroscope.svc.cluster.local:4317
+        endpoint: "http://pyroscope.pyroscope.svc.cluster.local:4317"
         sending_queue:
           batch:
-            flush_timeout: 10s
+            flush_timeout: "10s"
             max_size: 5000
             min_size: 5000
         tls:
           insecure: true
       otlp_grpc/tempo:
-        endpoint: tempo-gateway.tempo.svc.cluster.local:4317
+        endpoint: "tempo-gateway.tempo.svc.cluster.local:4317"
         sending_queue:
           batch:
-            flush_timeout: 10s
+            flush_timeout: "10s"
             max_size: 5000
             min_size: 5000
         tls:
           insecure: true
       otlp_http/loki:
-        endpoint: http://loki-gateway.loki.svc.cluster.local/otlp
+        endpoint: "http://loki-gateway.loki.svc.cluster.local/otlp"
         retry_on_failure:
           enabled: true
-          initial_interval: 1s
-          max_elapsed_time: 0s
-          max_interval: 30s
+          initial_interval: "1s"
+          max_elapsed_time: "0s"
+          max_interval: "30s"
         sending_queue:
           batch:
-            flush_timeout: 500ms
+            flush_timeout: "500ms"
             max_size: 1048576
             min_size: 524288
-            sizer: bytes
+            sizer: "bytes"
           block_on_overflow: true
           enabled: true
           num_consumers: 4
           queue_size: 50000
-          sizer: items
+          sizer: "items"
           wait_for_result: false
-        timeout: 5s
+        timeout: "5s"
         tls:
           insecure: true
       otlp_http/mackerel:
-        endpoint: https://otlp-vaxila.mackerelio.com
+        endpoint: "https://otlp-vaxila.mackerelio.com"
         headers:
-          Accept: '*/*'
-          Mackerel-Api-Key: ${env:MACKEREL_APIKEY}
+          Accept: "*/*"
+          Mackerel-Api-Key: "${env:MACKEREL_APIKEY}"
         sending_queue:
           batch:
-            flush_timeout: 10s
+            flush_timeout: "10s"
             max_size: 5000
             min_size: 5000
       prometheus_remote_write/victoriametrics:
-        endpoint: http://vmagent-victoria-metrics-agent.victoria-metrics.svc.cluster.local:8429/api/v1/write
+        endpoint: "http://vmagent-victoria-metrics-agent.victoria-metrics.svc.cluster.local:8429/api/v1/write"
         resource_to_telemetry_conversion:
           enabled: true
-        timeout: 30s
+        timeout: "30s"
     processors:
-      memory_limiter:
-        check_interval: 1s
-        limit_mib: 512
-        spike_limit_percentage: 15
       probabilistic_sampler/mackerel:
-        attribute_source: record
+        attribute_source: "record"
         fail_closed: true
-        from_attribute: _sample_key
+        from_attribute: "_sample_key"
         hash_seed: 1018
-        mode: hash_seed
+        mode: "hash_seed"
         sampling_percentage: 1
       resource/cluster_name:
         attributes:
-          - action: upsert
-            key: k8s.cluster.name
-            value: kurumi
+          - action: "upsert"
+            key: "k8s.cluster.name"
+            value: "kurumi"
+      transform/add_sample_key:
+        error_mode: "ignore"
+        log_statements:
+          - "set(log.attributes[\"_sample_key\"], UUID())"
+      transform/remove_sample_key:
+        error_mode: "ignore"
+        log_statements:
+          - "delete_key(log.attributes, \"_sample_key\")"
+      memory_limiter:
+        check_interval: "1s"
+        limit_mib: 512
+        spike_limit_percentage: 15
       resource/vyos:
         attributes:
-          - action: upsert
-            key: service.name
-            value: vyos
-          - action: upsert
-            key: service.namespace
-            value: vyos
-          - action: upsert
-            key: host.name
-            value: vyos
-          - action: upsert
-            key: host.ip
-            value: 192.168.0.1
-      transform/add_sample_key:
-        error_mode: ignore
-        log_statements:
-          - set(log.attributes["_sample_key"], UUID())
-      transform/remove_sample_key:
-        error_mode: ignore
-        log_statements:
-          - delete_key(log.attributes, "_sample_key")
+          - action: "upsert"
+            key: "service.name"
+            value: "vyos"
+          - action: "upsert"
+            key: "service.namespace"
+            value: "vyos"
+          - action: "upsert"
+            key: "host.name"
+            value: "vyos"
+          - action: "upsert"
+            key: "host.ip"
+            value: "192.168.0.1"
     receivers:
-      prometheus:
-        config:
-          scrape_configs:
-            - job_name: vyos-telegraf
-              scrape_interval: 30s
-              static_configs:
-                - labels:
-                    device: vyos
-                    instance: vyos
-                  targets:
-                    - 192.168.0.1:9273
       prometheus/biscuit:
         config:
           scrape_configs:
-            - job_name: biscuit-capacity
-              scheme: https
-              scrape_interval: 60s
+            - job_name: "biscuit-capacity"
+              scrape_interval: "60s"
+              scheme: "https"
+              tls_config:
+                ca_file: "/etc/biscuit/ca.crt"
               static_configs:
                 - labels:
-                    storage_target: biscuit
+                    storage_target: "biscuit"
                   targets:
-                    - 192.168.16.10:9443
-              tls_config:
-                ca_file: /etc/biscuit/ca.crt
+                    - "192.168.16.10:9443"
+      prometheus:
+        config:
+          scrape_configs:
+            - job_name: "vyos-telegraf"
+              scrape_interval: "30s"
+              static_configs:
+                - labels:
+                    device: "vyos"
+                    instance: "vyos"
+                  targets:
+                    - "192.168.0.1:9273"
       syslog:
-        location: Asia/Tokyo
-        protocol: rfc5424
+        location: "Asia/Tokyo"
+        protocol: "rfc5424"
         resource:
-          host.ip: 192.168.0.1
-          host.name: vyos
-          service.name: vyos-syslog
-          service.namespace: vyos
+          host.ip: "192.168.0.1"
+          host.name: "vyos"
+          service.name: "vyos-syslog"
+          service.namespace: "vyos"
         udp:
           add_attributes: true
-          listen_address: 0.0.0.0:5514
+          listen_address: "0.0.0.0:5514"
           one_log_per_packet: true
     service:
       pipelines:
-        logs/syslog:
-          exporters:
-            - otlp_http/loki
-          processors:
-            - memory_limiter
-            - resource/cluster_name
-          receivers:
-            - syslog
-        metrics:
-          exporters:
-            - prometheus_remote_write/victoriametrics
-          processors:
-            - memory_limiter
-            - resource/vyos
-            - resource/cluster_name
-          receivers:
-            - prometheus
         metrics/biscuit:
           exporters:
-            - prometheus_remote_write/victoriametrics
+            - "prometheus_remote_write/victoriametrics"
           processors:
-            - memory_limiter
-            - resource/cluster_name
+            - "memory_limiter"
+            - "resource/cluster_name"
           receivers:
-            - prometheus/biscuit
-  image: ghcr.io/open-telemetry/opentelemetry-collector-releases/opentelemetry-collector-contrib:0.167.0@sha256:f563e1c93442c64c14b6922c9ec92ef611b74af509987e17014e685d64f2b8d0
-  managementState: managed
-  mode: deployment
+            - "prometheus/biscuit"
+        logs/syslog:
+          exporters:
+            - "otlp_http/loki"
+          processors:
+            - "memory_limiter"
+            - "resource/cluster_name"
+          receivers:
+            - "syslog"
+        metrics:
+          exporters:
+            - "prometheus_remote_write/victoriametrics"
+          processors:
+            - "memory_limiter"
+            - "resource/vyos"
+            - "resource/cluster_name"
+          receivers:
+            - "prometheus"
+  image: "ghcr.io/open-telemetry/opentelemetry-collector-releases/opentelemetry-collector-contrib:0.167.0@sha256:f563e1c93442c64c14b6922c9ec92ef611b74af509987e17014e685d64f2b8d0"
+  managementState: "managed"
+  mode: "deployment"
   ports:
-    - name: syslog-udp
+    - name: "syslog-udp"
       port: 5514
-      protocol: UDP
+      protocol: "UDP"
   replicas: 1
   resources:
     limits:
-      cpu: 500m
-      memory: 1Gi
+      cpu: "500m"
+      memory: "1Gi"
     requests:
-      cpu: 20m
-      memory: 128Mi
-  serviceAccount: otel-vyos-collector
+      cpu: "20m"
+      memory: "128Mi"
+  serviceAccount: "otel-vyos-collector"
   volumeMounts:
-    - mountPath: /etc/biscuit
-      name: biscuit-capacity-ca
+    - mountPath: "/etc/biscuit"
+      name: "biscuit-capacity-ca"
       readOnly: true
-    - mountPath: /tmp
-      name: tmp
+    - mountPath: "/tmp"
+      name: "tmp"
   volumes:
-    - name: biscuit-capacity-ca
+    - name: "biscuit-capacity-ca"
       secret:
-        secretName: biscuit-capacity-ca
+        secretName: "biscuit-capacity-ca"
     - emptyDir: {}
-      name: tmp
+      name: "tmp"
 ---
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
+apiVersion: "networking.k8s.io/v1"
+kind: "NetworkPolicy"
 metadata:
-  name: vyos-collector-egress
-  namespace: opentelemetry-collector
+  name: "vyos-collector-egress"
+  namespace: "opentelemetry-collector"
 spec:
   egress:
     - ports:
         - port: 53
-          protocol: UDP
+          protocol: "UDP"
         - port: 53
-          protocol: TCP
+          protocol: "TCP"
       to:
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: kube-system
+              kubernetes.io/metadata.name: "kube-system"
           podSelector:
             matchLabels:
-              k8s-app: kube-dns
+              k8s-app: "kube-dns"
     - ports:
         - port: 9443
-          protocol: TCP
+          protocol: "TCP"
       to:
         - ipBlock:
-            cidr: 192.168.16.10/32
+            cidr: "192.168.16.10/32"
     - ports:
         - port: 9273
-          protocol: TCP
+          protocol: "TCP"
       to:
         - ipBlock:
-            cidr: 192.168.0.1/32
+            cidr: "192.168.0.1/32"
     - ports:
         - port: 8429
-          protocol: TCP
+          protocol: "TCP"
       to:
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: victoria-metrics
+              kubernetes.io/metadata.name: "victoria-metrics"
           podSelector:
             matchLabels:
-              app.kubernetes.io/instance: vmagent
-              app.kubernetes.io/name: victoria-metrics-agent
+              app.kubernetes.io/instance: "vmagent"
+              app.kubernetes.io/name: "victoria-metrics-agent"
     - ports:
         - port: 8080
-          protocol: TCP
+          protocol: "TCP"
       to:
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: loki
+              kubernetes.io/metadata.name: "loki"
           podSelector:
             matchLabels:
-              app.kubernetes.io/component: gateway
-              app.kubernetes.io/instance: loki
-              app.kubernetes.io/name: loki
+              app.kubernetes.io/component: "gateway"
+              app.kubernetes.io/instance: "loki"
+              app.kubernetes.io/name: "loki"
   podSelector:
     matchLabels:
-      app.kubernetes.io/component: opentelemetry-collector
-      app.kubernetes.io/instance: opentelemetry-collector.vyos
+      app.kubernetes.io/component: "opentelemetry-collector"
+      app.kubernetes.io/instance: "opentelemetry-collector.vyos"
   policyTypes:
-    - Egress
+    - "Egress"
 ---
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
+apiVersion: "networking.k8s.io/v1"
+kind: "NetworkPolicy"
 metadata:
-  name: vyos-collector-ingress
-  namespace: opentelemetry-collector
+  name: "vyos-collector-ingress"
+  namespace: "opentelemetry-collector"
 spec:
   ingress:
     - from:
         - ipBlock:
-            cidr: 192.168.0.1/32
+            cidr: "192.168.0.1/32"
       ports:
         - port: 5514
-          protocol: UDP
+          protocol: "UDP"
   podSelector:
     matchLabels:
-      app.kubernetes.io/component: opentelemetry-collector
-      app.kubernetes.io/instance: opentelemetry-collector.vyos
+      app.kubernetes.io/component: "opentelemetry-collector"
+      app.kubernetes.io/instance: "opentelemetry-collector.vyos"
   policyTypes:
-    - Ingress
+    - "Ingress"
 ---
-apiVersion: v1
+apiVersion: "v1"
+kind: "ServiceAccount"
 automountServiceAccountToken: false
-kind: ServiceAccount
 metadata:
-  name: otel-vyos-collector
-  namespace: opentelemetry-collector
+  name: "otel-vyos-collector"
+  namespace: "opentelemetry-collector"
 ---
-apiVersion: v1
-kind: Service
+apiVersion: "v1"
+kind: "Service"
 metadata:
   annotations:
-    lbipam.cilium.io/ips: 192.168.12.136
-  name: vyos-collector-ingest
-  namespace: opentelemetry-collector
+    lbipam.cilium.io/ips: "192.168.12.136"
+  name: "vyos-collector-ingest"
+  namespace: "opentelemetry-collector"
 spec:
   loadBalancerSourceRanges:
-    - 192.168.0.1/32
+    - "192.168.0.1/32"
   ports:
-    - name: syslog-udp
+    - name: "syslog-udp"
       port: 514
-      protocol: UDP
+      protocol: "UDP"
       targetPort: 5514
   selector:
-    app.kubernetes.io/component: opentelemetry-collector
-    app.kubernetes.io/instance: opentelemetry-collector.vyos
-    app.kubernetes.io/part-of: opentelemetry
-  type: LoadBalancer
+    app.kubernetes.io/component: "opentelemetry-collector"
+    app.kubernetes.io/instance: "opentelemetry-collector.vyos"
+    app.kubernetes.io/part-of: "opentelemetry"
+  type: "LoadBalancer"

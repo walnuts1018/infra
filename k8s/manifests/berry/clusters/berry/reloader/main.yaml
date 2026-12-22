@@ -1,274 +1,274 @@
-apiVersion: apps/v1
-kind: Deployment
+apiVersion: "apps/v1"
+kind: "Deployment"
 metadata:
   annotations:
-    meta.helm.sh/release-name: reloader
-    meta.helm.sh/release-namespace: argocd
+    meta.helm.sh/release-namespace: "argocd"
+    meta.helm.sh/release-name: "reloader"
   labels:
-    app: reloader-reloader
-    app.kubernetes.io/instance: reloader
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: reloader
-    app.kubernetes.io/version: v1.4.25
-    chart: reloader-2.2.21
-    group: com.stakater.platform
-    helm.sh/chart: reloader-2.2.21
-    heritage: Helm
-    provider: stakater
-    release: reloader
-    version: v1.4.25
-  name: reloader-reloader
-  namespace: argocd
+    app: "reloader-reloader"
+    release: "reloader"
+    app.kubernetes.io/name: "reloader"
+    app.kubernetes.io/instance: "reloader"
+    helm.sh/chart: "reloader-2.2.21"
+    chart: "reloader-2.2.21"
+    heritage: "Helm"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/version: "v1.4.25"
+    group: "com.stakater.platform"
+    provider: "stakater"
+    version: "v1.4.25"
+  name: "reloader-reloader"
+  namespace: "argocd"
 spec:
   replicas: 1
   revisionHistoryLimit: 2
   selector:
     matchLabels:
-      app: reloader-reloader
-      release: reloader
+      app: "reloader-reloader"
+      release: "reloader"
   template:
     metadata:
       labels:
-        app: reloader-reloader
-        app.kubernetes.io/instance: reloader
-        app.kubernetes.io/managed-by: Helm
-        app.kubernetes.io/name: reloader
-        app.kubernetes.io/version: v1.4.25
-        chart: reloader-2.2.21
-        group: com.stakater.platform
-        helm.sh/chart: reloader-2.2.21
-        heritage: Helm
-        provider: stakater
-        release: reloader
-        version: v1.4.25
+        app: "reloader-reloader"
+        release: "reloader"
+        app.kubernetes.io/name: "reloader"
+        app.kubernetes.io/instance: "reloader"
+        helm.sh/chart: "reloader-2.2.21"
+        chart: "reloader-2.2.21"
+        heritage: "Helm"
+        app.kubernetes.io/managed-by: "Helm"
+        app.kubernetes.io/version: "v1.4.25"
+        group: "com.stakater.platform"
+        provider: "stakater"
+        version: "v1.4.25"
     spec:
       containers:
-        - args:
-            - --log-level=info
-            - --resources-to-ignore=configmaps
-            - --resource-label-selector=walnuts.dev/argocd-tls=true
-            - --reload-strategy=annotations
-            - --auto-reload-all=true
+        - image: "ghcr.io/stakater/reloader:v1.4.25"
+          imagePullPolicy: "IfNotPresent"
+          name: "reloader-reloader"
           env:
-            - name: GOMAXPROCS
+            - name: "GOMAXPROCS"
               valueFrom:
                 resourceFieldRef:
+                  resource: "limits.cpu"
                   divisor: "1"
-                  resource: limits.cpu
-            - name: GOMEMLIMIT
+            - name: "GOMEMLIMIT"
               valueFrom:
                 resourceFieldRef:
+                  resource: "limits.memory"
                   divisor: "1"
-                  resource: limits.memory
-            - name: KUBERNETES_NAMESPACE
+            - name: "KUBERNETES_NAMESPACE"
               valueFrom:
                 fieldRef:
-                  fieldPath: metadata.namespace
-            - name: RELOADER_NAMESPACE
+                  fieldPath: "metadata.namespace"
+            - name: "RELOADER_NAMESPACE"
               valueFrom:
                 fieldRef:
-                  fieldPath: metadata.namespace
-            - name: RELOADER_DEPLOYMENT_NAME
-              value: reloader-reloader
-          image: ghcr.io/stakater/reloader:v1.4.25
-          imagePullPolicy: IfNotPresent
-          livenessProbe:
-            failureThreshold: 5
-            httpGet:
-              path: /live
-              port: http
-            initialDelaySeconds: 10
-            periodSeconds: 10
-            successThreshold: 1
-            timeoutSeconds: 5
-          name: reloader-reloader
+                  fieldPath: "metadata.namespace"
+            - name: "RELOADER_DEPLOYMENT_NAME"
+              value: "reloader-reloader"
           ports:
-            - containerPort: 9090
-              name: http
-          readinessProbe:
-            failureThreshold: 5
+            - name: "http"
+              containerPort: 9090
+          livenessProbe:
             httpGet:
-              path: /metrics
-              port: http
-            initialDelaySeconds: 10
+              path: "/live"
+              port: "http"
+            timeoutSeconds: 5
+            failureThreshold: 5
             periodSeconds: 10
             successThreshold: 1
+            initialDelaySeconds: 10
+          readinessProbe:
+            httpGet:
+              path: "/metrics"
+              port: "http"
             timeoutSeconds: 5
+            failureThreshold: 5
+            periodSeconds: 10
+            successThreshold: 1
+            initialDelaySeconds: 10
+          securityContext: {}
+          args:
+            - "--log-level=info"
+            - "--resources-to-ignore=configmaps"
+            - "--resource-label-selector=walnuts.dev/argocd-tls=true"
+            - "--reload-strategy=annotations"
+            - "--auto-reload-all=true"
           resources:
             limits:
-              memory: 128Mi
+              memory: "128Mi"
             requests:
-              cpu: 10m
-              memory: 32Mi
-          securityContext: {}
+              cpu: "10m"
+              memory: "32Mi"
       securityContext:
         runAsNonRoot: true
         runAsUser: 65534
         seccompProfile:
-          type: RuntimeDefault
-      serviceAccountName: reloader-reloader
+          type: "RuntimeDefault"
+      serviceAccountName: "reloader-reloader"
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: Role
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "Role"
 metadata:
   annotations:
-    meta.helm.sh/release-name: reloader
-    meta.helm.sh/release-namespace: argocd
+    meta.helm.sh/release-namespace: "argocd"
+    meta.helm.sh/release-name: "reloader"
   labels:
-    app: reloader-reloader
-    app.kubernetes.io/instance: reloader
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: reloader
-    app.kubernetes.io/version: v1.4.25
-    chart: reloader-2.2.21
-    helm.sh/chart: reloader-2.2.21
-    heritage: Helm
-    release: reloader
-  name: reloader-reloader-role
-  namespace: argocd
+    app: "reloader-reloader"
+    release: "reloader"
+    app.kubernetes.io/name: "reloader"
+    app.kubernetes.io/instance: "reloader"
+    helm.sh/chart: "reloader-2.2.21"
+    chart: "reloader-2.2.21"
+    heritage: "Helm"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/version: "v1.4.25"
+  name: "reloader-reloader-role"
+  namespace: "argocd"
 rules:
   - apiGroups:
       - ""
     resources:
-      - secrets
+      - "secrets"
     verbs:
-      - list
-      - get
-      - watch
+      - "list"
+      - "get"
+      - "watch"
   - apiGroups:
-      - apps
+      - "apps"
     resources:
-      - deployments
-      - daemonsets
-      - statefulsets
+      - "deployments"
+      - "daemonsets"
+      - "statefulsets"
     verbs:
-      - list
-      - get
-      - update
-      - patch
+      - "list"
+      - "get"
+      - "update"
+      - "patch"
   - apiGroups:
-      - batch
+      - "batch"
     resources:
-      - cronjobs
+      - "cronjobs"
     verbs:
-      - list
-      - get
+      - "list"
+      - "get"
   - apiGroups:
-      - batch
+      - "batch"
     resources:
-      - jobs
+      - "jobs"
     verbs:
-      - create
-      - delete
-      - list
-      - get
+      - "create"
+      - "delete"
+      - "list"
+      - "get"
   - apiGroups:
       - ""
     resources:
-      - events
+      - "events"
     verbs:
-      - create
-      - patch
+      - "create"
+      - "patch"
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: Role
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "Role"
 metadata:
   annotations:
-    meta.helm.sh/release-name: reloader
-    meta.helm.sh/release-namespace: argocd
+    meta.helm.sh/release-namespace: "argocd"
+    meta.helm.sh/release-name: "reloader"
   labels:
-    app: reloader-reloader
-    app.kubernetes.io/instance: reloader
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: reloader
-    app.kubernetes.io/version: v1.4.25
-    chart: reloader-2.2.21
-    helm.sh/chart: reloader-2.2.21
-    heritage: Helm
-    release: reloader
-  name: reloader-reloader-metadata-role
-  namespace: argocd
+    app: "reloader-reloader"
+    release: "reloader"
+    app.kubernetes.io/name: "reloader"
+    app.kubernetes.io/instance: "reloader"
+    helm.sh/chart: "reloader-2.2.21"
+    chart: "reloader-2.2.21"
+    heritage: "Helm"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/version: "v1.4.25"
+  name: "reloader-reloader-metadata-role"
+  namespace: "argocd"
 rules:
   - apiGroups:
       - ""
     resources:
-      - configmaps
+      - "configmaps"
     verbs:
-      - list
-      - get
-      - watch
-      - create
-      - update
+      - "list"
+      - "get"
+      - "watch"
+      - "create"
+      - "update"
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: RoleBinding
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "RoleBinding"
 metadata:
   annotations:
-    meta.helm.sh/release-name: reloader
-    meta.helm.sh/release-namespace: argocd
+    meta.helm.sh/release-namespace: "argocd"
+    meta.helm.sh/release-name: "reloader"
   labels:
-    app: reloader-reloader
-    app.kubernetes.io/instance: reloader
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: reloader
-    app.kubernetes.io/version: v1.4.25
-    chart: reloader-2.2.21
-    helm.sh/chart: reloader-2.2.21
-    heritage: Helm
-    release: reloader
-  name: reloader-reloader-role-binding
-  namespace: argocd
+    app: "reloader-reloader"
+    release: "reloader"
+    app.kubernetes.io/name: "reloader"
+    app.kubernetes.io/instance: "reloader"
+    helm.sh/chart: "reloader-2.2.21"
+    chart: "reloader-2.2.21"
+    heritage: "Helm"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/version: "v1.4.25"
+  name: "reloader-reloader-role-binding"
+  namespace: "argocd"
 roleRef:
-  apiGroup: rbac.authorization.k8s.io
-  kind: Role
-  name: reloader-reloader-role
+  apiGroup: "rbac.authorization.k8s.io"
+  kind: "Role"
+  name: "reloader-reloader-role"
 subjects:
-  - kind: ServiceAccount
-    name: reloader-reloader
-    namespace: argocd
+  - kind: "ServiceAccount"
+    name: "reloader-reloader"
+    namespace: "argocd"
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: RoleBinding
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "RoleBinding"
 metadata:
   annotations:
-    meta.helm.sh/release-name: reloader
-    meta.helm.sh/release-namespace: argocd
+    meta.helm.sh/release-namespace: "argocd"
+    meta.helm.sh/release-name: "reloader"
   labels:
-    app: reloader-reloader
-    app.kubernetes.io/instance: reloader
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: reloader
-    app.kubernetes.io/version: v1.4.25
-    chart: reloader-2.2.21
-    helm.sh/chart: reloader-2.2.21
-    heritage: Helm
-    release: reloader
-  name: reloader-reloader-metadata-role-binding
-  namespace: argocd
+    app: "reloader-reloader"
+    release: "reloader"
+    app.kubernetes.io/name: "reloader"
+    app.kubernetes.io/instance: "reloader"
+    helm.sh/chart: "reloader-2.2.21"
+    chart: "reloader-2.2.21"
+    heritage: "Helm"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/version: "v1.4.25"
+  name: "reloader-reloader-metadata-role-binding"
+  namespace: "argocd"
 roleRef:
-  apiGroup: rbac.authorization.k8s.io
-  kind: Role
-  name: reloader-reloader-metadata-role
+  apiGroup: "rbac.authorization.k8s.io"
+  kind: "Role"
+  name: "reloader-reloader-metadata-role"
 subjects:
-  - kind: ServiceAccount
-    name: reloader-reloader
-    namespace: argocd
+  - kind: "ServiceAccount"
+    name: "reloader-reloader"
+    namespace: "argocd"
 ---
-apiVersion: v1
-kind: ServiceAccount
+apiVersion: "v1"
+kind: "ServiceAccount"
 metadata:
   annotations:
-    meta.helm.sh/release-name: reloader
-    meta.helm.sh/release-namespace: argocd
+    meta.helm.sh/release-namespace: "argocd"
+    meta.helm.sh/release-name: "reloader"
   labels:
-    app: reloader-reloader
-    app.kubernetes.io/instance: reloader
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: reloader
-    app.kubernetes.io/version: v1.4.25
-    chart: reloader-2.2.21
-    helm.sh/chart: reloader-2.2.21
-    heritage: Helm
-    release: reloader
-  name: reloader-reloader
-  namespace: argocd
+    app: "reloader-reloader"
+    release: "reloader"
+    app.kubernetes.io/name: "reloader"
+    app.kubernetes.io/instance: "reloader"
+    helm.sh/chart: "reloader-2.2.21"
+    chart: "reloader-2.2.21"
+    heritage: "Helm"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/version: "v1.4.25"
+  name: "reloader-reloader"
+  namespace: "argocd"

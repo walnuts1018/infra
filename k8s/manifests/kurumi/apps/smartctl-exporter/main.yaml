@@ -1,134 +1,134 @@
-apiVersion: apps/v1
-kind: DaemonSet
+apiVersion: "apps/v1"
+kind: "DaemonSet"
 metadata:
+  name: "smartctl-exporter-prometheus-smartctl-exporter-0"
   labels:
-    app.kubernetes.io/instance: smartctl-exporter
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: prometheus-smartctl-exporter
-    app.kubernetes.io/version: v0.15.0
-    helm.sh/chart: prometheus-smartctl-exporter-0.20.1
-    idx: i0
-  name: smartctl-exporter-prometheus-smartctl-exporter-0
+    helm.sh/chart: "prometheus-smartctl-exporter-0.20.1"
+    app.kubernetes.io/name: "prometheus-smartctl-exporter"
+    app.kubernetes.io/instance: "smartctl-exporter"
+    app.kubernetes.io/version: "v0.15.0"
+    app.kubernetes.io/managed-by: "Helm"
+    idx: "i0"
 spec:
-  selector:
-    matchLabels:
-      app.kubernetes.io/instance: smartctl-exporter
-      app.kubernetes.io/name: prometheus-smartctl-exporter
-      idx: i0
-  template:
-    metadata:
-      annotations:
-        prometheus.io/path: /metrics
-        prometheus.io/port: "9666"
-        prometheus.io/scrape: "true"
-      labels:
-        app.kubernetes.io/instance: smartctl-exporter
-        app.kubernetes.io/name: prometheus-smartctl-exporter
-        idx: i0
-    spec:
-      containers:
-        - args:
-            - --smartctl.path=/usr/sbin/smartctl
-            - --smartctl.powermode-check=standby
-            - --smartctl.interval=120s
-            - --web.listen-address=0.0.0.0:9633
-            - --web.telemetry-path=/metrics
-          image: ghcr.io/joryirving/smartctl_exporter:0.15.0
-          imagePullPolicy: IfNotPresent
-          name: main
-          ports:
-            - containerPort: 9633
-              name: http
-              protocol: TCP
-          resources: {}
-          securityContext:
-            privileged: true
-            runAsUser: 0
-          volumeMounts:
-            - mountPath: /hostdev
-              name: dev
-      dnsPolicy: ClusterFirst
-      hostNetwork: false
-      restartPolicy: Always
-      serviceAccountName: smartctl-exporter-prometheus-smartctl-exporter
-      tolerations:
-        - effect: NoSchedule
-          operator: Exists
-      volumes:
-        - hostPath:
-            path: /dev
-          name: dev
   updateStrategy:
     rollingUpdate:
       maxUnavailable: 1
-    type: RollingUpdate
----
-apiVersion: v1
-kind: Service
-metadata:
-  labels:
-    app.kubernetes.io/instance: smartctl-exporter
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: prometheus-smartctl-exporter
-    app.kubernetes.io/version: v0.15.0
-    helm.sh/chart: prometheus-smartctl-exporter-0.20.1
-  name: smartctl-exporter-prometheus-smartctl-exporter
-spec:
-  ports:
-    - name: http
-      port: 80
-      protocol: TCP
-      targetPort: http
+    type: "RollingUpdate"
   selector:
-    app.kubernetes.io/instance: smartctl-exporter
-    app.kubernetes.io/name: prometheus-smartctl-exporter
-  type: ClusterIP
+    matchLabels:
+      app.kubernetes.io/name: "prometheus-smartctl-exporter"
+      app.kubernetes.io/instance: "smartctl-exporter"
+      idx: "i0"
+  template:
+    metadata:
+      annotations:
+        prometheus.io/path: "/metrics"
+        prometheus.io/port: "9666"
+        prometheus.io/scrape: "true"
+      labels:
+        app.kubernetes.io/name: "prometheus-smartctl-exporter"
+        app.kubernetes.io/instance: "smartctl-exporter"
+        idx: "i0"
+    spec:
+      containers:
+        - image: "ghcr.io/joryirving/smartctl_exporter:0.15.0"
+          imagePullPolicy: "IfNotPresent"
+          args:
+            - "--smartctl.path=/usr/sbin/smartctl"
+            - "--smartctl.powermode-check=standby"
+            - "--smartctl.interval=120s"
+            - "--web.listen-address=0.0.0.0:9633"
+            - "--web.telemetry-path=/metrics"
+          name: "main"
+          securityContext:
+            privileged: true
+            runAsUser: 0
+          ports:
+            - name: "http"
+              containerPort: 9633
+              protocol: "TCP"
+          resources: {}
+          volumeMounts:
+            - mountPath: "/hostdev"
+              name: "dev"
+      dnsPolicy: "ClusterFirst"
+      hostNetwork: false
+      restartPolicy: "Always"
+      serviceAccountName: "smartctl-exporter-prometheus-smartctl-exporter"
+      volumes:
+        - hostPath:
+            path: "/dev"
+          name: "dev"
+      tolerations:
+        - effect: "NoSchedule"
+          operator: "Exists"
 ---
-apiVersion: v1
-kind: ServiceAccount
+apiVersion: "v1"
+kind: "Service"
 metadata:
+  name: "smartctl-exporter-prometheus-smartctl-exporter"
   labels:
-    app.kubernetes.io/instance: smartctl-exporter
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: prometheus-smartctl-exporter
-    app.kubernetes.io/version: v0.15.0
-    helm.sh/chart: prometheus-smartctl-exporter-0.20.1
-  name: smartctl-exporter-prometheus-smartctl-exporter
+    helm.sh/chart: "prometheus-smartctl-exporter-0.20.1"
+    app.kubernetes.io/name: "prometheus-smartctl-exporter"
+    app.kubernetes.io/instance: "smartctl-exporter"
+    app.kubernetes.io/version: "v0.15.0"
+    app.kubernetes.io/managed-by: "Helm"
+spec:
+  type: "ClusterIP"
+  ports:
+    - port: 80
+      targetPort: "http"
+      protocol: "TCP"
+      name: "http"
+  selector:
+    app.kubernetes.io/name: "prometheus-smartctl-exporter"
+    app.kubernetes.io/instance: "smartctl-exporter"
 ---
-apiVersion: monitoring.coreos.com/v1
-kind: ServiceMonitor
+apiVersion: "v1"
+kind: "ServiceAccount"
 metadata:
+  name: "smartctl-exporter-prometheus-smartctl-exporter"
   labels:
-    app.kubernetes.io/instance: smartctl-exporter
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: prometheus-smartctl-exporter
-    app.kubernetes.io/version: v0.15.0
-    helm.sh/chart: prometheus-smartctl-exporter-0.20.1
-  name: smartctl-exporter-prometheus-smartctl-exporter
+    helm.sh/chart: "prometheus-smartctl-exporter-0.20.1"
+    app.kubernetes.io/name: "prometheus-smartctl-exporter"
+    app.kubernetes.io/instance: "smartctl-exporter"
+    app.kubernetes.io/version: "v0.15.0"
+    app.kubernetes.io/managed-by: "Helm"
+---
+apiVersion: "monitoring.coreos.com/v1"
+kind: "ServiceMonitor"
+metadata:
+  name: "smartctl-exporter-prometheus-smartctl-exporter"
+  labels:
+    helm.sh/chart: "prometheus-smartctl-exporter-0.20.1"
+    app.kubernetes.io/name: "prometheus-smartctl-exporter"
+    app.kubernetes.io/instance: "smartctl-exporter"
+    app.kubernetes.io/version: "v0.15.0"
+    app.kubernetes.io/managed-by: "Helm"
 spec:
   attachMetadata:
     node: false
   endpoints:
-    - interval: 60s
-      path: /metrics
-      port: http
+    - interval: "60s"
+      path: "/metrics"
+      port: "http"
+      scheme: "http"
+      scrapeTimeout: "30s"
       relabelings:
-        - action: replace
-          regex: ^(.*)$
-          replacement: $1
-          separator: ;
+        - action: "replace"
+          regex: "^(.*)$"
+          replacement: "$1"
+          separator: ";"
           sourceLabels:
-            - __meta_kubernetes_pod_node_name
-          targetLabel: node
-      scheme: http
-      scrapeTimeout: 30s
+            - "__meta_kubernetes_pod_node_name"
+          targetLabel: "node"
   namespaceSelector:
     matchNames:
-      - monitoring
+      - "monitoring"
   selector:
     matchLabels:
-      app.kubernetes.io/instance: smartctl-exporter
-      app.kubernetes.io/managed-by: Helm
-      app.kubernetes.io/name: prometheus-smartctl-exporter
-      app.kubernetes.io/version: v0.15.0
-      helm.sh/chart: prometheus-smartctl-exporter-0.20.1
+      helm.sh/chart: "prometheus-smartctl-exporter-0.20.1"
+      app.kubernetes.io/name: "prometheus-smartctl-exporter"
+      app.kubernetes.io/instance: "smartctl-exporter"
+      app.kubernetes.io/version: "v0.15.0"
+      app.kubernetes.io/managed-by: "Helm"

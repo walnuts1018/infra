@@ -1,1753 +1,1687 @@
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRole
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRole"
 metadata:
+  name: "cilium"
   labels:
-    app.kubernetes.io/part-of: cilium
-    helm.sh/chart: cilium-1.20.6
-  name: cilium
+    app.kubernetes.io/part-of: "cilium"
+    helm.sh/chart: "cilium-1.20.6"
 rules:
   - apiGroups:
-      - networking.k8s.io
+      - "networking.k8s.io"
     resources:
-      - networkpolicies
+      - "networkpolicies"
     verbs:
-      - get
-      - list
-      - watch
+      - "get"
+      - "list"
+      - "watch"
   - apiGroups:
-      - discovery.k8s.io
+      - "discovery.k8s.io"
     resources:
-      - endpointslices
+      - "endpointslices"
     verbs:
-      - get
-      - list
-      - watch
+      - "get"
+      - "list"
+      - "watch"
   - apiGroups:
       - ""
     resources:
-      - namespaces
-      - services
-      - pods
-      - nodes
+      - "namespaces"
+      - "services"
+      - "pods"
+      - "nodes"
     verbs:
-      - get
-      - list
-      - watch
+      - "get"
+      - "list"
+      - "watch"
   - apiGroups:
-      - apiextensions.k8s.io
+      - "apiextensions.k8s.io"
     resources:
-      - customresourcedefinitions
+      - "customresourcedefinitions"
     verbs:
-      - list
-      - watch
-      - get
+      - "list"
+      - "watch"
+      - "get"
   - apiGroups:
-      - cilium.io
+      - "cilium.io"
     resources:
-      - ciliumloadbalancerippools
-      - ciliumbgpnodeconfigs
-      - ciliumbgpadvertisements
-      - ciliumbgppeerconfigs
-      - ciliumclusterwideenvoyconfigs
-      - ciliumclusterwidenetworkpolicies
-      - ciliumegressgatewaypolicies
-      - ciliumendpoints
-      - ciliumendpointslices
-      - ciliumenvoyconfigs
-      - ciliumidentities
-      - ciliumlocalredirectpolicies
-      - ciliumnetworkpolicies
-      - ciliumnodes
-      - ciliumnodeconfigs
-      - ciliumcidrgroups
-      - ciliuml2announcementpolicies
-      - ciliumpodippools
-      - ciliumdatapathplugins
+      - "ciliumloadbalancerippools"
+      - "ciliumbgpnodeconfigs"
+      - "ciliumbgpadvertisements"
+      - "ciliumbgppeerconfigs"
+      - "ciliumclusterwideenvoyconfigs"
+      - "ciliumclusterwidenetworkpolicies"
+      - "ciliumegressgatewaypolicies"
+      - "ciliumendpoints"
+      - "ciliumendpointslices"
+      - "ciliumenvoyconfigs"
+      - "ciliumidentities"
+      - "ciliumlocalredirectpolicies"
+      - "ciliumnetworkpolicies"
+      - "ciliumnodes"
+      - "ciliumnodeconfigs"
+      - "ciliumcidrgroups"
+      - "ciliuml2announcementpolicies"
+      - "ciliumpodippools"
+      - "ciliumdatapathplugins"
     verbs:
-      - list
-      - watch
+      - "list"
+      - "watch"
   - apiGroups:
-      - cilium.io
+      - "cilium.io"
     resources:
-      - ciliumidentities
-      - ciliumendpoints
-      - ciliumnodes
+      - "ciliumidentities"
+      - "ciliumendpoints"
+      - "ciliumnodes"
     verbs:
-      - create
+      - "create"
   - apiGroups:
-      - cilium.io
+      - "cilium.io"
     resources:
-      - ciliumidentities
+      - "ciliumidentities"
     verbs:
-      - update
+      - "update"
   - apiGroups:
-      - cilium.io
+      - "cilium.io"
     resources:
-      - ciliumendpoints
+      - "ciliumendpoints"
     verbs:
-      - delete
-      - get
+      - "delete"
+      - "get"
   - apiGroups:
-      - cilium.io
+      - "cilium.io"
     resources:
-      - ciliumnodes
-      - ciliumnodes/status
+      - "ciliumnodes"
+      - "ciliumnodes/status"
     verbs:
-      - get
-      - update
+      - "get"
+      - "update"
   - apiGroups:
-      - cilium.io
+      - "cilium.io"
     resources:
-      - ciliumendpoints/status
-      - ciliumendpoints
-      - ciliuml2announcementpolicies/status
-      - ciliumbgpnodeconfigs/status
+      - "ciliumendpoints/status"
+      - "ciliumendpoints"
+      - "ciliuml2announcementpolicies/status"
+      - "ciliumbgpnodeconfigs/status"
     verbs:
-      - patch
+      - "patch"
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRoleBinding
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRoleBinding"
 metadata:
+  name: "cilium"
   labels:
-    app.kubernetes.io/part-of: cilium
-    helm.sh/chart: cilium-1.20.6
-  name: cilium
+    app.kubernetes.io/part-of: "cilium"
+    helm.sh/chart: "cilium-1.20.6"
 roleRef:
-  apiGroup: rbac.authorization.k8s.io
-  kind: ClusterRole
-  name: cilium
+  apiGroup: "rbac.authorization.k8s.io"
+  kind: "ClusterRole"
+  name: "cilium"
 subjects:
-  - kind: ServiceAccount
-    name: cilium
-    namespace: cilium-system
+  - kind: "ServiceAccount"
+    name: "cilium"
+    namespace: "cilium-system"
 ---
-apiVersion: apps/v1
-kind: DaemonSet
+apiVersion: "apps/v1"
+kind: "DaemonSet"
 metadata:
+  name: "cilium"
+  namespace: "cilium-system"
   labels:
-    app.kubernetes.io/name: cilium-agent
-    app.kubernetes.io/part-of: cilium
-    helm.sh/chart: cilium-1.20.6
-    k8s-app: cilium
-  name: cilium
-  namespace: cilium-system
+    k8s-app: "cilium"
+    app.kubernetes.io/part-of: "cilium"
+    app.kubernetes.io/name: "cilium-agent"
+    helm.sh/chart: "cilium-1.20.6"
 spec:
   selector:
     matchLabels:
-      k8s-app: cilium
+      k8s-app: "cilium"
+  updateStrategy:
+    rollingUpdate:
+      maxUnavailable: 2
+    type: "RollingUpdate"
   template:
     metadata:
       annotations:
-        kubectl.kubernetes.io/default-container: cilium-agent
+        kubectl.kubernetes.io/default-container: "cilium-agent"
       labels:
-        app.kubernetes.io/name: cilium-agent
-        app.kubernetes.io/part-of: cilium
-        helm.sh/chart: cilium-1.20.6
-        k8s-app: cilium
+        k8s-app: "cilium"
+        app.kubernetes.io/name: "cilium-agent"
+        app.kubernetes.io/part-of: "cilium"
+        helm.sh/chart: "cilium-1.20.6"
     spec:
+      securityContext:
+        appArmorProfile:
+          type: "Unconfined"
+        seccompProfile:
+          type: "Unconfined"
+      containers:
+        - name: "cilium-agent"
+          image: "quay.io/cilium/cilium:v1.20.6@sha256:1c74d06a0214bb81b427a4b1f975834664348aad8519b0a1b070b90a0db6fee7"
+          imagePullPolicy: "IfNotPresent"
+          command:
+            - "cilium-agent"
+          args:
+            - "--config-dir=/tmp/cilium/config-map"
+          startupProbe:
+            httpGet:
+              host: "127.0.0.1"
+              path: "/healthz"
+              port: "health"
+              scheme: "HTTP"
+              httpHeaders:
+                - name: "brief"
+                  value: "true"
+            failureThreshold: 300
+            periodSeconds: 2
+            successThreshold: 1
+            initialDelaySeconds: 5
+          livenessProbe:
+            httpGet:
+              host: "127.0.0.1"
+              path: "/healthz"
+              port: "health"
+              scheme: "HTTP"
+              httpHeaders:
+                - name: "brief"
+                  value: "true"
+                - name: "require-k8s-connectivity"
+                  value: "false"
+            periodSeconds: 30
+            successThreshold: 1
+            failureThreshold: 10
+            timeoutSeconds: 5
+          readinessProbe:
+            httpGet:
+              host: "127.0.0.1"
+              path: "/healthz"
+              port: "health"
+              scheme: "HTTP"
+              httpHeaders:
+                - name: "brief"
+                  value: "true"
+            periodSeconds: 30
+            successThreshold: 1
+            failureThreshold: 3
+            timeoutSeconds: 5
+          env:
+            - name: "K8S_NODE_NAME"
+              valueFrom:
+                fieldRef:
+                  apiVersion: "v1"
+                  fieldPath: "spec.nodeName"
+            - name: "CILIUM_K8S_NAMESPACE"
+              valueFrom:
+                fieldRef:
+                  apiVersion: "v1"
+                  fieldPath: "metadata.namespace"
+            - name: "CILIUM_CLUSTERMESH_CONFIG"
+              value: "/var/lib/cilium/clustermesh/"
+            - name: "GOMEMLIMIT"
+              valueFrom:
+                resourceFieldRef:
+                  resource: "limits.memory"
+                  divisor: "1"
+            - name: "KUBERNETES_SERVICE_HOST"
+              value: "localhost"
+            - name: "KUBERNETES_SERVICE_PORT"
+              value: "7445"
+            - name: "KUBE_CLIENT_BACKOFF_BASE"
+              value: "1"
+            - name: "KUBE_CLIENT_BACKOFF_DURATION"
+              value: "120"
+          lifecycle:
+            postStart:
+              exec:
+                command:
+                  - "bash"
+                  - "-c"
+                  - "set -o errexit\nset -o pipefail\nset -o nounset\n\n# When running in AWS ENI mode, it's likely that 'aws-node' has\n# had a chance to install SNAT iptables rules. These can result\n# in dropped traffic, so we should attempt to remove them.\n# We do it using a 'postStart' hook since this may need to run\n# for nodes which might have already been init'ed but may still\n# have dangling rules. This is safe because there are no\n# dependencies on anything that is part of the startup script\n# itself, and can be safely run multiple times per node (e.g. in\n# case of a restart).\nif [[ \"$(iptables-save | grep -E -c 'AWS-SNAT-CHAIN|AWS-CONNMARK-CHAIN')\" != \"0\" ]];\nthen\n    echo 'Deleting iptables rules created by the AWS CNI VPC plugin'\n    iptables-save | grep -E -v 'AWS-SNAT-CHAIN|AWS-CONNMARK-CHAIN' | iptables-restore\nfi\necho 'Done!'\n"
+            preStop:
+              exec:
+                command:
+                  - "/cni-uninstall.sh"
+          ports:
+            - name: "health"
+              containerPort: 9879
+              hostPort: 9879
+              protocol: "TCP"
+            - name: "peer-service"
+              containerPort: 4244
+              hostPort: 4244
+              protocol: "TCP"
+            - name: "hubble-metrics"
+              containerPort: 9965
+              hostPort: 9965
+              protocol: "TCP"
+          securityContext:
+            seLinuxOptions:
+              level: "s0"
+              type: "spc_t"
+            capabilities:
+              add:
+                - "CHOWN"
+                - "KILL"
+                - "NET_ADMIN"
+                - "NET_RAW"
+                - "IPC_LOCK"
+                - "SYS_ADMIN"
+                - "SYS_RESOURCE"
+                - "DAC_OVERRIDE"
+                - "FOWNER"
+                - "SETGID"
+                - "SETUID"
+              drop:
+                - "ALL"
+          terminationMessagePolicy: "FallbackToLogsOnError"
+          volumeMounts:
+            - mountPath: "/host/proc/sys/net"
+              name: "host-proc-sys-net"
+            - mountPath: "/host/proc/sys/kernel"
+              name: "host-proc-sys-kernel"
+            - name: "bpf-maps"
+              mountPath: "/sys/fs/bpf"
+              mountPropagation: "HostToContainer"
+            - name: "cilium-cgroup"
+              mountPath: "/sys/fs/cgroup"
+            - name: "cilium-run"
+              mountPath: "/var/run/cilium"
+            - name: "cilium-netns"
+              mountPath: "/var/run/cilium/netns"
+              mountPropagation: "HostToContainer"
+            - name: "etc-cni-netd"
+              mountPath: "/host/etc/cni/net.d"
+            - name: "clustermesh-secrets"
+              mountPath: "/var/lib/cilium/clustermesh"
+              readOnly: true
+            - name: "lib-modules"
+              mountPath: "/lib/modules"
+              readOnly: true
+            - name: "xtables-lock"
+              mountPath: "/run/xtables.lock"
+            - name: "hubble-tls"
+              mountPath: "/var/lib/cilium/tls/hubble"
+              readOnly: true
+            - name: "tmp"
+              mountPath: "/tmp"
+      initContainers:
+        - name: "config"
+          image: "quay.io/cilium/cilium:v1.20.6@sha256:1c74d06a0214bb81b427a4b1f975834664348aad8519b0a1b070b90a0db6fee7"
+          imagePullPolicy: "IfNotPresent"
+          command:
+            - "cilium-dbg"
+            - "build-config"
+            - "--k8s-api-server-urls="
+          env:
+            - name: "K8S_NODE_NAME"
+              valueFrom:
+                fieldRef:
+                  apiVersion: "v1"
+                  fieldPath: "spec.nodeName"
+            - name: "CILIUM_K8S_NAMESPACE"
+              valueFrom:
+                fieldRef:
+                  apiVersion: "v1"
+                  fieldPath: "metadata.namespace"
+            - name: "KUBERNETES_SERVICE_HOST"
+              value: "localhost"
+            - name: "KUBERNETES_SERVICE_PORT"
+              value: "7445"
+          volumeMounts:
+            - name: "tmp"
+              mountPath: "/tmp"
+          terminationMessagePolicy: "FallbackToLogsOnError"
+          securityContext:
+            capabilities:
+              add:
+                - "NET_ADMIN"
+              drop:
+                - "ALL"
+        - name: "apply-sysctl-overwrites"
+          image: "quay.io/cilium/cilium:v1.20.6@sha256:1c74d06a0214bb81b427a4b1f975834664348aad8519b0a1b070b90a0db6fee7"
+          imagePullPolicy: "IfNotPresent"
+          env:
+            - name: "BIN_PATH"
+              value: "/opt/cni/bin"
+          command:
+            - "bash"
+            - "-ec"
+            - "cp /usr/bin/cilium-sysctlfix /hostbin/cilium-sysctlfix;\nnsenter --mount=/hostproc/1/ns/mnt \"${BIN_PATH}/cilium-sysctlfix\";\nrm /hostbin/cilium-sysctlfix\n"
+          volumeMounts:
+            - name: "hostproc"
+              mountPath: "/hostproc"
+            - name: "cni-path"
+              mountPath: "/hostbin"
+          terminationMessagePolicy: "FallbackToLogsOnError"
+          securityContext:
+            seLinuxOptions:
+              level: "s0"
+              type: "spc_t"
+            capabilities:
+              add:
+                - "SYS_ADMIN"
+                - "SYS_CHROOT"
+                - "SYS_PTRACE"
+              drop:
+                - "ALL"
+        - name: "mount-bpf-fs"
+          image: "quay.io/cilium/cilium:v1.20.6@sha256:1c74d06a0214bb81b427a4b1f975834664348aad8519b0a1b070b90a0db6fee7"
+          imagePullPolicy: "IfNotPresent"
+          args:
+            - "mount | grep \"/sys/fs/bpf type bpf\" || mount -t bpf bpf /sys/fs/bpf"
+          command:
+            - "/bin/bash"
+            - "-c"
+            - "--"
+          terminationMessagePolicy: "FallbackToLogsOnError"
+          securityContext:
+            privileged: true
+          volumeMounts:
+            - name: "bpf-maps"
+              mountPath: "/sys/fs/bpf"
+              mountPropagation: "Bidirectional"
+        - name: "clean-cilium-state"
+          image: "quay.io/cilium/cilium:v1.20.6@sha256:1c74d06a0214bb81b427a4b1f975834664348aad8519b0a1b070b90a0db6fee7"
+          imagePullPolicy: "IfNotPresent"
+          command:
+            - "/init-container.sh"
+          env:
+            - name: "CILIUM_ALL_STATE"
+              valueFrom:
+                configMapKeyRef:
+                  name: "cilium-config"
+                  key: "clean-cilium-state"
+                  optional: true
+            - name: "CILIUM_BPF_STATE"
+              valueFrom:
+                configMapKeyRef:
+                  name: "cilium-config"
+                  key: "clean-cilium-bpf-state"
+                  optional: true
+            - name: "WRITE_CNI_CONF_WHEN_READY"
+              valueFrom:
+                configMapKeyRef:
+                  name: "cilium-config"
+                  key: "write-cni-conf-when-ready"
+                  optional: true
+            - name: "KUBERNETES_SERVICE_HOST"
+              value: "localhost"
+            - name: "KUBERNETES_SERVICE_PORT"
+              value: "7445"
+          terminationMessagePolicy: "FallbackToLogsOnError"
+          securityContext:
+            seLinuxOptions:
+              level: "s0"
+              type: "spc_t"
+            capabilities:
+              add:
+                - "NET_ADMIN"
+                - "SYS_ADMIN"
+                - "SYS_RESOURCE"
+              drop:
+                - "ALL"
+          volumeMounts:
+            - name: "bpf-maps"
+              mountPath: "/sys/fs/bpf"
+            - name: "cilium-cgroup"
+              mountPath: "/sys/fs/cgroup"
+              mountPropagation: "HostToContainer"
+            - name: "cilium-run"
+              mountPath: "/var/run/cilium"
+        - name: "install-cni-binaries"
+          image: "quay.io/cilium/cilium:v1.20.6@sha256:1c74d06a0214bb81b427a4b1f975834664348aad8519b0a1b070b90a0db6fee7"
+          imagePullPolicy: "IfNotPresent"
+          command:
+            - "/install-plugin.sh"
+          resources:
+            limits:
+              cpu: "1"
+              memory: "1Gi"
+            requests:
+              cpu: "100m"
+              memory: "10Mi"
+          securityContext:
+            seLinuxOptions:
+              level: "s0"
+              type: "spc_t"
+            capabilities:
+              drop:
+                - "ALL"
+          terminationMessagePolicy: "FallbackToLogsOnError"
+          volumeMounts:
+            - name: "cni-path"
+              mountPath: "/host/opt/cni/bin"
+      restartPolicy: "Always"
+      priorityClassName: "system-node-critical"
+      serviceAccountName: "cilium"
+      automountServiceAccountToken: true
+      terminationGracePeriodSeconds: 1
+      hostNetwork: true
+      hostUsers: true
       affinity:
         podAntiAffinity:
           requiredDuringSchedulingIgnoredDuringExecution:
             - labelSelector:
                 matchLabels:
-                  k8s-app: cilium
-              topologyKey: kubernetes.io/hostname
-      automountServiceAccountToken: true
-      containers:
-        - args:
-            - --config-dir=/tmp/cilium/config-map
-          command:
-            - cilium-agent
-          env:
-            - name: K8S_NODE_NAME
-              valueFrom:
-                fieldRef:
-                  apiVersion: v1
-                  fieldPath: spec.nodeName
-            - name: CILIUM_K8S_NAMESPACE
-              valueFrom:
-                fieldRef:
-                  apiVersion: v1
-                  fieldPath: metadata.namespace
-            - name: CILIUM_CLUSTERMESH_CONFIG
-              value: /var/lib/cilium/clustermesh/
-            - name: GOMEMLIMIT
-              valueFrom:
-                resourceFieldRef:
-                  divisor: "1"
-                  resource: limits.memory
-            - name: KUBERNETES_SERVICE_HOST
-              value: localhost
-            - name: KUBERNETES_SERVICE_PORT
-              value: "7445"
-            - name: KUBE_CLIENT_BACKOFF_BASE
-              value: "1"
-            - name: KUBE_CLIENT_BACKOFF_DURATION
-              value: "120"
-          image: quay.io/cilium/cilium:v1.20.6@sha256:1c74d06a0214bb81b427a4b1f975834664348aad8519b0a1b070b90a0db6fee7
-          imagePullPolicy: IfNotPresent
-          lifecycle:
-            postStart:
-              exec:
-                command:
-                  - bash
-                  - -c
-                  - |
-                    set -o errexit
-                    set -o pipefail
-                    set -o nounset
-
-                    # When running in AWS ENI mode, it's likely that 'aws-node' has
-                    # had a chance to install SNAT iptables rules. These can result
-                    # in dropped traffic, so we should attempt to remove them.
-                    # We do it using a 'postStart' hook since this may need to run
-                    # for nodes which might have already been init'ed but may still
-                    # have dangling rules. This is safe because there are no
-                    # dependencies on anything that is part of the startup script
-                    # itself, and can be safely run multiple times per node (e.g. in
-                    # case of a restart).
-                    if [[ "$(iptables-save | grep -E -c 'AWS-SNAT-CHAIN|AWS-CONNMARK-CHAIN')" != "0" ]];
-                    then
-                        echo 'Deleting iptables rules created by the AWS CNI VPC plugin'
-                        iptables-save | grep -E -v 'AWS-SNAT-CHAIN|AWS-CONNMARK-CHAIN' | iptables-restore
-                    fi
-                    echo 'Done!'
-            preStop:
-              exec:
-                command:
-                  - /cni-uninstall.sh
-          livenessProbe:
-            failureThreshold: 10
-            httpGet:
-              host: 127.0.0.1
-              httpHeaders:
-                - name: brief
-                  value: "true"
-                - name: require-k8s-connectivity
-                  value: "false"
-              path: /healthz
-              port: health
-              scheme: HTTP
-            periodSeconds: 30
-            successThreshold: 1
-            timeoutSeconds: 5
-          name: cilium-agent
-          ports:
-            - containerPort: 9879
-              hostPort: 9879
-              name: health
-              protocol: TCP
-            - containerPort: 4244
-              hostPort: 4244
-              name: peer-service
-              protocol: TCP
-            - containerPort: 9965
-              hostPort: 9965
-              name: hubble-metrics
-              protocol: TCP
-          readinessProbe:
-            failureThreshold: 3
-            httpGet:
-              host: 127.0.0.1
-              httpHeaders:
-                - name: brief
-                  value: "true"
-              path: /healthz
-              port: health
-              scheme: HTTP
-            periodSeconds: 30
-            successThreshold: 1
-            timeoutSeconds: 5
-          securityContext:
-            capabilities:
-              add:
-                - CHOWN
-                - KILL
-                - NET_ADMIN
-                - NET_RAW
-                - IPC_LOCK
-                - SYS_ADMIN
-                - SYS_RESOURCE
-                - DAC_OVERRIDE
-                - FOWNER
-                - SETGID
-                - SETUID
-              drop:
-                - ALL
-            seLinuxOptions:
-              level: s0
-              type: spc_t
-          startupProbe:
-            failureThreshold: 300
-            httpGet:
-              host: 127.0.0.1
-              httpHeaders:
-                - name: brief
-                  value: "true"
-              path: /healthz
-              port: health
-              scheme: HTTP
-            initialDelaySeconds: 5
-            periodSeconds: 2
-            successThreshold: 1
-          terminationMessagePolicy: FallbackToLogsOnError
-          volumeMounts:
-            - mountPath: /host/proc/sys/net
-              name: host-proc-sys-net
-            - mountPath: /host/proc/sys/kernel
-              name: host-proc-sys-kernel
-            - mountPath: /sys/fs/bpf
-              mountPropagation: HostToContainer
-              name: bpf-maps
-            - mountPath: /sys/fs/cgroup
-              name: cilium-cgroup
-            - mountPath: /var/run/cilium
-              name: cilium-run
-            - mountPath: /var/run/cilium/netns
-              mountPropagation: HostToContainer
-              name: cilium-netns
-            - mountPath: /host/etc/cni/net.d
-              name: etc-cni-netd
-            - mountPath: /var/lib/cilium/clustermesh
-              name: clustermesh-secrets
-              readOnly: true
-            - mountPath: /lib/modules
-              name: lib-modules
-              readOnly: true
-            - mountPath: /run/xtables.lock
-              name: xtables-lock
-            - mountPath: /var/lib/cilium/tls/hubble
-              name: hubble-tls
-              readOnly: true
-            - mountPath: /tmp
-              name: tmp
-      hostNetwork: true
-      hostUsers: true
-      initContainers:
-        - command:
-            - cilium-dbg
-            - build-config
-            - --k8s-api-server-urls=
-          env:
-            - name: K8S_NODE_NAME
-              valueFrom:
-                fieldRef:
-                  apiVersion: v1
-                  fieldPath: spec.nodeName
-            - name: CILIUM_K8S_NAMESPACE
-              valueFrom:
-                fieldRef:
-                  apiVersion: v1
-                  fieldPath: metadata.namespace
-            - name: KUBERNETES_SERVICE_HOST
-              value: localhost
-            - name: KUBERNETES_SERVICE_PORT
-              value: "7445"
-          image: quay.io/cilium/cilium:v1.20.6@sha256:1c74d06a0214bb81b427a4b1f975834664348aad8519b0a1b070b90a0db6fee7
-          imagePullPolicy: IfNotPresent
-          name: config
-          securityContext:
-            capabilities:
-              add:
-                - NET_ADMIN
-              drop:
-                - ALL
-          terminationMessagePolicy: FallbackToLogsOnError
-          volumeMounts:
-            - mountPath: /tmp
-              name: tmp
-        - command:
-            - bash
-            - -ec
-            - |
-              cp /usr/bin/cilium-sysctlfix /hostbin/cilium-sysctlfix;
-              nsenter --mount=/hostproc/1/ns/mnt "${BIN_PATH}/cilium-sysctlfix";
-              rm /hostbin/cilium-sysctlfix
-          env:
-            - name: BIN_PATH
-              value: /opt/cni/bin
-          image: quay.io/cilium/cilium:v1.20.6@sha256:1c74d06a0214bb81b427a4b1f975834664348aad8519b0a1b070b90a0db6fee7
-          imagePullPolicy: IfNotPresent
-          name: apply-sysctl-overwrites
-          securityContext:
-            capabilities:
-              add:
-                - SYS_ADMIN
-                - SYS_CHROOT
-                - SYS_PTRACE
-              drop:
-                - ALL
-            seLinuxOptions:
-              level: s0
-              type: spc_t
-          terminationMessagePolicy: FallbackToLogsOnError
-          volumeMounts:
-            - mountPath: /hostproc
-              name: hostproc
-            - mountPath: /hostbin
-              name: cni-path
-        - args:
-            - mount | grep "/sys/fs/bpf type bpf" || mount -t bpf bpf /sys/fs/bpf
-          command:
-            - /bin/bash
-            - -c
-            - --
-          image: quay.io/cilium/cilium:v1.20.6@sha256:1c74d06a0214bb81b427a4b1f975834664348aad8519b0a1b070b90a0db6fee7
-          imagePullPolicy: IfNotPresent
-          name: mount-bpf-fs
-          securityContext:
-            privileged: true
-          terminationMessagePolicy: FallbackToLogsOnError
-          volumeMounts:
-            - mountPath: /sys/fs/bpf
-              mountPropagation: Bidirectional
-              name: bpf-maps
-        - command:
-            - /init-container.sh
-          env:
-            - name: CILIUM_ALL_STATE
-              valueFrom:
-                configMapKeyRef:
-                  key: clean-cilium-state
-                  name: cilium-config
-                  optional: true
-            - name: CILIUM_BPF_STATE
-              valueFrom:
-                configMapKeyRef:
-                  key: clean-cilium-bpf-state
-                  name: cilium-config
-                  optional: true
-            - name: WRITE_CNI_CONF_WHEN_READY
-              valueFrom:
-                configMapKeyRef:
-                  key: write-cni-conf-when-ready
-                  name: cilium-config
-                  optional: true
-            - name: KUBERNETES_SERVICE_HOST
-              value: localhost
-            - name: KUBERNETES_SERVICE_PORT
-              value: "7445"
-          image: quay.io/cilium/cilium:v1.20.6@sha256:1c74d06a0214bb81b427a4b1f975834664348aad8519b0a1b070b90a0db6fee7
-          imagePullPolicy: IfNotPresent
-          name: clean-cilium-state
-          securityContext:
-            capabilities:
-              add:
-                - NET_ADMIN
-                - SYS_ADMIN
-                - SYS_RESOURCE
-              drop:
-                - ALL
-            seLinuxOptions:
-              level: s0
-              type: spc_t
-          terminationMessagePolicy: FallbackToLogsOnError
-          volumeMounts:
-            - mountPath: /sys/fs/bpf
-              name: bpf-maps
-            - mountPath: /sys/fs/cgroup
-              mountPropagation: HostToContainer
-              name: cilium-cgroup
-            - mountPath: /var/run/cilium
-              name: cilium-run
-        - command:
-            - /install-plugin.sh
-          image: quay.io/cilium/cilium:v1.20.6@sha256:1c74d06a0214bb81b427a4b1f975834664348aad8519b0a1b070b90a0db6fee7
-          imagePullPolicy: IfNotPresent
-          name: install-cni-binaries
-          resources:
-            limits:
-              cpu: "1"
-              memory: 1Gi
-            requests:
-              cpu: 100m
-              memory: 10Mi
-          securityContext:
-            capabilities:
-              drop:
-                - ALL
-            seLinuxOptions:
-              level: s0
-              type: spc_t
-          terminationMessagePolicy: FallbackToLogsOnError
-          volumeMounts:
-            - mountPath: /host/opt/cni/bin
-              name: cni-path
+                  k8s-app: "cilium"
+              topologyKey: "kubernetes.io/hostname"
       nodeSelector:
-        kubernetes.io/os: linux
-      priorityClassName: system-node-critical
-      restartPolicy: Always
-      securityContext:
-        appArmorProfile:
-          type: Unconfined
-        seccompProfile:
-          type: Unconfined
-      serviceAccountName: cilium
-      terminationGracePeriodSeconds: 1
+        kubernetes.io/os: "linux"
       tolerations:
-        - operator: Exists
+        - operator: "Exists"
       volumes:
-        - emptyDir: {}
-          name: tmp
-        - hostPath:
-            path: /var/run/cilium
-            type: DirectoryOrCreate
-          name: cilium-run
-        - hostPath:
-            path: /var/run/netns
-            type: DirectoryOrCreate
-          name: cilium-netns
-        - hostPath:
-            path: /sys/fs/bpf
-            type: DirectoryOrCreate
-          name: bpf-maps
-        - hostPath:
-            path: /proc
-            type: Directory
-          name: hostproc
-        - hostPath:
-            path: /sys/fs/cgroup
-            type: DirectoryOrCreate
-          name: cilium-cgroup
-        - hostPath:
-            path: /opt/cni/bin
-            type: DirectoryOrCreate
-          name: cni-path
-        - hostPath:
-            path: /etc/cni/net.d
-            type: DirectoryOrCreate
-          name: etc-cni-netd
-        - hostPath:
-            path: /lib/modules
-          name: lib-modules
-        - hostPath:
-            path: /run/xtables.lock
-            type: FileOrCreate
-          name: xtables-lock
-        - name: clustermesh-secrets
+        - name: "tmp"
+          emptyDir: {}
+        - name: "cilium-run"
+          hostPath:
+            path: "/var/run/cilium"
+            type: "DirectoryOrCreate"
+        - name: "cilium-netns"
+          hostPath:
+            path: "/var/run/netns"
+            type: "DirectoryOrCreate"
+        - name: "bpf-maps"
+          hostPath:
+            path: "/sys/fs/bpf"
+            type: "DirectoryOrCreate"
+        - name: "hostproc"
+          hostPath:
+            path: "/proc"
+            type: "Directory"
+        - name: "cilium-cgroup"
+          hostPath:
+            path: "/sys/fs/cgroup"
+            type: "DirectoryOrCreate"
+        - name: "cni-path"
+          hostPath:
+            path: "/opt/cni/bin"
+            type: "DirectoryOrCreate"
+        - name: "etc-cni-netd"
+          hostPath:
+            path: "/etc/cni/net.d"
+            type: "DirectoryOrCreate"
+        - name: "lib-modules"
+          hostPath:
+            path: "/lib/modules"
+        - name: "xtables-lock"
+          hostPath:
+            path: "/run/xtables.lock"
+            type: "FileOrCreate"
+        - name: "clustermesh-secrets"
           projected:
             defaultMode: 256
             sources:
               - secret:
-                  name: cilium-clustermesh
+                  name: "cilium-clustermesh"
                   optional: true
               - secret:
-                  items:
-                    - key: tls.key
-                      path: common-etcd-client.key
-                    - key: tls.crt
-                      path: common-etcd-client.crt
-                    - key: ca.crt
-                      path: common-etcd-client-ca.crt
-                  name: clustermesh-apiserver-remote-cert
+                  name: "clustermesh-apiserver-remote-cert"
                   optional: true
+                  items:
+                    - key: "tls.key"
+                      path: "common-etcd-client.key"
+                    - key: "tls.crt"
+                      path: "common-etcd-client.crt"
+                    - key: "ca.crt"
+                      path: "common-etcd-client-ca.crt"
               - secret:
-                  items:
-                    - key: tls.key
-                      path: local-etcd-client.key
-                    - key: tls.crt
-                      path: local-etcd-client.crt
-                    - key: ca.crt
-                      path: local-etcd-client-ca.crt
-                  name: clustermesh-apiserver-local-cert
+                  name: "clustermesh-apiserver-local-cert"
                   optional: true
-        - hostPath:
-            path: /proc/sys/net
-            type: Directory
-          name: host-proc-sys-net
-        - hostPath:
-            path: /proc/sys/kernel
-            type: Directory
-          name: host-proc-sys-kernel
-        - name: hubble-tls
+                  items:
+                    - key: "tls.key"
+                      path: "local-etcd-client.key"
+                    - key: "tls.crt"
+                      path: "local-etcd-client.crt"
+                    - key: "ca.crt"
+                      path: "local-etcd-client-ca.crt"
+        - name: "host-proc-sys-net"
+          hostPath:
+            path: "/proc/sys/net"
+            type: "Directory"
+        - name: "host-proc-sys-kernel"
+          hostPath:
+            path: "/proc/sys/kernel"
+            type: "Directory"
+        - name: "hubble-tls"
           projected:
             defaultMode: 256
             sources:
               - secret:
-                  items:
-                    - key: tls.crt
-                      path: server.crt
-                    - key: tls.key
-                      path: server.key
-                    - key: ca.crt
-                      path: client-ca.crt
-                  name: hubble-server-certs
+                  name: "hubble-server-certs"
                   optional: true
-  updateStrategy:
-    rollingUpdate:
-      maxUnavailable: 2
-    type: RollingUpdate
+                  items:
+                    - key: "tls.crt"
+                      path: "server.crt"
+                    - key: "tls.key"
+                      path: "server.key"
+                    - key: "ca.crt"
+                      path: "client-ca.crt"
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: Role
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "Role"
 metadata:
+  name: "cilium-config-agent"
+  namespace: "cilium-system"
   labels:
-    app.kubernetes.io/part-of: cilium
-    helm.sh/chart: cilium-1.20.6
-  name: cilium-config-agent
-  namespace: cilium-system
+    app.kubernetes.io/part-of: "cilium"
+    helm.sh/chart: "cilium-1.20.6"
 rules:
   - apiGroups:
       - ""
     resources:
-      - configmaps
+      - "configmaps"
     verbs:
-      - get
-      - list
-      - watch
+      - "get"
+      - "list"
+      - "watch"
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: Role
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "Role"
 metadata:
+  name: "cilium-bgp-control-plane-secrets"
+  namespace: "kube-system"
   labels:
-    app.kubernetes.io/part-of: cilium
-    helm.sh/chart: cilium-1.20.6
-  name: cilium-bgp-control-plane-secrets
-  namespace: kube-system
+    app.kubernetes.io/part-of: "cilium"
+    helm.sh/chart: "cilium-1.20.6"
 rules:
   - apiGroups:
       - ""
     resources:
-      - secrets
+      - "secrets"
     verbs:
-      - get
-      - list
-      - watch
+      - "get"
+      - "list"
+      - "watch"
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: Role
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "Role"
 metadata:
+  name: "cilium-tlsinterception-secrets"
+  namespace: "cilium-secrets"
   labels:
-    app.kubernetes.io/part-of: cilium
-    helm.sh/chart: cilium-1.20.6
-  name: cilium-tlsinterception-secrets
-  namespace: cilium-secrets
+    app.kubernetes.io/part-of: "cilium"
+    helm.sh/chart: "cilium-1.20.6"
 rules:
   - apiGroups:
       - ""
     resources:
-      - secrets
+      - "secrets"
     verbs:
-      - get
-      - list
-      - watch
+      - "get"
+      - "list"
+      - "watch"
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: RoleBinding
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "RoleBinding"
 metadata:
+  name: "cilium-config-agent"
+  namespace: "cilium-system"
   labels:
-    app.kubernetes.io/part-of: cilium
-    helm.sh/chart: cilium-1.20.6
-  name: cilium-config-agent
-  namespace: cilium-system
+    app.kubernetes.io/part-of: "cilium"
+    helm.sh/chart: "cilium-1.20.6"
 roleRef:
-  apiGroup: rbac.authorization.k8s.io
-  kind: Role
-  name: cilium-config-agent
+  apiGroup: "rbac.authorization.k8s.io"
+  kind: "Role"
+  name: "cilium-config-agent"
 subjects:
-  - kind: ServiceAccount
-    name: cilium
-    namespace: cilium-system
+  - kind: "ServiceAccount"
+    name: "cilium"
+    namespace: "cilium-system"
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: RoleBinding
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "RoleBinding"
 metadata:
+  name: "cilium-bgp-control-plane-secrets"
+  namespace: "kube-system"
   labels:
-    app.kubernetes.io/part-of: cilium
-    helm.sh/chart: cilium-1.20.6
-  name: cilium-bgp-control-plane-secrets
-  namespace: kube-system
+    app.kubernetes.io/part-of: "cilium"
+    helm.sh/chart: "cilium-1.20.6"
 roleRef:
-  apiGroup: rbac.authorization.k8s.io
-  kind: Role
-  name: cilium-bgp-control-plane-secrets
+  apiGroup: "rbac.authorization.k8s.io"
+  kind: "Role"
+  name: "cilium-bgp-control-plane-secrets"
 subjects:
-  - kind: ServiceAccount
-    name: cilium
-    namespace: cilium-system
+  - kind: "ServiceAccount"
+    name: "cilium"
+    namespace: "cilium-system"
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: RoleBinding
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "RoleBinding"
 metadata:
+  name: "cilium-tlsinterception-secrets"
+  namespace: "cilium-secrets"
   labels:
-    app.kubernetes.io/part-of: cilium
-    helm.sh/chart: cilium-1.20.6
-  name: cilium-tlsinterception-secrets
-  namespace: cilium-secrets
+    app.kubernetes.io/part-of: "cilium"
+    helm.sh/chart: "cilium-1.20.6"
 roleRef:
-  apiGroup: rbac.authorization.k8s.io
-  kind: Role
-  name: cilium-tlsinterception-secrets
+  apiGroup: "rbac.authorization.k8s.io"
+  kind: "Role"
+  name: "cilium-tlsinterception-secrets"
 subjects:
-  - kind: ServiceAccount
-    name: cilium
-    namespace: cilium-system
+  - kind: "ServiceAccount"
+    name: "cilium"
+    namespace: "cilium-system"
 ---
-apiVersion: v1
-kind: ServiceAccount
+apiVersion: "v1"
+kind: "ServiceAccount"
 metadata:
-  name: cilium
-  namespace: cilium-system
+  name: "cilium"
+  namespace: "cilium-system"
 ---
-apiVersion: v1
+apiVersion: "v1"
+kind: "ConfigMap"
+metadata:
+  name: "cilium-config"
+  namespace: "cilium-system"
 data:
-  agent-not-ready-taint-key: node.cilium.io/agent-not-ready
-  auto-direct-node-routes: "true"
-  bgp-router-id-allocation-ip-pool: ""
-  bgp-router-id-allocation-mode: default
-  bgp-secrets-namespace: kube-system
+  identity-allocation-mode: "crd"
+  identity-heartbeat-timeout: "30m0s"
+  identity-gc-interval: "15m0s"
+  cilium-endpoint-gc-interval: "5m0s"
+  nodes-gc-interval: "5m0s"
+  debug: "false"
+  debug-verbose: ""
+  metrics-sampling-interval: "5m"
+  enable-policy: "default"
+  proxy-prometheus-port: "9964"
+  operator-prometheus-serve-addr: ":9963"
+  enable-metrics: "true"
+  enable-policy-secrets-sync: "true"
+  policy-secrets-only-from-secrets-namespace: "true"
+  policy-secrets-namespace: "cilium-secrets"
+  enable-ipv4: "true"
+  enable-ipv6: "true"
+  custom-cni-conf: "false"
+  enable-bpf-clock-probe: "false"
+  monitor-aggregation: "medium"
+  monitor-aggregation-interval: "5s"
+  monitor-aggregation-flags: "all"
+  bpf-map-dynamic-size-ratio: "0.0025"
+  enable-host-legacy-routing: "false"
+  bpf-policy-map-max: "16384"
+  bpf-policy-stats-map-max: "65536"
+  bpf-lb-map-max: "65536"
+  bpf-lb-external-clusterip: "false"
+  bpf-lb-source-range-all-types: "false"
+  bpf-lb-algorithm-annotation: "false"
+  bpf-lb-mode-annotation: "false"
   bpf-distributed-lru: "false"
   bpf-events-drop-enabled: "true"
   bpf-events-policy-verdict-enabled: "true"
   bpf-events-trace-enabled: "true"
-  bpf-lb-acceleration: disabled
-  bpf-lb-algorithm-annotation: "false"
-  bpf-lb-external-clusterip: "false"
-  bpf-lb-map-max: "65536"
-  bpf-lb-mode-annotation: "false"
-  bpf-lb-sock: "false"
-  bpf-lb-source-range-all-types: "false"
-  bpf-map-dynamic-size-ratio: "0.0025"
-  bpf-policy-map-max: "16384"
-  bpf-policy-stats-map-max: "65536"
-  bpf-root: /sys/fs/bpf
-  cgroup-root: /sys/fs/cgroup
-  cilium-endpoint-gc-interval: 5m0s
+  preallocate-bpf-maps: "false"
+  cluster-name: "biscuit"
   cluster-id: "2"
-  cluster-name: biscuit
-  clustermesh-cache-ttl: 0s
-  clustermesh-default-global-namespace: "true"
-  clustermesh-enable-endpoint-sync: "false"
-  clustermesh-enable-mcs-api: "false"
-  clustermesh-mcs-api-install-crds: "true"
-  cni-exclusive: "true"
-  cni-log-file: /var/run/cilium/cilium-cni.log
-  custom-cni-conf: "false"
-  datapath-mode: veth
-  datapath-plugins-state-dir: /var/run/cilium/plugins
-  debug: "false"
-  debug-verbose: ""
-  default-lb-service-ipam: lbipam
-  devices: ""
+  routing-mode: "native"
+  tunnel-protocol: "vxlan"
+  tunnel-source-port-range: "0-0"
+  service-no-backend-response: "reject"
+  policy-deny-response: "none"
+  enable-l7-proxy: "false"
+  enable-ipv4-masquerade: "true"
+  enable-ipv4-big-tcp: "false"
+  enable-ipv6-big-tcp: "false"
+  enable-ipv6-masquerade: "true"
+  enable-tcx: "true"
+  datapath-mode: "veth"
+  enable-bpf-masquerade: "true"
+  enable-masquerade-to-route-source: "false"
+  enable-xt-socket-fallback: "true"
+  install-no-conntrack-iptables-rules: "false"
+  iptables-random-fully: "false"
+  auto-direct-node-routes: "true"
   direct-routing-skip-unreachable: "false"
-  dnsproxy-enable-transparent-mode: "true"
-  dnsproxy-socket-linger-timeout: "10"
-  egress-gateway-reconciliation-trigger-interval: 1s
-  enable-auto-protect-node-port-range: "true"
   enable-bandwidth-manager: "true"
   enable-bbr: "true"
   enable-bbr-hostns-only: "false"
-  enable-bgp-control-plane: "true"
-  enable-bgp-control-plane-status-report: "true"
-  enable-bgp-legacy-origin-attribute: "false"
-  enable-bpf-clock-probe: "false"
-  enable-bpf-masquerade: "true"
-  enable-datapath-plugins: "false"
-  enable-drift-checker: "true"
-  enable-dynamic-config: "true"
-  enable-dynamic-source-lookup-nodeport: "false"
-  enable-endpoint-health-checking: "true"
-  enable-endpoint-lockdown-on-policy-overflow: "false"
-  enable-health-check-loadbalancer-ip: "false"
-  enable-health-check-nodeport: "true"
-  enable-health-checking: "true"
+  ipv4-native-routing-cidr: "10.245.0.0/16"
+  ipv6-native-routing-cidr: "fd7e:bc2d:5f4a:2100::/56"
   enable-host-firewall: "true"
-  enable-host-legacy-routing: "false"
-  enable-hubble: "true"
-  enable-hubble-open-metrics: "false"
-  enable-ipv4: "true"
-  enable-ipv4-big-tcp: "false"
-  enable-ipv4-masquerade: "true"
-  enable-ipv6: "true"
-  enable-ipv6-big-tcp: "false"
-  enable-ipv6-masquerade: "true"
-  enable-k8s-networkpolicy: "true"
-  enable-l2-neigh-discovery: "false"
-  enable-l7-proxy: "false"
-  enable-lb-ipam: "true"
-  enable-masquerade-to-route-source: "false"
-  enable-metrics: "true"
-  enable-no-service-endpoints-routable: "true"
-  enable-node-selector-labels: "false"
-  enable-non-default-deny-policies: "true"
-  enable-policy: default
-  enable-policy-secrets-sync: "true"
-  enable-sctp: "false"
-  enable-service-topology: "false"
-  enable-source-ip-verification: "true"
-  enable-tcx: "true"
-  enable-vtep: "false"
-  enable-well-known-identities: "false"
-  enable-xt-socket-fallback: "true"
-  envoy-access-log-buffer-size: "4096"
-  envoy-access-log-enabled: "true"
-  envoy-base-id: "0"
-  envoy-keep-cap-netbindservice: "false"
-  envoy-node-locality-enabled: "false"
-  external-envoy-proxy: "false"
-  health-check-icmp-failure-threshold: "3"
-  http-retry-count: "3"
-  http-stream-idle-timeout: "300"
-  hubble-disable-tls: "false"
-  hubble-listen-address: :4244
-  hubble-metrics: drop dns tcp flow icmp
-  hubble-metrics-server: :9965
-  hubble-metrics-server-enable-tls: "false"
-  hubble-network-policy-correlation-enabled: "true"
-  hubble-socket-path: /var/run/cilium/hubble.sock
-  hubble-tls-cert-file: /var/lib/cilium/tls/hubble/server.crt
-  hubble-tls-client-ca-files: /var/lib/cilium/tls/hubble/client-ca.crt
-  hubble-tls-key-file: /var/lib/cilium/tls/hubble/server.key
-  identity-allocation-mode: crd
-  identity-gc-interval: 15m0s
-  identity-heartbeat-timeout: 30m0s
-  identity-management-mode: agent
-  install-no-conntrack-iptables-rules: "false"
-  ipam: kubernetes
-  ipam-cilium-node-update-rate: 15s
-  iptables-random-fully: "false"
-  ipv4-native-routing-cidr: 10.245.0.0/16
-  ipv6-native-routing-cidr: fd7e:bc2d:5f4a:2100::/56
-  k8s-require-ipv4-pod-cidr: "false"
-  k8s-require-ipv6-pod-cidr: "false"
+  devices: ""
   kube-proxy-replacement: "true"
   kube-proxy-replacement-healthz-bind-address: ""
-  max-connected-clusters: "255"
+  enable-no-service-endpoints-routable: "true"
+  bpf-lb-sock: "false"
+  nodeport-addresses: ""
+  enable-health-check-nodeport: "true"
+  enable-dynamic-source-lookup-nodeport: "false"
+  enable-health-check-loadbalancer-ip: "false"
+  node-port-bind-protection: "true"
+  enable-auto-protect-node-port-range: "true"
+  bpf-lb-acceleration: "disabled"
+  enable-service-topology: "false"
+  enable-l2-neigh-discovery: "false"
+  k8s-require-ipv4-pod-cidr: "false"
+  k8s-require-ipv6-pod-cidr: "false"
+  enable-k8s-networkpolicy: "true"
+  enable-endpoint-lockdown-on-policy-overflow: "false"
+  write-cni-conf-when-ready: "/host/etc/cni/net.d/05-cilium.conflist"
+  cni-exclusive: "true"
+  cni-log-file: "/var/run/cilium/cilium-cni.log"
+  enable-endpoint-health-checking: "true"
+  enable-health-checking: "true"
+  health-check-icmp-failure-threshold: "3"
+  enable-well-known-identities: "false"
+  enable-node-selector-labels: "false"
+  synchronize-k8s-nodes: "true"
+  policy-audit-mode: "false"
+  operator-api-serve-addr: "127.0.0.1:9234"
+  enable-hubble: "true"
+  hubble-socket-path: "/var/run/cilium/hubble.sock"
+  hubble-metrics-server: ":9965"
+  hubble-metrics-server-enable-tls: "false"
+  enable-hubble-open-metrics: "false"
+  hubble-metrics: "drop dns tcp flow icmp"
+  hubble-network-policy-correlation-enabled: "true"
+  hubble-listen-address: ":4244"
+  hubble-disable-tls: "false"
+  hubble-tls-cert-file: "/var/lib/cilium/tls/hubble/server.crt"
+  hubble-tls-key-file: "/var/lib/cilium/tls/hubble/server.key"
+  hubble-tls-client-ca-files: "/var/lib/cilium/tls/hubble/client-ca.crt"
+  ipam: "kubernetes"
+  ipam-cilium-node-update-rate: "15s"
+  default-lb-service-ipam: "lbipam"
+  egress-gateway-reconciliation-trigger-interval: "1s"
+  enable-vtep: "false"
+  vtep-endpoint: ""
+  vtep-cidr: ""
+  vtep-mask: ""
+  vtep-mac: ""
+  enable-bgp-control-plane: "true"
+  bgp-secrets-namespace: "kube-system"
+  enable-bgp-control-plane-status-report: "true"
+  bgp-router-id-allocation-mode: "default"
+  bgp-router-id-allocation-ip-pool: ""
+  enable-bgp-legacy-origin-attribute: "false"
+  packetization-layer-pmtud-mode: "blackhole"
+  procfs: "/host/proc"
+  bpf-root: "/sys/fs/bpf"
+  cgroup-root: "/sys/fs/cgroup"
+  identity-management-mode: "agent"
+  enable-sctp: "false"
+  remove-cilium-node-taints: "true"
+  set-cilium-node-taints: "true"
+  set-cilium-is-up-condition: "true"
+  unmanaged-pod-watcher-interval: "15s"
+  dnsproxy-enable-transparent-mode: "true"
+  dnsproxy-socket-linger-timeout: "10"
+  tofqdns-dns-reject-response-code: "refused"
+  tofqdns-enable-dns-compression: "true"
+  tofqdns-endpoint-max-ip-per-hostname: "1000"
+  tofqdns-idle-connection-grace-period: "0s"
+  tofqdns-max-deferred-connection-deletes: "10000"
+  tofqdns-proxy-response-max-delay: "100ms"
+  tofqdns-preallocate-identities: "true"
+  agent-not-ready-taint-key: "node.cilium.io/agent-not-ready"
   mesh-auth-enabled: "false"
-  mesh-auth-gc-interval: 5m0s
   mesh-auth-queue-size: "1024"
   mesh-auth-rotated-identities-queue-size: "1024"
-  metrics-sampling-interval: 5m
-  monitor-aggregation: medium
-  monitor-aggregation-flags: all
-  monitor-aggregation-interval: 5s
-  nat-map-stats-entries: "32"
-  nat-map-stats-interval: 30s
-  node-port-bind-protection: "true"
-  nodeport-addresses: ""
-  nodes-gc-interval: 5m0s
-  operator-api-serve-addr: 127.0.0.1:9234
-  operator-prometheus-serve-addr: :9963
-  packetization-layer-pmtud-mode: blackhole
-  policy-audit-mode: "false"
-  policy-default-local-cluster: "true"
-  policy-deny-response: none
-  policy-secrets-namespace: cilium-secrets
-  policy-secrets-only-from-secrets-namespace: "true"
-  preallocate-bpf-maps: "false"
-  procfs: /host/proc
+  mesh-auth-gc-interval: "5m0s"
+  proxy-xff-num-trusted-hops-ingress: "0"
+  proxy-xff-num-trusted-hops-egress: "0"
+  proxy-connect-timeout: "2"
+  proxy-initial-fetch-timeout: "30"
+  proxy-max-active-downstream-connections: "50000"
+  proxy-max-requests-per-connection: "0"
+  proxy-max-connection-duration-seconds: "0"
+  proxy-idle-timeout-seconds: "60"
+  proxy-max-concurrent-retries: "128"
+  proxy-use-original-source-address: "true"
   proxy-cluster-max-connections: "1024"
   proxy-cluster-max-pending-requests: "1024"
   proxy-cluster-max-requests: "1024"
-  proxy-connect-timeout: "2"
-  proxy-idle-timeout-seconds: "60"
-  proxy-initial-fetch-timeout: "30"
-  proxy-max-active-downstream-connections: "50000"
-  proxy-max-concurrent-retries: "128"
-  proxy-max-connection-duration-seconds: "0"
-  proxy-max-requests-per-connection: "0"
-  proxy-prometheus-port: "9964"
-  proxy-use-original-source-address: "true"
-  proxy-xff-num-trusted-hops-egress: "0"
-  proxy-xff-num-trusted-hops-ingress: "0"
-  remove-cilium-node-taints: "true"
-  routing-mode: native
-  service-no-backend-response: reject
-  set-cilium-is-up-condition: "true"
-  set-cilium-node-taints: "true"
-  synchronize-k8s-nodes: "true"
-  tofqdns-dns-reject-response-code: refused
-  tofqdns-enable-dns-compression: "true"
-  tofqdns-endpoint-max-ip-per-hostname: "1000"
-  tofqdns-idle-connection-grace-period: 0s
-  tofqdns-max-deferred-connection-deletes: "10000"
-  tofqdns-preallocate-identities: "true"
-  tofqdns-proxy-response-max-delay: 100ms
-  tunnel-protocol: vxlan
-  tunnel-source-port-range: 0-0
-  unmanaged-pod-watcher-interval: 15s
-  vtep-cidr: ""
-  vtep-endpoint: ""
-  vtep-mac: ""
-  vtep-mask: ""
-  write-cni-conf-when-ready: /host/etc/cni/net.d/05-cilium.conflist
-kind: ConfigMap
-metadata:
-  name: cilium-config
-  namespace: cilium-system
+  http-retry-count: "3"
+  http-stream-idle-timeout: "300"
+  envoy-node-locality-enabled: "false"
+  external-envoy-proxy: "false"
+  envoy-base-id: "0"
+  envoy-access-log-enabled: "true"
+  envoy-access-log-buffer-size: "4096"
+  envoy-keep-cap-netbindservice: "false"
+  max-connected-clusters: "255"
+  clustermesh-cache-ttl: "0s"
+  clustermesh-enable-endpoint-sync: "false"
+  clustermesh-enable-mcs-api: "false"
+  clustermesh-mcs-api-install-crds: "true"
+  clustermesh-default-global-namespace: "true"
+  policy-default-local-cluster: "true"
+  nat-map-stats-entries: "32"
+  nat-map-stats-interval: "30s"
+  enable-lb-ipam: "true"
+  enable-non-default-deny-policies: "true"
+  enable-source-ip-verification: "true"
+  enable-dynamic-config: "true"
+  enable-drift-checker: "true"
+  enable-datapath-plugins: "false"
+  datapath-plugins-state-dir: "/var/run/cilium/plugins"
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRole
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRole"
 metadata:
+  name: "cilium-operator"
   labels:
-    app.kubernetes.io/part-of: cilium
-    helm.sh/chart: cilium-1.20.6
-  name: cilium-operator
+    app.kubernetes.io/part-of: "cilium"
+    helm.sh/chart: "cilium-1.20.6"
 rules:
   - apiGroups:
       - ""
     resources:
-      - pods
+      - "pods"
     verbs:
-      - get
-      - list
-      - watch
-      - delete
+      - "get"
+      - "list"
+      - "watch"
+      - "delete"
   - apiGroups:
       - ""
+    resources:
+      - "configmaps"
     resourceNames:
-      - cilium-config
-    resources:
-      - configmaps
+      - "cilium-config"
     verbs:
-      - patch
+      - "patch"
   - apiGroups:
       - ""
     resources:
-      - nodes
+      - "nodes"
     verbs:
-      - list
-      - watch
+      - "list"
+      - "watch"
   - apiGroups:
       - ""
     resources:
-      - nodes
-      - nodes/status
+      - "nodes"
+      - "nodes/status"
     verbs:
-      - patch
+      - "patch"
   - apiGroups:
-      - discovery.k8s.io
+      - "discovery.k8s.io"
     resources:
-      - endpointslices
+      - "endpointslices"
     verbs:
-      - get
-      - list
-      - watch
+      - "get"
+      - "list"
+      - "watch"
   - apiGroups:
       - ""
     resources:
-      - services/status
+      - "services/status"
     verbs:
-      - update
-      - patch
+      - "update"
+      - "patch"
   - apiGroups:
       - ""
     resources:
-      - namespaces
-      - secrets
-      - serviceaccounts
+      - "namespaces"
+      - "secrets"
+      - "serviceaccounts"
     verbs:
-      - get
-      - list
-      - watch
+      - "get"
+      - "list"
+      - "watch"
   - apiGroups:
       - ""
     resources:
-      - services
+      - "services"
     verbs:
-      - get
-      - list
-      - watch
+      - "get"
+      - "list"
+      - "watch"
   - apiGroups:
-      - cilium.io
+      - "cilium.io"
     resources:
-      - ciliumnetworkpolicies
-      - ciliumclusterwidenetworkpolicies
+      - "ciliumnetworkpolicies"
+      - "ciliumclusterwidenetworkpolicies"
     verbs:
-      - create
-      - update
-      - deletecollection
-      - patch
-      - get
-      - list
-      - watch
+      - "create"
+      - "update"
+      - "deletecollection"
+      - "patch"
+      - "get"
+      - "list"
+      - "watch"
   - apiGroups:
-      - cilium.io
+      - "cilium.io"
     resources:
-      - ciliumnetworkpolicies/status
-      - ciliumclusterwidenetworkpolicies/status
+      - "ciliumnetworkpolicies/status"
+      - "ciliumclusterwidenetworkpolicies/status"
     verbs:
-      - patch
-      - update
+      - "patch"
+      - "update"
   - apiGroups:
-      - cilium.io
+      - "cilium.io"
     resources:
-      - ciliumendpoints
-      - ciliumidentities
+      - "ciliumendpoints"
+      - "ciliumidentities"
     verbs:
-      - delete
-      - list
-      - watch
+      - "delete"
+      - "list"
+      - "watch"
   - apiGroups:
-      - cilium.io
+      - "cilium.io"
     resources:
-      - ciliumidentities
+      - "ciliumidentities"
     verbs:
-      - update
+      - "update"
   - apiGroups:
-      - cilium.io
+      - "cilium.io"
     resources:
-      - ciliumnodes
+      - "ciliumnodes"
     verbs:
-      - create
-      - update
-      - get
-      - list
-      - watch
-      - delete
+      - "create"
+      - "update"
+      - "get"
+      - "list"
+      - "watch"
+      - "delete"
   - apiGroups:
-      - cilium.io
+      - "cilium.io"
     resources:
-      - ciliumnodes/status
+      - "ciliumnodes/status"
     verbs:
-      - update
+      - "update"
   - apiGroups:
-      - cilium.io
+      - "cilium.io"
     resources:
-      - ciliumendpointslices
-      - ciliumenvoyconfigs
-      - ciliumbgpclusterconfigs
-      - ciliumbgpnodeconfigoverrides
-      - ciliumbgppeerconfigs
-      - ciliumbgpadvertisements
-      - ciliumbgpnodeconfigs
-      - ciliumcidrgroups
+      - "ciliumendpointslices"
+      - "ciliumenvoyconfigs"
+      - "ciliumbgpclusterconfigs"
+      - "ciliumbgpnodeconfigoverrides"
+      - "ciliumbgppeerconfigs"
+      - "ciliumbgpadvertisements"
+      - "ciliumbgpnodeconfigs"
+      - "ciliumcidrgroups"
     verbs:
-      - create
-      - update
-      - get
-      - list
-      - watch
-      - delete
-      - patch
+      - "create"
+      - "update"
+      - "get"
+      - "list"
+      - "watch"
+      - "delete"
+      - "patch"
   - apiGroups:
-      - cilium.io
+      - "cilium.io"
     resources:
-      - ciliumbgpclusterconfigs/status
-      - ciliumbgppeerconfigs/status
+      - "ciliumbgpclusterconfigs/status"
+      - "ciliumbgppeerconfigs/status"
     verbs:
-      - update
+      - "update"
   - apiGroups:
-      - apiextensions.k8s.io
+      - "apiextensions.k8s.io"
     resources:
-      - customresourcedefinitions
+      - "customresourcedefinitions"
     verbs:
-      - create
-      - get
-      - list
-      - watch
+      - "create"
+      - "get"
+      - "list"
+      - "watch"
   - apiGroups:
-      - apiextensions.k8s.io
+      - "apiextensions.k8s.io"
+    resources:
+      - "customresourcedefinitions"
+    verbs:
+      - "update"
     resourceNames:
-      - ciliumloadbalancerippools.cilium.io
-      - ciliumbgpclusterconfigs.cilium.io
-      - ciliumbgppeerconfigs.cilium.io
-      - ciliumbgpadvertisements.cilium.io
-      - ciliumbgpnodeconfigs.cilium.io
-      - ciliumbgpnodeconfigoverrides.cilium.io
-      - ciliumclusterwideenvoyconfigs.cilium.io
-      - ciliumclusterwidenetworkpolicies.cilium.io
-      - ciliumegressgatewaypolicies.cilium.io
-      - ciliumendpoints.cilium.io
-      - ciliumendpointslices.cilium.io
-      - ciliumenvoyconfigs.cilium.io
-      - ciliumidentities.cilium.io
-      - ciliumlocalredirectpolicies.cilium.io
-      - ciliumnetworkpolicies.cilium.io
-      - ciliumnodes.cilium.io
-      - ciliumnodeconfigs.cilium.io
-      - ciliumcidrgroups.cilium.io
-      - ciliuml2announcementpolicies.cilium.io
-      - ciliumpodippools.cilium.io
-      - ciliumgatewayclassconfigs.cilium.io
-      - ciliumdatapathplugins.cilium.io
-    resources:
-      - customresourcedefinitions
-    verbs:
-      - update
+      - "ciliumloadbalancerippools.cilium.io"
+      - "ciliumbgpclusterconfigs.cilium.io"
+      - "ciliumbgppeerconfigs.cilium.io"
+      - "ciliumbgpadvertisements.cilium.io"
+      - "ciliumbgpnodeconfigs.cilium.io"
+      - "ciliumbgpnodeconfigoverrides.cilium.io"
+      - "ciliumclusterwideenvoyconfigs.cilium.io"
+      - "ciliumclusterwidenetworkpolicies.cilium.io"
+      - "ciliumegressgatewaypolicies.cilium.io"
+      - "ciliumendpoints.cilium.io"
+      - "ciliumendpointslices.cilium.io"
+      - "ciliumenvoyconfigs.cilium.io"
+      - "ciliumidentities.cilium.io"
+      - "ciliumlocalredirectpolicies.cilium.io"
+      - "ciliumnetworkpolicies.cilium.io"
+      - "ciliumnodes.cilium.io"
+      - "ciliumnodeconfigs.cilium.io"
+      - "ciliumcidrgroups.cilium.io"
+      - "ciliuml2announcementpolicies.cilium.io"
+      - "ciliumpodippools.cilium.io"
+      - "ciliumgatewayclassconfigs.cilium.io"
+      - "ciliumdatapathplugins.cilium.io"
   - apiGroups:
-      - apiextensions.k8s.io
+      - "apiextensions.k8s.io"
+    resources:
+      - "customresourcedefinitions/status"
+    verbs:
+      - "update"
     resourceNames:
-      - ciliumbgpclusterconfigs.cilium.io
-      - ciliumbgppeerconfigs.cilium.io
-      - ciliumbgpadvertisements.cilium.io
-      - ciliumbgpnodeconfigs.cilium.io
-      - ciliumbgpnodeconfigoverrides.cilium.io
-    resources:
-      - customresourcedefinitions/status
-    verbs:
-      - update
+      - "ciliumbgpclusterconfigs.cilium.io"
+      - "ciliumbgppeerconfigs.cilium.io"
+      - "ciliumbgpadvertisements.cilium.io"
+      - "ciliumbgpnodeconfigs.cilium.io"
+      - "ciliumbgpnodeconfigoverrides.cilium.io"
   - apiGroups:
-      - cilium.io
+      - "cilium.io"
     resources:
-      - ciliumloadbalancerippools
-      - ciliumpodippools
-      - ciliumbgppeerconfigs
-      - ciliumdatapathplugins
+      - "ciliumloadbalancerippools"
+      - "ciliumpodippools"
+      - "ciliumbgppeerconfigs"
+      - "ciliumdatapathplugins"
     verbs:
-      - get
-      - list
-      - watch
+      - "get"
+      - "list"
+      - "watch"
   - apiGroups:
-      - cilium.io
+      - "cilium.io"
     resources:
-      - ciliumpodippools
+      - "ciliumpodippools"
     verbs:
-      - create
+      - "create"
   - apiGroups:
-      - cilium.io
+      - "cilium.io"
     resources:
-      - ciliumloadbalancerippools/status
+      - "ciliumloadbalancerippools/status"
     verbs:
-      - patch
+      - "patch"
   - apiGroups:
-      - coordination.k8s.io
+      - "coordination.k8s.io"
     resources:
-      - leases
+      - "leases"
     verbs:
-      - create
-      - get
-      - update
+      - "create"
+      - "get"
+      - "update"
   - apiGroups:
-      - cilium.io
+      - "cilium.io"
     resources:
-      - ciliumendpointslices
+      - "ciliumendpointslices"
     verbs:
-      - deletecollection
+      - "deletecollection"
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRoleBinding
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRoleBinding"
 metadata:
+  name: "cilium-operator"
   labels:
-    app.kubernetes.io/part-of: cilium
-    helm.sh/chart: cilium-1.20.6
-  name: cilium-operator
+    app.kubernetes.io/part-of: "cilium"
+    helm.sh/chart: "cilium-1.20.6"
 roleRef:
-  apiGroup: rbac.authorization.k8s.io
-  kind: ClusterRole
-  name: cilium-operator
+  apiGroup: "rbac.authorization.k8s.io"
+  kind: "ClusterRole"
+  name: "cilium-operator"
 subjects:
-  - kind: ServiceAccount
-    name: cilium-operator
-    namespace: cilium-system
+  - kind: "ServiceAccount"
+    name: "cilium-operator"
+    namespace: "cilium-system"
 ---
-apiVersion: apps/v1
-kind: Deployment
+apiVersion: "apps/v1"
+kind: "Deployment"
 metadata:
+  name: "cilium-operator"
+  namespace: "cilium-system"
   labels:
-    app.kubernetes.io/name: cilium-operator
-    app.kubernetes.io/part-of: cilium
-    helm.sh/chart: cilium-1.20.6
-    io.cilium/app: operator
-    name: cilium-operator
-  name: cilium-operator
-  namespace: cilium-system
+    io.cilium/app: "operator"
+    name: "cilium-operator"
+    app.kubernetes.io/part-of: "cilium"
+    app.kubernetes.io/name: "cilium-operator"
+    helm.sh/chart: "cilium-1.20.6"
 spec:
   replicas: 1
   selector:
     matchLabels:
-      io.cilium/app: operator
-      name: cilium-operator
+      io.cilium/app: "operator"
+      name: "cilium-operator"
   strategy:
     rollingUpdate:
-      maxSurge: 25%
-      maxUnavailable: 100%
-    type: RollingUpdate
+      maxSurge: "25%"
+      maxUnavailable: "100%"
+    type: "RollingUpdate"
   template:
     metadata:
       annotations:
         prometheus.io/port: "9963"
         prometheus.io/scrape: "true"
       labels:
-        app.kubernetes.io/name: cilium-operator
-        app.kubernetes.io/part-of: cilium
-        helm.sh/chart: cilium-1.20.6
-        io.cilium/app: operator
-        name: cilium-operator
+        io.cilium/app: "operator"
+        name: "cilium-operator"
+        app.kubernetes.io/part-of: "cilium"
+        app.kubernetes.io/name: "cilium-operator"
+        helm.sh/chart: "cilium-1.20.6"
     spec:
+      securityContext:
+        seccompProfile:
+          type: "RuntimeDefault"
+      containers:
+        - name: "cilium-operator"
+          image: "quay.io/cilium/operator-generic:v1.20.6@sha256:f921e4fa5085f5b9f4d58778e41abe523c67ddc06903968c28554506fb37ad6c"
+          imagePullPolicy: "IfNotPresent"
+          command:
+            - "cilium-operator-generic"
+          args:
+            - "--config-dir=/tmp/cilium/config-map"
+            - "--debug=$(CILIUM_DEBUG)"
+          env:
+            - name: "K8S_NODE_NAME"
+              valueFrom:
+                fieldRef:
+                  apiVersion: "v1"
+                  fieldPath: "spec.nodeName"
+            - name: "CILIUM_K8S_NAMESPACE"
+              valueFrom:
+                fieldRef:
+                  apiVersion: "v1"
+                  fieldPath: "metadata.namespace"
+            - name: "CILIUM_DEBUG"
+              valueFrom:
+                configMapKeyRef:
+                  key: "debug"
+                  name: "cilium-config"
+                  optional: true
+            - name: "KUBERNETES_SERVICE_HOST"
+              value: "localhost"
+            - name: "KUBERNETES_SERVICE_PORT"
+              value: "7445"
+          ports:
+            - name: "health"
+              containerPort: 9234
+              hostPort: 9234
+            - name: "prometheus"
+              containerPort: 9963
+              hostPort: 9963
+              protocol: "TCP"
+          livenessProbe:
+            httpGet:
+              host: "127.0.0.1"
+              path: "/healthz"
+              port: "health"
+              scheme: "HTTP"
+            initialDelaySeconds: 60
+            periodSeconds: 10
+            timeoutSeconds: 3
+          readinessProbe:
+            httpGet:
+              host: "127.0.0.1"
+              path: "/healthz"
+              port: "health"
+              scheme: "HTTP"
+            initialDelaySeconds: 0
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 5
+          volumeMounts:
+            - name: "cilium-config-path"
+              mountPath: "/tmp/cilium/config-map"
+              readOnly: true
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - "ALL"
+          terminationMessagePolicy: "FallbackToLogsOnError"
+      hostNetwork: true
+      hostUsers: true
+      restartPolicy: "Always"
+      priorityClassName: "system-cluster-critical"
+      serviceAccountName: "cilium-operator"
+      automountServiceAccountToken: true
       affinity:
         podAntiAffinity:
           requiredDuringSchedulingIgnoredDuringExecution:
             - labelSelector:
                 matchLabels:
-                  io.cilium/app: operator
-              topologyKey: kubernetes.io/hostname
-      automountServiceAccountToken: true
-      containers:
-        - args:
-            - --config-dir=/tmp/cilium/config-map
-            - --debug=$(CILIUM_DEBUG)
-          command:
-            - cilium-operator-generic
-          env:
-            - name: K8S_NODE_NAME
-              valueFrom:
-                fieldRef:
-                  apiVersion: v1
-                  fieldPath: spec.nodeName
-            - name: CILIUM_K8S_NAMESPACE
-              valueFrom:
-                fieldRef:
-                  apiVersion: v1
-                  fieldPath: metadata.namespace
-            - name: CILIUM_DEBUG
-              valueFrom:
-                configMapKeyRef:
-                  key: debug
-                  name: cilium-config
-                  optional: true
-            - name: KUBERNETES_SERVICE_HOST
-              value: localhost
-            - name: KUBERNETES_SERVICE_PORT
-              value: "7445"
-          image: quay.io/cilium/operator-generic:v1.20.6@sha256:f921e4fa5085f5b9f4d58778e41abe523c67ddc06903968c28554506fb37ad6c
-          imagePullPolicy: IfNotPresent
-          livenessProbe:
-            httpGet:
-              host: 127.0.0.1
-              path: /healthz
-              port: health
-              scheme: HTTP
-            initialDelaySeconds: 60
-            periodSeconds: 10
-            timeoutSeconds: 3
-          name: cilium-operator
-          ports:
-            - containerPort: 9234
-              hostPort: 9234
-              name: health
-            - containerPort: 9963
-              hostPort: 9963
-              name: prometheus
-              protocol: TCP
-          readinessProbe:
-            failureThreshold: 5
-            httpGet:
-              host: 127.0.0.1
-              path: /healthz
-              port: health
-              scheme: HTTP
-            initialDelaySeconds: 0
-            periodSeconds: 5
-            timeoutSeconds: 3
-          securityContext:
-            allowPrivilegeEscalation: false
-            capabilities:
-              drop:
-                - ALL
-          terminationMessagePolicy: FallbackToLogsOnError
-          volumeMounts:
-            - mountPath: /tmp/cilium/config-map
-              name: cilium-config-path
-              readOnly: true
-      hostNetwork: true
-      hostUsers: true
+                  io.cilium/app: "operator"
+              topologyKey: "kubernetes.io/hostname"
       nodeSelector:
-        kubernetes.io/os: linux
-      priorityClassName: system-cluster-critical
-      restartPolicy: Always
-      securityContext:
-        seccompProfile:
-          type: RuntimeDefault
-      serviceAccountName: cilium-operator
+        kubernetes.io/os: "linux"
       tolerations:
-        - key: node-role.kubernetes.io/control-plane
-          operator: Exists
-        - key: node-role.kubernetes.io/master
-          operator: Exists
-        - key: node-role.kubernetes.io/etcd
-          operator: Exists
-        - key: node.kubernetes.io/not-ready
-          operator: Exists
-        - key: node.cloudprovider.kubernetes.io/uninitialized
-          operator: Exists
-        - key: node.cilium.io/agent-not-ready
-          operator: Exists
+        - key: "node-role.kubernetes.io/control-plane"
+          operator: "Exists"
+        - key: "node-role.kubernetes.io/master"
+          operator: "Exists"
+        - key: "node-role.kubernetes.io/etcd"
+          operator: "Exists"
+        - key: "node.kubernetes.io/not-ready"
+          operator: "Exists"
+        - key: "node.cloudprovider.kubernetes.io/uninitialized"
+          operator: "Exists"
+        - key: "node.cilium.io/agent-not-ready"
+          operator: "Exists"
       volumes:
-        - configMap:
-            name: cilium-config
-          name: cilium-config-path
+        - name: "cilium-config-path"
+          configMap:
+            name: "cilium-config"
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: Role
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "Role"
 metadata:
+  name: "cilium-operator-tlsinterception-secrets"
+  namespace: "cilium-secrets"
   labels:
-    app.kubernetes.io/part-of: cilium
-    helm.sh/chart: cilium-1.20.6
-  name: cilium-operator-tlsinterception-secrets
-  namespace: cilium-secrets
+    app.kubernetes.io/part-of: "cilium"
+    helm.sh/chart: "cilium-1.20.6"
 rules:
   - apiGroups:
       - ""
     resources:
-      - secrets
+      - "secrets"
     verbs:
-      - create
-      - delete
-      - update
-      - patch
+      - "create"
+      - "delete"
+      - "update"
+      - "patch"
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: Role
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "Role"
 metadata:
+  name: "cilium-operator-ztunnel"
+  namespace: "cilium-system"
   labels:
-    app.kubernetes.io/part-of: cilium
-    helm.sh/chart: cilium-1.20.6
-  name: cilium-operator-ztunnel
-  namespace: cilium-system
+    app.kubernetes.io/part-of: "cilium"
+    helm.sh/chart: "cilium-1.20.6"
 rules:
   - apiGroups:
-      - apps
+      - "apps"
     resources:
-      - daemonsets
+      - "daemonsets"
     verbs:
-      - create
-      - delete
-      - get
-      - list
-      - watch
+      - "create"
+      - "delete"
+      - "get"
+      - "list"
+      - "watch"
   - apiGroups:
       - ""
     resources:
-      - serviceaccounts
+      - "serviceaccounts"
     verbs:
-      - get
-      - list
-      - watch
+      - "get"
+      - "list"
+      - "watch"
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: RoleBinding
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "RoleBinding"
 metadata:
+  name: "cilium-operator-tlsinterception-secrets"
+  namespace: "cilium-secrets"
   labels:
-    app.kubernetes.io/part-of: cilium
-    helm.sh/chart: cilium-1.20.6
-  name: cilium-operator-tlsinterception-secrets
-  namespace: cilium-secrets
+    app.kubernetes.io/part-of: "cilium"
+    helm.sh/chart: "cilium-1.20.6"
 roleRef:
-  apiGroup: rbac.authorization.k8s.io
-  kind: Role
-  name: cilium-operator-tlsinterception-secrets
+  apiGroup: "rbac.authorization.k8s.io"
+  kind: "Role"
+  name: "cilium-operator-tlsinterception-secrets"
 subjects:
-  - kind: ServiceAccount
-    name: cilium-operator
-    namespace: cilium-system
+  - kind: "ServiceAccount"
+    name: "cilium-operator"
+    namespace: "cilium-system"
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: RoleBinding
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "RoleBinding"
 metadata:
+  name: "cilium-operator-ztunnel"
+  namespace: "cilium-system"
   labels:
-    app.kubernetes.io/part-of: cilium
-    helm.sh/chart: cilium-1.20.6
-  name: cilium-operator-ztunnel
-  namespace: cilium-system
+    app.kubernetes.io/part-of: "cilium"
+    helm.sh/chart: "cilium-1.20.6"
 roleRef:
-  apiGroup: rbac.authorization.k8s.io
-  kind: Role
-  name: cilium-operator-ztunnel
+  apiGroup: "rbac.authorization.k8s.io"
+  kind: "Role"
+  name: "cilium-operator-ztunnel"
 subjects:
-  - kind: ServiceAccount
-    name: cilium-operator
-    namespace: cilium-system
+  - kind: "ServiceAccount"
+    name: "cilium-operator"
+    namespace: "cilium-system"
 ---
-apiVersion: v1
-kind: ServiceAccount
+apiVersion: "v1"
+kind: "ServiceAccount"
 metadata:
-  name: cilium-operator
-  namespace: cilium-system
+  name: "cilium-operator"
+  namespace: "cilium-system"
 ---
-apiVersion: v1
+apiVersion: "v1"
+kind: "ConfigMap"
+metadata:
+  name: "hubble-relay-config"
+  namespace: "cilium-system"
 data:
   config.yaml: "cluster-name: biscuit\npeer-service: \"hubble-peer.cilium-system.svc.cluster.local.:443\"\nlisten-address: :4245\ngops: true\ngops-port: \"9893\"\nretry-timeout: \nsort-buffer-len-max: \nsort-buffer-drain-timeout: \ntls-hubble-client-cert-file: /var/lib/hubble-relay/tls/client.crt\ntls-hubble-client-key-file: /var/lib/hubble-relay/tls/client.key\ntls-hubble-server-ca-files: /var/lib/hubble-relay/tls/hubble-server-ca.crt\n\ndisable-server-tls: true\n"
-kind: ConfigMap
-metadata:
-  name: hubble-relay-config
-  namespace: cilium-system
 ---
-apiVersion: apps/v1
-kind: Deployment
+apiVersion: "apps/v1"
+kind: "Deployment"
 metadata:
+  name: "hubble-relay"
+  namespace: "cilium-system"
   labels:
-    app.kubernetes.io/name: hubble-relay
-    app.kubernetes.io/part-of: cilium
-    helm.sh/chart: cilium-1.20.6
-    k8s-app: hubble-relay
-  name: hubble-relay
-  namespace: cilium-system
+    k8s-app: "hubble-relay"
+    app.kubernetes.io/name: "hubble-relay"
+    app.kubernetes.io/part-of: "cilium"
+    helm.sh/chart: "cilium-1.20.6"
 spec:
   replicas: 1
   selector:
     matchLabels:
-      k8s-app: hubble-relay
+      k8s-app: "hubble-relay"
   strategy:
     rollingUpdate:
       maxUnavailable: 1
-    type: RollingUpdate
+    type: "RollingUpdate"
   template:
     metadata:
       annotations: null
       labels:
-        app.kubernetes.io/name: hubble-relay
-        app.kubernetes.io/part-of: cilium
-        helm.sh/chart: cilium-1.20.6
-        k8s-app: hubble-relay
+        k8s-app: "hubble-relay"
+        app.kubernetes.io/name: "hubble-relay"
+        app.kubernetes.io/part-of: "cilium"
+        helm.sh/chart: "cilium-1.20.6"
     spec:
-      affinity:
-        podAffinity:
-          requiredDuringSchedulingIgnoredDuringExecution:
-            - labelSelector:
-                matchLabels:
-                  k8s-app: cilium
-              topologyKey: kubernetes.io/hostname
-      automountServiceAccountToken: false
+      securityContext:
+        fsGroup: 65532
+        seccompProfile:
+          type: "RuntimeDefault"
       containers:
-        - args:
-            - serve
-          command:
-            - hubble-relay
-          image: quay.io/cilium/hubble-relay:v1.20.6@sha256:7fbe96cdbc3662a598a8dfb3e547f877822402a108b617d757041d0f1a0166b6
-          imagePullPolicy: IfNotPresent
-          livenessProbe:
-            failureThreshold: 12
-            grpc:
-              port: 4222
-            initialDelaySeconds: 10
-            periodSeconds: 10
-            timeoutSeconds: 10
-          name: hubble-relay
-          ports:
-            - containerPort: 4245
-              name: grpc
-          readinessProbe:
-            grpc:
-              port: 4222
-            timeoutSeconds: 3
+        - name: "hubble-relay"
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
               drop:
-                - ALL
+                - "ALL"
             readOnlyRootFilesystem: true
             runAsGroup: 65532
             runAsNonRoot: true
             runAsUser: 65532
             seccompProfile:
-              type: RuntimeDefault
+              type: "RuntimeDefault"
+          image: "quay.io/cilium/hubble-relay:v1.20.6@sha256:7fbe96cdbc3662a598a8dfb3e547f877822402a108b617d757041d0f1a0166b6"
+          imagePullPolicy: "IfNotPresent"
+          command:
+            - "hubble-relay"
+          args:
+            - "serve"
+          ports:
+            - name: "grpc"
+              containerPort: 4245
+          readinessProbe:
+            grpc:
+              port: 4222
+            timeoutSeconds: 3
+          livenessProbe:
+            grpc:
+              port: 4222
+            timeoutSeconds: 10
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            failureThreshold: 12
           startupProbe:
-            failureThreshold: 20
             grpc:
               port: 4222
             initialDelaySeconds: 10
+            failureThreshold: 20
             periodSeconds: 3
-          terminationMessagePolicy: FallbackToLogsOnError
           volumeMounts:
-            - mountPath: /tmp
-              name: tmp-volume
-            - mountPath: /etc/hubble-relay
-              name: config
+            - name: "tmp-volume"
+              mountPath: "/tmp"
+            - name: "config"
+              mountPath: "/etc/hubble-relay"
               readOnly: true
-            - mountPath: /var/lib/hubble-relay/tls
-              name: tls
+            - name: "tls"
+              mountPath: "/var/lib/hubble-relay/tls"
               readOnly: true
-      nodeSelector:
-        kubernetes.io/os: linux
+          terminationMessagePolicy: "FallbackToLogsOnError"
+      restartPolicy: "Always"
       priorityClassName: null
-      restartPolicy: Always
-      securityContext:
-        fsGroup: 65532
-        seccompProfile:
-          type: RuntimeDefault
-      serviceAccountName: hubble-relay
+      serviceAccountName: "hubble-relay"
+      automountServiceAccountToken: false
       terminationGracePeriodSeconds: 1
+      affinity:
+        podAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels:
+                  k8s-app: "cilium"
+              topologyKey: "kubernetes.io/hostname"
+      nodeSelector:
+        kubernetes.io/os: "linux"
       volumes:
-        - emptyDir: {}
-          name: tmp-volume
-        - configMap:
+        - name: "tmp-volume"
+          emptyDir: {}
+        - name: "config"
+          configMap:
+            name: "hubble-relay-config"
             items:
-              - key: config.yaml
-                path: config.yaml
-            name: hubble-relay-config
-          name: config
-        - name: tls
+              - key: "config.yaml"
+                path: "config.yaml"
+        - name: "tls"
           projected:
             defaultMode: 256
             sources:
               - secret:
+                  name: "hubble-relay-client-certs"
                   items:
-                    - key: tls.crt
-                      path: client.crt
-                    - key: tls.key
-                      path: client.key
-                    - key: ca.crt
-                      path: hubble-server-ca.crt
-                  name: hubble-relay-client-certs
+                    - key: "tls.crt"
+                      path: "client.crt"
+                    - key: "tls.key"
+                      path: "client.key"
+                    - key: "ca.crt"
+                      path: "hubble-server-ca.crt"
 ---
-apiVersion: v1
-kind: Service
+kind: "Service"
+apiVersion: "v1"
 metadata:
+  name: "hubble-relay"
+  namespace: "cilium-system"
   annotations: null
   labels:
-    app.kubernetes.io/name: hubble-relay
-    app.kubernetes.io/part-of: cilium
-    helm.sh/chart: cilium-1.20.6
-    k8s-app: hubble-relay
-  name: hubble-relay
-  namespace: cilium-system
+    k8s-app: "hubble-relay"
+    app.kubernetes.io/name: "hubble-relay"
+    app.kubernetes.io/part-of: "cilium"
+    helm.sh/chart: "cilium-1.20.6"
 spec:
-  ports:
-    - port: 80
-      protocol: TCP
-      targetPort: grpc
+  type: "ClusterIP"
   selector:
-    k8s-app: hubble-relay
-  type: ClusterIP
+    k8s-app: "hubble-relay"
+  ports:
+    - protocol: "TCP"
+      port: 80
+      targetPort: "grpc"
 ---
-apiVersion: v1
+apiVersion: "v1"
+kind: "ServiceAccount"
+metadata:
+  name: "hubble-relay"
+  namespace: "cilium-system"
 automountServiceAccountToken: false
-kind: ServiceAccount
-metadata:
-  name: hubble-relay
-  namespace: cilium-system
 ---
-apiVersion: v1
-kind: Service
+apiVersion: "v1"
+kind: "Service"
 metadata:
+  name: "hubble-metrics"
+  namespace: "cilium-system"
+  labels:
+    k8s-app: "hubble"
+    app.kubernetes.io/name: "hubble"
+    app.kubernetes.io/part-of: "cilium"
+    helm.sh/chart: "cilium-1.20.6"
   annotations:
-    prometheus.io/port: "9965"
     prometheus.io/scrape: "true"
-  labels:
-    app.kubernetes.io/name: hubble
-    app.kubernetes.io/part-of: cilium
-    helm.sh/chart: cilium-1.20.6
-    k8s-app: hubble
-  name: hubble-metrics
-  namespace: cilium-system
+    prometheus.io/port: "9965"
 spec:
-  clusterIP: None
+  clusterIP: "None"
+  type: "ClusterIP"
   ports:
-    - name: hubble-metrics
+    - name: "hubble-metrics"
       port: 9965
-      protocol: TCP
-      targetPort: hubble-metrics
+      protocol: "TCP"
+      targetPort: "hubble-metrics"
   selector:
-    k8s-app: cilium
-  type: ClusterIP
+    k8s-app: "cilium"
 ---
-apiVersion: v1
-kind: Service
+apiVersion: "v1"
+kind: "Service"
 metadata:
+  name: "hubble-peer"
+  namespace: "cilium-system"
   labels:
-    app.kubernetes.io/name: hubble-peer
-    app.kubernetes.io/part-of: cilium
-    helm.sh/chart: cilium-1.20.6
-    k8s-app: cilium
-  name: hubble-peer
-  namespace: cilium-system
+    k8s-app: "cilium"
+    app.kubernetes.io/part-of: "cilium"
+    app.kubernetes.io/name: "hubble-peer"
+    helm.sh/chart: "cilium-1.20.6"
 spec:
-  internalTrafficPolicy: Local
+  selector:
+    k8s-app: "cilium"
   ports:
-    - name: peer-service
+    - name: "peer-service"
       port: 443
-      protocol: TCP
+      protocol: "TCP"
       targetPort: 4244
-  selector:
-    k8s-app: cilium
+  internalTrafficPolicy: "Local"
 ---
-apiVersion: batch/v1
-kind: CronJob
+apiVersion: "batch/v1"
+kind: "CronJob"
 metadata:
+  name: "hubble-generate-certs"
+  namespace: "cilium-system"
   labels:
-    app.kubernetes.io/name: hubble-generate-certs
-    app.kubernetes.io/part-of: cilium
-    helm.sh/chart: cilium-1.20.6
-    k8s-app: hubble-generate-certs
-  name: hubble-generate-certs
-  namespace: cilium-system
+    k8s-app: "hubble-generate-certs"
+    app.kubernetes.io/name: "hubble-generate-certs"
+    app.kubernetes.io/part-of: "cilium"
+    helm.sh/chart: "cilium-1.20.6"
 spec:
-  concurrencyPolicy: Forbid
+  schedule: "0 0 1 */4 *"
+  successfulJobsHistoryLimit: 3
   failedJobsHistoryLimit: 1
+  concurrencyPolicy: "Forbid"
   jobTemplate:
     spec:
       template:
         metadata:
           labels:
-            k8s-app: hubble-generate-certs
+            k8s-app: "hubble-generate-certs"
         spec:
-          automountServiceAccountToken: true
-          containers:
-            - args:
-                - --ca-generate=true
-                - --ca-reuse-secret
-                - --ca-secret-namespace=cilium-system
-                - --ca-secret-name=cilium-ca
-                - --ca-common-name=Cilium CA
-                - --ca-enforce-validity-throughout-leaves-duration=true
-              command:
-                - /usr/bin/cilium-certgen
-              env:
-                - name: CILIUM_CERTGEN_CONFIG
-                  value: |
-                    certs:
-                    - name: hubble-server-certs
-                      namespace: cilium-system
-                      commonName: "*.biscuit.hubble-grpc.cilium.io"
-                      hosts:
-                      - "*.biscuit.hubble-grpc.cilium.io"
-                      usage:
-                      - signing
-                      - key encipherment
-                      - server auth
-                      - client auth
-                      validity: 8760h
-                    - name: hubble-relay-client-certs
-                      namespace: cilium-system
-                      commonName: "*.hubble-relay.cilium.io"
-                      hosts:
-                      - "*.hubble-relay.cilium.io"
-                      usage:
-                      - signing
-                      - key encipherment
-                      - client auth
-                      validity: 8760h
-              image: quay.io/cilium/certgen:v0.4.15@sha256:2f3b4dc1b2e16e57622a600922bb21d04f17448b68bae494c0c427f6b38fabf4
-              imagePullPolicy: IfNotPresent
-              name: certgen
-              securityContext:
-                allowPrivilegeEscalation: false
-                capabilities:
-                  drop:
-                    - ALL
-          hostNetwork: false
-          restartPolicy: OnFailure
           securityContext:
             seccompProfile:
-              type: RuntimeDefault
-          serviceAccountName: hubble-generate-certs
-  schedule: 0 0 1 */4 *
-  successfulJobsHistoryLimit: 3
+              type: "RuntimeDefault"
+          containers:
+            - name: "certgen"
+              image: "quay.io/cilium/certgen:v0.4.15@sha256:2f3b4dc1b2e16e57622a600922bb21d04f17448b68bae494c0c427f6b38fabf4"
+              imagePullPolicy: "IfNotPresent"
+              securityContext:
+                capabilities:
+                  drop:
+                    - "ALL"
+                allowPrivilegeEscalation: false
+              command:
+                - "/usr/bin/cilium-certgen"
+              args:
+                - "--ca-generate=true"
+                - "--ca-reuse-secret"
+                - "--ca-secret-namespace=cilium-system"
+                - "--ca-secret-name=cilium-ca"
+                - "--ca-common-name=Cilium CA"
+                - "--ca-enforce-validity-throughout-leaves-duration=true"
+              env:
+                - name: "CILIUM_CERTGEN_CONFIG"
+                  value: "certs:\n- name: hubble-server-certs\n  namespace: cilium-system\n  commonName: \"*.biscuit.hubble-grpc.cilium.io\"\n  hosts:\n  - \"*.biscuit.hubble-grpc.cilium.io\"\n  usage:\n  - signing\n  - key encipherment\n  - server auth\n  - client auth\n  validity: 8760h\n- name: hubble-relay-client-certs\n  namespace: cilium-system\n  commonName: \"*.hubble-relay.cilium.io\"\n  hosts:\n  - \"*.hubble-relay.cilium.io\"\n  usage:\n  - signing\n  - key encipherment\n  - client auth\n  validity: 8760h\n"
+          hostNetwork: false
+          serviceAccountName: "hubble-generate-certs"
+          automountServiceAccountToken: true
+          restartPolicy: "OnFailure"
 ---
-apiVersion: batch/v1
-kind: Job
+apiVersion: "batch/v1"
+kind: "Job"
 metadata:
+  name: "hubble-generate-certs-9f93c43667"
+  namespace: "cilium-system"
   labels:
-    app.kubernetes.io/name: hubble-generate-certs
-    app.kubernetes.io/part-of: cilium
-    helm.sh/chart: cilium-1.20.6
-    k8s-app: hubble-generate-certs
-  name: hubble-generate-certs-9f93c43667
-  namespace: cilium-system
+    k8s-app: "hubble-generate-certs"
+    app.kubernetes.io/name: "hubble-generate-certs"
+    app.kubernetes.io/part-of: "cilium"
+    helm.sh/chart: "cilium-1.20.6"
 spec:
   template:
     metadata:
       labels:
-        k8s-app: hubble-generate-certs
+        k8s-app: "hubble-generate-certs"
     spec:
-      automountServiceAccountToken: true
-      containers:
-        - args:
-            - --ca-generate=true
-            - --ca-reuse-secret
-            - --ca-secret-namespace=cilium-system
-            - --ca-secret-name=cilium-ca
-            - --ca-common-name=Cilium CA
-            - --ca-enforce-validity-throughout-leaves-duration=true
-          command:
-            - /usr/bin/cilium-certgen
-          env:
-            - name: CILIUM_CERTGEN_CONFIG
-              value: |
-                certs:
-                - name: hubble-server-certs
-                  namespace: cilium-system
-                  commonName: "*.biscuit.hubble-grpc.cilium.io"
-                  hosts:
-                  - "*.biscuit.hubble-grpc.cilium.io"
-                  usage:
-                  - signing
-                  - key encipherment
-                  - server auth
-                  - client auth
-                  validity: 8760h
-                - name: hubble-relay-client-certs
-                  namespace: cilium-system
-                  commonName: "*.hubble-relay.cilium.io"
-                  hosts:
-                  - "*.hubble-relay.cilium.io"
-                  usage:
-                  - signing
-                  - key encipherment
-                  - client auth
-                  validity: 8760h
-          image: quay.io/cilium/certgen:v0.4.15@sha256:2f3b4dc1b2e16e57622a600922bb21d04f17448b68bae494c0c427f6b38fabf4
-          imagePullPolicy: IfNotPresent
-          name: certgen
-          securityContext:
-            allowPrivilegeEscalation: false
-            capabilities:
-              drop:
-                - ALL
-      hostNetwork: false
-      restartPolicy: OnFailure
       securityContext:
         seccompProfile:
-          type: RuntimeDefault
-      serviceAccountName: hubble-generate-certs
+          type: "RuntimeDefault"
+      containers:
+        - name: "certgen"
+          image: "quay.io/cilium/certgen:v0.4.15@sha256:2f3b4dc1b2e16e57622a600922bb21d04f17448b68bae494c0c427f6b38fabf4"
+          imagePullPolicy: "IfNotPresent"
+          securityContext:
+            capabilities:
+              drop:
+                - "ALL"
+            allowPrivilegeEscalation: false
+          command:
+            - "/usr/bin/cilium-certgen"
+          args:
+            - "--ca-generate=true"
+            - "--ca-reuse-secret"
+            - "--ca-secret-namespace=cilium-system"
+            - "--ca-secret-name=cilium-ca"
+            - "--ca-common-name=Cilium CA"
+            - "--ca-enforce-validity-throughout-leaves-duration=true"
+          env:
+            - name: "CILIUM_CERTGEN_CONFIG"
+              value: "certs:\n- name: hubble-server-certs\n  namespace: cilium-system\n  commonName: \"*.biscuit.hubble-grpc.cilium.io\"\n  hosts:\n  - \"*.biscuit.hubble-grpc.cilium.io\"\n  usage:\n  - signing\n  - key encipherment\n  - server auth\n  - client auth\n  validity: 8760h\n- name: hubble-relay-client-certs\n  namespace: cilium-system\n  commonName: \"*.hubble-relay.cilium.io\"\n  hosts:\n  - \"*.hubble-relay.cilium.io\"\n  usage:\n  - signing\n  - key encipherment\n  - client auth\n  validity: 8760h\n"
+      hostNetwork: false
+      serviceAccountName: "hubble-generate-certs"
+      automountServiceAccountToken: true
+      restartPolicy: "OnFailure"
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: Role
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "Role"
 metadata:
+  name: "hubble-generate-certs"
+  namespace: "cilium-system"
   labels:
-    app.kubernetes.io/part-of: cilium
-    helm.sh/chart: cilium-1.20.6
-  name: hubble-generate-certs
-  namespace: cilium-system
+    app.kubernetes.io/part-of: "cilium"
+    helm.sh/chart: "cilium-1.20.6"
 rules:
   - apiGroups:
       - ""
     resources:
-      - secrets
+      - "secrets"
     verbs:
-      - create
+      - "create"
   - apiGroups:
       - ""
-    resourceNames:
-      - hubble-server-certs
-      - hubble-relay-client-certs
-      - hubble-relay-server-certs
-      - hubble-metrics-server-certs
-      - hubble-ui-client-certs
     resources:
-      - secrets
+      - "secrets"
+    resourceNames:
+      - "hubble-server-certs"
+      - "hubble-relay-client-certs"
+      - "hubble-relay-server-certs"
+      - "hubble-metrics-server-certs"
+      - "hubble-ui-client-certs"
     verbs:
-      - update
+      - "update"
   - apiGroups:
       - ""
-    resourceNames:
-      - cilium-ca
     resources:
-      - secrets
+      - "secrets"
+    resourceNames:
+      - "cilium-ca"
     verbs:
-      - get
-      - update
+      - "get"
+      - "update"
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: RoleBinding
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "RoleBinding"
 metadata:
+  name: "hubble-generate-certs"
+  namespace: "cilium-system"
   labels:
-    app.kubernetes.io/part-of: cilium
-    helm.sh/chart: cilium-1.20.6
-  name: hubble-generate-certs
-  namespace: cilium-system
+    app.kubernetes.io/part-of: "cilium"
+    helm.sh/chart: "cilium-1.20.6"
 roleRef:
-  apiGroup: rbac.authorization.k8s.io
-  kind: Role
-  name: hubble-generate-certs
+  apiGroup: "rbac.authorization.k8s.io"
+  kind: "Role"
+  name: "hubble-generate-certs"
 subjects:
-  - kind: ServiceAccount
-    name: hubble-generate-certs
-    namespace: cilium-system
+  - kind: "ServiceAccount"
+    name: "hubble-generate-certs"
+    namespace: "cilium-system"
 ---
-apiVersion: v1
-kind: ServiceAccount
+apiVersion: "v1"
+kind: "ServiceAccount"
 metadata:
-  name: hubble-generate-certs
-  namespace: cilium-system
+  name: "hubble-generate-certs"
+  namespace: "cilium-system"

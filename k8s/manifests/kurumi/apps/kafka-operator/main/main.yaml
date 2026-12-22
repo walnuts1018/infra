@@ -1,769 +1,738 @@
-apiVersion: v1
-kind: ServiceAccount
+apiVersion: "v1"
+kind: "ServiceAccount"
 metadata:
+  name: "strimzi-cluster-operator"
+  namespace: "strimzi-system"
   labels:
-    app: strimzi
-    chart: strimzi-kafka-operator-1.4.0
-    component: service-account
-    heritage: Helm
-    release: kafka-operator
-  name: strimzi-cluster-operator
-  namespace: strimzi-system
+    app: "strimzi"
+    chart: "strimzi-kafka-operator-1.4.0"
+    component: "service-account"
+    release: "kafka-operator"
+    heritage: "Helm"
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRole
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRole"
 metadata:
+  name: "strimzi-cluster-operator-namespaced"
   labels:
-    app: strimzi
-    chart: strimzi-kafka-operator-1.4.0
-    component: role
-    heritage: Helm
-    release: kafka-operator
-  name: strimzi-cluster-operator-namespaced
+    app: "strimzi"
+    chart: "strimzi-kafka-operator-1.4.0"
+    component: "role"
+    release: "kafka-operator"
+    heritage: "Helm"
 rules:
   - apiGroups:
-      - rbac.authorization.k8s.io
+      - "rbac.authorization.k8s.io"
     resources:
-      - rolebindings
+      - "rolebindings"
     verbs:
-      - get
-      - list
-      - watch
-      - create
-      - delete
-      - patch
-      - update
+      - "get"
+      - "list"
+      - "watch"
+      - "create"
+      - "delete"
+      - "patch"
+      - "update"
   - apiGroups:
-      - rbac.authorization.k8s.io
+      - "rbac.authorization.k8s.io"
     resources:
-      - roles
+      - "roles"
     verbs:
-      - get
-      - list
-      - watch
-      - create
-      - delete
-      - patch
-      - update
-  - apiGroups:
-      - ""
-    resources:
-      - pods
-      - serviceaccounts
-      - configmaps
-      - services
-      - endpoints
-      - secrets
-      - persistentvolumeclaims
-    verbs:
-      - get
-      - list
-      - watch
-      - create
-      - delete
-      - patch
-      - update
+      - "get"
+      - "list"
+      - "watch"
+      - "create"
+      - "delete"
+      - "patch"
+      - "update"
   - apiGroups:
       - ""
     resources:
-      - pods/resize
+      - "pods"
+      - "serviceaccounts"
+      - "configmaps"
+      - "services"
+      - "endpoints"
+      - "secrets"
+      - "persistentvolumeclaims"
     verbs:
-      - patch
-      - update
+      - "get"
+      - "list"
+      - "watch"
+      - "create"
+      - "delete"
+      - "patch"
+      - "update"
   - apiGroups:
       - ""
     resources:
-      - serviceaccounts/token
+      - "pods/resize"
     verbs:
-      - create
+      - "patch"
+      - "update"
   - apiGroups:
-      - apps
+      - ""
     resources:
-      - deployments
-      - replicasets
+      - "serviceaccounts/token"
     verbs:
-      - get
-      - list
-      - watch
-      - create
-      - delete
-      - patch
-      - update
+      - "create"
   - apiGroups:
-      - apps
+      - "apps"
     resources:
-      - deployments/scale
+      - "deployments"
+      - "replicasets"
     verbs:
-      - get
-      - patch
-      - update
+      - "get"
+      - "list"
+      - "watch"
+      - "create"
+      - "delete"
+      - "patch"
+      - "update"
   - apiGroups:
-      - events.k8s.io
+      - "apps"
     resources:
-      - events
+      - "deployments/scale"
     verbs:
-      - create
+      - "get"
+      - "patch"
+      - "update"
   - apiGroups:
-      - build.openshift.io
+      - "events.k8s.io"
     resources:
-      - buildconfigs
-      - buildconfigs/instantiate
-      - builds
+      - "events"
     verbs:
-      - get
-      - list
-      - watch
-      - create
-      - delete
-      - patch
-      - update
+      - "create"
   - apiGroups:
-      - networking.k8s.io
+      - "build.openshift.io"
     resources:
-      - networkpolicies
-      - ingresses
+      - "buildconfigs"
+      - "buildconfigs/instantiate"
+      - "builds"
     verbs:
-      - get
-      - list
-      - watch
-      - create
-      - delete
-      - patch
-      - update
+      - "get"
+      - "list"
+      - "watch"
+      - "create"
+      - "delete"
+      - "patch"
+      - "update"
   - apiGroups:
-      - route.openshift.io
+      - "networking.k8s.io"
     resources:
-      - routes
-      - routes/custom-host
+      - "networkpolicies"
+      - "ingresses"
     verbs:
-      - get
-      - list
-      - watch
-      - create
-      - delete
-      - patch
-      - update
+      - "get"
+      - "list"
+      - "watch"
+      - "create"
+      - "delete"
+      - "patch"
+      - "update"
   - apiGroups:
-      - image.openshift.io
+      - "route.openshift.io"
     resources:
-      - imagestreams
+      - "routes"
+      - "routes/custom-host"
     verbs:
-      - get
+      - "get"
+      - "list"
+      - "watch"
+      - "create"
+      - "delete"
+      - "patch"
+      - "update"
   - apiGroups:
-      - policy
+      - "image.openshift.io"
     resources:
-      - poddisruptionbudgets
+      - "imagestreams"
     verbs:
-      - get
-      - list
-      - watch
-      - create
-      - delete
-      - patch
-      - update
+      - "get"
   - apiGroups:
-      - gateway.networking.k8s.io
+      - "policy"
     resources:
-      - tlsroutes
+      - "poddisruptionbudgets"
     verbs:
-      - get
-      - list
-      - watch
-      - create
-      - delete
-      - patch
-      - update
+      - "get"
+      - "list"
+      - "watch"
+      - "create"
+      - "delete"
+      - "patch"
+      - "update"
   - apiGroups:
-      - cert-manager.io
+      - "gateway.networking.k8s.io"
     resources:
-      - certificates
+      - "tlsroutes"
     verbs:
-      - get
-      - watch
-      - create
-      - delete
-      - patch
-      - update
+      - "get"
+      - "list"
+      - "watch"
+      - "create"
+      - "delete"
+      - "patch"
+      - "update"
+  - apiGroups:
+      - "cert-manager.io"
+    resources:
+      - "certificates"
+    verbs:
+      - "get"
+      - "watch"
+      - "create"
+      - "delete"
+      - "patch"
+      - "update"
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRoleBinding
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRoleBinding"
 metadata:
+  name: "strimzi-cluster-operator-namespaced"
   labels:
-    app: strimzi
-    chart: strimzi-kafka-operator-1.4.0
-    component: role-binding
-    heritage: Helm
-    release: kafka-operator
-  name: strimzi-cluster-operator-namespaced
-roleRef:
-  apiGroup: rbac.authorization.k8s.io
-  kind: ClusterRole
-  name: strimzi-cluster-operator-namespaced
+    app: "strimzi"
+    chart: "strimzi-kafka-operator-1.4.0"
+    component: "role-binding"
+    release: "kafka-operator"
+    heritage: "Helm"
 subjects:
-  - kind: ServiceAccount
-    name: strimzi-cluster-operator
-    namespace: strimzi-system
+  - kind: "ServiceAccount"
+    name: "strimzi-cluster-operator"
+    namespace: "strimzi-system"
+roleRef:
+  kind: "ClusterRole"
+  name: "strimzi-cluster-operator-namespaced"
+  apiGroup: "rbac.authorization.k8s.io"
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRole
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRole"
 metadata:
+  name: "strimzi-cluster-operator-global"
   labels:
-    app: strimzi
-    chart: strimzi-kafka-operator-1.4.0
-    component: role
-    heritage: Helm
-    release: kafka-operator
-  name: strimzi-cluster-operator-global
+    app: "strimzi"
+    chart: "strimzi-kafka-operator-1.4.0"
+    component: "role"
+    release: "kafka-operator"
+    heritage: "Helm"
 rules:
   - apiGroups:
-      - rbac.authorization.k8s.io
+      - "rbac.authorization.k8s.io"
     resources:
-      - clusterrolebindings
+      - "clusterrolebindings"
     verbs:
-      - get
-      - list
-      - watch
-      - create
-      - delete
-      - patch
-      - update
+      - "get"
+      - "list"
+      - "watch"
+      - "create"
+      - "delete"
+      - "patch"
+      - "update"
   - apiGroups:
-      - storage.k8s.io
+      - "storage.k8s.io"
     resources:
-      - storageclasses
+      - "storageclasses"
     verbs:
-      - get
+      - "get"
   - apiGroups:
       - ""
     resources:
-      - nodes
+      - "nodes"
     verbs:
-      - list
+      - "list"
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRoleBinding
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRoleBinding"
 metadata:
+  name: "strimzi-cluster-operator"
   labels:
-    app: strimzi
-    chart: strimzi-kafka-operator-1.4.0
-    component: role-binding
-    heritage: Helm
-    release: kafka-operator
-  name: strimzi-cluster-operator
-roleRef:
-  apiGroup: rbac.authorization.k8s.io
-  kind: ClusterRole
-  name: strimzi-cluster-operator-global
+    app: "strimzi"
+    chart: "strimzi-kafka-operator-1.4.0"
+    component: "role-binding"
+    release: "kafka-operator"
+    heritage: "Helm"
 subjects:
-  - kind: ServiceAccount
-    name: strimzi-cluster-operator
-    namespace: strimzi-system
+  - kind: "ServiceAccount"
+    name: "strimzi-cluster-operator"
+    namespace: "strimzi-system"
+roleRef:
+  kind: "ClusterRole"
+  name: "strimzi-cluster-operator-global"
+  apiGroup: "rbac.authorization.k8s.io"
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRole
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRole"
 metadata:
+  name: "strimzi-cluster-operator-leader-election"
   labels:
-    app: strimzi
-    chart: strimzi-kafka-operator-1.4.0
-    component: role
-    heritage: Helm
-    release: kafka-operator
-  name: strimzi-cluster-operator-leader-election
+    app: "strimzi"
+    chart: "strimzi-kafka-operator-1.4.0"
+    component: "role"
+    release: "kafka-operator"
+    heritage: "Helm"
 rules:
   - apiGroups:
-      - coordination.k8s.io
+      - "coordination.k8s.io"
     resources:
-      - leases
+      - "leases"
     verbs:
-      - create
+      - "create"
   - apiGroups:
-      - coordination.k8s.io
+      - "coordination.k8s.io"
+    resources:
+      - "leases"
     resourceNames:
-      - strimzi-cluster-operator
-    resources:
-      - leases
+      - "strimzi-cluster-operator"
     verbs:
-      - get
-      - list
-      - watch
-      - delete
-      - patch
-      - update
+      - "get"
+      - "list"
+      - "watch"
+      - "delete"
+      - "patch"
+      - "update"
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: RoleBinding
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "RoleBinding"
 metadata:
+  name: "strimzi-cluster-operator-leader-election"
+  namespace: "strimzi-system"
   labels:
-    app: strimzi
-    chart: strimzi-kafka-operator-1.4.0
-    component: role-binding
-    heritage: Helm
-    release: kafka-operator
-  name: strimzi-cluster-operator-leader-election
-  namespace: strimzi-system
-roleRef:
-  apiGroup: rbac.authorization.k8s.io
-  kind: ClusterRole
-  name: strimzi-cluster-operator-leader-election
+    app: "strimzi"
+    chart: "strimzi-kafka-operator-1.4.0"
+    component: "role-binding"
+    release: "kafka-operator"
+    heritage: "Helm"
 subjects:
-  - kind: ServiceAccount
-    name: strimzi-cluster-operator
-    namespace: strimzi-system
+  - kind: "ServiceAccount"
+    name: "strimzi-cluster-operator"
+    namespace: "strimzi-system"
+roleRef:
+  kind: "ClusterRole"
+  name: "strimzi-cluster-operator-leader-election"
+  apiGroup: "rbac.authorization.k8s.io"
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRole
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRole"
 metadata:
+  name: "strimzi-cluster-operator-watched"
   labels:
-    app: strimzi
-    chart: strimzi-kafka-operator-1.4.0
-    component: role
-    heritage: Helm
-    release: kafka-operator
-  name: strimzi-cluster-operator-watched
+    app: "strimzi"
+    chart: "strimzi-kafka-operator-1.4.0"
+    component: "role"
+    release: "kafka-operator"
+    heritage: "Helm"
 rules:
   - apiGroups:
       - ""
     resources:
-      - pods
+      - "pods"
     verbs:
-      - watch
-      - list
+      - "watch"
+      - "list"
   - apiGroups:
-      - kafka.strimzi.io
+      - "kafka.strimzi.io"
     resources:
-      - kafkas
-      - kafkanodepools
-      - kafkaconnects
-      - kafkaconnectors
-      - kafkabridges
-      - kafkamirrormaker2s
-      - kafkarebalances
+      - "kafkas"
+      - "kafkanodepools"
+      - "kafkaconnects"
+      - "kafkaconnectors"
+      - "kafkabridges"
+      - "kafkamirrormaker2s"
+      - "kafkarebalances"
     verbs:
-      - get
-      - list
-      - watch
-      - create
-      - patch
-      - update
+      - "get"
+      - "list"
+      - "watch"
+      - "create"
+      - "patch"
+      - "update"
   - apiGroups:
-      - kafka.strimzi.io
+      - "kafka.strimzi.io"
     resources:
-      - kafkas/status
-      - kafkanodepools/status
-      - kafkaconnects/status
-      - kafkaconnectors/status
-      - kafkabridges/status
-      - kafkamirrormaker2s/status
-      - kafkarebalances/status
+      - "kafkas/status"
+      - "kafkanodepools/status"
+      - "kafkaconnects/status"
+      - "kafkaconnectors/status"
+      - "kafkabridges/status"
+      - "kafkamirrormaker2s/status"
+      - "kafkarebalances/status"
     verbs:
-      - get
-      - patch
-      - update
+      - "get"
+      - "patch"
+      - "update"
   - apiGroups:
-      - kafka.strimzi.io
+      - "kafka.strimzi.io"
     resources:
-      - kafkas/finalizers
-      - kafkanodepools/finalizers
-      - kafkaconnects/finalizers
-      - kafkaconnectors/finalizers
-      - kafkabridges/finalizers
-      - kafkamirrormaker2s/finalizers
-      - kafkarebalances/finalizers
+      - "kafkas/finalizers"
+      - "kafkanodepools/finalizers"
+      - "kafkaconnects/finalizers"
+      - "kafkaconnectors/finalizers"
+      - "kafkabridges/finalizers"
+      - "kafkamirrormaker2s/finalizers"
+      - "kafkarebalances/finalizers"
     verbs:
-      - update
+      - "update"
   - apiGroups:
-      - core.strimzi.io
+      - "core.strimzi.io"
     resources:
-      - strimzipodsets
+      - "strimzipodsets"
     verbs:
-      - get
-      - list
-      - watch
-      - create
-      - delete
-      - patch
-      - update
+      - "get"
+      - "list"
+      - "watch"
+      - "create"
+      - "delete"
+      - "patch"
+      - "update"
   - apiGroups:
-      - core.strimzi.io
+      - "core.strimzi.io"
     resources:
-      - strimzipodsets/status
+      - "strimzipodsets/status"
     verbs:
-      - get
-      - patch
-      - update
+      - "get"
+      - "patch"
+      - "update"
   - apiGroups:
-      - core.strimzi.io
+      - "core.strimzi.io"
     resources:
-      - strimzipodsets/finalizers
+      - "strimzipodsets/finalizers"
     verbs:
-      - update
+      - "update"
   - apiGroups:
-      - kafka.strimzi.io
+      - "kafka.strimzi.io"
     resources:
-      - kafkarebalances
+      - "kafkarebalances"
     verbs:
-      - delete
+      - "delete"
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRoleBinding
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRoleBinding"
 metadata:
+  name: "strimzi-cluster-operator-watched"
   labels:
-    app: strimzi
-    chart: strimzi-kafka-operator-1.4.0
-    component: role-binding
-    heritage: Helm
-    release: kafka-operator
-  name: strimzi-cluster-operator-watched
-roleRef:
-  apiGroup: rbac.authorization.k8s.io
-  kind: ClusterRole
-  name: strimzi-cluster-operator-watched
+    app: "strimzi"
+    chart: "strimzi-kafka-operator-1.4.0"
+    component: "role-binding"
+    release: "kafka-operator"
+    heritage: "Helm"
 subjects:
-  - kind: ServiceAccount
-    name: strimzi-cluster-operator
-    namespace: strimzi-system
+  - kind: "ServiceAccount"
+    name: "strimzi-cluster-operator"
+    namespace: "strimzi-system"
+roleRef:
+  kind: "ClusterRole"
+  name: "strimzi-cluster-operator-watched"
+  apiGroup: "rbac.authorization.k8s.io"
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRole
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRole"
 metadata:
+  name: "strimzi-kafka-broker"
   labels:
-    app: strimzi
-    chart: strimzi-kafka-operator-1.4.0
-    component: broker-role
-    heritage: Helm
-    release: kafka-operator
-  name: strimzi-kafka-broker
+    app: "strimzi"
+    chart: "strimzi-kafka-operator-1.4.0"
+    component: "broker-role"
+    release: "kafka-operator"
+    heritage: "Helm"
 rules:
   - apiGroups:
       - ""
     resources:
-      - nodes
+      - "nodes"
     verbs:
-      - get
+      - "get"
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRoleBinding
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRoleBinding"
 metadata:
+  name: "strimzi-cluster-operator-kafka-broker-delegation"
   labels:
-    app: strimzi
-    chart: strimzi-kafka-operator-1.4.0
-    component: broker-role-binding
-    heritage: Helm
-    release: kafka-operator
-  name: strimzi-cluster-operator-kafka-broker-delegation
-roleRef:
-  apiGroup: rbac.authorization.k8s.io
-  kind: ClusterRole
-  name: strimzi-kafka-broker
+    app: "strimzi"
+    chart: "strimzi-kafka-operator-1.4.0"
+    component: "broker-role-binding"
+    release: "kafka-operator"
+    heritage: "Helm"
 subjects:
-  - kind: ServiceAccount
-    name: strimzi-cluster-operator
-    namespace: strimzi-system
+  - kind: "ServiceAccount"
+    name: "strimzi-cluster-operator"
+    namespace: "strimzi-system"
+roleRef:
+  kind: "ClusterRole"
+  name: "strimzi-kafka-broker"
+  apiGroup: "rbac.authorization.k8s.io"
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRole
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRole"
 metadata:
+  name: "strimzi-entity-operator"
   labels:
-    app: strimzi
-    chart: strimzi-kafka-operator-1.4.0
-    component: entity-operator-role
-    heritage: Helm
-    release: kafka-operator
-  name: strimzi-entity-operator
+    app: "strimzi"
+    chart: "strimzi-kafka-operator-1.4.0"
+    component: "entity-operator-role"
+    release: "kafka-operator"
+    heritage: "Helm"
 rules:
   - apiGroups:
-      - kafka.strimzi.io
+      - "kafka.strimzi.io"
     resources:
-      - kafkatopics
+      - "kafkatopics"
     verbs:
-      - get
-      - list
-      - watch
-      - create
-      - patch
-      - update
-      - delete
+      - "get"
+      - "list"
+      - "watch"
+      - "create"
+      - "patch"
+      - "update"
+      - "delete"
   - apiGroups:
-      - kafka.strimzi.io
+      - "kafka.strimzi.io"
     resources:
-      - kafkausers
+      - "kafkausers"
     verbs:
-      - get
-      - list
-      - watch
-      - create
-      - patch
-      - update
+      - "get"
+      - "list"
+      - "watch"
+      - "create"
+      - "patch"
+      - "update"
   - apiGroups:
-      - kafka.strimzi.io
+      - "kafka.strimzi.io"
     resources:
-      - kafkatopics/status
-      - kafkausers/status
+      - "kafkatopics/status"
+      - "kafkausers/status"
     verbs:
-      - get
-      - patch
-      - update
+      - "get"
+      - "patch"
+      - "update"
   - apiGroups:
-      - kafka.strimzi.io
+      - "kafka.strimzi.io"
     resources:
-      - kafkatopics/finalizers
-      - kafkausers/finalizers
+      - "kafkatopics/finalizers"
+      - "kafkausers/finalizers"
     verbs:
-      - update
+      - "update"
   - apiGroups:
       - ""
     resources:
-      - secrets
+      - "secrets"
     verbs:
-      - get
-      - list
-      - watch
-      - create
-      - delete
-      - patch
-      - update
+      - "get"
+      - "list"
+      - "watch"
+      - "create"
+      - "delete"
+      - "patch"
+      - "update"
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRoleBinding
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRoleBinding"
 metadata:
+  name: "strimzi-cluster-operator-entity-operator-delegation"
   labels:
-    app: strimzi
-    chart: strimzi-kafka-operator-1.4.0
-    component: entity-operator-role-binding
-    heritage: Helm
-    release: kafka-operator
-  name: strimzi-cluster-operator-entity-operator-delegation
-roleRef:
-  apiGroup: rbac.authorization.k8s.io
-  kind: ClusterRole
-  name: strimzi-entity-operator
+    app: "strimzi"
+    chart: "strimzi-kafka-operator-1.4.0"
+    component: "entity-operator-role-binding"
+    release: "kafka-operator"
+    heritage: "Helm"
 subjects:
-  - kind: ServiceAccount
-    name: strimzi-cluster-operator
-    namespace: strimzi-system
+  - kind: "ServiceAccount"
+    name: "strimzi-cluster-operator"
+    namespace: "strimzi-system"
+roleRef:
+  kind: "ClusterRole"
+  name: "strimzi-entity-operator"
+  apiGroup: "rbac.authorization.k8s.io"
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRole
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRole"
 metadata:
+  name: "strimzi-kafka-client"
   labels:
-    app: strimzi
-    chart: strimzi-kafka-operator-1.4.0
-    component: client-role
-    heritage: Helm
-    release: kafka-operator
-  name: strimzi-kafka-client
+    app: "strimzi"
+    chart: "strimzi-kafka-operator-1.4.0"
+    component: "client-role"
+    release: "kafka-operator"
+    heritage: "Helm"
 rules:
   - apiGroups:
       - ""
     resources:
-      - nodes
+      - "nodes"
     verbs:
-      - get
+      - "get"
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRoleBinding
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRoleBinding"
 metadata:
+  name: "strimzi-cluster-operator-kafka-client-delegation"
   labels:
-    app: strimzi
-    chart: strimzi-kafka-operator-1.4.0
-    component: client-role-binding
-    heritage: Helm
-    release: kafka-operator
-  name: strimzi-cluster-operator-kafka-client-delegation
-roleRef:
-  apiGroup: rbac.authorization.k8s.io
-  kind: ClusterRole
-  name: strimzi-kafka-client
+    app: "strimzi"
+    chart: "strimzi-kafka-operator-1.4.0"
+    component: "client-role-binding"
+    release: "kafka-operator"
+    heritage: "Helm"
 subjects:
-  - kind: ServiceAccount
-    name: strimzi-cluster-operator
-    namespace: strimzi-system
+  - kind: "ServiceAccount"
+    name: "strimzi-cluster-operator"
+    namespace: "strimzi-system"
+roleRef:
+  kind: "ClusterRole"
+  name: "strimzi-kafka-client"
+  apiGroup: "rbac.authorization.k8s.io"
 ---
-apiVersion: v1
+kind: "ConfigMap"
+apiVersion: "v1"
+metadata:
+  name: "strimzi-cluster-operator"
+  namespace: "strimzi-system"
+  labels:
+    app: "strimzi"
+    chart: "strimzi-kafka-operator-1.4.0"
+    component: "logging-config-map"
+    release: "kafka-operator"
+    heritage: "Helm"
 data:
-  log4j2.properties: |
-    name = COConfig
-    monitorInterval = 30
-
-    appender.console.type = Console
-    appender.console.name = STDOUT
-    appender.console.layout.type = PatternLayout
-    appender.console.layout.pattern = %d{yyyy-MM-dd HH:mm:ss} %-5p %c{1}:%L - %m%n
-
-    rootLogger.level = ${env:STRIMZI_LOG_LEVEL:-INFO}
-    rootLogger.appenderRefs = stdout
-    rootLogger.appenderRef.console.ref = STDOUT
-
-    # Kafka AdminClient logging is a bit noisy at INFO level
-    logger.kafka.name = org.apache.kafka
-    logger.kafka.level = WARN
-
-    # Keeps separate level for Netty logging -> to not be changed by the root logger
-    logger.netty.name = io.netty
-    logger.netty.level = INFO
-kind: ConfigMap
-metadata:
-  labels:
-    app: strimzi
-    chart: strimzi-kafka-operator-1.4.0
-    component: logging-config-map
-    heritage: Helm
-    release: kafka-operator
-  name: strimzi-cluster-operator
-  namespace: strimzi-system
+  log4j2.properties: "name = COConfig\nmonitorInterval = 30\n\nappender.console.type = Console\nappender.console.name = STDOUT\nappender.console.layout.type = PatternLayout\nappender.console.layout.pattern = %d{yyyy-MM-dd HH:mm:ss} %-5p %c{1}:%L - %m%n\n\nrootLogger.level = ${env:STRIMZI_LOG_LEVEL:-INFO}\nrootLogger.appenderRefs = stdout\nrootLogger.appenderRef.console.ref = STDOUT\n\n# Kafka AdminClient logging is a bit noisy at INFO level\nlogger.kafka.name = org.apache.kafka\nlogger.kafka.level = WARN\n\n# Keeps separate level for Netty logging -> to not be changed by the root logger\nlogger.netty.name = io.netty\nlogger.netty.level = INFO\n"
 ---
-apiVersion: apps/v1
-kind: Deployment
+apiVersion: "apps/v1"
+kind: "Deployment"
 metadata:
+  name: "strimzi-cluster-operator"
+  namespace: "strimzi-system"
   labels:
-    app: strimzi
-    chart: strimzi-kafka-operator-1.4.0
-    component: deployment
-    heritage: Helm
-    release: kafka-operator
-  name: strimzi-cluster-operator
-  namespace: strimzi-system
+    app: "strimzi"
+    chart: "strimzi-kafka-operator-1.4.0"
+    component: "deployment"
+    release: "kafka-operator"
+    heritage: "Helm"
 spec:
   replicas: 1
   selector:
     matchLabels:
-      name: strimzi-cluster-operator
-      strimzi.io/kind: cluster-operator
+      name: "strimzi-cluster-operator"
+      strimzi.io/kind: "cluster-operator"
   template:
     metadata:
       labels:
-        name: strimzi-cluster-operator
-        strimzi.io/kind: cluster-operator
+        name: "strimzi-cluster-operator"
+        strimzi.io/kind: "cluster-operator"
     spec:
+      serviceAccountName: "strimzi-cluster-operator"
       automountServiceAccountToken: false
-      containers:
-        - args:
-            - /opt/strimzi/bin/cluster_operator_run.sh
-          env:
-            - name: STRIMZI_NAMESPACE
-              value: '*'
-            - name: STRIMZI_FULL_RECONCILIATION_INTERVAL_MS
-              value: "120000"
-            - name: STRIMZI_OPERATION_TIMEOUT_MS
-              value: "300000"
-            - name: STRIMZI_DEFAULT_KAFKA_EXPORTER_IMAGE
-              value: quay.io/strimzi/kafka:1.4.0-kafka-4.4.0
-            - name: STRIMZI_DEFAULT_EXTRA_METRICS_IMAGE
-              value: quay.io/strimzi/kafka:1.4.0-kafka-4.4.0
-            - name: STRIMZI_DEFAULT_CRUISE_CONTROL_IMAGE
-              value: quay.io/strimzi/kafka:1.4.0-kafka-4.4.0
-            - name: STRIMZI_KAFKA_IMAGES
-              value: |
-                4.3.0=quay.io/strimzi/kafka:1.4.0-kafka-4.3.0
-                4.3.1=quay.io/strimzi/kafka:1.4.0-kafka-4.3.1
-                4.3.2=quay.io/strimzi/kafka:1.4.0-kafka-4.3.2
-                4.4.0=quay.io/strimzi/kafka:1.4.0-kafka-4.4.0
-            - name: STRIMZI_KAFKA_CONNECT_IMAGES
-              value: |
-                4.3.0=quay.io/strimzi/kafka:1.4.0-kafka-4.3.0
-                4.3.1=quay.io/strimzi/kafka:1.4.0-kafka-4.3.1
-                4.3.2=quay.io/strimzi/kafka:1.4.0-kafka-4.3.2
-                4.4.0=quay.io/strimzi/kafka:1.4.0-kafka-4.4.0
-            - name: STRIMZI_KAFKA_MIRROR_MAKER_2_IMAGES
-              value: |
-                4.3.0=quay.io/strimzi/kafka:1.4.0-kafka-4.3.0
-                4.3.1=quay.io/strimzi/kafka:1.4.0-kafka-4.3.1
-                4.3.2=quay.io/strimzi/kafka:1.4.0-kafka-4.3.2
-                4.4.0=quay.io/strimzi/kafka:1.4.0-kafka-4.4.0
-            - name: STRIMZI_DEFAULT_TOPIC_OPERATOR_IMAGE
-              value: quay.io/strimzi/operator:1.4.0
-            - name: STRIMZI_DEFAULT_USER_OPERATOR_IMAGE
-              value: quay.io/strimzi/operator:1.4.0
-            - name: STRIMZI_DEFAULT_KAFKA_INIT_IMAGE
-              value: quay.io/strimzi/operator:1.4.0
-            - name: STRIMZI_DEFAULT_KAFKA_BRIDGE_IMAGE
-              value: quay.io/strimzi/kafka-bridge:1.3.0
-            - name: STRIMZI_DEFAULT_BUILDAH_IMAGE
-              value: quay.io/strimzi/buildah:1.4.0
-            - name: STRIMZI_DEFAULT_MAVEN_BUILDER
-              value: quay.io/strimzi/maven-builder:1.4.0
-            - name: STRIMZI_OPERATOR_NAMESPACE
-              valueFrom:
-                fieldRef:
-                  fieldPath: metadata.namespace
-            - name: STRIMZI_FEATURE_GATES
-              value: ""
-            - name: STRIMZI_LEADER_ELECTION_ENABLED
-              value: "true"
-            - name: STRIMZI_LEADER_ELECTION_LEASE_NAME
-              value: strimzi-cluster-operator
-            - name: STRIMZI_LEADER_ELECTION_LEASE_NAMESPACE
-              valueFrom:
-                fieldRef:
-                  fieldPath: metadata.namespace
-            - name: STRIMZI_LEADER_ELECTION_IDENTITY
-              valueFrom:
-                fieldRef:
-                  fieldPath: metadata.name
-          image: quay.io/strimzi/operator:1.4.0
-          livenessProbe:
-            httpGet:
-              path: /healthy
-              port: http
-            initialDelaySeconds: 10
-            periodSeconds: 30
-          name: strimzi-cluster-operator
-          ports:
-            - containerPort: 8080
-              name: http
-          readinessProbe:
-            httpGet:
-              path: /ready
-              port: http
-            initialDelaySeconds: 10
-            periodSeconds: 30
-          resources:
-            limits:
-              cpu: 1000m
-              memory: 512Mi
-            requests:
-              cpu: 100m
-              memory: 128Mi
-          securityContext:
-            allowPrivilegeEscalation: false
-            capabilities:
-              drop:
-                - ALL
-            readOnlyRootFilesystem: true
-            runAsNonRoot: true
-            seccompProfile:
-              type: RuntimeDefault
-          volumeMounts:
-            - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
-              name: kube-api-access
-              readOnly: true
-            - mountPath: /tmp
-              name: strimzi-tmp
-            - mountPath: /opt/strimzi/custom-config/
-              name: co-config-volume
-      serviceAccountName: strimzi-cluster-operator
       volumes:
-        - name: kube-api-access
+        - name: "kube-api-access"
           projected:
             defaultMode: 420
             sources:
               - serviceAccountToken:
-                  path: token
+                  path: "token"
               - configMap:
+                  name: "kube-root-ca.crt"
                   items:
-                    - key: ca.crt
-                      path: ca.crt
-                  name: kube-root-ca.crt
+                    - key: "ca.crt"
+                      path: "ca.crt"
               - downwardAPI:
                   items:
-                    - fieldRef:
-                        apiVersion: v1
-                        fieldPath: metadata.namespace
-                      path: namespace
-        - emptyDir:
-            medium: Memory
-            sizeLimit: 1Mi
-          name: strimzi-tmp
-        - configMap:
-            name: strimzi-cluster-operator
-          name: co-config-volume
+                    - path: "namespace"
+                      fieldRef:
+                        apiVersion: "v1"
+                        fieldPath: "metadata.namespace"
+        - name: "strimzi-tmp"
+          emptyDir:
+            medium: "Memory"
+            sizeLimit: "1Mi"
+        - name: "co-config-volume"
+          configMap:
+            name: "strimzi-cluster-operator"
+      containers:
+        - name: "strimzi-cluster-operator"
+          image: "quay.io/strimzi/operator:1.4.0"
+          ports:
+            - containerPort: 8080
+              name: "http"
+          args:
+            - "/opt/strimzi/bin/cluster_operator_run.sh"
+          volumeMounts:
+            - mountPath: "/var/run/secrets/kubernetes.io/serviceaccount"
+              name: "kube-api-access"
+              readOnly: true
+            - name: "strimzi-tmp"
+              mountPath: "/tmp"
+            - name: "co-config-volume"
+              mountPath: "/opt/strimzi/custom-config/"
+          env:
+            - name: "STRIMZI_NAMESPACE"
+              value: "*"
+            - name: "STRIMZI_FULL_RECONCILIATION_INTERVAL_MS"
+              value: "120000"
+            - name: "STRIMZI_OPERATION_TIMEOUT_MS"
+              value: "300000"
+            - name: "STRIMZI_DEFAULT_KAFKA_EXPORTER_IMAGE"
+              value: "quay.io/strimzi/kafka:1.4.0-kafka-4.4.0"
+            - name: "STRIMZI_DEFAULT_EXTRA_METRICS_IMAGE"
+              value: "quay.io/strimzi/kafka:1.4.0-kafka-4.4.0"
+            - name: "STRIMZI_DEFAULT_CRUISE_CONTROL_IMAGE"
+              value: "quay.io/strimzi/kafka:1.4.0-kafka-4.4.0"
+            - name: "STRIMZI_KAFKA_IMAGES"
+              value: "4.3.0=quay.io/strimzi/kafka:1.4.0-kafka-4.3.0\n4.3.1=quay.io/strimzi/kafka:1.4.0-kafka-4.3.1\n4.3.2=quay.io/strimzi/kafka:1.4.0-kafka-4.3.2\n4.4.0=quay.io/strimzi/kafka:1.4.0-kafka-4.4.0\n"
+            - name: "STRIMZI_KAFKA_CONNECT_IMAGES"
+              value: "4.3.0=quay.io/strimzi/kafka:1.4.0-kafka-4.3.0\n4.3.1=quay.io/strimzi/kafka:1.4.0-kafka-4.3.1\n4.3.2=quay.io/strimzi/kafka:1.4.0-kafka-4.3.2\n4.4.0=quay.io/strimzi/kafka:1.4.0-kafka-4.4.0\n"
+            - name: "STRIMZI_KAFKA_MIRROR_MAKER_2_IMAGES"
+              value: "4.3.0=quay.io/strimzi/kafka:1.4.0-kafka-4.3.0\n4.3.1=quay.io/strimzi/kafka:1.4.0-kafka-4.3.1\n4.3.2=quay.io/strimzi/kafka:1.4.0-kafka-4.3.2\n4.4.0=quay.io/strimzi/kafka:1.4.0-kafka-4.4.0\n"
+            - name: "STRIMZI_DEFAULT_TOPIC_OPERATOR_IMAGE"
+              value: "quay.io/strimzi/operator:1.4.0"
+            - name: "STRIMZI_DEFAULT_USER_OPERATOR_IMAGE"
+              value: "quay.io/strimzi/operator:1.4.0"
+            - name: "STRIMZI_DEFAULT_KAFKA_INIT_IMAGE"
+              value: "quay.io/strimzi/operator:1.4.0"
+            - name: "STRIMZI_DEFAULT_KAFKA_BRIDGE_IMAGE"
+              value: "quay.io/strimzi/kafka-bridge:1.3.0"
+            - name: "STRIMZI_DEFAULT_BUILDAH_IMAGE"
+              value: "quay.io/strimzi/buildah:1.4.0"
+            - name: "STRIMZI_DEFAULT_MAVEN_BUILDER"
+              value: "quay.io/strimzi/maven-builder:1.4.0"
+            - name: "STRIMZI_OPERATOR_NAMESPACE"
+              valueFrom:
+                fieldRef:
+                  fieldPath: "metadata.namespace"
+            - name: "STRIMZI_FEATURE_GATES"
+              value: ""
+            - name: "STRIMZI_LEADER_ELECTION_ENABLED"
+              value: "true"
+            - name: "STRIMZI_LEADER_ELECTION_LEASE_NAME"
+              value: "strimzi-cluster-operator"
+            - name: "STRIMZI_LEADER_ELECTION_LEASE_NAMESPACE"
+              valueFrom:
+                fieldRef:
+                  fieldPath: "metadata.namespace"
+            - name: "STRIMZI_LEADER_ELECTION_IDENTITY"
+              valueFrom:
+                fieldRef:
+                  fieldPath: "metadata.name"
+          livenessProbe:
+            httpGet:
+              path: "/healthy"
+              port: "http"
+            initialDelaySeconds: 10
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: "/ready"
+              port: "http"
+            initialDelaySeconds: 10
+            periodSeconds: 30
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - "ALL"
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            seccompProfile:
+              type: "RuntimeDefault"
+          resources:
+            limits:
+              cpu: "1000m"
+              memory: "512Mi"
+            requests:
+              cpu: "100m"
+              memory: "128Mi"

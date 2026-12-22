@@ -1,2152 +1,1702 @@
-apiVersion: apiextensions.k8s.io/v1
-kind: CustomResourceDefinition
+apiVersion: "apiextensions.k8s.io/v1"
+kind: "CustomResourceDefinition"
 metadata:
   annotations:
-    argocd.argoproj.io/sync-options: Prune=confirm,Delete=confirm
-    controller-gen.kubebuilder.io/version: v0.20.1
-  name: bindings.rabbitmq.com
+    controller-gen.kubebuilder.io/version: "v0.20.1"
+    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
+  name: "bindings.rabbitmq.com"
 spec:
-  group: rabbitmq.com
+  group: "rabbitmq.com"
   names:
     categories:
-      - rabbitmq
-    kind: Binding
-    listKind: BindingList
-    plural: bindings
-    singular: binding
-  scope: Namespaced
+      - "rabbitmq"
+    kind: "Binding"
+    listKind: "BindingList"
+    plural: "bindings"
+    singular: "binding"
+  scope: "Namespaced"
   versions:
-    - name: v1beta1
+    - name: "v1beta1"
       schema:
         openAPIV3Schema:
-          description: Binding is the Schema for the bindings API
+          description: "Binding is the Schema for the bindings API"
           properties:
             apiVersion:
-              description: |-
-                APIVersion defines the versioned schema of this representation of an object.
-                Servers should convert recognized schemas to the latest internal value, and
-                may reject unrecognized values.
-                More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
-              type: string
+              description: "APIVersion defines the versioned schema of this representation of an object.\nServers should convert recognized schemas to the latest internal value, and\nmay reject unrecognized values.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources"
+              type: "string"
             kind:
-              description: |-
-                Kind is a string value representing the REST resource this object represents.
-                Servers may infer this from the endpoint the client submits requests to.
-                Cannot be updated.
-                In CamelCase.
-                More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
-              type: string
+              description: "Kind is a string value representing the REST resource this object represents.\nServers may infer this from the endpoint the client submits requests to.\nCannot be updated.\nIn CamelCase.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds"
+              type: "string"
             metadata:
-              type: object
+              type: "object"
             spec:
-              description: BindingSpec defines the desired state of Binding
+              description: "BindingSpec defines the desired state of Binding"
               properties:
                 arguments:
-                  description: Cannot be updated
-                  type: object
+                  description: "Cannot be updated"
+                  type: "object"
                   x-kubernetes-preserve-unknown-fields: true
                 destination:
-                  description: Cannot be updated
-                  type: string
+                  description: "Cannot be updated"
+                  type: "string"
                 destinationType:
-                  description: Cannot be updated
+                  description: "Cannot be updated"
                   enum:
-                    - exchange
-                    - queue
-                  type: string
+                    - "exchange"
+                    - "queue"
+                  type: "string"
                 rabbitmqClusterReference:
-                  description: |-
-                    Reference to the RabbitmqCluster that the binding will be created in.
-                    Required property.
+                  description: "Reference to the RabbitmqCluster that the binding will be created in.\nRequired property."
                   properties:
                     connectionSecret:
-                      description: |-
-                        Secret contains the http management uri for the RabbitMQ cluster.
-                        The Secret must contain the key `uri`, `username` and `password` or operator will error.
-                        Have to set either name or connectionSecret, but not both.
+                      description: "Secret contains the http management uri for the RabbitMQ cluster.\nThe Secret must contain the key `uri`, `username` and `password` or operator will error.\nHave to set either name or connectionSecret, but not both."
                       properties:
                         name:
                           default: ""
-                          description: |-
-                            Name of the referent.
-                            This field is effectively required, but due to backwards compatibility is
-                            allowed to be empty. Instances of this type with an empty value here are
-                            almost certainly wrong.
-                            More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
-                          type: string
-                      type: object
-                      x-kubernetes-map-type: atomic
+                          description: "Name of the referent.\nThis field is effectively required, but due to backwards compatibility is\nallowed to be empty. Instances of this type with an empty value here are\nalmost certainly wrong.\nMore info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names"
+                          type: "string"
+                      type: "object"
+                      x-kubernetes-map-type: "atomic"
                     name:
-                      description: |-
-                        The name of the RabbitMQ cluster to reference.
-                        Have to set either name or connectionSecret, but not both.
-                      type: string
+                      description: "The name of the RabbitMQ cluster to reference.\nHave to set either name or connectionSecret, but not both."
+                      type: "string"
                     namespace:
-                      description: |-
-                        The namespace of the RabbitMQ cluster to reference.
-                        Defaults to the namespace of the requested resource if omitted.
-                      type: string
-                  type: object
+                      description: "The namespace of the RabbitMQ cluster to reference.\nDefaults to the namespace of the requested resource if omitted."
+                      type: "string"
+                  type: "object"
                 routingKey:
-                  description: Cannot be updated
-                  type: string
+                  description: "Cannot be updated"
+                  type: "string"
                 source:
-                  description: Cannot be updated
-                  type: string
+                  description: "Cannot be updated"
+                  type: "string"
                 vhost:
-                  default: /
-                  description: Default to vhost '/'; cannot be updated
-                  type: string
+                  default: "/"
+                  description: "Default to vhost '/'; cannot be updated"
+                  type: "string"
               required:
-                - rabbitmqClusterReference
-              type: object
+                - "rabbitmqClusterReference"
+              type: "object"
             status:
-              description: BindingStatus defines the observed state of Binding
+              description: "BindingStatus defines the observed state of Binding"
               properties:
                 conditions:
                   items:
                     properties:
                       lastTransitionTime:
-                        description: The last time this Condition status changed.
-                        format: date-time
-                        type: string
+                        description: "The last time this Condition status changed."
+                        format: "date-time"
+                        type: "string"
                       message:
-                        description: Full text reason for current status of the condition.
-                        type: string
+                        description: "Full text reason for current status of the condition."
+                        type: "string"
                       reason:
-                        description: One word, camel-case reason for current status of the condition.
-                        type: string
+                        description: "One word, camel-case reason for current status of the condition."
+                        type: "string"
                       status:
-                        description: True, False, or Unknown
-                        type: string
+                        description: "True, False, or Unknown"
+                        type: "string"
                       type:
-                        description: Type indicates the scope of the custom resource status addressed by the condition.
-                        type: string
+                        description: "Type indicates the scope of the custom resource status addressed by the condition."
+                        type: "string"
                     required:
-                      - status
-                      - type
-                    type: object
-                  type: array
+                      - "status"
+                      - "type"
+                    type: "object"
+                  type: "array"
                 observedGeneration:
-                  description: |-
-                    observedGeneration is the most recent successful generation observed for this Binding. It corresponds to the
-                    Binding's generation, which is updated on mutation by the API Server.
-                  format: int64
-                  type: integer
-              type: object
-          type: object
+                  description: "observedGeneration is the most recent successful generation observed for this Binding. It corresponds to the\nBinding's generation, which is updated on mutation by the API Server."
+                  format: "int64"
+                  type: "integer"
+              type: "object"
+          type: "object"
       served: true
       storage: true
       subresources:
         status: {}
 ---
-apiVersion: apiextensions.k8s.io/v1
-kind: CustomResourceDefinition
+apiVersion: "apiextensions.k8s.io/v1"
+kind: "CustomResourceDefinition"
 metadata:
   annotations:
-    argocd.argoproj.io/sync-options: Prune=confirm,Delete=confirm
-    controller-gen.kubebuilder.io/version: v0.20.1
-  name: exchanges.rabbitmq.com
+    controller-gen.kubebuilder.io/version: "v0.20.1"
+    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
+  name: "exchanges.rabbitmq.com"
 spec:
-  group: rabbitmq.com
+  group: "rabbitmq.com"
   names:
     categories:
-      - rabbitmq
-    kind: Exchange
-    listKind: ExchangeList
-    plural: exchanges
-    singular: exchange
-  scope: Namespaced
+      - "rabbitmq"
+    kind: "Exchange"
+    listKind: "ExchangeList"
+    plural: "exchanges"
+    singular: "exchange"
+  scope: "Namespaced"
   versions:
-    - name: v1beta1
+    - name: "v1beta1"
       schema:
         openAPIV3Schema:
-          description: Exchange is the Schema for the exchanges API
+          description: "Exchange is the Schema for the exchanges API"
           properties:
             apiVersion:
-              description: |-
-                APIVersion defines the versioned schema of this representation of an object.
-                Servers should convert recognized schemas to the latest internal value, and
-                may reject unrecognized values.
-                More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
-              type: string
+              description: "APIVersion defines the versioned schema of this representation of an object.\nServers should convert recognized schemas to the latest internal value, and\nmay reject unrecognized values.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources"
+              type: "string"
             kind:
-              description: |-
-                Kind is a string value representing the REST resource this object represents.
-                Servers may infer this from the endpoint the client submits requests to.
-                Cannot be updated.
-                In CamelCase.
-                More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
-              type: string
+              description: "Kind is a string value representing the REST resource this object represents.\nServers may infer this from the endpoint the client submits requests to.\nCannot be updated.\nIn CamelCase.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds"
+              type: "string"
             metadata:
-              type: object
+              type: "object"
             spec:
-              description: ExchangeSpec defines the desired state of Exchange
+              description: "ExchangeSpec defines the desired state of Exchange"
               properties:
                 arguments:
-                  type: object
+                  type: "object"
                   x-kubernetes-preserve-unknown-fields: true
                 autoDelete:
-                  description: Cannot be updated
-                  type: boolean
+                  description: "Cannot be updated"
+                  type: "boolean"
                 durable:
-                  description: Cannot be updated
-                  type: boolean
+                  description: "Cannot be updated"
+                  type: "boolean"
                 name:
-                  description: Required property; cannot be updated
-                  type: string
+                  description: "Required property; cannot be updated"
+                  type: "string"
                 rabbitmqClusterReference:
-                  description: |-
-                    Reference to the RabbitmqCluster that the exchange will be created in.
-                    Required property.
+                  description: "Reference to the RabbitmqCluster that the exchange will be created in.\nRequired property."
                   properties:
                     connectionSecret:
-                      description: |-
-                        Secret contains the http management uri for the RabbitMQ cluster.
-                        The Secret must contain the key `uri`, `username` and `password` or operator will error.
-                        Have to set either name or connectionSecret, but not both.
+                      description: "Secret contains the http management uri for the RabbitMQ cluster.\nThe Secret must contain the key `uri`, `username` and `password` or operator will error.\nHave to set either name or connectionSecret, but not both."
                       properties:
                         name:
                           default: ""
-                          description: |-
-                            Name of the referent.
-                            This field is effectively required, but due to backwards compatibility is
-                            allowed to be empty. Instances of this type with an empty value here are
-                            almost certainly wrong.
-                            More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
-                          type: string
-                      type: object
-                      x-kubernetes-map-type: atomic
+                          description: "Name of the referent.\nThis field is effectively required, but due to backwards compatibility is\nallowed to be empty. Instances of this type with an empty value here are\nalmost certainly wrong.\nMore info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names"
+                          type: "string"
+                      type: "object"
+                      x-kubernetes-map-type: "atomic"
                     name:
-                      description: |-
-                        The name of the RabbitMQ cluster to reference.
-                        Have to set either name or connectionSecret, but not both.
-                      type: string
+                      description: "The name of the RabbitMQ cluster to reference.\nHave to set either name or connectionSecret, but not both."
+                      type: "string"
                     namespace:
-                      description: |-
-                        The namespace of the RabbitMQ cluster to reference.
-                        Defaults to the namespace of the requested resource if omitted.
-                      type: string
-                  type: object
+                      description: "The namespace of the RabbitMQ cluster to reference.\nDefaults to the namespace of the requested resource if omitted."
+                      type: "string"
+                  type: "object"
                 type:
-                  default: direct
-                  description: Cannot be updated
-                  type: string
+                  default: "direct"
+                  description: "Cannot be updated"
+                  type: "string"
                 vhost:
-                  default: /
-                  description: Default to vhost '/'; cannot be updated
-                  type: string
+                  default: "/"
+                  description: "Default to vhost '/'; cannot be updated"
+                  type: "string"
               required:
-                - name
-                - rabbitmqClusterReference
-              type: object
+                - "name"
+                - "rabbitmqClusterReference"
+              type: "object"
             status:
-              description: ExchangeStatus defines the observed state of Exchange
+              description: "ExchangeStatus defines the observed state of Exchange"
               properties:
                 conditions:
                   items:
                     properties:
                       lastTransitionTime:
-                        description: The last time this Condition status changed.
-                        format: date-time
-                        type: string
+                        description: "The last time this Condition status changed."
+                        format: "date-time"
+                        type: "string"
                       message:
-                        description: Full text reason for current status of the condition.
-                        type: string
+                        description: "Full text reason for current status of the condition."
+                        type: "string"
                       reason:
-                        description: One word, camel-case reason for current status of the condition.
-                        type: string
+                        description: "One word, camel-case reason for current status of the condition."
+                        type: "string"
                       status:
-                        description: True, False, or Unknown
-                        type: string
+                        description: "True, False, or Unknown"
+                        type: "string"
                       type:
-                        description: Type indicates the scope of the custom resource status addressed by the condition.
-                        type: string
+                        description: "Type indicates the scope of the custom resource status addressed by the condition."
+                        type: "string"
                     required:
-                      - status
-                      - type
-                    type: object
-                  type: array
+                      - "status"
+                      - "type"
+                    type: "object"
+                  type: "array"
                 observedGeneration:
-                  description: |-
-                    observedGeneration is the most recent successful generation observed for this Exchange. It corresponds to the
-                    Exchange's generation, which is updated on mutation by the API Server.
-                  format: int64
-                  type: integer
-              type: object
-          type: object
+                  description: "observedGeneration is the most recent successful generation observed for this Exchange. It corresponds to the\nExchange's generation, which is updated on mutation by the API Server."
+                  format: "int64"
+                  type: "integer"
+              type: "object"
+          type: "object"
       served: true
       storage: true
       subresources:
         status: {}
 ---
-apiVersion: apiextensions.k8s.io/v1
-kind: CustomResourceDefinition
+apiVersion: "apiextensions.k8s.io/v1"
+kind: "CustomResourceDefinition"
 metadata:
   annotations:
-    argocd.argoproj.io/sync-options: Prune=confirm,Delete=confirm
-    controller-gen.kubebuilder.io/version: v0.20.1
-  name: federations.rabbitmq.com
+    controller-gen.kubebuilder.io/version: "v0.20.1"
+    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
+  name: "federations.rabbitmq.com"
 spec:
-  group: rabbitmq.com
+  group: "rabbitmq.com"
   names:
     categories:
-      - rabbitmq
-    kind: Federation
-    listKind: FederationList
-    plural: federations
-    singular: federation
-  scope: Namespaced
+      - "rabbitmq"
+    kind: "Federation"
+    listKind: "FederationList"
+    plural: "federations"
+    singular: "federation"
+  scope: "Namespaced"
   versions:
-    - name: v1beta1
+    - name: "v1beta1"
       schema:
         openAPIV3Schema:
-          description: Federation is the Schema for the federations API
+          description: "Federation is the Schema for the federations API"
           properties:
             apiVersion:
-              description: |-
-                APIVersion defines the versioned schema of this representation of an object.
-                Servers should convert recognized schemas to the latest internal value, and
-                may reject unrecognized values.
-                More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
-              type: string
+              description: "APIVersion defines the versioned schema of this representation of an object.\nServers should convert recognized schemas to the latest internal value, and\nmay reject unrecognized values.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources"
+              type: "string"
             kind:
-              description: |-
-                Kind is a string value representing the REST resource this object represents.
-                Servers may infer this from the endpoint the client submits requests to.
-                Cannot be updated.
-                In CamelCase.
-                More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
-              type: string
+              description: "Kind is a string value representing the REST resource this object represents.\nServers may infer this from the endpoint the client submits requests to.\nCannot be updated.\nIn CamelCase.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds"
+              type: "string"
             metadata:
-              type: object
+              type: "object"
             spec:
-              description: |-
-                FederationSpec defines the desired state of Federation
-                For how to configure federation upstreams, see: https://www.rabbitmq.com/federation-reference.html.
+              description: "FederationSpec defines the desired state of Federation\nFor how to configure federation upstreams, see: https://www.rabbitmq.com/federation-reference.html."
               properties:
                 ackMode:
                   enum:
-                    - on-confirm
-                    - on-publish
-                    - no-ack
-                  type: string
+                    - "on-confirm"
+                    - "on-publish"
+                    - "no-ack"
+                  type: "string"
                 deletionPolicy:
-                  default: delete
-                  description: |-
-                    DeletionPolicy defines the behavior of federation in the RabbitMQ cluster when the corresponding custom resource is deleted.
-                    Can be set to 'delete' or 'retain'. Default is 'delete'.
+                  default: "delete"
+                  description: "DeletionPolicy defines the behavior of federation in the RabbitMQ cluster when the corresponding custom resource is deleted.\nCan be set to 'delete' or 'retain'. Default is 'delete'."
                   enum:
-                    - delete
-                    - retain
-                  type: string
+                    - "delete"
+                    - "retain"
+                  type: "string"
                 exchange:
-                  type: string
+                  type: "string"
                 expires:
-                  type: integer
+                  type: "integer"
                 maxHops:
-                  type: integer
+                  type: "integer"
                 messageTTL:
-                  type: integer
+                  type: "integer"
                 name:
-                  description: Required property; cannot be updated
-                  type: string
+                  description: "Required property; cannot be updated"
+                  type: "string"
                 prefetch-count:
-                  type: integer
+                  type: "integer"
                 queue:
-                  type: string
+                  type: "string"
                 queueType:
-                  description: |-
-                    The queue type of the internal upstream queue used by exchange federation.
-                    Defaults to classic (a single replica queue type). Set to quorum to use a replicated queue type.
-                    Changing the queue type will delete and recreate the upstream queue by default.
-                    This may lead to messages getting lost or not routed anywhere during the re-declaration.
-                    To avoid that, set resource-cleanup-mode key to never.
-                    This requires manually deleting the old upstream queue so that it can be recreated with the new type.
+                  description: "The queue type of the internal upstream queue used by exchange federation.\nDefaults to classic (a single replica queue type). Set to quorum to use a replicated queue type.\nChanging the queue type will delete and recreate the upstream queue by default.\nThis may lead to messages getting lost or not routed anywhere during the re-declaration.\nTo avoid that, set resource-cleanup-mode key to never.\nThis requires manually deleting the old upstream queue so that it can be recreated with the new type."
                   enum:
-                    - classic
-                    - quorum
-                  type: string
+                    - "classic"
+                    - "quorum"
+                  type: "string"
                 rabbitmqClusterReference:
-                  description: |-
-                    Reference to the RabbitmqCluster that this federation upstream will be created in.
-                    Required property.
+                  description: "Reference to the RabbitmqCluster that this federation upstream will be created in.\nRequired property."
                   properties:
                     connectionSecret:
-                      description: |-
-                        Secret contains the http management uri for the RabbitMQ cluster.
-                        The Secret must contain the key `uri`, `username` and `password` or operator will error.
-                        Have to set either name or connectionSecret, but not both.
+                      description: "Secret contains the http management uri for the RabbitMQ cluster.\nThe Secret must contain the key `uri`, `username` and `password` or operator will error.\nHave to set either name or connectionSecret, but not both."
                       properties:
                         name:
                           default: ""
-                          description: |-
-                            Name of the referent.
-                            This field is effectively required, but due to backwards compatibility is
-                            allowed to be empty. Instances of this type with an empty value here are
-                            almost certainly wrong.
-                            More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
-                          type: string
-                      type: object
-                      x-kubernetes-map-type: atomic
+                          description: "Name of the referent.\nThis field is effectively required, but due to backwards compatibility is\nallowed to be empty. Instances of this type with an empty value here are\nalmost certainly wrong.\nMore info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names"
+                          type: "string"
+                      type: "object"
+                      x-kubernetes-map-type: "atomic"
                     name:
-                      description: |-
-                        The name of the RabbitMQ cluster to reference.
-                        Have to set either name or connectionSecret, but not both.
-                      type: string
+                      description: "The name of the RabbitMQ cluster to reference.\nHave to set either name or connectionSecret, but not both."
+                      type: "string"
                     namespace:
-                      description: |-
-                        The namespace of the RabbitMQ cluster to reference.
-                        Defaults to the namespace of the requested resource if omitted.
-                      type: string
-                  type: object
+                      description: "The namespace of the RabbitMQ cluster to reference.\nDefaults to the namespace of the requested resource if omitted."
+                      type: "string"
+                  type: "object"
                 reconnectDelay:
-                  type: integer
+                  type: "integer"
                 resourceCleanupMode:
-                  description: |-
-                    Whether to delete the internal upstream queue when federation links stop.
-                    By default, the internal upstream queue is deleted immediately when a federation link stops.
-                    Set to never to keep the upstream queue around and collect messages even when changing federation configuration.
+                  description: "Whether to delete the internal upstream queue when federation links stop.\nBy default, the internal upstream queue is deleted immediately when a federation link stops.\nSet to never to keep the upstream queue around and collect messages even when changing federation configuration."
                   enum:
-                    - default
-                    - never
-                  type: string
+                    - "default"
+                    - "never"
+                  type: "string"
                 trustUserId:
-                  type: boolean
+                  type: "boolean"
                 uriSecret:
-                  description: |-
-                    Secret contains the AMQP URI(s) for the upstream.
-                    The Secret must contain the key `uri` or operator will error.
-                    `uri` should be one or multiple uris separated by ','.
-                    Required property.
+                  description: "Secret contains the AMQP URI(s) for the upstream.\nThe Secret must contain the key `uri` or operator will error.\n`uri` should be one or multiple uris separated by ','.\nRequired property."
                   properties:
                     name:
                       default: ""
-                      description: |-
-                        Name of the referent.
-                        This field is effectively required, but due to backwards compatibility is
-                        allowed to be empty. Instances of this type with an empty value here are
-                        almost certainly wrong.
-                        More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
-                      type: string
-                  type: object
-                  x-kubernetes-map-type: atomic
+                      description: "Name of the referent.\nThis field is effectively required, but due to backwards compatibility is\nallowed to be empty. Instances of this type with an empty value here are\nalmost certainly wrong.\nMore info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names"
+                      type: "string"
+                  type: "object"
+                  x-kubernetes-map-type: "atomic"
                 vhost:
-                  default: /
-                  description: Default to vhost '/'; cannot be updated
-                  type: string
+                  default: "/"
+                  description: "Default to vhost '/'; cannot be updated"
+                  type: "string"
               required:
-                - name
-                - rabbitmqClusterReference
-                - uriSecret
-              type: object
+                - "name"
+                - "rabbitmqClusterReference"
+                - "uriSecret"
+              type: "object"
             status:
-              description: FederationStatus defines the observed state of Federation
+              description: "FederationStatus defines the observed state of Federation"
               properties:
                 conditions:
                   items:
                     properties:
                       lastTransitionTime:
-                        description: The last time this Condition status changed.
-                        format: date-time
-                        type: string
+                        description: "The last time this Condition status changed."
+                        format: "date-time"
+                        type: "string"
                       message:
-                        description: Full text reason for current status of the condition.
-                        type: string
+                        description: "Full text reason for current status of the condition."
+                        type: "string"
                       reason:
-                        description: One word, camel-case reason for current status of the condition.
-                        type: string
+                        description: "One word, camel-case reason for current status of the condition."
+                        type: "string"
                       status:
-                        description: True, False, or Unknown
-                        type: string
+                        description: "True, False, or Unknown"
+                        type: "string"
                       type:
-                        description: Type indicates the scope of the custom resource status addressed by the condition.
-                        type: string
+                        description: "Type indicates the scope of the custom resource status addressed by the condition."
+                        type: "string"
                     required:
-                      - status
-                      - type
-                    type: object
-                  type: array
+                      - "status"
+                      - "type"
+                    type: "object"
+                  type: "array"
                 observedGeneration:
-                  description: |-
-                    observedGeneration is the most recent successful generation observed for this Federation. It corresponds to the
-                    Federation's generation, which is updated on mutation by the API Server.
-                  format: int64
-                  type: integer
-              type: object
-          type: object
+                  description: "observedGeneration is the most recent successful generation observed for this Federation. It corresponds to the\nFederation's generation, which is updated on mutation by the API Server."
+                  format: "int64"
+                  type: "integer"
+              type: "object"
+          type: "object"
       served: true
       storage: true
       subresources:
         status: {}
 ---
-apiVersion: apiextensions.k8s.io/v1
-kind: CustomResourceDefinition
+apiVersion: "apiextensions.k8s.io/v1"
+kind: "CustomResourceDefinition"
 metadata:
   annotations:
-    argocd.argoproj.io/sync-options: Prune=confirm,Delete=confirm
-    controller-gen.kubebuilder.io/version: v0.20.1
-  name: operatorpolicies.rabbitmq.com
+    controller-gen.kubebuilder.io/version: "v0.20.1"
+    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
+  name: "operatorpolicies.rabbitmq.com"
 spec:
-  group: rabbitmq.com
+  group: "rabbitmq.com"
   names:
     categories:
-      - rabbitmq
-    kind: OperatorPolicy
-    listKind: OperatorPolicyList
-    plural: operatorpolicies
-    singular: operatorpolicy
-  scope: Namespaced
+      - "rabbitmq"
+    kind: "OperatorPolicy"
+    listKind: "OperatorPolicyList"
+    plural: "operatorpolicies"
+    singular: "operatorpolicy"
+  scope: "Namespaced"
   versions:
-    - name: v1beta1
+    - name: "v1beta1"
       schema:
         openAPIV3Schema:
-          description: OperatorPolicy is the Schema for the operator policies API
+          description: "OperatorPolicy is the Schema for the operator policies API"
           properties:
             apiVersion:
-              description: |-
-                APIVersion defines the versioned schema of this representation of an object.
-                Servers should convert recognized schemas to the latest internal value, and
-                may reject unrecognized values.
-                More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
-              type: string
+              description: "APIVersion defines the versioned schema of this representation of an object.\nServers should convert recognized schemas to the latest internal value, and\nmay reject unrecognized values.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources"
+              type: "string"
             kind:
-              description: |-
-                Kind is a string value representing the REST resource this object represents.
-                Servers may infer this from the endpoint the client submits requests to.
-                Cannot be updated.
-                In CamelCase.
-                More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
-              type: string
+              description: "Kind is a string value representing the REST resource this object represents.\nServers may infer this from the endpoint the client submits requests to.\nCannot be updated.\nIn CamelCase.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds"
+              type: "string"
             metadata:
-              type: object
+              type: "object"
             spec:
-              description: |-
-                OperatorPolicySpec defines the desired state of OperatorPolicy
-                https://www.rabbitmq.com/parameters.html#operator-policies
+              description: "OperatorPolicySpec defines the desired state of OperatorPolicy\nhttps://www.rabbitmq.com/parameters.html#operator-policies"
               properties:
                 applyTo:
-                  default: queues
-                  description: |-
-                    What this operator policy applies to: 'queues', 'classic_queues', 'quorum_queues', 'streams'.
-                    Default to 'queues'.
+                  default: "queues"
+                  description: "What this operator policy applies to: 'queues', 'classic_queues', 'quorum_queues', 'streams'.\nDefault to 'queues'."
                   enum:
-                    - queues
-                    - classic_queues
-                    - quorum_queues
-                    - streams
-                  type: string
+                    - "queues"
+                    - "classic_queues"
+                    - "quorum_queues"
+                    - "streams"
+                  type: "string"
                 definition:
-                  description: OperatorPolicy definition. Required property.
-                  type: object
+                  description: "OperatorPolicy definition. Required property."
+                  type: "object"
                   x-kubernetes-preserve-unknown-fields: true
                 name:
-                  description: Required property; cannot be updated
-                  type: string
+                  description: "Required property; cannot be updated"
+                  type: "string"
                 pattern:
-                  description: |-
-                    Regular expression pattern used to match queues, e.g. "^my-queue$".
-                    Required property.
-                  type: string
+                  description: "Regular expression pattern used to match queues, e.g. \"^my-queue$\".\nRequired property."
+                  type: "string"
                 priority:
                   default: 0
-                  description: |-
-                    Default to '0'.
-                    In the event that more than one operator policy can match a given queue, the operator policy with the greatest priority applies.
-                  type: integer
+                  description: "Default to '0'.\nIn the event that more than one operator policy can match a given queue, the operator policy with the greatest priority applies."
+                  type: "integer"
                 rabbitmqClusterReference:
-                  description: |-
-                    Reference to the RabbitmqCluster that the operator policy will be created in.
-                    Required property.
+                  description: "Reference to the RabbitmqCluster that the operator policy will be created in.\nRequired property."
                   properties:
                     connectionSecret:
-                      description: |-
-                        Secret contains the http management uri for the RabbitMQ cluster.
-                        The Secret must contain the key `uri`, `username` and `password` or operator will error.
-                        Have to set either name or connectionSecret, but not both.
+                      description: "Secret contains the http management uri for the RabbitMQ cluster.\nThe Secret must contain the key `uri`, `username` and `password` or operator will error.\nHave to set either name or connectionSecret, but not both."
                       properties:
                         name:
                           default: ""
-                          description: |-
-                            Name of the referent.
-                            This field is effectively required, but due to backwards compatibility is
-                            allowed to be empty. Instances of this type with an empty value here are
-                            almost certainly wrong.
-                            More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
-                          type: string
-                      type: object
-                      x-kubernetes-map-type: atomic
+                          description: "Name of the referent.\nThis field is effectively required, but due to backwards compatibility is\nallowed to be empty. Instances of this type with an empty value here are\nalmost certainly wrong.\nMore info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names"
+                          type: "string"
+                      type: "object"
+                      x-kubernetes-map-type: "atomic"
                     name:
-                      description: |-
-                        The name of the RabbitMQ cluster to reference.
-                        Have to set either name or connectionSecret, but not both.
-                      type: string
+                      description: "The name of the RabbitMQ cluster to reference.\nHave to set either name or connectionSecret, but not both."
+                      type: "string"
                     namespace:
-                      description: |-
-                        The namespace of the RabbitMQ cluster to reference.
-                        Defaults to the namespace of the requested resource if omitted.
-                      type: string
-                  type: object
+                      description: "The namespace of the RabbitMQ cluster to reference.\nDefaults to the namespace of the requested resource if omitted."
+                      type: "string"
+                  type: "object"
                 vhost:
-                  default: /
-                  description: Default to vhost '/'; cannot be updated
-                  type: string
+                  default: "/"
+                  description: "Default to vhost '/'; cannot be updated"
+                  type: "string"
               required:
-                - definition
-                - name
-                - pattern
-                - rabbitmqClusterReference
-              type: object
+                - "definition"
+                - "name"
+                - "pattern"
+                - "rabbitmqClusterReference"
+              type: "object"
             status:
-              description: OperatorPolicyStatus defines the observed state of OperatorPolicy
+              description: "OperatorPolicyStatus defines the observed state of OperatorPolicy"
               properties:
                 conditions:
                   items:
                     properties:
                       lastTransitionTime:
-                        description: The last time this Condition status changed.
-                        format: date-time
-                        type: string
+                        description: "The last time this Condition status changed."
+                        format: "date-time"
+                        type: "string"
                       message:
-                        description: Full text reason for current status of the condition.
-                        type: string
+                        description: "Full text reason for current status of the condition."
+                        type: "string"
                       reason:
-                        description: One word, camel-case reason for current status of the condition.
-                        type: string
+                        description: "One word, camel-case reason for current status of the condition."
+                        type: "string"
                       status:
-                        description: True, False, or Unknown
-                        type: string
+                        description: "True, False, or Unknown"
+                        type: "string"
                       type:
-                        description: Type indicates the scope of the custom resource status addressed by the condition.
-                        type: string
+                        description: "Type indicates the scope of the custom resource status addressed by the condition."
+                        type: "string"
                     required:
-                      - status
-                      - type
-                    type: object
-                  type: array
+                      - "status"
+                      - "type"
+                    type: "object"
+                  type: "array"
                 observedGeneration:
-                  description: |-
-                    observedGeneration is the most recent successful generation observed for this OperatorPolicy. It corresponds to the
-                    OperatorPolicy's generation, which is updated on mutation by the API Server.
-                  format: int64
-                  type: integer
-              type: object
-          type: object
+                  description: "observedGeneration is the most recent successful generation observed for this OperatorPolicy. It corresponds to the\nOperatorPolicy's generation, which is updated on mutation by the API Server."
+                  format: "int64"
+                  type: "integer"
+              type: "object"
+          type: "object"
       served: true
       storage: true
       subresources:
         status: {}
 ---
-apiVersion: apiextensions.k8s.io/v1
-kind: CustomResourceDefinition
+apiVersion: "apiextensions.k8s.io/v1"
+kind: "CustomResourceDefinition"
 metadata:
   annotations:
-    argocd.argoproj.io/sync-options: Prune=confirm,Delete=confirm
-    controller-gen.kubebuilder.io/version: v0.20.1
-  name: permissions.rabbitmq.com
+    controller-gen.kubebuilder.io/version: "v0.20.1"
+    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
+  name: "permissions.rabbitmq.com"
 spec:
-  group: rabbitmq.com
+  group: "rabbitmq.com"
   names:
     categories:
-      - rabbitmq
-    kind: Permission
-    listKind: PermissionList
-    plural: permissions
-    singular: permission
-  scope: Namespaced
+      - "rabbitmq"
+    kind: "Permission"
+    listKind: "PermissionList"
+    plural: "permissions"
+    singular: "permission"
+  scope: "Namespaced"
   versions:
-    - name: v1beta1
+    - name: "v1beta1"
       schema:
         openAPIV3Schema:
-          description: Permission is the Schema for the permissions API
+          description: "Permission is the Schema for the permissions API"
           properties:
             apiVersion:
-              description: |-
-                APIVersion defines the versioned schema of this representation of an object.
-                Servers should convert recognized schemas to the latest internal value, and
-                may reject unrecognized values.
-                More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
-              type: string
+              description: "APIVersion defines the versioned schema of this representation of an object.\nServers should convert recognized schemas to the latest internal value, and\nmay reject unrecognized values.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources"
+              type: "string"
             kind:
-              description: |-
-                Kind is a string value representing the REST resource this object represents.
-                Servers may infer this from the endpoint the client submits requests to.
-                Cannot be updated.
-                In CamelCase.
-                More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
-              type: string
+              description: "Kind is a string value representing the REST resource this object represents.\nServers may infer this from the endpoint the client submits requests to.\nCannot be updated.\nIn CamelCase.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds"
+              type: "string"
             metadata:
-              type: object
+              type: "object"
             spec:
-              description: PermissionSpec defines the desired state of Permission
+              description: "PermissionSpec defines the desired state of Permission"
               properties:
                 permissions:
-                  description: |-
-                    Permissions to grant to the user in the specific vhost; required property.
-                    See RabbitMQ doc for more information: https://www.rabbitmq.com/access-control.html#user-management
+                  description: "Permissions to grant to the user in the specific vhost; required property.\nSee RabbitMQ doc for more information: https://www.rabbitmq.com/access-control.html#user-management"
                   properties:
                     configure:
-                      type: string
+                      type: "string"
                     read:
-                      type: string
+                      type: "string"
                     write:
-                      type: string
-                  type: object
+                      type: "string"
+                  type: "object"
                 rabbitmqClusterReference:
-                  description: |-
-                    Reference to the RabbitmqCluster that both the provided user and vhost are.
-                    Required property.
+                  description: "Reference to the RabbitmqCluster that both the provided user and vhost are.\nRequired property."
                   properties:
                     connectionSecret:
-                      description: |-
-                        Secret contains the http management uri for the RabbitMQ cluster.
-                        The Secret must contain the key `uri`, `username` and `password` or operator will error.
-                        Have to set either name or connectionSecret, but not both.
+                      description: "Secret contains the http management uri for the RabbitMQ cluster.\nThe Secret must contain the key `uri`, `username` and `password` or operator will error.\nHave to set either name or connectionSecret, but not both."
                       properties:
                         name:
                           default: ""
-                          description: |-
-                            Name of the referent.
-                            This field is effectively required, but due to backwards compatibility is
-                            allowed to be empty. Instances of this type with an empty value here are
-                            almost certainly wrong.
-                            More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
-                          type: string
-                      type: object
-                      x-kubernetes-map-type: atomic
+                          description: "Name of the referent.\nThis field is effectively required, but due to backwards compatibility is\nallowed to be empty. Instances of this type with an empty value here are\nalmost certainly wrong.\nMore info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names"
+                          type: "string"
+                      type: "object"
+                      x-kubernetes-map-type: "atomic"
                     name:
-                      description: |-
-                        The name of the RabbitMQ cluster to reference.
-                        Have to set either name or connectionSecret, but not both.
-                      type: string
+                      description: "The name of the RabbitMQ cluster to reference.\nHave to set either name or connectionSecret, but not both."
+                      type: "string"
                     namespace:
-                      description: |-
-                        The namespace of the RabbitMQ cluster to reference.
-                        Defaults to the namespace of the requested resource if omitted.
-                      type: string
-                  type: object
+                      description: "The namespace of the RabbitMQ cluster to reference.\nDefaults to the namespace of the requested resource if omitted."
+                      type: "string"
+                  type: "object"
                 user:
-                  description: Name of an existing user; must provide user or userReference, else create/update will fail; cannot be updated
-                  type: string
+                  description: "Name of an existing user; must provide user or userReference, else create/update will fail; cannot be updated"
+                  type: "string"
                 userReference:
-                  description: Reference to an existing user.rabbitmq.com object; must provide user or userReference, else create/update will fail; cannot be updated
+                  description: "Reference to an existing user.rabbitmq.com object; must provide user or userReference, else create/update will fail; cannot be updated"
                   properties:
                     name:
                       default: ""
-                      description: |-
-                        Name of the referent.
-                        This field is effectively required, but due to backwards compatibility is
-                        allowed to be empty. Instances of this type with an empty value here are
-                        almost certainly wrong.
-                        More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
-                      type: string
-                  type: object
-                  x-kubernetes-map-type: atomic
+                      description: "Name of the referent.\nThis field is effectively required, but due to backwards compatibility is\nallowed to be empty. Instances of this type with an empty value here are\nalmost certainly wrong.\nMore info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names"
+                      type: "string"
+                  type: "object"
+                  x-kubernetes-map-type: "atomic"
                 vhost:
-                  description: Name of an existing vhost; required property; cannot be updated
-                  type: string
+                  description: "Name of an existing vhost; required property; cannot be updated"
+                  type: "string"
               required:
-                - permissions
-                - rabbitmqClusterReference
-                - vhost
-              type: object
+                - "permissions"
+                - "rabbitmqClusterReference"
+                - "vhost"
+              type: "object"
             status:
-              description: PermissionStatus defines the observed state of Permission
+              description: "PermissionStatus defines the observed state of Permission"
               properties:
                 conditions:
                   items:
                     properties:
                       lastTransitionTime:
-                        description: The last time this Condition status changed.
-                        format: date-time
-                        type: string
+                        description: "The last time this Condition status changed."
+                        format: "date-time"
+                        type: "string"
                       message:
-                        description: Full text reason for current status of the condition.
-                        type: string
+                        description: "Full text reason for current status of the condition."
+                        type: "string"
                       reason:
-                        description: One word, camel-case reason for current status of the condition.
-                        type: string
+                        description: "One word, camel-case reason for current status of the condition."
+                        type: "string"
                       status:
-                        description: True, False, or Unknown
-                        type: string
+                        description: "True, False, or Unknown"
+                        type: "string"
                       type:
-                        description: Type indicates the scope of the custom resource status addressed by the condition.
-                        type: string
+                        description: "Type indicates the scope of the custom resource status addressed by the condition."
+                        type: "string"
                     required:
-                      - status
-                      - type
-                    type: object
-                  type: array
+                      - "status"
+                      - "type"
+                    type: "object"
+                  type: "array"
                 observedGeneration:
-                  description: |-
-                    observedGeneration is the most recent successful generation observed for this Permission. It corresponds to the
-                    Permission's generation, which is updated on mutation by the API Server.
-                  format: int64
-                  type: integer
-              type: object
-          type: object
+                  description: "observedGeneration is the most recent successful generation observed for this Permission. It corresponds to the\nPermission's generation, which is updated on mutation by the API Server."
+                  format: "int64"
+                  type: "integer"
+              type: "object"
+          type: "object"
       served: true
       storage: true
       subresources:
         status: {}
 ---
-apiVersion: apiextensions.k8s.io/v1
-kind: CustomResourceDefinition
+apiVersion: "apiextensions.k8s.io/v1"
+kind: "CustomResourceDefinition"
 metadata:
   annotations:
-    argocd.argoproj.io/sync-options: Prune=confirm,Delete=confirm
-    controller-gen.kubebuilder.io/version: v0.20.1
-  name: policies.rabbitmq.com
+    controller-gen.kubebuilder.io/version: "v0.20.1"
+    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
+  name: "policies.rabbitmq.com"
 spec:
-  group: rabbitmq.com
+  group: "rabbitmq.com"
   names:
     categories:
-      - rabbitmq
-    kind: Policy
-    listKind: PolicyList
-    plural: policies
-    singular: policy
-  scope: Namespaced
+      - "rabbitmq"
+    kind: "Policy"
+    listKind: "PolicyList"
+    plural: "policies"
+    singular: "policy"
+  scope: "Namespaced"
   versions:
-    - name: v1beta1
+    - name: "v1beta1"
       schema:
         openAPIV3Schema:
-          description: Policy is the Schema for the policies API
+          description: "Policy is the Schema for the policies API"
           properties:
             apiVersion:
-              description: |-
-                APIVersion defines the versioned schema of this representation of an object.
-                Servers should convert recognized schemas to the latest internal value, and
-                may reject unrecognized values.
-                More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
-              type: string
+              description: "APIVersion defines the versioned schema of this representation of an object.\nServers should convert recognized schemas to the latest internal value, and\nmay reject unrecognized values.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources"
+              type: "string"
             kind:
-              description: |-
-                Kind is a string value representing the REST resource this object represents.
-                Servers may infer this from the endpoint the client submits requests to.
-                Cannot be updated.
-                In CamelCase.
-                More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
-              type: string
+              description: "Kind is a string value representing the REST resource this object represents.\nServers may infer this from the endpoint the client submits requests to.\nCannot be updated.\nIn CamelCase.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds"
+              type: "string"
             metadata:
-              type: object
+              type: "object"
             spec:
-              description: |-
-                PolicySpec defines the desired state of Policy
-                https://www.rabbitmq.com/parameters.html#policies
+              description: "PolicySpec defines the desired state of Policy\nhttps://www.rabbitmq.com/parameters.html#policies"
               properties:
                 applyTo:
-                  default: all
-                  description: |-
-                    What this policy applies to: 'queues', 'classic_queues', 'quorum_queues', 'streams', 'exchanges', or 'all'.
-                    Default to 'all'.
+                  default: "all"
+                  description: "What this policy applies to: 'queues', 'classic_queues', 'quorum_queues', 'streams', 'exchanges', or 'all'.\nDefault to 'all'."
                   enum:
-                    - queues
-                    - classic_queues
-                    - quorum_queues
-                    - streams
-                    - exchanges
-                    - all
-                  type: string
+                    - "queues"
+                    - "classic_queues"
+                    - "quorum_queues"
+                    - "streams"
+                    - "exchanges"
+                    - "all"
+                  type: "string"
                 definition:
-                  description: Policy definition. Required property.
-                  type: object
+                  description: "Policy definition. Required property."
+                  type: "object"
                   x-kubernetes-preserve-unknown-fields: true
                 name:
-                  description: Required property; cannot be updated
-                  type: string
+                  description: "Required property; cannot be updated"
+                  type: "string"
                 pattern:
-                  description: |-
-                    Regular expression pattern used to match queues and exchanges, e.g. "^amq.".
-                    Required property.
-                  type: string
+                  description: "Regular expression pattern used to match queues and exchanges, e.g. \"^amq.\".\nRequired property."
+                  type: "string"
                 priority:
                   default: 0
-                  description: |-
-                    Default to '0'.
-                    In the event that more than one policy can match a given exchange or queue, the policy with the greatest priority applies.
-                  type: integer
+                  description: "Default to '0'.\nIn the event that more than one policy can match a given exchange or queue, the policy with the greatest priority applies."
+                  type: "integer"
                 rabbitmqClusterReference:
-                  description: |-
-                    Reference to the RabbitmqCluster that the policy will be created in.
-                    Required property.
+                  description: "Reference to the RabbitmqCluster that the policy will be created in.\nRequired property."
                   properties:
                     connectionSecret:
-                      description: |-
-                        Secret contains the http management uri for the RabbitMQ cluster.
-                        The Secret must contain the key `uri`, `username` and `password` or operator will error.
-                        Have to set either name or connectionSecret, but not both.
+                      description: "Secret contains the http management uri for the RabbitMQ cluster.\nThe Secret must contain the key `uri`, `username` and `password` or operator will error.\nHave to set either name or connectionSecret, but not both."
                       properties:
                         name:
                           default: ""
-                          description: |-
-                            Name of the referent.
-                            This field is effectively required, but due to backwards compatibility is
-                            allowed to be empty. Instances of this type with an empty value here are
-                            almost certainly wrong.
-                            More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
-                          type: string
-                      type: object
-                      x-kubernetes-map-type: atomic
+                          description: "Name of the referent.\nThis field is effectively required, but due to backwards compatibility is\nallowed to be empty. Instances of this type with an empty value here are\nalmost certainly wrong.\nMore info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names"
+                          type: "string"
+                      type: "object"
+                      x-kubernetes-map-type: "atomic"
                     name:
-                      description: |-
-                        The name of the RabbitMQ cluster to reference.
-                        Have to set either name or connectionSecret, but not both.
-                      type: string
+                      description: "The name of the RabbitMQ cluster to reference.\nHave to set either name or connectionSecret, but not both."
+                      type: "string"
                     namespace:
-                      description: |-
-                        The namespace of the RabbitMQ cluster to reference.
-                        Defaults to the namespace of the requested resource if omitted.
-                      type: string
-                  type: object
+                      description: "The namespace of the RabbitMQ cluster to reference.\nDefaults to the namespace of the requested resource if omitted."
+                      type: "string"
+                  type: "object"
                 vhost:
-                  default: /
-                  description: Default to vhost '/'; cannot be updated
-                  type: string
+                  default: "/"
+                  description: "Default to vhost '/'; cannot be updated"
+                  type: "string"
               required:
-                - definition
-                - name
-                - pattern
-                - rabbitmqClusterReference
-              type: object
+                - "definition"
+                - "name"
+                - "pattern"
+                - "rabbitmqClusterReference"
+              type: "object"
             status:
-              description: PolicyStatus defines the observed state of Policy
+              description: "PolicyStatus defines the observed state of Policy"
               properties:
                 conditions:
                   items:
                     properties:
                       lastTransitionTime:
-                        description: The last time this Condition status changed.
-                        format: date-time
-                        type: string
+                        description: "The last time this Condition status changed."
+                        format: "date-time"
+                        type: "string"
                       message:
-                        description: Full text reason for current status of the condition.
-                        type: string
+                        description: "Full text reason for current status of the condition."
+                        type: "string"
                       reason:
-                        description: One word, camel-case reason for current status of the condition.
-                        type: string
+                        description: "One word, camel-case reason for current status of the condition."
+                        type: "string"
                       status:
-                        description: True, False, or Unknown
-                        type: string
+                        description: "True, False, or Unknown"
+                        type: "string"
                       type:
-                        description: Type indicates the scope of the custom resource status addressed by the condition.
-                        type: string
+                        description: "Type indicates the scope of the custom resource status addressed by the condition."
+                        type: "string"
                     required:
-                      - status
-                      - type
-                    type: object
-                  type: array
+                      - "status"
+                      - "type"
+                    type: "object"
+                  type: "array"
                 observedGeneration:
-                  description: |-
-                    observedGeneration is the most recent successful generation observed for this Policy. It corresponds to the
-                    Policy's generation, which is updated on mutation by the API Server.
-                  format: int64
-                  type: integer
-              type: object
-          type: object
+                  description: "observedGeneration is the most recent successful generation observed for this Policy. It corresponds to the\nPolicy's generation, which is updated on mutation by the API Server."
+                  format: "int64"
+                  type: "integer"
+              type: "object"
+          type: "object"
       served: true
       storage: true
       subresources:
         status: {}
 ---
-apiVersion: apiextensions.k8s.io/v1
-kind: CustomResourceDefinition
+apiVersion: "apiextensions.k8s.io/v1"
+kind: "CustomResourceDefinition"
 metadata:
   annotations:
-    argocd.argoproj.io/sync-options: Prune=confirm,Delete=confirm
-    controller-gen.kubebuilder.io/version: v0.20.1
-  name: queues.rabbitmq.com
+    controller-gen.kubebuilder.io/version: "v0.20.1"
+    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
+  name: "queues.rabbitmq.com"
 spec:
-  group: rabbitmq.com
+  group: "rabbitmq.com"
   names:
     categories:
-      - rabbitmq
-    kind: Queue
-    listKind: QueueList
-    plural: queues
-    singular: queue
-  scope: Namespaced
+      - "rabbitmq"
+    kind: "Queue"
+    listKind: "QueueList"
+    plural: "queues"
+    singular: "queue"
+  scope: "Namespaced"
   versions:
-    - name: v1beta1
+    - name: "v1beta1"
       schema:
         openAPIV3Schema:
-          description: Queue is the Schema for the queues API
+          description: "Queue is the Schema for the queues API"
           properties:
             apiVersion:
-              description: |-
-                APIVersion defines the versioned schema of this representation of an object.
-                Servers should convert recognized schemas to the latest internal value, and
-                may reject unrecognized values.
-                More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
-              type: string
+              description: "APIVersion defines the versioned schema of this representation of an object.\nServers should convert recognized schemas to the latest internal value, and\nmay reject unrecognized values.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources"
+              type: "string"
             kind:
-              description: |-
-                Kind is a string value representing the REST resource this object represents.
-                Servers may infer this from the endpoint the client submits requests to.
-                Cannot be updated.
-                In CamelCase.
-                More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
-              type: string
+              description: "Kind is a string value representing the REST resource this object represents.\nServers may infer this from the endpoint the client submits requests to.\nCannot be updated.\nIn CamelCase.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds"
+              type: "string"
             metadata:
-              type: object
+              type: "object"
             spec:
-              description: QueueSpec defines the desired state of Queue
+              description: "QueueSpec defines the desired state of Queue"
               properties:
                 arguments:
-                  description: |-
-                    Queue arguments in the format of KEY: VALUE. e.g. x-delivery-limit: 10000.
-                    Configuring queues through arguments is not recommended because they cannot be updated once set; we recommend configuring queues through policies instead.
-                  type: object
+                  description: "Queue arguments in the format of KEY: VALUE. e.g. x-delivery-limit: 10000.\nConfiguring queues through arguments is not recommended because they cannot be updated once set; we recommend configuring queues through policies instead."
+                  type: "object"
                   x-kubernetes-preserve-unknown-fields: true
                 autoDelete:
-                  description: when set to true, queues that have had at least one consumer before are deleted after the last consumer unsubscribes.
-                  type: boolean
+                  description: "when set to true, queues that have had at least one consumer before are deleted after the last consumer unsubscribes."
+                  type: "boolean"
                 deleteIfEmpty:
-                  description: when set to true, queues are deleted only if empty.
-                  type: boolean
+                  description: "when set to true, queues are deleted only if empty."
+                  type: "boolean"
                 deleteIfUnused:
-                  description: when set to true, queues are delete only if they have no consumer.
-                  type: boolean
+                  description: "when set to true, queues are delete only if they have no consumer."
+                  type: "boolean"
                 deletionPolicy:
-                  default: delete
-                  description: |-
-                    DeletionPolicy defines the behavior of queue in the RabbitMQ cluster when the corresponding custom resource is deleted.
-                    Can be set to 'delete' or 'retain'. Default is 'delete'.
+                  default: "delete"
+                  description: "DeletionPolicy defines the behavior of queue in the RabbitMQ cluster when the corresponding custom resource is deleted.\nCan be set to 'delete' or 'retain'. Default is 'delete'."
                   enum:
-                    - delete
-                    - retain
-                  type: string
+                    - "delete"
+                    - "retain"
+                  type: "string"
                 durable:
-                  description: When set to false queues does not survive server restart.
-                  type: boolean
+                  description: "When set to false queues does not survive server restart."
+                  type: "boolean"
                 name:
-                  description: Name of the queue; required property.
-                  type: string
+                  description: "Name of the queue; required property."
+                  type: "string"
                 rabbitmqClusterReference:
-                  description: |-
-                    Reference to the RabbitmqCluster that the queue will be created in.
-                    Required property.
+                  description: "Reference to the RabbitmqCluster that the queue will be created in.\nRequired property."
                   properties:
                     connectionSecret:
-                      description: |-
-                        Secret contains the http management uri for the RabbitMQ cluster.
-                        The Secret must contain the key `uri`, `username` and `password` or operator will error.
-                        Have to set either name or connectionSecret, but not both.
+                      description: "Secret contains the http management uri for the RabbitMQ cluster.\nThe Secret must contain the key `uri`, `username` and `password` or operator will error.\nHave to set either name or connectionSecret, but not both."
                       properties:
                         name:
                           default: ""
-                          description: |-
-                            Name of the referent.
-                            This field is effectively required, but due to backwards compatibility is
-                            allowed to be empty. Instances of this type with an empty value here are
-                            almost certainly wrong.
-                            More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
-                          type: string
-                      type: object
-                      x-kubernetes-map-type: atomic
+                          description: "Name of the referent.\nThis field is effectively required, but due to backwards compatibility is\nallowed to be empty. Instances of this type with an empty value here are\nalmost certainly wrong.\nMore info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names"
+                          type: "string"
+                      type: "object"
+                      x-kubernetes-map-type: "atomic"
                     name:
-                      description: |-
-                        The name of the RabbitMQ cluster to reference.
-                        Have to set either name or connectionSecret, but not both.
-                      type: string
+                      description: "The name of the RabbitMQ cluster to reference.\nHave to set either name or connectionSecret, but not both."
+                      type: "string"
                     namespace:
-                      description: |-
-                        The namespace of the RabbitMQ cluster to reference.
-                        Defaults to the namespace of the requested resource if omitted.
-                      type: string
-                  type: object
+                      description: "The namespace of the RabbitMQ cluster to reference.\nDefaults to the namespace of the requested resource if omitted."
+                      type: "string"
+                  type: "object"
                 type:
-                  type: string
+                  type: "string"
                 vhost:
-                  default: /
-                  description: Default to vhost '/'
-                  type: string
+                  default: "/"
+                  description: "Default to vhost '/'"
+                  type: "string"
               required:
-                - name
-                - rabbitmqClusterReference
-              type: object
+                - "name"
+                - "rabbitmqClusterReference"
+              type: "object"
             status:
-              description: QueueStatus defines the observed state of Queue
+              description: "QueueStatus defines the observed state of Queue"
               properties:
                 conditions:
                   items:
                     properties:
                       lastTransitionTime:
-                        description: The last time this Condition status changed.
-                        format: date-time
-                        type: string
+                        description: "The last time this Condition status changed."
+                        format: "date-time"
+                        type: "string"
                       message:
-                        description: Full text reason for current status of the condition.
-                        type: string
+                        description: "Full text reason for current status of the condition."
+                        type: "string"
                       reason:
-                        description: One word, camel-case reason for current status of the condition.
-                        type: string
+                        description: "One word, camel-case reason for current status of the condition."
+                        type: "string"
                       status:
-                        description: True, False, or Unknown
-                        type: string
+                        description: "True, False, or Unknown"
+                        type: "string"
                       type:
-                        description: Type indicates the scope of the custom resource status addressed by the condition.
-                        type: string
+                        description: "Type indicates the scope of the custom resource status addressed by the condition."
+                        type: "string"
                     required:
-                      - status
-                      - type
-                    type: object
-                  type: array
+                      - "status"
+                      - "type"
+                    type: "object"
+                  type: "array"
                 observedGeneration:
-                  description: |-
-                    observedGeneration is the most recent successful generation observed for this Queue. It corresponds to the
-                    Queue's generation, which is updated on mutation by the API Server.
-                  format: int64
-                  type: integer
-              type: object
-          type: object
+                  description: "observedGeneration is the most recent successful generation observed for this Queue. It corresponds to the\nQueue's generation, which is updated on mutation by the API Server."
+                  format: "int64"
+                  type: "integer"
+              type: "object"
+          type: "object"
       served: true
       storage: true
       subresources:
         status: {}
 ---
-apiVersion: apiextensions.k8s.io/v1
-kind: CustomResourceDefinition
+apiVersion: "apiextensions.k8s.io/v1"
+kind: "CustomResourceDefinition"
 metadata:
   annotations:
-    argocd.argoproj.io/sync-options: Prune=confirm,Delete=confirm
-    controller-gen.kubebuilder.io/version: v0.20.1
-  name: schemareplications.rabbitmq.com
+    controller-gen.kubebuilder.io/version: "v0.20.1"
+    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
+  name: "schemareplications.rabbitmq.com"
 spec:
-  group: rabbitmq.com
+  group: "rabbitmq.com"
   names:
-    kind: SchemaReplication
-    listKind: SchemaReplicationList
-    plural: schemareplications
-    singular: schemareplication
-  scope: Namespaced
+    kind: "SchemaReplication"
+    listKind: "SchemaReplicationList"
+    plural: "schemareplications"
+    singular: "schemareplication"
+  scope: "Namespaced"
   versions:
-    - name: v1beta1
+    - name: "v1beta1"
       schema:
         openAPIV3Schema:
-          description: |-
-            SchemaReplication is the Schema for the schemareplications API
-            This feature requires Tanzu RabbitMQ with schema replication plugin.
-            For more information, see: https://tanzu.vmware.com/rabbitmq and https://www.rabbitmq.com/definitions-standby.html.
+          description: "SchemaReplication is the Schema for the schemareplications API\nThis feature requires Tanzu RabbitMQ with schema replication plugin.\nFor more information, see: https://tanzu.vmware.com/rabbitmq and https://www.rabbitmq.com/definitions-standby.html."
           properties:
             apiVersion:
-              description: |-
-                APIVersion defines the versioned schema of this representation of an object.
-                Servers should convert recognized schemas to the latest internal value, and
-                may reject unrecognized values.
-                More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
-              type: string
+              description: "APIVersion defines the versioned schema of this representation of an object.\nServers should convert recognized schemas to the latest internal value, and\nmay reject unrecognized values.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources"
+              type: "string"
             kind:
-              description: |-
-                Kind is a string value representing the REST resource this object represents.
-                Servers may infer this from the endpoint the client submits requests to.
-                Cannot be updated.
-                In CamelCase.
-                More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
-              type: string
+              description: "Kind is a string value representing the REST resource this object represents.\nServers may infer this from the endpoint the client submits requests to.\nCannot be updated.\nIn CamelCase.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds"
+              type: "string"
             metadata:
-              type: object
+              type: "object"
             spec:
-              description: SchemaReplicationSpec defines the desired state of SchemaReplication
+              description: "SchemaReplicationSpec defines the desired state of SchemaReplication"
               properties:
                 endpoints:
-                  description: |-
-                    endpoints should be one or multiple endpoints separated by ','.
-                    Must provide either spec.endpoints or endpoints in spec.upstreamSecret.
-                    When endpoints are provided in both spec.endpoints and spec.upstreamSecret, spec.endpoints takes
-                    precedence.
-                  type: string
+                  description: "endpoints should be one or multiple endpoints separated by ','.\nMust provide either spec.endpoints or endpoints in spec.upstreamSecret.\nWhen endpoints are provided in both spec.endpoints and spec.upstreamSecret, spec.endpoints takes\nprecedence."
+                  type: "string"
                 rabbitmqClusterReference:
-                  description: Reference to the RabbitmqCluster that schema replication would be set for. Must be an existing cluster.
+                  description: "Reference to the RabbitmqCluster that schema replication would be set for. Must be an existing cluster."
                   properties:
                     connectionSecret:
-                      description: |-
-                        Secret contains the http management uri for the RabbitMQ cluster.
-                        The Secret must contain the key `uri`, `username` and `password` or operator will error.
-                        Have to set either name or connectionSecret, but not both.
+                      description: "Secret contains the http management uri for the RabbitMQ cluster.\nThe Secret must contain the key `uri`, `username` and `password` or operator will error.\nHave to set either name or connectionSecret, but not both."
                       properties:
                         name:
                           default: ""
-                          description: |-
-                            Name of the referent.
-                            This field is effectively required, but due to backwards compatibility is
-                            allowed to be empty. Instances of this type with an empty value here are
-                            almost certainly wrong.
-                            More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
-                          type: string
-                      type: object
-                      x-kubernetes-map-type: atomic
+                          description: "Name of the referent.\nThis field is effectively required, but due to backwards compatibility is\nallowed to be empty. Instances of this type with an empty value here are\nalmost certainly wrong.\nMore info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names"
+                          type: "string"
+                      type: "object"
+                      x-kubernetes-map-type: "atomic"
                     name:
-                      description: |-
-                        The name of the RabbitMQ cluster to reference.
-                        Have to set either name or connectionSecret, but not both.
-                      type: string
+                      description: "The name of the RabbitMQ cluster to reference.\nHave to set either name or connectionSecret, but not both."
+                      type: "string"
                     namespace:
-                      description: |-
-                        The namespace of the RabbitMQ cluster to reference.
-                        Defaults to the namespace of the requested resource if omitted.
-                      type: string
-                  type: object
+                      description: "The namespace of the RabbitMQ cluster to reference.\nDefaults to the namespace of the requested resource if omitted."
+                      type: "string"
+                  type: "object"
                 secretBackend:
-                  description: Set to fetch user credentials from K8s external secret stores to be used for schema replication.
+                  description: "Set to fetch user credentials from K8s external secret stores to be used for schema replication."
                   properties:
                     vault:
                       properties:
                         secretPath:
-                          description: |-
-                            Path in Vault to access a KV (Key-Value) secret with the fields username and password to be used for replication.
-                            For example "secret/data/rabbitmq/config".
-                            Optional; if not provided, username and password will come from upstreamSecret instead.
-                            Have to set either secretBackend.vault.secretPath or upstreamSecret, but not both.
-                          type: string
-                      type: object
-                  type: object
+                          description: "Path in Vault to access a KV (Key-Value) secret with the fields username and password to be used for replication.\nFor example \"secret/data/rabbitmq/config\".\nOptional; if not provided, username and password will come from upstreamSecret instead.\nHave to set either secretBackend.vault.secretPath or upstreamSecret, but not both."
+                          type: "string"
+                      type: "object"
+                  type: "object"
                 upstreamSecret:
-                  description: |-
-                    Defines a Secret which contains credentials to be used for schema replication.
-                    The Secret must contain the keys `username` and `password` in its Data field, or operator will error.
-                    Have to set either secretBackend.vault.secretPath or spec.upstreamSecret, but not both.
+                  description: "Defines a Secret which contains credentials to be used for schema replication.\nThe Secret must contain the keys `username` and `password` in its Data field, or operator will error.\nHave to set either secretBackend.vault.secretPath or spec.upstreamSecret, but not both."
                   properties:
                     name:
                       default: ""
-                      description: |-
-                        Name of the referent.
-                        This field is effectively required, but due to backwards compatibility is
-                        allowed to be empty. Instances of this type with an empty value here are
-                        almost certainly wrong.
-                        More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
-                      type: string
-                  type: object
-                  x-kubernetes-map-type: atomic
+                      description: "Name of the referent.\nThis field is effectively required, but due to backwards compatibility is\nallowed to be empty. Instances of this type with an empty value here are\nalmost certainly wrong.\nMore info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names"
+                      type: "string"
+                  type: "object"
+                  x-kubernetes-map-type: "atomic"
               required:
-                - rabbitmqClusterReference
-              type: object
+                - "rabbitmqClusterReference"
+              type: "object"
             status:
-              description: SchemaReplicationStatus defines the observed state of SchemaReplication
+              description: "SchemaReplicationStatus defines the observed state of SchemaReplication"
               properties:
                 conditions:
                   items:
                     properties:
                       lastTransitionTime:
-                        description: The last time this Condition status changed.
-                        format: date-time
-                        type: string
+                        description: "The last time this Condition status changed."
+                        format: "date-time"
+                        type: "string"
                       message:
-                        description: Full text reason for current status of the condition.
-                        type: string
+                        description: "Full text reason for current status of the condition."
+                        type: "string"
                       reason:
-                        description: One word, camel-case reason for current status of the condition.
-                        type: string
+                        description: "One word, camel-case reason for current status of the condition."
+                        type: "string"
                       status:
-                        description: True, False, or Unknown
-                        type: string
+                        description: "True, False, or Unknown"
+                        type: "string"
                       type:
-                        description: Type indicates the scope of the custom resource status addressed by the condition.
-                        type: string
+                        description: "Type indicates the scope of the custom resource status addressed by the condition."
+                        type: "string"
                     required:
-                      - status
-                      - type
-                    type: object
-                  type: array
+                      - "status"
+                      - "type"
+                    type: "object"
+                  type: "array"
                 observedGeneration:
-                  description: |-
-                    observedGeneration is the most recent successful generation observed for this Queue. It corresponds to the
-                    Queue's generation, which is updated on mutation by the API Server.
-                  format: int64
-                  type: integer
-              type: object
-          type: object
+                  description: "observedGeneration is the most recent successful generation observed for this Queue. It corresponds to the\nQueue's generation, which is updated on mutation by the API Server."
+                  format: "int64"
+                  type: "integer"
+              type: "object"
+          type: "object"
       served: true
       storage: true
       subresources:
         status: {}
 ---
-apiVersion: apiextensions.k8s.io/v1
-kind: CustomResourceDefinition
+apiVersion: "apiextensions.k8s.io/v1"
+kind: "CustomResourceDefinition"
 metadata:
   annotations:
-    argocd.argoproj.io/sync-options: Prune=confirm,Delete=confirm
-    controller-gen.kubebuilder.io/version: v0.20.1
-  name: shovels.rabbitmq.com
+    controller-gen.kubebuilder.io/version: "v0.20.1"
+    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
+  name: "shovels.rabbitmq.com"
 spec:
-  group: rabbitmq.com
+  group: "rabbitmq.com"
   names:
     categories:
-      - rabbitmq
-    kind: Shovel
-    listKind: ShovelList
-    plural: shovels
-    singular: shovel
-  scope: Namespaced
+      - "rabbitmq"
+    kind: "Shovel"
+    listKind: "ShovelList"
+    plural: "shovels"
+    singular: "shovel"
+  scope: "Namespaced"
   versions:
-    - name: v1beta1
+    - name: "v1beta1"
       schema:
         openAPIV3Schema:
-          description: Shovel is the Schema for the shovels API
+          description: "Shovel is the Schema for the shovels API"
           properties:
             apiVersion:
-              description: |-
-                APIVersion defines the versioned schema of this representation of an object.
-                Servers should convert recognized schemas to the latest internal value, and
-                may reject unrecognized values.
-                More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
-              type: string
+              description: "APIVersion defines the versioned schema of this representation of an object.\nServers should convert recognized schemas to the latest internal value, and\nmay reject unrecognized values.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources"
+              type: "string"
             kind:
-              description: |-
-                Kind is a string value representing the REST resource this object represents.
-                Servers may infer this from the endpoint the client submits requests to.
-                Cannot be updated.
-                In CamelCase.
-                More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
-              type: string
+              description: "Kind is a string value representing the REST resource this object represents.\nServers may infer this from the endpoint the client submits requests to.\nCannot be updated.\nIn CamelCase.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds"
+              type: "string"
             metadata:
-              type: object
+              type: "object"
             spec:
-              description: |-
-                ShovelSpec defines the desired state of Shovel
-                For how to configure Shovel, see: https://www.rabbitmq.com/shovel.html.
+              description: "ShovelSpec defines the desired state of Shovel\nFor how to configure Shovel, see: https://www.rabbitmq.com/shovel.html."
               properties:
                 ackMode:
                   enum:
-                    - on-confirm
-                    - on-publish
-                    - no-ack
-                  type: string
+                    - "on-confirm"
+                    - "on-publish"
+                    - "no-ack"
+                  type: "string"
                 addForwardHeaders:
-                  type: boolean
+                  type: "boolean"
                 deleteAfter:
-                  type: string
+                  type: "string"
                 deletionPolicy:
-                  default: delete
-                  description: |-
-                    DeletionPolicy defines the behavior of shovel in the RabbitMQ cluster when the corresponding custom resource is deleted.
-                    Can be set to 'delete' or 'retain'. Default is 'delete'.
+                  default: "delete"
+                  description: "DeletionPolicy defines the behavior of shovel in the RabbitMQ cluster when the corresponding custom resource is deleted.\nCan be set to 'delete' or 'retain'. Default is 'delete'."
                   enum:
-                    - delete
-                    - retain
-                  type: string
+                    - "delete"
+                    - "retain"
+                  type: "string"
                 destAddForwardHeaders:
-                  type: boolean
+                  type: "boolean"
                 destAddTimestampHeader:
-                  type: boolean
+                  type: "boolean"
                 destAddress:
-                  description: amqp10 configuration; required if destProtocol is amqp10
-                  type: string
+                  description: "amqp10 configuration; required if destProtocol is amqp10"
+                  type: "string"
                 destApplicationProperties:
-                  description: amqp10 configuration
-                  type: object
+                  description: "amqp10 configuration"
+                  type: "object"
                   x-kubernetes-preserve-unknown-fields: true
                 destExchange:
-                  description: amqp091 configuration
-                  type: string
+                  description: "amqp091 configuration"
+                  type: "string"
                 destExchangeKey:
-                  description: amqp091 configuration
-                  type: string
+                  description: "amqp091 configuration"
+                  type: "string"
                 destMessageAnnotations:
-                  description: amqp10 configuration
-                  type: object
+                  description: "amqp10 configuration"
+                  type: "object"
                   x-kubernetes-preserve-unknown-fields: true
                 destProperties:
-                  description: amqp10 configuration
-                  type: object
+                  description: "amqp10 configuration"
+                  type: "object"
                   x-kubernetes-preserve-unknown-fields: true
                 destProtocol:
                   enum:
-                    - amqp091
-                    - amqp10
-                  type: string
+                    - "amqp091"
+                    - "amqp10"
+                  type: "string"
                 destPublishProperties:
-                  description: amqp091 configuration
-                  type: object
+                  description: "amqp091 configuration"
+                  type: "object"
                   x-kubernetes-preserve-unknown-fields: true
                 destQueue:
-                  description: amqp091 configuration
-                  type: string
+                  description: "amqp091 configuration"
+                  type: "string"
                 destQueueArgs:
-                  type: object
+                  type: "object"
                   x-kubernetes-preserve-unknown-fields: true
                 name:
-                  description: Required property; cannot be updated
-                  type: string
+                  description: "Required property; cannot be updated"
+                  type: "string"
                 prefetchCount:
-                  type: integer
+                  type: "integer"
                 rabbitmqClusterReference:
-                  description: |-
-                    Reference to the RabbitmqCluster that this Shovel will be created in.
-                    Required property.
+                  description: "Reference to the RabbitmqCluster that this Shovel will be created in.\nRequired property."
                   properties:
                     connectionSecret:
-                      description: |-
-                        Secret contains the http management uri for the RabbitMQ cluster.
-                        The Secret must contain the key `uri`, `username` and `password` or operator will error.
-                        Have to set either name or connectionSecret, but not both.
+                      description: "Secret contains the http management uri for the RabbitMQ cluster.\nThe Secret must contain the key `uri`, `username` and `password` or operator will error.\nHave to set either name or connectionSecret, but not both."
                       properties:
                         name:
                           default: ""
-                          description: |-
-                            Name of the referent.
-                            This field is effectively required, but due to backwards compatibility is
-                            allowed to be empty. Instances of this type with an empty value here are
-                            almost certainly wrong.
-                            More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
-                          type: string
-                      type: object
-                      x-kubernetes-map-type: atomic
+                          description: "Name of the referent.\nThis field is effectively required, but due to backwards compatibility is\nallowed to be empty. Instances of this type with an empty value here are\nalmost certainly wrong.\nMore info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names"
+                          type: "string"
+                      type: "object"
+                      x-kubernetes-map-type: "atomic"
                     name:
-                      description: |-
-                        The name of the RabbitMQ cluster to reference.
-                        Have to set either name or connectionSecret, but not both.
-                      type: string
+                      description: "The name of the RabbitMQ cluster to reference.\nHave to set either name or connectionSecret, but not both."
+                      type: "string"
                     namespace:
-                      description: |-
-                        The namespace of the RabbitMQ cluster to reference.
-                        Defaults to the namespace of the requested resource if omitted.
-                      type: string
-                  type: object
+                      description: "The namespace of the RabbitMQ cluster to reference.\nDefaults to the namespace of the requested resource if omitted."
+                      type: "string"
+                  type: "object"
                 reconnectDelay:
-                  type: integer
+                  type: "integer"
                 srcAddress:
-                  description: amqp10 configuration; required if srcProtocol is amqp10
-                  type: string
+                  description: "amqp10 configuration; required if srcProtocol is amqp10"
+                  type: "string"
                 srcConsumerArgs:
-                  description: amqp091 configuration
-                  type: object
+                  description: "amqp091 configuration"
+                  type: "object"
                   x-kubernetes-preserve-unknown-fields: true
                 srcDeleteAfter:
-                  type: string
+                  type: "string"
                 srcExchange:
-                  description: amqp091 configuration
-                  type: string
+                  description: "amqp091 configuration"
+                  type: "string"
                 srcExchangeKey:
-                  description: amqp091 configuration
-                  type: string
+                  description: "amqp091 configuration"
+                  type: "string"
                 srcPrefetchCount:
-                  type: integer
+                  type: "integer"
                 srcProtocol:
                   enum:
-                    - amqp091
-                    - amqp10
-                  type: string
+                    - "amqp091"
+                    - "amqp10"
+                  type: "string"
                 srcQueue:
-                  description: amqp091 configuration
-                  type: string
+                  description: "amqp091 configuration"
+                  type: "string"
                 srcQueueArgs:
-                  type: object
+                  type: "object"
                   x-kubernetes-preserve-unknown-fields: true
                 uriSecret:
-                  description: |-
-                    Secret contains the AMQP URI(s) to configure Shovel destination and source.
-                    The Secret must contain the key `destUri` and `srcUri` or operator will error.
-                    Both fields should be one or multiple uris separated by ','.
-                    Required property.
+                  description: "Secret contains the AMQP URI(s) to configure Shovel destination and source.\nThe Secret must contain the key `destUri` and `srcUri` or operator will error.\nBoth fields should be one or multiple uris separated by ','.\nRequired property."
                   properties:
                     name:
                       default: ""
-                      description: |-
-                        Name of the referent.
-                        This field is effectively required, but due to backwards compatibility is
-                        allowed to be empty. Instances of this type with an empty value here are
-                        almost certainly wrong.
-                        More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
-                      type: string
-                  type: object
-                  x-kubernetes-map-type: atomic
+                      description: "Name of the referent.\nThis field is effectively required, but due to backwards compatibility is\nallowed to be empty. Instances of this type with an empty value here are\nalmost certainly wrong.\nMore info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names"
+                      type: "string"
+                  type: "object"
+                  x-kubernetes-map-type: "atomic"
                 vhost:
-                  default: /
-                  description: Default to vhost '/'; cannot be updated
-                  type: string
+                  default: "/"
+                  description: "Default to vhost '/'; cannot be updated"
+                  type: "string"
               required:
-                - name
-                - rabbitmqClusterReference
-                - uriSecret
-              type: object
+                - "name"
+                - "rabbitmqClusterReference"
+                - "uriSecret"
+              type: "object"
             status:
-              description: ShovelStatus defines the observed state of Shovel
+              description: "ShovelStatus defines the observed state of Shovel"
               properties:
                 conditions:
                   items:
                     properties:
                       lastTransitionTime:
-                        description: The last time this Condition status changed.
-                        format: date-time
-                        type: string
+                        description: "The last time this Condition status changed."
+                        format: "date-time"
+                        type: "string"
                       message:
-                        description: Full text reason for current status of the condition.
-                        type: string
+                        description: "Full text reason for current status of the condition."
+                        type: "string"
                       reason:
-                        description: One word, camel-case reason for current status of the condition.
-                        type: string
+                        description: "One word, camel-case reason for current status of the condition."
+                        type: "string"
                       status:
-                        description: True, False, or Unknown
-                        type: string
+                        description: "True, False, or Unknown"
+                        type: "string"
                       type:
-                        description: Type indicates the scope of the custom resource status addressed by the condition.
-                        type: string
+                        description: "Type indicates the scope of the custom resource status addressed by the condition."
+                        type: "string"
                     required:
-                      - status
-                      - type
-                    type: object
-                  type: array
+                      - "status"
+                      - "type"
+                    type: "object"
+                  type: "array"
                 observedGeneration:
-                  description: |-
-                    observedGeneration is the most recent successful generation observed for this Shovel. It corresponds to the
-                    Shovel's generation, which is updated on mutation by the API Server.
-                  format: int64
-                  type: integer
-              type: object
-          type: object
+                  description: "observedGeneration is the most recent successful generation observed for this Shovel. It corresponds to the\nShovel's generation, which is updated on mutation by the API Server."
+                  format: "int64"
+                  type: "integer"
+              type: "object"
+          type: "object"
       served: true
       storage: true
       subresources:
         status: {}
 ---
-apiVersion: apiextensions.k8s.io/v1
-kind: CustomResourceDefinition
+apiVersion: "apiextensions.k8s.io/v1"
+kind: "CustomResourceDefinition"
 metadata:
   annotations:
-    argocd.argoproj.io/sync-options: Prune=confirm,Delete=confirm
-    controller-gen.kubebuilder.io/version: v0.20.1
-  name: superstreams.rabbitmq.com
+    controller-gen.kubebuilder.io/version: "v0.20.1"
+    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
+  name: "superstreams.rabbitmq.com"
 spec:
-  group: rabbitmq.com
+  group: "rabbitmq.com"
   names:
     categories:
-      - rabbitmq
-    kind: SuperStream
-    listKind: SuperStreamList
-    plural: superstreams
-    singular: superstream
-  scope: Namespaced
+      - "rabbitmq"
+    kind: "SuperStream"
+    listKind: "SuperStreamList"
+    plural: "superstreams"
+    singular: "superstream"
+  scope: "Namespaced"
   versions:
-    - name: v1alpha1
+    - name: "v1alpha1"
       schema:
         openAPIV3Schema:
-          description: SuperStream is the Schema for the queues API
+          description: "SuperStream is the Schema for the queues API"
           properties:
             apiVersion:
-              description: |-
-                APIVersion defines the versioned schema of this representation of an object.
-                Servers should convert recognized schemas to the latest internal value, and
-                may reject unrecognized values.
-                More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
-              type: string
+              description: "APIVersion defines the versioned schema of this representation of an object.\nServers should convert recognized schemas to the latest internal value, and\nmay reject unrecognized values.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources"
+              type: "string"
             kind:
-              description: |-
-                Kind is a string value representing the REST resource this object represents.
-                Servers may infer this from the endpoint the client submits requests to.
-                Cannot be updated.
-                In CamelCase.
-                More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
-              type: string
+              description: "Kind is a string value representing the REST resource this object represents.\nServers may infer this from the endpoint the client submits requests to.\nCannot be updated.\nIn CamelCase.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds"
+              type: "string"
             metadata:
-              type: object
+              type: "object"
             spec:
-              description: SuperStreamSpec defines the desired state of SuperStream
+              description: "SuperStreamSpec defines the desired state of SuperStream"
               properties:
                 name:
-                  description: Name of the queue; required property.
-                  type: string
+                  description: "Name of the queue; required property."
+                  type: "string"
                 partitions:
                   default: 3
-                  description: |-
-                    Number of partitions to create within this super stream.
-                    Defaults to '3'.
-                  type: integer
+                  description: "Number of partitions to create within this super stream.\nDefaults to '3'."
+                  type: "integer"
                 rabbitmqClusterReference:
-                  description: |-
-                    Reference to the RabbitmqCluster that the SuperStream will be created in.
-                    Required property.
+                  description: "Reference to the RabbitmqCluster that the SuperStream will be created in.\nRequired property."
                   properties:
                     connectionSecret:
-                      description: |-
-                        Secret contains the http management uri for the RabbitMQ cluster.
-                        The Secret must contain the key `uri`, `username` and `password` or operator will error.
-                        Have to set either name or connectionSecret, but not both.
+                      description: "Secret contains the http management uri for the RabbitMQ cluster.\nThe Secret must contain the key `uri`, `username` and `password` or operator will error.\nHave to set either name or connectionSecret, but not both."
                       properties:
                         name:
                           default: ""
-                          description: |-
-                            Name of the referent.
-                            This field is effectively required, but due to backwards compatibility is
-                            allowed to be empty. Instances of this type with an empty value here are
-                            almost certainly wrong.
-                            More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
-                          type: string
-                      type: object
-                      x-kubernetes-map-type: atomic
+                          description: "Name of the referent.\nThis field is effectively required, but due to backwards compatibility is\nallowed to be empty. Instances of this type with an empty value here are\nalmost certainly wrong.\nMore info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names"
+                          type: "string"
+                      type: "object"
+                      x-kubernetes-map-type: "atomic"
                     name:
-                      description: |-
-                        The name of the RabbitMQ cluster to reference.
-                        Have to set either name or connectionSecret, but not both.
-                      type: string
+                      description: "The name of the RabbitMQ cluster to reference.\nHave to set either name or connectionSecret, but not both."
+                      type: "string"
                     namespace:
-                      description: |-
-                        The namespace of the RabbitMQ cluster to reference.
-                        Defaults to the namespace of the requested resource if omitted.
-                      type: string
-                  type: object
+                      description: "The namespace of the RabbitMQ cluster to reference.\nDefaults to the namespace of the requested resource if omitted."
+                      type: "string"
+                  type: "object"
                 routingKeys:
-                  description: |-
-                    Routing keys to use for each of the partitions in the SuperStream
-                    If unset, the routing keys for the partitions will be set to the index of the partitions
+                  description: "Routing keys to use for each of the partitions in the SuperStream\nIf unset, the routing keys for the partitions will be set to the index of the partitions"
                   items:
-                    type: string
-                  type: array
+                    type: "string"
+                  type: "array"
                 vhost:
-                  default: /
-                  description: Default to vhost '/'; cannot be updated
-                  type: string
+                  default: "/"
+                  description: "Default to vhost '/'; cannot be updated"
+                  type: "string"
               required:
-                - name
-                - rabbitmqClusterReference
-              type: object
+                - "name"
+                - "rabbitmqClusterReference"
+              type: "object"
             status:
-              description: SuperStreamStatus defines the observed state of SuperStream
+              description: "SuperStreamStatus defines the observed state of SuperStream"
               properties:
                 conditions:
                   items:
                     properties:
                       lastTransitionTime:
-                        description: The last time this Condition status changed.
-                        format: date-time
-                        type: string
+                        description: "The last time this Condition status changed."
+                        format: "date-time"
+                        type: "string"
                       message:
-                        description: Full text reason for current status of the condition.
-                        type: string
+                        description: "Full text reason for current status of the condition."
+                        type: "string"
                       reason:
-                        description: One word, camel-case reason for current status of the condition.
-                        type: string
+                        description: "One word, camel-case reason for current status of the condition."
+                        type: "string"
                       status:
-                        description: True, False, or Unknown
-                        type: string
+                        description: "True, False, or Unknown"
+                        type: "string"
                       type:
-                        description: Type indicates the scope of the custom resource status addressed by the condition.
-                        type: string
+                        description: "Type indicates the scope of the custom resource status addressed by the condition."
+                        type: "string"
                     required:
-                      - status
-                      - type
-                    type: object
-                  type: array
+                      - "status"
+                      - "type"
+                    type: "object"
+                  type: "array"
                 observedGeneration:
-                  description: |-
-                    observedGeneration is the most recent successful generation observed for this SuperStream. It corresponds to the
-                    SuperStream's generation, which is updated on mutation by the API Server.
-                  format: int64
-                  type: integer
+                  description: "observedGeneration is the most recent successful generation observed for this SuperStream. It corresponds to the\nSuperStream's generation, which is updated on mutation by the API Server."
+                  format: "int64"
+                  type: "integer"
                 partitions:
-                  description: Partitions are a list of the stream queue names which form the partitions of this SuperStream.
+                  description: "Partitions are a list of the stream queue names which form the partitions of this SuperStream."
                   items:
-                    type: string
-                  type: array
-              type: object
-          type: object
+                    type: "string"
+                  type: "array"
+              type: "object"
+          type: "object"
       served: true
       storage: true
       subresources:
         status: {}
 ---
-apiVersion: apiextensions.k8s.io/v1
-kind: CustomResourceDefinition
+apiVersion: "apiextensions.k8s.io/v1"
+kind: "CustomResourceDefinition"
 metadata:
   annotations:
-    argocd.argoproj.io/sync-options: Prune=confirm,Delete=confirm
-    controller-gen.kubebuilder.io/version: v0.20.1
-  name: topicpermissions.rabbitmq.com
+    controller-gen.kubebuilder.io/version: "v0.20.1"
+    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
+  name: "topicpermissions.rabbitmq.com"
 spec:
-  group: rabbitmq.com
+  group: "rabbitmq.com"
   names:
-    kind: TopicPermission
-    listKind: TopicPermissionList
-    plural: topicpermissions
-    singular: topicpermission
-  scope: Namespaced
+    kind: "TopicPermission"
+    listKind: "TopicPermissionList"
+    plural: "topicpermissions"
+    singular: "topicpermission"
+  scope: "Namespaced"
   versions:
-    - name: v1beta1
+    - name: "v1beta1"
       schema:
         openAPIV3Schema:
-          description: TopicPermission is the Schema for the topicpermissions API
+          description: "TopicPermission is the Schema for the topicpermissions API"
           properties:
             apiVersion:
-              description: |-
-                APIVersion defines the versioned schema of this representation of an object.
-                Servers should convert recognized schemas to the latest internal value, and
-                may reject unrecognized values.
-                More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
-              type: string
+              description: "APIVersion defines the versioned schema of this representation of an object.\nServers should convert recognized schemas to the latest internal value, and\nmay reject unrecognized values.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources"
+              type: "string"
             kind:
-              description: |-
-                Kind is a string value representing the REST resource this object represents.
-                Servers may infer this from the endpoint the client submits requests to.
-                Cannot be updated.
-                In CamelCase.
-                More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
-              type: string
+              description: "Kind is a string value representing the REST resource this object represents.\nServers may infer this from the endpoint the client submits requests to.\nCannot be updated.\nIn CamelCase.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds"
+              type: "string"
             metadata:
-              type: object
+              type: "object"
             spec:
-              description: TopicPermissionSpec defines the desired state of TopicPermission
+              description: "TopicPermissionSpec defines the desired state of TopicPermission"
               properties:
                 permissions:
-                  description: Permissions to grant to the user to a topic exchange; required property.
+                  description: "Permissions to grant to the user to a topic exchange; required property."
                   properties:
                     exchange:
-                      description: Name of a topic exchange; required property; cannot be updated.
-                      type: string
+                      description: "Name of a topic exchange; required property; cannot be updated."
+                      type: "string"
                     read:
-                      type: string
+                      type: "string"
                     write:
-                      type: string
+                      type: "string"
                   required:
-                    - exchange
-                  type: object
+                    - "exchange"
+                  type: "object"
                 rabbitmqClusterReference:
-                  description: |-
-                    Reference to the RabbitmqCluster that both the provided user and vhost are.
-                    Required property.
+                  description: "Reference to the RabbitmqCluster that both the provided user and vhost are.\nRequired property."
                   properties:
                     connectionSecret:
-                      description: |-
-                        Secret contains the http management uri for the RabbitMQ cluster.
-                        The Secret must contain the key `uri`, `username` and `password` or operator will error.
-                        Have to set either name or connectionSecret, but not both.
+                      description: "Secret contains the http management uri for the RabbitMQ cluster.\nThe Secret must contain the key `uri`, `username` and `password` or operator will error.\nHave to set either name or connectionSecret, but not both."
                       properties:
                         name:
                           default: ""
-                          description: |-
-                            Name of the referent.
-                            This field is effectively required, but due to backwards compatibility is
-                            allowed to be empty. Instances of this type with an empty value here are
-                            almost certainly wrong.
-                            More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
-                          type: string
-                      type: object
-                      x-kubernetes-map-type: atomic
+                          description: "Name of the referent.\nThis field is effectively required, but due to backwards compatibility is\nallowed to be empty. Instances of this type with an empty value here are\nalmost certainly wrong.\nMore info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names"
+                          type: "string"
+                      type: "object"
+                      x-kubernetes-map-type: "atomic"
                     name:
-                      description: |-
-                        The name of the RabbitMQ cluster to reference.
-                        Have to set either name or connectionSecret, but not both.
-                      type: string
+                      description: "The name of the RabbitMQ cluster to reference.\nHave to set either name or connectionSecret, but not both."
+                      type: "string"
                     namespace:
-                      description: |-
-                        The namespace of the RabbitMQ cluster to reference.
-                        Defaults to the namespace of the requested resource if omitted.
-                      type: string
-                  type: object
+                      description: "The namespace of the RabbitMQ cluster to reference.\nDefaults to the namespace of the requested resource if omitted."
+                      type: "string"
+                  type: "object"
                 user:
-                  description: Name of an existing user; must provide user or userReference, else create/update will fail; cannot be updated.
-                  type: string
+                  description: "Name of an existing user; must provide user or userReference, else create/update will fail; cannot be updated."
+                  type: "string"
                 userReference:
-                  description: Reference to an existing user.rabbitmq.com object; must provide user or userReference, else create/update will fail; cannot be updated.
+                  description: "Reference to an existing user.rabbitmq.com object; must provide user or userReference, else create/update will fail; cannot be updated."
                   properties:
                     name:
                       default: ""
-                      description: |-
-                        Name of the referent.
-                        This field is effectively required, but due to backwards compatibility is
-                        allowed to be empty. Instances of this type with an empty value here are
-                        almost certainly wrong.
-                        More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
-                      type: string
-                  type: object
-                  x-kubernetes-map-type: atomic
+                      description: "Name of the referent.\nThis field is effectively required, but due to backwards compatibility is\nallowed to be empty. Instances of this type with an empty value here are\nalmost certainly wrong.\nMore info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names"
+                      type: "string"
+                  type: "object"
+                  x-kubernetes-map-type: "atomic"
                 vhost:
-                  description: Name of an existing vhost; required property; cannot be updated.
-                  type: string
+                  description: "Name of an existing vhost; required property; cannot be updated."
+                  type: "string"
               required:
-                - permissions
-                - rabbitmqClusterReference
-                - vhost
-              type: object
+                - "permissions"
+                - "rabbitmqClusterReference"
+                - "vhost"
+              type: "object"
             status:
-              description: TopicPermissionStatus defines the observed state of TopicPermission
+              description: "TopicPermissionStatus defines the observed state of TopicPermission"
               properties:
                 conditions:
                   items:
                     properties:
                       lastTransitionTime:
-                        description: The last time this Condition status changed.
-                        format: date-time
-                        type: string
+                        description: "The last time this Condition status changed."
+                        format: "date-time"
+                        type: "string"
                       message:
-                        description: Full text reason for current status of the condition.
-                        type: string
+                        description: "Full text reason for current status of the condition."
+                        type: "string"
                       reason:
-                        description: One word, camel-case reason for current status of the condition.
-                        type: string
+                        description: "One word, camel-case reason for current status of the condition."
+                        type: "string"
                       status:
-                        description: True, False, or Unknown
-                        type: string
+                        description: "True, False, or Unknown"
+                        type: "string"
                       type:
-                        description: Type indicates the scope of the custom resource status addressed by the condition.
-                        type: string
+                        description: "Type indicates the scope of the custom resource status addressed by the condition."
+                        type: "string"
                     required:
-                      - status
-                      - type
-                    type: object
-                  type: array
+                      - "status"
+                      - "type"
+                    type: "object"
+                  type: "array"
                 observedGeneration:
-                  description: |-
-                    observedGeneration is the most recent successful generation observed for this TopicPermission. It corresponds to the
-                    TopicPermission's generation, which is updated on mutation by the API Server.
-                  format: int64
-                  type: integer
-              type: object
-          type: object
+                  description: "observedGeneration is the most recent successful generation observed for this TopicPermission. It corresponds to the\nTopicPermission's generation, which is updated on mutation by the API Server."
+                  format: "int64"
+                  type: "integer"
+              type: "object"
+          type: "object"
       served: true
       storage: true
       subresources:
         status: {}
 ---
-apiVersion: apiextensions.k8s.io/v1
-kind: CustomResourceDefinition
+apiVersion: "apiextensions.k8s.io/v1"
+kind: "CustomResourceDefinition"
 metadata:
   annotations:
-    argocd.argoproj.io/sync-options: Prune=confirm,Delete=confirm
-    controller-gen.kubebuilder.io/version: v0.20.1
-  name: users.rabbitmq.com
+    controller-gen.kubebuilder.io/version: "v0.20.1"
+    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
+  name: "users.rabbitmq.com"
 spec:
-  group: rabbitmq.com
+  group: "rabbitmq.com"
   names:
     categories:
-      - rabbitmq
-    kind: User
-    listKind: UserList
-    plural: users
-    singular: user
-  scope: Namespaced
+      - "rabbitmq"
+    kind: "User"
+    listKind: "UserList"
+    plural: "users"
+    singular: "user"
+  scope: "Namespaced"
   versions:
-    - name: v1beta1
+    - name: "v1beta1"
       schema:
         openAPIV3Schema:
-          description: User is the Schema for the users API.
+          description: "User is the Schema for the users API."
           properties:
             apiVersion:
-              description: |-
-                APIVersion defines the versioned schema of this representation of an object.
-                Servers should convert recognized schemas to the latest internal value, and
-                may reject unrecognized values.
-                More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
-              type: string
+              description: "APIVersion defines the versioned schema of this representation of an object.\nServers should convert recognized schemas to the latest internal value, and\nmay reject unrecognized values.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources"
+              type: "string"
             kind:
-              description: |-
-                Kind is a string value representing the REST resource this object represents.
-                Servers may infer this from the endpoint the client submits requests to.
-                Cannot be updated.
-                In CamelCase.
-                More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
-              type: string
+              description: "Kind is a string value representing the REST resource this object represents.\nServers may infer this from the endpoint the client submits requests to.\nCannot be updated.\nIn CamelCase.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds"
+              type: "string"
             metadata:
-              type: object
+              type: "object"
             spec:
-              description: Spec configures the desired state of the User object.
+              description: "Spec configures the desired state of the User object."
               properties:
                 importCredentialsSecret:
-                  description: |-
-                    Defines a Secret containing the credentials for the User. If this field is omitted, random a username and
-                    password will be generated. The Secret must have the following keys in its Data field:
-
-                     * `username` – Must be present or the import will fail.
-                     * `passwordHash` – The SHA-512 hash of the password. If the hash is an empty string, a passwordless user
-                       will be created. For more information, see https://www.rabbitmq.com/docs/passwords.
-                     * `password` – Plain-text password. Will be used only if the `passwordHash` key is missing.
-
-                    Note that this import only occurs at creation time, and is ignored once a password has been set on a User.
+                  description: "Defines a Secret containing the credentials for the User. If this field is omitted, random a username and\npassword will be generated. The Secret must have the following keys in its Data field:\n\n * `username` – Must be present or the import will fail.\n * `passwordHash` – The SHA-512 hash of the password. If the hash is an empty string, a passwordless user\n   will be created. For more information, see https://www.rabbitmq.com/docs/passwords.\n * `password` – Plain-text password. Will be used only if the `passwordHash` key is missing.\n\nNote that this import only occurs at creation time, and is ignored once a password has been set on a User."
                   properties:
                     name:
                       default: ""
-                      description: |-
-                        Name of the referent.
-                        This field is effectively required, but due to backwards compatibility is
-                        allowed to be empty. Instances of this type with an empty value here are
-                        almost certainly wrong.
-                        More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
-                      type: string
-                  type: object
-                  x-kubernetes-map-type: atomic
+                      description: "Name of the referent.\nThis field is effectively required, but due to backwards compatibility is\nallowed to be empty. Instances of this type with an empty value here are\nalmost certainly wrong.\nMore info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names"
+                      type: "string"
+                  type: "object"
+                  x-kubernetes-map-type: "atomic"
                 limits:
-                  description: |-
-                    Limits to apply to a user to restrict the number of connections and channels
-                    the user can create. These limits can be used as guard rails in environments
-                    where applications cannot be trusted and monitored in detail, for example,
-                    when RabbitMQ clusters are offered as a service. See https://www.rabbitmq.com/docs/user-limits.
+                  description: "Limits to apply to a user to restrict the number of connections and channels\nthe user can create. These limits can be used as guard rails in environments\nwhere applications cannot be trusted and monitored in detail, for example,\nwhen RabbitMQ clusters are offered as a service. See https://www.rabbitmq.com/docs/user-limits."
                   properties:
                     channels:
-                      description: Limits how many AMQP 0.9.1 channels the user can open.
-                      format: int32
-                      type: integer
+                      description: "Limits how many AMQP 0.9.1 channels the user can open."
+                      format: "int32"
+                      type: "integer"
                     connections:
-                      description: Limits how many connections the user can open.
-                      format: int32
-                      type: integer
-                  type: object
+                      description: "Limits how many connections the user can open."
+                      format: "int32"
+                      type: "integer"
+                  type: "object"
                 rabbitmqClusterReference:
-                  description: |-
-                    Reference to the RabbitmqCluster that the user will be created for. This cluster must
-                    exist for the User object to be created.
+                  description: "Reference to the RabbitmqCluster that the user will be created for. This cluster must\nexist for the User object to be created."
                   properties:
                     connectionSecret:
-                      description: |-
-                        Secret contains the http management uri for the RabbitMQ cluster.
-                        The Secret must contain the key `uri`, `username` and `password` or operator will error.
-                        Have to set either name or connectionSecret, but not both.
+                      description: "Secret contains the http management uri for the RabbitMQ cluster.\nThe Secret must contain the key `uri`, `username` and `password` or operator will error.\nHave to set either name or connectionSecret, but not both."
                       properties:
                         name:
                           default: ""
-                          description: |-
-                            Name of the referent.
-                            This field is effectively required, but due to backwards compatibility is
-                            allowed to be empty. Instances of this type with an empty value here are
-                            almost certainly wrong.
-                            More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
-                          type: string
-                      type: object
-                      x-kubernetes-map-type: atomic
+                          description: "Name of the referent.\nThis field is effectively required, but due to backwards compatibility is\nallowed to be empty. Instances of this type with an empty value here are\nalmost certainly wrong.\nMore info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names"
+                          type: "string"
+                      type: "object"
+                      x-kubernetes-map-type: "atomic"
                     name:
-                      description: |-
-                        The name of the RabbitMQ cluster to reference.
-                        Have to set either name or connectionSecret, but not both.
-                      type: string
+                      description: "The name of the RabbitMQ cluster to reference.\nHave to set either name or connectionSecret, but not both."
+                      type: "string"
                     namespace:
-                      description: |-
-                        The namespace of the RabbitMQ cluster to reference.
-                        Defaults to the namespace of the requested resource if omitted.
-                      type: string
-                  type: object
+                      description: "The namespace of the RabbitMQ cluster to reference.\nDefaults to the namespace of the requested resource if omitted."
+                      type: "string"
+                  type: "object"
                 tags:
-                  description: |-
-                    List of permissions tags to associate with the user. This determines the level of
-                    access to the RabbitMQ management UI granted to the user. Omitting this field will
-                    lead to a user than can still connect to the cluster through messaging protocols,
-                    but cannot perform any management actions.
-                    For more information, see https://www.rabbitmq.com/management.html#permissions.
+                  description: "List of permissions tags to associate with the user. This determines the level of\naccess to the RabbitMQ management UI granted to the user. Omitting this field will\nlead to a user than can still connect to the cluster through messaging protocols,\nbut cannot perform any management actions.\nFor more information, see https://www.rabbitmq.com/management.html#permissions."
                   items:
-                    description: |-
-                      UserTag defines the level of access to the management UI allocated to the user.
-                      For more information, see https://www.rabbitmq.com/management.html#permissions.
+                    description: "UserTag defines the level of access to the management UI allocated to the user.\nFor more information, see https://www.rabbitmq.com/management.html#permissions."
                     enum:
-                      - management
-                      - policymaker
-                      - monitoring
-                      - administrator
-                    type: string
-                  type: array
+                      - "management"
+                      - "policymaker"
+                      - "monitoring"
+                      - "administrator"
+                    type: "string"
+                  type: "array"
               required:
-                - rabbitmqClusterReference
-              type: object
+                - "rabbitmqClusterReference"
+              type: "object"
             status:
-              description: Status exposes the observed state of the User object.
+              description: "Status exposes the observed state of the User object."
               properties:
                 conditions:
                   items:
                     properties:
                       lastTransitionTime:
-                        description: The last time this Condition status changed.
-                        format: date-time
-                        type: string
+                        description: "The last time this Condition status changed."
+                        format: "date-time"
+                        type: "string"
                       message:
-                        description: Full text reason for current status of the condition.
-                        type: string
+                        description: "Full text reason for current status of the condition."
+                        type: "string"
                       reason:
-                        description: One word, camel-case reason for current status of the condition.
-                        type: string
+                        description: "One word, camel-case reason for current status of the condition."
+                        type: "string"
                       status:
-                        description: True, False, or Unknown
-                        type: string
+                        description: "True, False, or Unknown"
+                        type: "string"
                       type:
-                        description: Type indicates the scope of the custom resource status addressed by the condition.
-                        type: string
+                        description: "Type indicates the scope of the custom resource status addressed by the condition."
+                        type: "string"
                     required:
-                      - status
-                      - type
-                    type: object
-                  type: array
+                      - "status"
+                      - "type"
+                    type: "object"
+                  type: "array"
                 credentials:
-                  description: Provides a reference to a Secret object containing the user credentials.
+                  description: "Provides a reference to a Secret object containing the user credentials."
                   properties:
                     name:
                       default: ""
-                      description: |-
-                        Name of the referent.
-                        This field is effectively required, but due to backwards compatibility is
-                        allowed to be empty. Instances of this type with an empty value here are
-                        almost certainly wrong.
-                        More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
-                      type: string
-                  type: object
-                  x-kubernetes-map-type: atomic
+                      description: "Name of the referent.\nThis field is effectively required, but due to backwards compatibility is\nallowed to be empty. Instances of this type with an empty value here are\nalmost certainly wrong.\nMore info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names"
+                      type: "string"
+                  type: "object"
+                  x-kubernetes-map-type: "atomic"
                 observedGeneration:
-                  description: |-
-                    observedGeneration is the most recent successful generation observed for this User. It corresponds to the
-                    User's generation, which is updated on mutation by the API Server.
-                  format: int64
-                  type: integer
+                  description: "observedGeneration is the most recent successful generation observed for this User. It corresponds to the\nUser's generation, which is updated on mutation by the API Server."
+                  format: "int64"
+                  type: "integer"
                 username:
-                  description: Provide rabbitmq Username
-                  type: string
+                  description: "Provide rabbitmq Username"
+                  type: "string"
               required:
-                - username
-              type: object
-          type: object
+                - "username"
+              type: "object"
+          type: "object"
       served: true
       storage: true
       subresources:
         status: {}
 ---
-apiVersion: apiextensions.k8s.io/v1
-kind: CustomResourceDefinition
+apiVersion: "apiextensions.k8s.io/v1"
+kind: "CustomResourceDefinition"
 metadata:
   annotations:
-    argocd.argoproj.io/sync-options: Prune=confirm,Delete=confirm
-    controller-gen.kubebuilder.io/version: v0.20.1
-  name: vhosts.rabbitmq.com
+    controller-gen.kubebuilder.io/version: "v0.20.1"
+    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
+  name: "vhosts.rabbitmq.com"
 spec:
-  group: rabbitmq.com
+  group: "rabbitmq.com"
   names:
     categories:
-      - rabbitmq
-    kind: Vhost
-    listKind: VhostList
-    plural: vhosts
-    singular: vhost
-  scope: Namespaced
+      - "rabbitmq"
+    kind: "Vhost"
+    listKind: "VhostList"
+    plural: "vhosts"
+    singular: "vhost"
+  scope: "Namespaced"
   versions:
-    - name: v1beta1
+    - name: "v1beta1"
       schema:
         openAPIV3Schema:
-          description: Vhost is the Schema for the vhosts API
+          description: "Vhost is the Schema for the vhosts API"
           properties:
             apiVersion:
-              description: |-
-                APIVersion defines the versioned schema of this representation of an object.
-                Servers should convert recognized schemas to the latest internal value, and
-                may reject unrecognized values.
-                More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
-              type: string
+              description: "APIVersion defines the versioned schema of this representation of an object.\nServers should convert recognized schemas to the latest internal value, and\nmay reject unrecognized values.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources"
+              type: "string"
             kind:
-              description: |-
-                Kind is a string value representing the REST resource this object represents.
-                Servers may infer this from the endpoint the client submits requests to.
-                Cannot be updated.
-                In CamelCase.
-                More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
-              type: string
+              description: "Kind is a string value representing the REST resource this object represents.\nServers may infer this from the endpoint the client submits requests to.\nCannot be updated.\nIn CamelCase.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds"
+              type: "string"
             metadata:
-              type: object
+              type: "object"
             spec:
-              description: VhostSpec defines the desired state of Vhost
+              description: "VhostSpec defines the desired state of Vhost"
               properties:
                 defaultQueueType:
-                  description: |-
-                    Default queue type for this vhost; can be set to quorum, classic or stream.
-                    Supported in RabbitMQ 3.11.12 or above.
+                  description: "Default queue type for this vhost; can be set to quorum, classic or stream.\nSupported in RabbitMQ 3.11.12 or above."
                   enum:
-                    - quorum
-                    - classic
-                    - stream
-                  type: string
+                    - "quorum"
+                    - "classic"
+                    - "stream"
+                  type: "string"
                 deletionPolicy:
-                  default: delete
-                  description: |-
-                    DeletionPolicy defines the behavior of vhost in the RabbitMQ cluster when the corresponding custom resource is deleted.
-                    Can be set to 'delete' or 'retain'. Default is 'delete'.
+                  default: "delete"
+                  description: "DeletionPolicy defines the behavior of vhost in the RabbitMQ cluster when the corresponding custom resource is deleted.\nCan be set to 'delete' or 'retain'. Default is 'delete'."
                   enum:
-                    - delete
-                    - retain
-                  type: string
+                    - "delete"
+                    - "retain"
+                  type: "string"
                 limits:
-                  description: |-
-                    Limits defines limits to be applied to the vhost.
-                    Supported limits include max-connections and max-queues.
-                    See https://www.rabbitmq.com/docs/vhosts#limits
+                  description: "Limits defines limits to be applied to the vhost.\nSupported limits include max-connections and max-queues.\nSee https://www.rabbitmq.com/docs/vhosts#limits"
                   properties:
                     connections:
-                      format: int32
-                      type: integer
+                      format: "int32"
+                      type: "integer"
                     queues:
-                      format: int32
-                      type: integer
-                  type: object
+                      format: "int32"
+                      type: "integer"
+                  type: "object"
                 name:
-                  description: Name of the vhost; see https://www.rabbitmq.com/vhosts.html.
-                  type: string
+                  description: "Name of the vhost; see https://www.rabbitmq.com/vhosts.html."
+                  type: "string"
                 rabbitmqClusterReference:
-                  description: |-
-                    Reference to the RabbitmqCluster that the vhost will be created in.
-                    Required property.
+                  description: "Reference to the RabbitmqCluster that the vhost will be created in.\nRequired property."
                   properties:
                     connectionSecret:
-                      description: |-
-                        Secret contains the http management uri for the RabbitMQ cluster.
-                        The Secret must contain the key `uri`, `username` and `password` or operator will error.
-                        Have to set either name or connectionSecret, but not both.
+                      description: "Secret contains the http management uri for the RabbitMQ cluster.\nThe Secret must contain the key `uri`, `username` and `password` or operator will error.\nHave to set either name or connectionSecret, but not both."
                       properties:
                         name:
                           default: ""
-                          description: |-
-                            Name of the referent.
-                            This field is effectively required, but due to backwards compatibility is
-                            allowed to be empty. Instances of this type with an empty value here are
-                            almost certainly wrong.
-                            More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
-                          type: string
-                      type: object
-                      x-kubernetes-map-type: atomic
+                          description: "Name of the referent.\nThis field is effectively required, but due to backwards compatibility is\nallowed to be empty. Instances of this type with an empty value here are\nalmost certainly wrong.\nMore info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names"
+                          type: "string"
+                      type: "object"
+                      x-kubernetes-map-type: "atomic"
                     name:
-                      description: |-
-                        The name of the RabbitMQ cluster to reference.
-                        Have to set either name or connectionSecret, but not both.
-                      type: string
+                      description: "The name of the RabbitMQ cluster to reference.\nHave to set either name or connectionSecret, but not both."
+                      type: "string"
                     namespace:
-                      description: |-
-                        The namespace of the RabbitMQ cluster to reference.
-                        Defaults to the namespace of the requested resource if omitted.
-                      type: string
-                  type: object
+                      description: "The namespace of the RabbitMQ cluster to reference.\nDefaults to the namespace of the requested resource if omitted."
+                      type: "string"
+                  type: "object"
                 tags:
                   items:
-                    type: string
-                  type: array
+                    type: "string"
+                  type: "array"
                 tracing:
-                  type: boolean
+                  type: "boolean"
               required:
-                - name
-                - rabbitmqClusterReference
-              type: object
+                - "name"
+                - "rabbitmqClusterReference"
+              type: "object"
             status:
-              description: VhostStatus defines the observed state of Vhost
+              description: "VhostStatus defines the observed state of Vhost"
               properties:
                 conditions:
                   items:
                     properties:
                       lastTransitionTime:
-                        description: The last time this Condition status changed.
-                        format: date-time
-                        type: string
+                        description: "The last time this Condition status changed."
+                        format: "date-time"
+                        type: "string"
                       message:
-                        description: Full text reason for current status of the condition.
-                        type: string
+                        description: "Full text reason for current status of the condition."
+                        type: "string"
                       reason:
-                        description: One word, camel-case reason for current status of the condition.
-                        type: string
+                        description: "One word, camel-case reason for current status of the condition."
+                        type: "string"
                       status:
-                        description: True, False, or Unknown
-                        type: string
+                        description: "True, False, or Unknown"
+                        type: "string"
                       type:
-                        description: Type indicates the scope of the custom resource status addressed by the condition.
-                        type: string
+                        description: "Type indicates the scope of the custom resource status addressed by the condition."
+                        type: "string"
                     required:
-                      - status
-                      - type
-                    type: object
-                  type: array
+                      - "status"
+                      - "type"
+                    type: "object"
+                  type: "array"
                 observedGeneration:
-                  description: |-
-                    observedGeneration is the most recent successful generation observed for this Vhost. It corresponds to the
-                    Vhost's generation, which is updated on mutation by the API Server.
-                  format: int64
-                  type: integer
-              type: object
-          type: object
+                  description: "observedGeneration is the most recent successful generation observed for this Vhost. It corresponds to the\nVhost's generation, which is updated on mutation by the API Server."
+                  format: "int64"
+                  type: "integer"
+              type: "object"
+          type: "object"
       served: true
       storage: true
       subresources:

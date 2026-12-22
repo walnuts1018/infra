@@ -1,107 +1,107 @@
-apiVersion: batch/v1
-kind: Job
+apiVersion: "batch/v1"
+kind: "Job"
 metadata:
-  name: seaweedfs-operator-patch-mutating-webhook
-  namespace: seaweedfs-operator
+  name: "seaweedfs-operator-patch-mutating-webhook"
+  namespace: "seaweedfs-operator"
 spec:
   template:
     spec:
-      containers:
-        - args:
-            - patch
-            - --webhook-name=seaweedfs-operator-mutating-webhook-configuration
-            - --namespace=$(POD_NAMESPACE)
-            - --patch-mutating=true
-            - --patch-validating=false
-            - --secret-name=seaweedfs-operator-webhook-server-cert
-            - --patch-failure-policy=Fail
-          env:
-            - name: POD_NAMESPACE
-              valueFrom:
-                fieldRef:
-                  fieldPath: metadata.namespace
-          image: registry.k8s.io/ingress-nginx/kube-webhook-certgen:v20231011-8b53cabe0
-          name: certgen
-          securityContext:
-            allowPrivilegeEscalation: false
-            capabilities:
-              drop:
-                - ALL
-            readOnlyRootFilesystem: true
-            runAsNonRoot: true
-      initContainers:
-        - command:
-            - sh
-            - -c
-            - set -e; until curl -sk --fail --head --max-time 5 https://seaweedfs-operator-webhook.seaweedfs-operator.svc:443/mutate-seaweed-seaweedfs-com-v1-seaweed >/dev/null; do echo waiting for webhook; sleep 1; done;
-          image: curlimages/curl:8.8.0
-          name: wait-for-webhook
-          securityContext:
-            allowPrivilegeEscalation: false
-            capabilities:
-              drop:
-                - ALL
-            readOnlyRootFilesystem: true
-            runAsNonRoot: true
-      restartPolicy: OnFailure
+      serviceAccountName: "seaweedfs-operator-update-webhook-certificates"
       securityContext:
         fsGroup: 65532
         runAsNonRoot: true
         runAsUser: 65532
         seccompProfile:
-          type: RuntimeDefault
-      serviceAccountName: seaweedfs-operator-update-webhook-certificates
+          type: "RuntimeDefault"
+      initContainers:
+        - name: "wait-for-webhook"
+          image: "curlimages/curl:8.8.0"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - "ALL"
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+          command:
+            - "sh"
+            - "-c"
+            - "set -e; until curl -sk --fail --head --max-time 5 https://seaweedfs-operator-webhook.seaweedfs-operator.svc:443/mutate-seaweed-seaweedfs-com-v1-seaweed >/dev/null; do echo waiting for webhook; sleep 1; done;"
+      containers:
+        - name: "certgen"
+          image: "registry.k8s.io/ingress-nginx/kube-webhook-certgen:v20231011-8b53cabe0"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - "ALL"
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+          args:
+            - "patch"
+            - "--webhook-name=seaweedfs-operator-mutating-webhook-configuration"
+            - "--namespace=$(POD_NAMESPACE)"
+            - "--patch-mutating=true"
+            - "--patch-validating=false"
+            - "--secret-name=seaweedfs-operator-webhook-server-cert"
+            - "--patch-failure-policy=Fail"
+          env:
+            - name: "POD_NAMESPACE"
+              valueFrom:
+                fieldRef:
+                  fieldPath: "metadata.namespace"
+      restartPolicy: "OnFailure"
 ---
-apiVersion: batch/v1
-kind: Job
+apiVersion: "batch/v1"
+kind: "Job"
 metadata:
-  name: seaweedfs-operator-patch-validating-webhook
-  namespace: seaweedfs-operator
+  name: "seaweedfs-operator-patch-validating-webhook"
+  namespace: "seaweedfs-operator"
 spec:
   template:
     spec:
-      containers:
-        - args:
-            - patch
-            - --webhook-name=seaweedfs-operator-validating-webhook-configuration
-            - --namespace=$(POD_NAMESPACE)
-            - --patch-mutating=false
-            - --patch-validating=true
-            - --secret-name=seaweedfs-operator-webhook-server-cert
-            - --patch-failure-policy=Fail
-          env:
-            - name: POD_NAMESPACE
-              valueFrom:
-                fieldRef:
-                  fieldPath: metadata.namespace
-          image: registry.k8s.io/ingress-nginx/kube-webhook-certgen:v20231011-8b53cabe0
-          name: certgen
-          securityContext:
-            allowPrivilegeEscalation: false
-            capabilities:
-              drop:
-                - ALL
-            readOnlyRootFilesystem: true
-            runAsNonRoot: true
-      initContainers:
-        - command:
-            - sh
-            - -c
-            - set -e; until curl -sk --fail --head --max-time 5 https://seaweedfs-operator-webhook.seaweedfs-operator.svc:443/validate-seaweed-seaweedfs-com-v1-seaweed >/dev/null; do echo waiting for webhook; sleep 1; done;
-          image: curlimages/curl:8.8.0
-          name: wait-for-webhook
-          securityContext:
-            allowPrivilegeEscalation: false
-            capabilities:
-              drop:
-                - ALL
-            readOnlyRootFilesystem: true
-            runAsNonRoot: true
-      restartPolicy: OnFailure
+      serviceAccountName: "seaweedfs-operator-update-webhook-certificates"
       securityContext:
         fsGroup: 65532
         runAsNonRoot: true
         runAsUser: 65532
         seccompProfile:
-          type: RuntimeDefault
-      serviceAccountName: seaweedfs-operator-update-webhook-certificates
+          type: "RuntimeDefault"
+      initContainers:
+        - name: "wait-for-webhook"
+          image: "curlimages/curl:8.8.0"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - "ALL"
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+          command:
+            - "sh"
+            - "-c"
+            - "set -e; until curl -sk --fail --head --max-time 5 https://seaweedfs-operator-webhook.seaweedfs-operator.svc:443/validate-seaweed-seaweedfs-com-v1-seaweed >/dev/null; do echo waiting for webhook; sleep 1; done;"
+      containers:
+        - name: "certgen"
+          image: "registry.k8s.io/ingress-nginx/kube-webhook-certgen:v20231011-8b53cabe0"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - "ALL"
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+          args:
+            - "patch"
+            - "--webhook-name=seaweedfs-operator-validating-webhook-configuration"
+            - "--namespace=$(POD_NAMESPACE)"
+            - "--patch-mutating=false"
+            - "--patch-validating=true"
+            - "--secret-name=seaweedfs-operator-webhook-server-cert"
+            - "--patch-failure-policy=Fail"
+          env:
+            - name: "POD_NAMESPACE"
+              valueFrom:
+                fieldRef:
+                  fieldPath: "metadata.namespace"
+      restartPolicy: "OnFailure"

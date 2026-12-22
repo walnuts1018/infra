@@ -1,29 +1,29 @@
-apiVersion: v1
-kind: Pod
+apiVersion: "v1"
+kind: "Pod"
 metadata:
+  name: "netbox-test-connection"
   labels:
-    app.kubernetes.io/instance: netbox
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: netbox
-    app.kubernetes.io/version: v4.7.7
-    helm.sh/chart: netbox-8.5.0
-  name: netbox-test-connection
+    app.kubernetes.io/instance: "netbox"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/name: "netbox"
+    app.kubernetes.io/version: "v4.7.7"
+    helm.sh/chart: "netbox-8.5.0"
 spec:
   containers:
-    - args:
-        - netbox:80
+    - name: "wget"
+      image: "busybox:1.38.0"
+      imagePullPolicy: "IfNotPresent"
       command:
-        - wget
-      image: busybox:1.38.0
-      imagePullPolicy: IfNotPresent
-      name: wget
+        - "wget"
+      args:
+        - "netbox:80"
       resources:
         limits:
-          cpu: 150m
-          ephemeral-storage: 2Gi
-          memory: 192Mi
+          cpu: "150m"
+          ephemeral-storage: "2Gi"
+          memory: "192Mi"
         requests:
-          cpu: 100m
-          ephemeral-storage: 50Mi
-          memory: 128Mi
-  restartPolicy: Never
+          cpu: "100m"
+          ephemeral-storage: "50Mi"
+          memory: "128Mi"
+  restartPolicy: "Never"

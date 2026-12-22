@@ -1,378 +1,344 @@
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRole
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRole"
 metadata:
+  name: "rabbitmq-cluster-operator-rabbitmq-operator-admin"
   labels:
-    app.kubernetes.io/component: rabbitmq-operator
-    app.kubernetes.io/instance: rabbitmq-cluster-operator
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: rabbitmq-cluster-operator
-    app.kubernetes.io/part-of: rabbitmq
-    app.kubernetes.io/version: 2.23.0
-    helm.sh/chart: rabbitmq-cluster-operator-0.4.8
+    app.kubernetes.io/component: "rabbitmq-operator"
+    app.kubernetes.io/instance: "rabbitmq-cluster-operator"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/name: "rabbitmq-cluster-operator"
+    app.kubernetes.io/part-of: "rabbitmq"
+    app.kubernetes.io/version: "2.23.0"
+    helm.sh/chart: "rabbitmq-cluster-operator-0.4.8"
     rbac.authorization.k8s.io/aggregate-to-admin: "true"
-  name: rabbitmq-cluster-operator-rabbitmq-operator-admin
 rules:
   - apiGroups:
-      - rabbitmq.com
+      - "rabbitmq.com"
     resources:
-      - rabbitmqclusters
-      - rabbitmqclusters/finalizers
+      - "rabbitmqclusters"
+      - "rabbitmqclusters/finalizers"
     verbs:
-      - create
-      - delete
-      - deletecollection
-      - get
-      - list
-      - patch
-      - update
-      - watch
+      - "create"
+      - "delete"
+      - "deletecollection"
+      - "get"
+      - "list"
+      - "patch"
+      - "update"
+      - "watch"
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRole
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRole"
 metadata:
+  name: "rabbitmq-cluster-operator-rabbitmq-operator-edit"
   labels:
-    app.kubernetes.io/component: rabbitmq-operator
-    app.kubernetes.io/instance: rabbitmq-cluster-operator
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: rabbitmq-cluster-operator
-    app.kubernetes.io/part-of: rabbitmq
-    app.kubernetes.io/version: 2.23.0
-    helm.sh/chart: rabbitmq-cluster-operator-0.4.8
+    app.kubernetes.io/component: "rabbitmq-operator"
+    app.kubernetes.io/instance: "rabbitmq-cluster-operator"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/name: "rabbitmq-cluster-operator"
+    app.kubernetes.io/part-of: "rabbitmq"
+    app.kubernetes.io/version: "2.23.0"
+    helm.sh/chart: "rabbitmq-cluster-operator-0.4.8"
     rbac.authorization.k8s.io/aggregate-to-edit: "true"
-  name: rabbitmq-cluster-operator-rabbitmq-operator-edit
 rules:
   - apiGroups:
-      - rabbitmq.com
+      - "rabbitmq.com"
     resources:
-      - rabbitmqclusters
-      - rabbitmqclusters/finalizers
+      - "rabbitmqclusters"
+      - "rabbitmqclusters/finalizers"
     verbs:
-      - create
-      - delete
-      - deletecollection
-      - get
-      - list
-      - patch
-      - update
-      - watch
+      - "create"
+      - "delete"
+      - "deletecollection"
+      - "get"
+      - "list"
+      - "patch"
+      - "update"
+      - "watch"
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRole
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRole"
 metadata:
+  name: "rabbitmq-cluster-operator-rabbitmq-operator-view"
   labels:
-    app.kubernetes.io/component: rabbitmq-operator
-    app.kubernetes.io/instance: rabbitmq-cluster-operator
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: rabbitmq-cluster-operator
-    app.kubernetes.io/part-of: rabbitmq
-    app.kubernetes.io/version: 2.23.0
-    helm.sh/chart: rabbitmq-cluster-operator-0.4.8
+    app.kubernetes.io/component: "rabbitmq-operator"
+    app.kubernetes.io/instance: "rabbitmq-cluster-operator"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/name: "rabbitmq-cluster-operator"
+    app.kubernetes.io/part-of: "rabbitmq"
+    app.kubernetes.io/version: "2.23.0"
+    helm.sh/chart: "rabbitmq-cluster-operator-0.4.8"
     rbac.authorization.k8s.io/aggregate-to-view: "true"
-  name: rabbitmq-cluster-operator-rabbitmq-operator-view
 rules:
   - apiGroups:
-      - rabbitmq.com
+      - "rabbitmq.com"
     resources:
-      - rabbitmqclusters
-      - rabbitmqclusters/finalizers
+      - "rabbitmqclusters"
+      - "rabbitmqclusters/finalizers"
     verbs:
-      - get
-      - list
-      - watch
+      - "get"
+      - "list"
+      - "watch"
 ---
-apiVersion: cert-manager.io/v1
-kind: Certificate
+apiVersion: "cert-manager.io/v1"
+kind: "Certificate"
 metadata:
   labels:
-    app.kubernetes.io/component: rabbitmq-operator
-    app.kubernetes.io/instance: rabbitmq-cluster-operator
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: rabbitmq-cluster-operator
-    app.kubernetes.io/part-of: rabbitmq
-    app.kubernetes.io/version: 2.23.0
-    helm.sh/chart: rabbitmq-cluster-operator-0.4.8
-  name: rabbitmq-cluster-operator-webhook
-  namespace: rabbitmq-operator
+    app.kubernetes.io/component: "rabbitmq-operator"
+    app.kubernetes.io/instance: "rabbitmq-cluster-operator"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/name: "rabbitmq-cluster-operator"
+    app.kubernetes.io/part-of: "rabbitmq"
+    app.kubernetes.io/version: "2.23.0"
+    helm.sh/chart: "rabbitmq-cluster-operator-0.4.8"
+  name: "rabbitmq-cluster-operator-webhook"
+  namespace: "rabbitmq-operator"
 spec:
-  commonName: rabbitmq-cluster-operator-webhook
+  commonName: "rabbitmq-cluster-operator-webhook"
   dnsNames:
-    - rabbitmq-cluster-operator-webhook.rabbitmq-operator.svc
-    - rabbitmq-cluster-operator-webhook.rabbitmq-operator.svc.cluster.local
+    - "rabbitmq-cluster-operator-webhook.rabbitmq-operator.svc"
+    - "rabbitmq-cluster-operator-webhook.rabbitmq-operator.svc.cluster.local"
   issuerRef:
-    kind: Issuer
-    name: rabbitmq-cluster-operator
-  secretName: rabbitmq-cluster-operator-webhook
+    kind: "Issuer"
+    name: "rabbitmq-cluster-operator"
+  secretName: "rabbitmq-cluster-operator-webhook"
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRole
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRole"
 metadata:
   labels:
-    app.kubernetes.io/component: rabbitmq-operator
-    app.kubernetes.io/instance: rabbitmq-cluster-operator
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: rabbitmq-cluster-operator
-    app.kubernetes.io/part-of: rabbitmq
-    app.kubernetes.io/version: 2.23.0
-    helm.sh/chart: rabbitmq-cluster-operator-0.4.8
-  name: rabbitmq-cluster-operator-rabbitmq-operator
+    app.kubernetes.io/component: "rabbitmq-operator"
+    app.kubernetes.io/instance: "rabbitmq-cluster-operator"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/name: "rabbitmq-cluster-operator"
+    app.kubernetes.io/part-of: "rabbitmq"
+    app.kubernetes.io/version: "2.23.0"
+    helm.sh/chart: "rabbitmq-cluster-operator-0.4.8"
+  name: "rabbitmq-cluster-operator-rabbitmq-operator"
 rules:
   - apiGroups:
       - ""
     resources:
-      - configmaps
+      - "configmaps"
     verbs:
-      - create
-      - get
-      - list
-      - update
-      - watch
+      - "create"
+      - "get"
+      - "list"
+      - "update"
+      - "watch"
   - apiGroups:
       - ""
     resources:
-      - endpoints
+      - "endpoints"
     verbs:
-      - get
-      - list
-      - watch
+      - "get"
+      - "list"
+      - "watch"
   - apiGroups:
-      - discovery.k8s.io
+      - "discovery.k8s.io"
     resources:
-      - endpointslices
+      - "endpointslices"
     verbs:
-      - get
-      - list
-      - watch
-  - apiGroups:
-      - ""
-    resources:
-      - events
-    verbs:
-      - create
-      - get
-      - patch
+      - "get"
+      - "list"
+      - "watch"
   - apiGroups:
       - ""
     resources:
-      - persistentvolumeclaims
+      - "events"
     verbs:
-      - create
-      - get
-      - list
-      - update
-      - watch
+      - "create"
+      - "get"
+      - "patch"
   - apiGroups:
       - ""
     resources:
-      - pods
+      - "persistentvolumeclaims"
     verbs:
-      - get
-      - list
-      - update
-      - watch
+      - "create"
+      - "get"
+      - "list"
+      - "update"
+      - "watch"
   - apiGroups:
       - ""
     resources:
-      - pods/exec
+      - "pods"
     verbs:
-      - create
+      - "get"
+      - "list"
+      - "update"
+      - "watch"
   - apiGroups:
       - ""
     resources:
-      - secrets
+      - "pods/exec"
     verbs:
-      - create
-      - get
-      - list
-      - update
-      - watch
+      - "create"
   - apiGroups:
       - ""
     resources:
-      - serviceaccounts
+      - "secrets"
     verbs:
-      - create
-      - get
-      - list
-      - update
-      - watch
+      - "create"
+      - "get"
+      - "list"
+      - "update"
+      - "watch"
   - apiGroups:
       - ""
     resources:
-      - services
+      - "serviceaccounts"
     verbs:
-      - create
-      - get
-      - list
-      - update
-      - watch
+      - "create"
+      - "get"
+      - "list"
+      - "update"
+      - "watch"
   - apiGroups:
-      - apps
+      - ""
     resources:
-      - statefulsets
+      - "services"
     verbs:
-      - create
-      - delete
-      - get
-      - list
-      - update
-      - watch
+      - "create"
+      - "get"
+      - "list"
+      - "update"
+      - "watch"
   - apiGroups:
-      - rabbitmq.com
+      - "apps"
     resources:
-      - rabbitmqclusters
+      - "statefulsets"
     verbs:
-      - create
-      - get
-      - list
-      - update
-      - watch
+      - "create"
+      - "delete"
+      - "get"
+      - "list"
+      - "update"
+      - "watch"
   - apiGroups:
-      - rabbitmq.com
+      - "rabbitmq.com"
     resources:
-      - rabbitmqclusters/finalizers
+      - "rabbitmqclusters"
     verbs:
-      - update
+      - "create"
+      - "get"
+      - "list"
+      - "update"
+      - "watch"
   - apiGroups:
-      - rabbitmq.com
+      - "rabbitmq.com"
     resources:
-      - rabbitmqclusters/status
+      - "rabbitmqclusters/finalizers"
     verbs:
-      - get
-      - patch
-      - update
+      - "update"
   - apiGroups:
-      - rbac.authorization.k8s.io
+      - "rabbitmq.com"
     resources:
-      - rolebindings
+      - "rabbitmqclusters/status"
     verbs:
-      - create
-      - delete
-      - get
-      - list
-      - update
-      - watch
+      - "get"
+      - "patch"
+      - "update"
   - apiGroups:
-      - rbac.authorization.k8s.io
+      - "rbac.authorization.k8s.io"
     resources:
-      - roles
+      - "rolebindings"
     verbs:
-      - create
-      - delete
-      - get
-      - list
-      - update
-      - watch
+      - "create"
+      - "delete"
+      - "get"
+      - "list"
+      - "update"
+      - "watch"
+  - apiGroups:
+      - "rbac.authorization.k8s.io"
+    resources:
+      - "roles"
+    verbs:
+      - "create"
+      - "delete"
+      - "get"
+      - "list"
+      - "update"
+      - "watch"
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRoleBinding
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRoleBinding"
 metadata:
   labels:
-    app.kubernetes.io/component: rabbitmq-operator
-    app.kubernetes.io/instance: rabbitmq-cluster-operator
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: rabbitmq-cluster-operator
-    app.kubernetes.io/part-of: rabbitmq
-    app.kubernetes.io/version: 2.23.0
-    helm.sh/chart: rabbitmq-cluster-operator-0.4.8
-  name: rabbitmq-cluster-operator-rabbitmq-operator
+    app.kubernetes.io/component: "rabbitmq-operator"
+    app.kubernetes.io/instance: "rabbitmq-cluster-operator"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/name: "rabbitmq-cluster-operator"
+    app.kubernetes.io/part-of: "rabbitmq"
+    app.kubernetes.io/version: "2.23.0"
+    helm.sh/chart: "rabbitmq-cluster-operator-0.4.8"
+  name: "rabbitmq-cluster-operator-rabbitmq-operator"
 roleRef:
-  apiGroup: rbac.authorization.k8s.io
-  kind: ClusterRole
-  name: rabbitmq-cluster-operator-rabbitmq-operator
+  apiGroup: "rbac.authorization.k8s.io"
+  kind: "ClusterRole"
+  name: "rabbitmq-cluster-operator-rabbitmq-operator"
 subjects:
-  - kind: ServiceAccount
-    name: rabbitmq-cluster-operator
-    namespace: rabbitmq-operator
+  - kind: "ServiceAccount"
+    name: "rabbitmq-cluster-operator"
+    namespace: "rabbitmq-operator"
 ---
-apiVersion: apps/v1
-kind: Deployment
+apiVersion: "apps/v1"
+kind: "Deployment"
 metadata:
+  name: "rabbitmq-cluster-operator"
+  namespace: "rabbitmq-operator"
   labels:
-    app.kubernetes.io/component: rabbitmq-operator
-    app.kubernetes.io/instance: rabbitmq-cluster-operator
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: rabbitmq-cluster-operator
-    app.kubernetes.io/part-of: rabbitmq
-    app.kubernetes.io/version: 2.23.0
-    helm.sh/chart: rabbitmq-cluster-operator-0.4.8
-  name: rabbitmq-cluster-operator
-  namespace: rabbitmq-operator
+    app.kubernetes.io/component: "rabbitmq-operator"
+    app.kubernetes.io/instance: "rabbitmq-cluster-operator"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/name: "rabbitmq-cluster-operator"
+    app.kubernetes.io/part-of: "rabbitmq"
+    app.kubernetes.io/version: "2.23.0"
+    helm.sh/chart: "rabbitmq-cluster-operator-0.4.8"
 spec:
   replicas: 1
   revisionHistoryLimit: 10
+  strategy:
+    type: "RollingUpdate"
   selector:
     matchLabels:
-      app.kubernetes.io/component: rabbitmq-operator
-      app.kubernetes.io/instance: rabbitmq-cluster-operator
-      app.kubernetes.io/name: rabbitmq-cluster-operator
-  strategy:
-    type: RollingUpdate
+      app.kubernetes.io/name: "rabbitmq-cluster-operator"
+      app.kubernetes.io/instance: "rabbitmq-cluster-operator"
+      app.kubernetes.io/component: "rabbitmq-operator"
   template:
     metadata:
       labels:
-        app.kubernetes.io/component: rabbitmq-operator
-        app.kubernetes.io/instance: rabbitmq-cluster-operator
-        app.kubernetes.io/managed-by: Helm
-        app.kubernetes.io/name: rabbitmq-cluster-operator
-        app.kubernetes.io/part-of: rabbitmq
-        app.kubernetes.io/version: 2.23.0
-        helm.sh/chart: rabbitmq-cluster-operator-0.4.8
+        app.kubernetes.io/component: "rabbitmq-operator"
+        app.kubernetes.io/instance: "rabbitmq-cluster-operator"
+        app.kubernetes.io/managed-by: "Helm"
+        app.kubernetes.io/name: "rabbitmq-cluster-operator"
+        app.kubernetes.io/part-of: "rabbitmq"
+        app.kubernetes.io/version: "2.23.0"
+        helm.sh/chart: "rabbitmq-cluster-operator-0.4.8"
         rabbitmq.com/pdb-target: "true"
     spec:
+      serviceAccountName: "rabbitmq-cluster-operator"
       automountServiceAccountToken: true
+      tolerations:
+        - key: "node.walnuts.dev/low-performance"
+          operator: "Exists"
+      securityContext:
+        fsGroup: 1001
+        fsGroupChangePolicy: "Always"
+        supplementalGroups: []
+        sysctls: []
+      initContainers: null
       containers:
-        - args:
-            - --metrics-bind-address=:9782
-          command:
-            - /manager
-          env:
-            - name: OPERATOR_NAMESPACE
-              valueFrom:
-                fieldRef:
-                  fieldPath: metadata.namespace
-            - name: DEFAULT_RABBITMQ_IMAGE
-              value: /rabbitmq:4.3-management-alpine
-            - name: DEFAULT_USER_UPDATER_IMAGE
-              value: ghcr.io/rabbitmq/default-user-credential-updater:1.0.17
-          envFrom: null
-          image: ghcr.io/rabbitmq/cluster-operator:2.23.0
-          imagePullPolicy: IfNotPresent
-          livenessProbe:
-            failureThreshold: 5
-            initialDelaySeconds: 5
-            periodSeconds: 30
-            successThreshold: 1
-            tcpSocket:
-              port: http
-            timeoutSeconds: 5
-          name: rabbitmq-cluster-operator
-          ports:
-            - containerPort: 9782
-              name: http
-              protocol: TCP
-            - containerPort: 9443
-              name: webhook-server
-              protocol: TCP
-          readinessProbe:
-            failureThreshold: 5
-            httpGet:
-              path: /metrics
-              port: http
-            initialDelaySeconds: 5
-            periodSeconds: 30
-            successThreshold: 1
-            timeoutSeconds: 5
-          resources:
-            limits:
-              memory: 512Mi
-            requests:
-              cpu: 5m
-              memory: 48Mi
+        - name: "rabbitmq-cluster-operator"
+          image: "ghcr.io/rabbitmq/cluster-operator:2.23.0"
+          imagePullPolicy: "IfNotPresent"
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
               drop:
-                - ALL
+                - "ALL"
             privileged: false
             readOnlyRootFilesystem: true
             runAsGroup: 1001
@@ -380,274 +346,308 @@ spec:
             runAsUser: 1001
             seLinuxOptions: {}
             seccompProfile:
-              type: RuntimeDefault
+              type: "RuntimeDefault"
+          command:
+            - "/manager"
+          args:
+            - "--metrics-bind-address=:9782"
+          env:
+            - name: "OPERATOR_NAMESPACE"
+              valueFrom:
+                fieldRef:
+                  fieldPath: "metadata.namespace"
+            - name: "DEFAULT_RABBITMQ_IMAGE"
+              value: "/rabbitmq:4.3-management-alpine"
+            - name: "DEFAULT_USER_UPDATER_IMAGE"
+              value: "ghcr.io/rabbitmq/default-user-credential-updater:1.0.17"
+          envFrom: null
+          resources:
+            limits:
+              memory: "512Mi"
+            requests:
+              cpu: "5m"
+              memory: "48Mi"
+          livenessProbe:
+            failureThreshold: 5
+            initialDelaySeconds: 5
+            periodSeconds: 30
+            successThreshold: 1
+            timeoutSeconds: 5
+            tcpSocket:
+              port: "http"
+          readinessProbe:
+            failureThreshold: 5
+            initialDelaySeconds: 5
+            periodSeconds: 30
+            successThreshold: 1
+            timeoutSeconds: 5
+            httpGet:
+              path: "/metrics"
+              port: "http"
           volumeMounts:
-            - mountPath: /tmp/k8s-webhook-server/serving-certs
-              name: cert
+            - mountPath: "/tmp/k8s-webhook-server/serving-certs"
+              name: "cert"
               readOnly: true
-      initContainers: null
-      securityContext:
-        fsGroup: 1001
-        fsGroupChangePolicy: Always
-        supplementalGroups: []
-        sysctls: []
-      serviceAccountName: rabbitmq-cluster-operator
-      tolerations:
-        - key: node.walnuts.dev/low-performance
-          operator: Exists
+          ports:
+            - name: "http"
+              containerPort: 9782
+              protocol: "TCP"
+            - name: "webhook-server"
+              containerPort: 9443
+              protocol: "TCP"
       volumes:
-        - name: cert
+        - name: "cert"
           secret:
             defaultMode: 420
-            secretName: rabbitmq-cluster-operator-webhook
+            secretName: "rabbitmq-cluster-operator-webhook"
 ---
-apiVersion: cert-manager.io/v1
-kind: Issuer
+apiVersion: "cert-manager.io/v1"
+kind: "Issuer"
 metadata:
   labels:
-    app.kubernetes.io/component: rabbitmq-operator
-    app.kubernetes.io/instance: rabbitmq-cluster-operator
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: rabbitmq-cluster-operator
-    app.kubernetes.io/part-of: rabbitmq
-    app.kubernetes.io/version: 2.23.0
-    helm.sh/chart: rabbitmq-cluster-operator-0.4.8
-  name: rabbitmq-cluster-operator
-  namespace: rabbitmq-operator
+    app.kubernetes.io/component: "rabbitmq-operator"
+    app.kubernetes.io/instance: "rabbitmq-cluster-operator"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/name: "rabbitmq-cluster-operator"
+    app.kubernetes.io/part-of: "rabbitmq"
+    app.kubernetes.io/version: "2.23.0"
+    helm.sh/chart: "rabbitmq-cluster-operator-0.4.8"
+  name: "rabbitmq-cluster-operator"
+  namespace: "rabbitmq-operator"
 spec:
   selfSigned: {}
 ---
-apiVersion: policy/v1
-kind: PodDisruptionBudget
+apiVersion: "policy/v1"
+kind: "PodDisruptionBudget"
 metadata:
+  name: "rabbitmq-cluster-operator"
+  namespace: "rabbitmq-operator"
   labels:
-    app.kubernetes.io/component: rabbitmq-operator
-    app.kubernetes.io/instance: rabbitmq-cluster-operator
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: rabbitmq-cluster-operator
-    app.kubernetes.io/part-of: rabbitmq
-    app.kubernetes.io/version: 2.23.0
-    helm.sh/chart: rabbitmq-cluster-operator-0.4.8
-  name: rabbitmq-cluster-operator
-  namespace: rabbitmq-operator
+    app.kubernetes.io/component: "rabbitmq-operator"
+    app.kubernetes.io/instance: "rabbitmq-cluster-operator"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/name: "rabbitmq-cluster-operator"
+    app.kubernetes.io/part-of: "rabbitmq"
+    app.kubernetes.io/version: "2.23.0"
+    helm.sh/chart: "rabbitmq-cluster-operator-0.4.8"
 spec:
   maxUnavailable: 1
   selector:
     matchLabels:
-      app.kubernetes.io/component: rabbitmq-operator
-      app.kubernetes.io/instance: rabbitmq-cluster-operator
-      app.kubernetes.io/name: rabbitmq-cluster-operator
+      app.kubernetes.io/name: "rabbitmq-cluster-operator"
+      app.kubernetes.io/instance: "rabbitmq-cluster-operator"
+      app.kubernetes.io/component: "rabbitmq-operator"
       rabbitmq.com/pdb-target: "true"
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: Role
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "Role"
 metadata:
   labels:
-    app.kubernetes.io/component: rabbitmq-operator
-    app.kubernetes.io/instance: rabbitmq-cluster-operator
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: rabbitmq-cluster-operator
-    app.kubernetes.io/part-of: rabbitmq
-    app.kubernetes.io/version: 2.23.0
-    helm.sh/chart: rabbitmq-cluster-operator-0.4.8
-  name: rabbitmq-cluster-operator
-  namespace: rabbitmq-operator
+    app.kubernetes.io/component: "rabbitmq-operator"
+    app.kubernetes.io/instance: "rabbitmq-cluster-operator"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/name: "rabbitmq-cluster-operator"
+    app.kubernetes.io/part-of: "rabbitmq"
+    app.kubernetes.io/version: "2.23.0"
+    helm.sh/chart: "rabbitmq-cluster-operator-0.4.8"
+  name: "rabbitmq-cluster-operator"
+  namespace: "rabbitmq-operator"
 rules:
   - apiGroups:
-      - coordination.k8s.io
+      - "coordination.k8s.io"
     resources:
-      - leases
+      - "leases"
     verbs:
-      - get
-      - list
-      - watch
-      - create
-      - update
-      - patch
-      - delete
+      - "get"
+      - "list"
+      - "watch"
+      - "create"
+      - "update"
+      - "patch"
+      - "delete"
   - apiGroups:
       - ""
     resources:
-      - events
+      - "events"
     verbs:
-      - create
+      - "create"
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: RoleBinding
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "RoleBinding"
 metadata:
   labels:
-    app.kubernetes.io/component: rabbitmq-operator
-    app.kubernetes.io/instance: rabbitmq-cluster-operator
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: rabbitmq-cluster-operator
-    app.kubernetes.io/part-of: rabbitmq
-    app.kubernetes.io/version: 2.23.0
-    helm.sh/chart: rabbitmq-cluster-operator-0.4.8
-  name: rabbitmq-cluster-operator
-  namespace: rabbitmq-operator
+    app.kubernetes.io/component: "rabbitmq-operator"
+    app.kubernetes.io/instance: "rabbitmq-cluster-operator"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/name: "rabbitmq-cluster-operator"
+    app.kubernetes.io/part-of: "rabbitmq"
+    app.kubernetes.io/version: "2.23.0"
+    helm.sh/chart: "rabbitmq-cluster-operator-0.4.8"
+  name: "rabbitmq-cluster-operator"
+  namespace: "rabbitmq-operator"
 roleRef:
-  apiGroup: rbac.authorization.k8s.io
-  kind: Role
-  name: rabbitmq-cluster-operator
+  apiGroup: "rbac.authorization.k8s.io"
+  kind: "Role"
+  name: "rabbitmq-cluster-operator"
 subjects:
-  - kind: ServiceAccount
-    name: rabbitmq-cluster-operator
-    namespace: rabbitmq-operator
+  - kind: "ServiceAccount"
+    name: "rabbitmq-cluster-operator"
+    namespace: "rabbitmq-operator"
 ---
-apiVersion: v1
+apiVersion: "v1"
+kind: "ServiceAccount"
+metadata:
+  labels:
+    app.kubernetes.io/component: "rabbitmq-operator"
+    app.kubernetes.io/instance: "rabbitmq-cluster-operator"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/name: "rabbitmq-cluster-operator"
+    app.kubernetes.io/part-of: "rabbitmq"
+    app.kubernetes.io/version: "2.23.0"
+    helm.sh/chart: "rabbitmq-cluster-operator-0.4.8"
+  name: "rabbitmq-cluster-operator"
+  namespace: "rabbitmq-operator"
 automountServiceAccountToken: false
-kind: ServiceAccount
-metadata:
-  labels:
-    app.kubernetes.io/component: rabbitmq-operator
-    app.kubernetes.io/instance: rabbitmq-cluster-operator
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: rabbitmq-cluster-operator
-    app.kubernetes.io/part-of: rabbitmq
-    app.kubernetes.io/version: 2.23.0
-    helm.sh/chart: rabbitmq-cluster-operator-0.4.8
-  name: rabbitmq-cluster-operator
-  namespace: rabbitmq-operator
 ---
-apiVersion: admissionregistration.k8s.io/v1
-kind: MutatingWebhookConfiguration
+apiVersion: "admissionregistration.k8s.io/v1"
+kind: "MutatingWebhookConfiguration"
 metadata:
-  annotations:
-    cert-manager.io/inject-ca-from: rabbitmq-operator/rabbitmq-cluster-operator-webhook
   labels:
-    app.kubernetes.io/component: rabbitmq-operator
-    app.kubernetes.io/instance: rabbitmq-cluster-operator
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: rabbitmq-cluster-operator
-    app.kubernetes.io/part-of: rabbitmq
-    app.kubernetes.io/version: 2.23.0
-    helm.sh/chart: rabbitmq-cluster-operator-0.4.8
-  name: rabbitmq-cluster-operator-webhook-mutating
+    app.kubernetes.io/component: "rabbitmq-operator"
+    app.kubernetes.io/instance: "rabbitmq-cluster-operator"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/name: "rabbitmq-cluster-operator"
+    app.kubernetes.io/part-of: "rabbitmq"
+    app.kubernetes.io/version: "2.23.0"
+    helm.sh/chart: "rabbitmq-cluster-operator-0.4.8"
+  annotations:
+    cert-manager.io/inject-ca-from: "rabbitmq-operator/rabbitmq-cluster-operator-webhook"
+  name: "rabbitmq-cluster-operator-webhook-mutating"
 webhooks:
   - admissionReviewVersions:
-      - v1
+      - "v1"
     clientConfig:
       service:
-        name: rabbitmq-cluster-operator-webhook
-        namespace: rabbitmq-operator
-        path: /mutate-rabbitmq-com-v1beta1-rabbitmqcluster
+        name: "rabbitmq-cluster-operator-webhook"
+        namespace: "rabbitmq-operator"
+        path: "/mutate-rabbitmq-com-v1beta1-rabbitmqcluster"
         port: 443
-    failurePolicy: Fail
-    name: mrabbitmqcluster-v1beta1.kb.io
+    failurePolicy: "Fail"
+    name: "mrabbitmqcluster-v1beta1.kb.io"
     rules:
       - apiGroups:
-          - rabbitmq.com
+          - "rabbitmq.com"
         apiVersions:
-          - v1beta1
+          - "v1beta1"
         operations:
-          - CREATE
-          - UPDATE
+          - "CREATE"
+          - "UPDATE"
         resources:
-          - rabbitmqclusters
-    sideEffects: None
+          - "rabbitmqclusters"
+    sideEffects: "None"
 ---
-apiVersion: admissionregistration.k8s.io/v1
-kind: ValidatingWebhookConfiguration
+apiVersion: "admissionregistration.k8s.io/v1"
+kind: "ValidatingWebhookConfiguration"
 metadata:
-  annotations:
-    cert-manager.io/inject-ca-from: rabbitmq-operator/rabbitmq-cluster-operator-webhook
   labels:
-    app.kubernetes.io/component: rabbitmq-operator
-    app.kubernetes.io/instance: rabbitmq-cluster-operator
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: rabbitmq-cluster-operator
-    app.kubernetes.io/part-of: rabbitmq
-    app.kubernetes.io/version: 2.23.0
-    helm.sh/chart: rabbitmq-cluster-operator-0.4.8
-  name: rabbitmq-cluster-operator-webhook-validating
+    app.kubernetes.io/component: "rabbitmq-operator"
+    app.kubernetes.io/instance: "rabbitmq-cluster-operator"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/name: "rabbitmq-cluster-operator"
+    app.kubernetes.io/part-of: "rabbitmq"
+    app.kubernetes.io/version: "2.23.0"
+    helm.sh/chart: "rabbitmq-cluster-operator-0.4.8"
+  annotations:
+    cert-manager.io/inject-ca-from: "rabbitmq-operator/rabbitmq-cluster-operator-webhook"
+  name: "rabbitmq-cluster-operator-webhook-validating"
 webhooks:
   - admissionReviewVersions:
-      - v1
+      - "v1"
     clientConfig:
       service:
-        name: rabbitmq-cluster-operator-webhook
-        namespace: rabbitmq-operator
-        path: /validate-rabbitmq-com-v1beta1-rabbitmqcluster
+        name: "rabbitmq-cluster-operator-webhook"
+        namespace: "rabbitmq-operator"
+        path: "/validate-rabbitmq-com-v1beta1-rabbitmqcluster"
         port: 443
-    failurePolicy: Fail
-    name: vrabbitmqcluster-v1beta1.kb.io
+    failurePolicy: "Fail"
+    name: "vrabbitmqcluster-v1beta1.kb.io"
     rules:
       - apiGroups:
-          - rabbitmq.com
+          - "rabbitmq.com"
         apiVersions:
-          - v1beta1
+          - "v1beta1"
         operations:
-          - CREATE
-          - UPDATE
+          - "CREATE"
+          - "UPDATE"
         resources:
-          - rabbitmqclusters
-    sideEffects: None
+          - "rabbitmqclusters"
+    sideEffects: "None"
 ---
-apiVersion: v1
-kind: Service
+apiVersion: "v1"
+kind: "Service"
 metadata:
   labels:
-    app.kubernetes.io/component: rabbitmq-operator
-    app.kubernetes.io/instance: rabbitmq-cluster-operator
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: rabbitmq-cluster-operator
-    app.kubernetes.io/part-of: rabbitmq
-    app.kubernetes.io/version: 2.23.0
-    helm.sh/chart: rabbitmq-cluster-operator-0.4.8
-  name: rabbitmq-cluster-operator-webhook
-  namespace: rabbitmq-operator
+    app.kubernetes.io/component: "rabbitmq-operator"
+    app.kubernetes.io/instance: "rabbitmq-cluster-operator"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/name: "rabbitmq-cluster-operator"
+    app.kubernetes.io/part-of: "rabbitmq"
+    app.kubernetes.io/version: "2.23.0"
+    helm.sh/chart: "rabbitmq-cluster-operator-0.4.8"
+  name: "rabbitmq-cluster-operator-webhook"
+  namespace: "rabbitmq-operator"
 spec:
+  type: "ClusterIP"
   ports:
-    - name: https
+    - name: "https"
       port: 443
-      protocol: TCP
-      targetPort: webhook-server
+      targetPort: "webhook-server"
+      protocol: "TCP"
   selector:
-    app.kubernetes.io/component: rabbitmq-operator
-    app.kubernetes.io/instance: rabbitmq-cluster-operator
-    app.kubernetes.io/name: rabbitmq-cluster-operator
-  type: ClusterIP
+    app.kubernetes.io/name: "rabbitmq-cluster-operator"
+    app.kubernetes.io/instance: "rabbitmq-cluster-operator"
+    app.kubernetes.io/component: "rabbitmq-operator"
 ---
-apiVersion: cilium.io/v2
-kind: CiliumNetworkPolicy
+apiVersion: "cilium.io/v2"
+kind: "CiliumNetworkPolicy"
 metadata:
-  name: rabbitmq-cluster-operator-network-policy
-  namespace: rabbitmq-operator
+  name: "rabbitmq-cluster-operator-network-policy"
+  namespace: "rabbitmq-operator"
 spec:
   egress:
     - toEndpoints:
         - matchLabels:
-            k8s:io.kubernetes.pod.namespace: kube-system
-            k8s:k8s-app: kube-dns
+            k8s:io.kubernetes.pod.namespace: "kube-system"
+            k8s:k8s-app: "kube-dns"
       toPorts:
         - ports:
             - port: "53"
-              protocol: UDP
+              protocol: "UDP"
             - port: "53"
-              protocol: TCP
+              protocol: "TCP"
     - toEntities:
-        - kube-apiserver
+        - "kube-apiserver"
       toPorts:
         - ports:
             - port: "443"
-              protocol: TCP
+              protocol: "TCP"
             - port: "6443"
-              protocol: TCP
+              protocol: "TCP"
     - toEndpoints:
         - matchLabels:
-            k8s:app.kubernetes.io/component: rabbitmq
-            k8s:app.kubernetes.io/name: default
-            k8s:io.kubernetes.pod.namespace: rabbitmq
+            k8s:app.kubernetes.io/component: "rabbitmq"
+            k8s:app.kubernetes.io/name: "default"
+            k8s:io.kubernetes.pod.namespace: "rabbitmq"
       toPorts:
         - ports:
             - port: "15672"
-              protocol: TCP
+              protocol: "TCP"
   endpointSelector:
     matchLabels:
-      k8s:app.kubernetes.io/component: rabbitmq-operator
-      k8s:app.kubernetes.io/name: rabbitmq-cluster-operator
+      k8s:app.kubernetes.io/component: "rabbitmq-operator"
+      k8s:app.kubernetes.io/name: "rabbitmq-cluster-operator"
   ingress:
     - toPorts:
         - ports:
             - port: "9443"
-              protocol: TCP
+              protocol: "TCP"

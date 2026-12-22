@@ -1,662 +1,662 @@
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRole
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRole"
 metadata:
+  name: "argocd-agent-agent-clusterrole"
   labels:
-    app.kubernetes.io/component: agent
-    app.kubernetes.io/instance: argocd-agent-agent
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: argocd-agent-agent
-    app.kubernetes.io/part-of: argocd-agent
-    app.kubernetes.io/version: v0.8.1
-    helm.sh/chart: argocd-agent-agent-0.2.8
-  name: argocd-agent-agent-clusterrole
+    helm.sh/chart: "argocd-agent-agent-0.2.8"
+    app.kubernetes.io/name: "argocd-agent-agent"
+    app.kubernetes.io/part-of: "argocd-agent"
+    app.kubernetes.io/component: "agent"
+    app.kubernetes.io/instance: "argocd-agent-agent"
+    app.kubernetes.io/version: "v0.8.1"
+    app.kubernetes.io/managed-by: "Helm"
 rules:
   - apiGroups:
       - ""
     resources:
-      - namespaces
+      - "namespaces"
     verbs:
-      - create
-      - get
-      - list
-      - watch
+      - "create"
+      - "get"
+      - "list"
+      - "watch"
   - apiGroups:
-      - argoproj.io
+      - "argoproj.io"
     resources:
-      - applications
+      - "applications"
     verbs:
-      - create
-      - get
-      - list
-      - watch
-      - update
-      - delete
-      - patch
+      - "create"
+      - "get"
+      - "list"
+      - "watch"
+      - "update"
+      - "delete"
+      - "patch"
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRoleBinding
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRoleBinding"
 metadata:
+  name: "argocd-agent-agent-clusterrolebinding"
   labels:
-    app.kubernetes.io/component: agent
-    app.kubernetes.io/instance: argocd-agent-agent
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: argocd-agent-agent
-    app.kubernetes.io/part-of: argocd-agent
-    app.kubernetes.io/version: v0.8.1
-    helm.sh/chart: argocd-agent-agent-0.2.8
-  name: argocd-agent-agent-clusterrolebinding
+    helm.sh/chart: "argocd-agent-agent-0.2.8"
+    app.kubernetes.io/name: "argocd-agent-agent"
+    app.kubernetes.io/part-of: "argocd-agent"
+    app.kubernetes.io/component: "agent"
+    app.kubernetes.io/instance: "argocd-agent-agent"
+    app.kubernetes.io/version: "v0.8.1"
+    app.kubernetes.io/managed-by: "Helm"
 roleRef:
-  apiGroup: rbac.authorization.k8s.io
-  kind: ClusterRole
-  name: argocd-agent-agent-clusterrole
+  apiGroup: "rbac.authorization.k8s.io"
+  kind: "ClusterRole"
+  name: "argocd-agent-agent-clusterrole"
 subjects:
-  - kind: ServiceAccount
-    name: argocd-agent-agent-sa
-    namespace: argocd
+  - kind: "ServiceAccount"
+    name: "argocd-agent-agent-sa"
+    namespace: "argocd"
 ---
-apiVersion: apps/v1
-kind: Deployment
+apiVersion: "apps/v1"
+kind: "Deployment"
 metadata:
-  annotations: {}
+  name: "argocd-agent-agent"
+  namespace: "argocd"
   labels:
-    app.kubernetes.io/component: agent
-    app.kubernetes.io/instance: argocd-agent-agent
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: argocd-agent-agent
-    app.kubernetes.io/part-of: argocd-agent
-    app.kubernetes.io/version: v0.8.1
-    helm.sh/chart: argocd-agent-agent-0.2.8
-  name: argocd-agent-agent
-  namespace: argocd
+    helm.sh/chart: "argocd-agent-agent-0.2.8"
+    app.kubernetes.io/name: "argocd-agent-agent"
+    app.kubernetes.io/part-of: "argocd-agent"
+    app.kubernetes.io/component: "agent"
+    app.kubernetes.io/instance: "argocd-agent-agent"
+    app.kubernetes.io/version: "v0.8.1"
+    app.kubernetes.io/managed-by: "Helm"
+  annotations: {}
 spec:
-  progressDeadlineSeconds: 600
   replicas: 1
   revisionHistoryLimit: 10
-  selector:
-    matchLabels:
-      app.kubernetes.io/component: agent
-      app.kubernetes.io/instance: argocd-agent-agent
-      app.kubernetes.io/name: argocd-agent-agent
-      app.kubernetes.io/part-of: argocd-agent
+  progressDeadlineSeconds: 600
   strategy:
     rollingUpdate:
-      maxSurge: 25%
-      maxUnavailable: 25%
-    type: RollingUpdate
+      maxSurge: "25%"
+      maxUnavailable: "25%"
+    type: "RollingUpdate"
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: "argocd-agent-agent"
+      app.kubernetes.io/part-of: "argocd-agent"
+      app.kubernetes.io/component: "agent"
+      app.kubernetes.io/instance: "argocd-agent-agent"
   template:
     metadata:
       labels:
-        app.kubernetes.io/component: agent
-        app.kubernetes.io/instance: argocd-agent-agent
-        app.kubernetes.io/name: argocd-agent-agent
-        app.kubernetes.io/part-of: argocd-agent
+        app.kubernetes.io/name: "argocd-agent-agent"
+        app.kubernetes.io/part-of: "argocd-agent"
+        app.kubernetes.io/component: "agent"
+        app.kubernetes.io/instance: "argocd-agent-agent"
     spec:
+      serviceAccountName: "argocd-agent-agent-sa"
       automountServiceAccountToken: true
+      securityContext:
+        fsGroup: 999
+        fsGroupChangePolicy: "OnRootMismatch"
+        runAsGroup: 999
+        runAsNonRoot: true
+        runAsUser: 999
+        seccompProfile:
+          type: "RuntimeDefault"
+      terminationGracePeriodSeconds: 30
       containers:
-        - args:
-            - agent
+        - name: "argocd-agent-agent"
+          image: "quay.io/argoprojlabs/argocd-agent:v0.11.1"
+          imagePullPolicy: "IfNotPresent"
+          args:
+            - "agent"
           env:
-            - name: ARGOCD_AGENT_PARAMS_CONFIGMAP
-              value: argocd-agent-agent-params
-            - name: ARGOCD_AGENT_REMOTE_SERVER
+            - name: "ARGOCD_AGENT_PARAMS_CONFIGMAP"
+              value: "argocd-agent-agent-params"
+            - name: "ARGOCD_AGENT_REMOTE_SERVER"
               valueFrom:
                 configMapKeyRef:
-                  key: agent.server.address
-                  name: argocd-agent-agent-params
+                  name: "argocd-agent-agent-params"
+                  key: "agent.server.address"
                   optional: true
-            - name: ARGOCD_AGENT_REMOTE_PORT
+            - name: "ARGOCD_AGENT_REMOTE_PORT"
               valueFrom:
                 configMapKeyRef:
-                  key: agent.server.port
-                  name: argocd-agent-agent-params
+                  name: "argocd-agent-agent-params"
+                  key: "agent.server.port"
                   optional: true
-            - name: ARGOCD_AGENT_LOG_LEVEL
+            - name: "ARGOCD_AGENT_LOG_LEVEL"
               valueFrom:
                 configMapKeyRef:
-                  key: agent.log.level
-                  name: argocd-agent-agent-params
+                  name: "argocd-agent-agent-params"
+                  key: "agent.log.level"
                   optional: true
-            - name: ARGOCD_AGENT_FULL_DETAIL
+            - name: "ARGOCD_AGENT_FULL_DETAIL"
               valueFrom:
                 configMapKeyRef:
-                  key: agent.log.full-detail
-                  name: argocd-agent-agent-params
+                  name: "argocd-agent-agent-params"
+                  key: "agent.log.full-detail"
                   optional: true
-            - name: ARGOCD_AGENT_NAMESPACE
+            - name: "ARGOCD_AGENT_NAMESPACE"
               valueFrom:
                 configMapKeyRef:
-                  key: agent.namespace
-                  name: argocd-agent-agent-params
+                  name: "argocd-agent-agent-params"
+                  key: "agent.namespace"
                   optional: true
-            - name: ARGOCD_AGENT_TLS_SECRET_NAME
+            - name: "ARGOCD_AGENT_TLS_SECRET_NAME"
               valueFrom:
                 configMapKeyRef:
-                  key: agent.tls.secret-name
-                  name: argocd-agent-agent-params
+                  name: "argocd-agent-agent-params"
+                  key: "agent.tls.secret-name"
                   optional: true
-            - name: ARGOCD_AGENT_TLS_CLIENT_CERT_PATH
+            - name: "ARGOCD_AGENT_TLS_CLIENT_CERT_PATH"
               valueFrom:
                 configMapKeyRef:
-                  key: agent.tls.client.cert-path
-                  name: argocd-agent-agent-params
+                  name: "argocd-agent-agent-params"
+                  key: "agent.tls.client.cert-path"
                   optional: true
-            - name: ARGOCD_AGENT_TLS_CLIENT_KEY_PATH
+            - name: "ARGOCD_AGENT_TLS_CLIENT_KEY_PATH"
               valueFrom:
                 configMapKeyRef:
-                  key: agent.tls.client.key-path
-                  name: argocd-agent-agent-params
+                  name: "argocd-agent-agent-params"
+                  key: "agent.tls.client.key-path"
                   optional: true
-            - name: ARGOCD_AGENT_TLS_INSECURE
+            - name: "ARGOCD_AGENT_TLS_INSECURE"
               valueFrom:
                 configMapKeyRef:
-                  key: agent.tls.client.insecure
-                  name: argocd-agent-agent-params
+                  name: "argocd-agent-agent-params"
+                  key: "agent.tls.client.insecure"
                   optional: true
-            - name: ARGOCD_AGENT_INSECURE_PLAINTEXT
+            - name: "ARGOCD_AGENT_INSECURE_PLAINTEXT"
               valueFrom:
                 configMapKeyRef:
-                  key: agent.tls.insecure-plaintext
-                  name: argocd-agent-agent-params
+                  name: "argocd-agent-agent-params"
+                  key: "agent.tls.insecure-plaintext"
                   optional: true
-            - name: ARGOCD_AGENT_TLS_ROOT_CA_SECRET_NAME
+            - name: "ARGOCD_AGENT_TLS_ROOT_CA_SECRET_NAME"
               valueFrom:
                 configMapKeyRef:
-                  key: agent.tls.root-ca-secret-name
-                  name: argocd-agent-agent-params
+                  name: "argocd-agent-agent-params"
+                  key: "agent.tls.root-ca-secret-name"
                   optional: true
-            - name: ARGOCD_AGENT_TLS_ROOT_CA_PATH
+            - name: "ARGOCD_AGENT_TLS_ROOT_CA_PATH"
               valueFrom:
                 configMapKeyRef:
-                  key: agent.tls.root-ca-path
-                  name: argocd-agent-agent-params
+                  name: "argocd-agent-agent-params"
+                  key: "agent.tls.root-ca-path"
                   optional: true
-            - name: ARGOCD_AGENT_TLS_MIN_VERSION
+            - name: "ARGOCD_AGENT_TLS_MIN_VERSION"
               valueFrom:
                 configMapKeyRef:
-                  key: agent.tls.min-version
-                  name: argocd-agent-agent-params
+                  name: "argocd-agent-agent-params"
+                  key: "agent.tls.min-version"
                   optional: true
-            - name: ARGOCD_AGENT_TLS_MAX_VERSION
+            - name: "ARGOCD_AGENT_TLS_MAX_VERSION"
               valueFrom:
                 configMapKeyRef:
-                  key: agent.tls.max-version
-                  name: argocd-agent-agent-params
+                  name: "argocd-agent-agent-params"
+                  key: "agent.tls.max-version"
                   optional: true
-            - name: ARGOCD_AGENT_TLS_CIPHERSUITES
+            - name: "ARGOCD_AGENT_TLS_CIPHERSUITES"
               valueFrom:
                 configMapKeyRef:
-                  key: agent.tls.ciphersuites
-                  name: argocd-agent-agent-params
+                  name: "argocd-agent-agent-params"
+                  key: "agent.tls.ciphersuites"
                   optional: true
-            - name: ARGOCD_AGENT_MODE
+            - name: "ARGOCD_AGENT_MODE"
               valueFrom:
                 configMapKeyRef:
-                  key: agent.mode
-                  name: argocd-agent-agent-params
+                  name: "argocd-agent-agent-params"
+                  key: "agent.mode"
                   optional: true
-            - name: ARGOCD_AGENT_CREDS
+            - name: "ARGOCD_AGENT_CREDS"
               valueFrom:
                 configMapKeyRef:
-                  key: agent.creds
-                  name: argocd-agent-agent-params
+                  name: "argocd-agent-agent-params"
+                  key: "agent.creds"
                   optional: true
-            - name: ARGOCD_AGENT_METRICS_PORT
+            - name: "ARGOCD_AGENT_METRICS_PORT"
               valueFrom:
                 configMapKeyRef:
-                  key: agent.metrics.port
-                  name: argocd-agent-agent-params
+                  name: "argocd-agent-agent-params"
+                  key: "agent.metrics.port"
                   optional: true
-            - name: ARGOCD_AGENT_HEALTH_CHECK_PORT
+            - name: "ARGOCD_AGENT_HEALTH_CHECK_PORT"
               valueFrom:
                 configMapKeyRef:
-                  key: agent.healthz.port
-                  name: argocd-agent-agent-params
+                  name: "argocd-agent-agent-params"
+                  key: "agent.healthz.port"
                   optional: true
-            - name: REDIS_ADDR
+            - name: "REDIS_ADDR"
               valueFrom:
                 configMapKeyRef:
-                  key: agent.redis.address
-                  name: argocd-agent-agent-params
+                  name: "argocd-agent-agent-params"
+                  key: "agent.redis.address"
                   optional: true
-            - name: ARGOCD_AGENT_KEEP_ALIVE_PING_INTERVAL
+            - name: "ARGOCD_AGENT_KEEP_ALIVE_PING_INTERVAL"
               valueFrom:
                 configMapKeyRef:
-                  key: agent.keep-alive.interval
-                  name: argocd-agent-agent-params
+                  name: "argocd-agent-agent-params"
+                  key: "agent.keep-alive.interval"
                   optional: true
-            - name: ARGOCD_AGENT_HEARTBEAT_INTERVAL
+            - name: "ARGOCD_AGENT_HEARTBEAT_INTERVAL"
               valueFrom:
                 configMapKeyRef:
-                  key: agent.heartbeat.interval
-                  name: argocd-agent-agent-params
+                  name: "argocd-agent-agent-params"
+                  key: "agent.heartbeat.interval"
                   optional: true
-            - name: REDIS_PASSWORD
+            - name: "REDIS_PASSWORD"
               valueFrom:
                 secretKeyRef:
-                  key: auth
-                  name: argocd-redis
+                  name: "argocd-redis"
+                  key: "auth"
                   optional: true
-            - name: REDIS_USERNAME
+            - name: "REDIS_USERNAME"
               valueFrom:
                 configMapKeyRef:
-                  key: agent.redis.username
-                  name: argocd-agent-agent-params
+                  name: "argocd-agent-agent-params"
+                  key: "agent.redis.username"
                   optional: true
-            - name: ARGOCD_AGENT_REDIS_TLS_ENABLED
+            - name: "ARGOCD_AGENT_REDIS_TLS_ENABLED"
               valueFrom:
                 configMapKeyRef:
-                  key: agent.redis.tls.enabled
-                  name: argocd-agent-agent-params
+                  name: "argocd-agent-agent-params"
+                  key: "agent.redis.tls.enabled"
                   optional: true
-            - name: ARGOCD_AGENT_REDIS_TLS_CA_PATH
+            - name: "ARGOCD_AGENT_REDIS_TLS_CA_PATH"
               valueFrom:
                 configMapKeyRef:
-                  key: agent.redis.tls.ca-path
-                  name: argocd-agent-agent-params
+                  name: "argocd-agent-agent-params"
+                  key: "agent.redis.tls.ca-path"
                   optional: true
-            - name: ARGOCD_AGENT_REDIS_TLS_INSECURE
+            - name: "ARGOCD_AGENT_REDIS_TLS_INSECURE"
               valueFrom:
                 configMapKeyRef:
-                  key: agent.redis.tls.insecure
-                  name: argocd-agent-agent-params
+                  name: "argocd-agent-agent-params"
+                  key: "agent.redis.tls.insecure"
                   optional: true
-            - name: ARGOCD_AGENT_LOG_FORMAT
+            - name: "ARGOCD_AGENT_LOG_FORMAT"
               valueFrom:
                 configMapKeyRef:
-                  key: agent.log.format
-                  name: argocd-agent-agent-params
+                  name: "argocd-agent-agent-params"
+                  key: "agent.log.format"
                   optional: true
-            - name: ARGOCD_AGENT_ENABLE_WEBSOCKET
+            - name: "ARGOCD_AGENT_ENABLE_WEBSOCKET"
               valueFrom:
                 configMapKeyRef:
-                  key: agent.websocket.enabled
-                  name: argocd-agent-agent-params
+                  name: "argocd-agent-agent-params"
+                  key: "agent.websocket.enabled"
                   optional: true
-            - name: ARGOCD_AGENT_ENABLE_COMPRESSION
+            - name: "ARGOCD_AGENT_ENABLE_COMPRESSION"
               valueFrom:
                 configMapKeyRef:
-                  key: agent.compression.enabled
-                  name: argocd-agent-agent-params
+                  name: "argocd-agent-agent-params"
+                  key: "agent.compression.enabled"
                   optional: true
-            - name: ARGOCD_AGENT_PPROF_PORT
+            - name: "ARGOCD_AGENT_PPROF_PORT"
               valueFrom:
                 configMapKeyRef:
-                  key: agent.pprof.port
-                  name: argocd-agent-agent-params
+                  name: "argocd-agent-agent-params"
+                  key: "agent.pprof.port"
                   optional: true
-            - name: ARGOCD_AGENT_PPROF_ENABLED
+            - name: "ARGOCD_AGENT_PPROF_ENABLED"
               valueFrom:
                 configMapKeyRef:
-                  key: agent.pprof.enabled
-                  name: argocd-agent-agent-params
+                  name: "argocd-agent-agent-params"
+                  key: "agent.pprof.enabled"
                   optional: true
-            - name: ARGOCD_AGENT_ENABLE_RESOURCE_PROXY
+            - name: "ARGOCD_AGENT_ENABLE_RESOURCE_PROXY"
               valueFrom:
                 configMapKeyRef:
-                  key: agent.resource-proxy.enabled
-                  name: argocd-agent-agent-params
+                  name: "argocd-agent-agent-params"
+                  key: "agent.resource-proxy.enabled"
                   optional: true
-            - name: ARGOCD_AGENT_CACHE_REFRESH_INTERVAL
+            - name: "ARGOCD_AGENT_CACHE_REFRESH_INTERVAL"
               valueFrom:
                 configMapKeyRef:
-                  key: agent.cache.refresh-interval
-                  name: argocd-agent-agent-params
+                  name: "argocd-agent-agent-params"
+                  key: "agent.cache.refresh-interval"
                   optional: true
-            - name: ARGOCD_AGENT_INFORMER_SYNC_TIMEOUT
+            - name: "ARGOCD_AGENT_INFORMER_SYNC_TIMEOUT"
               valueFrom:
                 configMapKeyRef:
-                  key: agent.informer-sync-timeout
-                  name: argocd-agent-agent-params
+                  name: "argocd-agent-agent-params"
+                  key: "agent.informer-sync-timeout"
                   optional: true
-            - name: ARGOCD_AGENT_DESTINATION_BASED_MAPPING
+            - name: "ARGOCD_AGENT_DESTINATION_BASED_MAPPING"
               valueFrom:
                 configMapKeyRef:
-                  key: agent.destination-based-mapping
-                  name: argocd-agent-agent-params
+                  name: "argocd-agent-agent-params"
+                  key: "agent.destination-based-mapping"
                   optional: true
-            - name: ARGOCD_AGENT_CREATE_NAMESPACE
+            - name: "ARGOCD_AGENT_CREATE_NAMESPACE"
               valueFrom:
                 configMapKeyRef:
-                  key: agent.create-namespace
-                  name: argocd-agent-agent-params
+                  name: "argocd-agent-agent-params"
+                  key: "agent.create-namespace"
                   optional: true
-            - name: ARGOCD_AGENT_ALLOWED_NAMESPACES
+            - name: "ARGOCD_AGENT_ALLOWED_NAMESPACES"
               valueFrom:
                 configMapKeyRef:
-                  key: agent.allowed-namespaces
-                  name: argocd-agent-agent-params
+                  name: "argocd-agent-agent-params"
+                  key: "agent.allowed-namespaces"
                   optional: true
-            - name: ARGOCD_AGENT_LABEL_SELECTOR
+            - name: "ARGOCD_AGENT_LABEL_SELECTOR"
               valueFrom:
                 configMapKeyRef:
-                  key: agent.label-selector
-                  name: argocd-agent-agent-params
+                  name: "argocd-agent-agent-params"
+                  key: "agent.label-selector"
                   optional: true
-            - name: ARGOCD_AGENT_SPIRE_AGENT_SOCKET
+            - name: "ARGOCD_AGENT_SPIRE_AGENT_SOCKET"
               valueFrom:
                 configMapKeyRef:
-                  key: agent.spire.socket-path
-                  name: argocd-agent-agent-params
+                  name: "argocd-agent-agent-params"
+                  key: "agent.spire.socket-path"
                   optional: true
-            - name: ARGOCD_AGENT_SPIRE_AUTH_METHOD
+            - name: "ARGOCD_AGENT_SPIRE_AUTH_METHOD"
               valueFrom:
                 configMapKeyRef:
-                  key: agent.spire.auth-method
-                  name: argocd-agent-agent-params
+                  name: "argocd-agent-agent-params"
+                  key: "agent.spire.auth-method"
                   optional: true
-          image: quay.io/argoprojlabs/argocd-agent:v0.11.1
-          imagePullPolicy: IfNotPresent
+          ports:
+            - name: "metrics"
+              containerPort: 8181
+              protocol: "TCP"
+            - name: "healthz"
+              containerPort: 8002
+              protocol: "TCP"
           livenessProbe:
-            failureThreshold: 3
             httpGet:
-              path: /healthz
-              port: healthz
+              path: "/healthz"
+              port: "healthz"
             initialDelaySeconds: 10
             periodSeconds: 10
             timeoutSeconds: 2
-          name: argocd-agent-agent
-          ports:
-            - containerPort: 8181
-              name: metrics
-              protocol: TCP
-            - containerPort: 8002
-              name: healthz
-              protocol: TCP
-          readinessProbe:
             failureThreshold: 3
+          readinessProbe:
             httpGet:
-              path: /healthz
-              port: healthz
+              path: "/healthz"
+              port: "healthz"
             initialDelaySeconds: 5
             periodSeconds: 10
             timeoutSeconds: 2
-          resources:
-            limits:
-              cpu: 500m
-              memory: 512Mi
-            requests:
-              cpu: 50m
-              memory: 128Mi
+            failureThreshold: 3
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
               drop:
-                - ALL
+                - "ALL"
             privileged: false
             readOnlyRootFilesystem: true
             runAsGroup: 999
             runAsNonRoot: true
             runAsUser: 999
             seccompProfile:
-              type: RuntimeDefault
+              type: "RuntimeDefault"
+          resources:
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+            requests:
+              cpu: "50m"
+              memory: "128Mi"
           volumeMounts:
-            - mountPath: /app/config/creds
-              name: userpass-passwd
+            - name: "userpass-passwd"
+              mountPath: "/app/config/creds"
               readOnly: true
-      securityContext:
-        fsGroup: 999
-        fsGroupChangePolicy: OnRootMismatch
-        runAsGroup: 999
-        runAsNonRoot: true
-        runAsUser: 999
-        seccompProfile:
-          type: RuntimeDefault
-      serviceAccountName: argocd-agent-agent-sa
-      terminationGracePeriodSeconds: 30
       volumes:
-        - name: userpass-passwd
+        - name: "userpass-passwd"
           secret:
+            secretName: "argocd-agent-agent-userpass"
             items:
-              - key: credentials
-                path: userpass.creds
+              - key: "credentials"
+                path: "userpass.creds"
             optional: true
-            secretName: argocd-agent-agent-userpass
 ---
-apiVersion: v1
-kind: Service
+apiVersion: "v1"
+kind: "Service"
 metadata:
+  name: "argocd-agent-agent-healthz"
+  namespace: "argocd"
   labels:
-    app.kubernetes.io/component: agent
-    app.kubernetes.io/instance: argocd-agent-agent
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: argocd-agent-agent
-    app.kubernetes.io/part-of: argocd-agent
-    app.kubernetes.io/version: v0.8.1
-    helm.sh/chart: argocd-agent-agent-0.2.8
-  name: argocd-agent-agent-healthz
-  namespace: argocd
+    helm.sh/chart: "argocd-agent-agent-0.2.8"
+    app.kubernetes.io/name: "argocd-agent-agent"
+    app.kubernetes.io/part-of: "argocd-agent"
+    app.kubernetes.io/component: "agent"
+    app.kubernetes.io/instance: "argocd-agent-agent"
+    app.kubernetes.io/version: "v0.8.1"
+    app.kubernetes.io/managed-by: "Helm"
 spec:
   ports:
-    - name: healthz
+    - name: "healthz"
+      protocol: "TCP"
       port: 8002
-      protocol: TCP
       targetPort: 8002
   selector:
-    app.kubernetes.io/component: agent
-    app.kubernetes.io/instance: argocd-agent-agent
-    app.kubernetes.io/name: argocd-agent-agent
-    app.kubernetes.io/part-of: argocd-agent
+    app.kubernetes.io/name: "argocd-agent-agent"
+    app.kubernetes.io/part-of: "argocd-agent"
+    app.kubernetes.io/component: "agent"
+    app.kubernetes.io/instance: "argocd-agent-agent"
 ---
-apiVersion: v1
-kind: Service
+apiVersion: "v1"
+kind: "Service"
 metadata:
+  name: "argocd-agent-agent-metrics"
+  namespace: "argocd"
   labels:
-    app.kubernetes.io/component: agent
-    app.kubernetes.io/instance: argocd-agent-agent
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: argocd-agent-agent
-    app.kubernetes.io/part-of: argocd-agent
-    app.kubernetes.io/version: v0.8.1
-    helm.sh/chart: argocd-agent-agent-0.2.8
-  name: argocd-agent-agent-metrics
-  namespace: argocd
+    helm.sh/chart: "argocd-agent-agent-0.2.8"
+    app.kubernetes.io/name: "argocd-agent-agent"
+    app.kubernetes.io/part-of: "argocd-agent"
+    app.kubernetes.io/component: "agent"
+    app.kubernetes.io/instance: "argocd-agent-agent"
+    app.kubernetes.io/version: "v0.8.1"
+    app.kubernetes.io/managed-by: "Helm"
 spec:
   ports:
-    - name: metrics
+    - name: "metrics"
+      protocol: "TCP"
       port: 8181
-      protocol: TCP
       targetPort: 8181
   selector:
-    app.kubernetes.io/component: agent
-    app.kubernetes.io/instance: argocd-agent-agent
-    app.kubernetes.io/name: argocd-agent-agent
-    app.kubernetes.io/part-of: argocd-agent
+    app.kubernetes.io/name: "argocd-agent-agent"
+    app.kubernetes.io/part-of: "argocd-agent"
+    app.kubernetes.io/component: "agent"
+    app.kubernetes.io/instance: "argocd-agent-agent"
 ---
-apiVersion: v1
+apiVersion: "v1"
+kind: "ConfigMap"
+metadata:
+  name: "argocd-agent-agent-params"
+  namespace: "argocd"
+  labels:
+    helm.sh/chart: "argocd-agent-agent-0.2.8"
+    app.kubernetes.io/name: "argocd-agent-agent"
+    app.kubernetes.io/part-of: "argocd-agent"
+    app.kubernetes.io/component: "agent"
+    app.kubernetes.io/instance: "argocd-agent-agent"
+    app.kubernetes.io/version: "v0.8.1"
+    app.kubernetes.io/managed-by: "Helm"
 data:
-  agent.allowed-namespaces: argocd
-  agent.cache.refresh-interval: 10s
-  agent.compression.enabled: "false"
-  agent.create-namespace: "false"
-  agent.creds: mtls:any
-  agent.destination-based-mapping: "true"
-  agent.healthz.port: "8002"
-  agent.heartbeat.interval: ""
-  agent.informer-sync-timeout: 10s
-  agent.keep-alive.interval: 50s
-  agent.label-selector: argocd-agent=true
-  agent.log.format: json
-  agent.log.level: info
-  agent.metrics.port: "8181"
-  agent.mode: managed
-  agent.namespace: argocd
-  agent.pprof.enabled: "false"
-  agent.pprof.port: "6161"
-  agent.redis.address: valkey-argocd-valkey.argocd.svc.cluster.local:6379
-  agent.redis.tls.ca-path: ""
-  agent.redis.tls.enabled: "false"
-  agent.redis.tls.insecure: "false"
-  agent.redis.username: ""
-  agent.resource-proxy.enabled: "true"
-  agent.server.address: 192.168.110.14
-  agent.server.port: "30443"
-  agent.spire.auth-method: ""
-  agent.spire.socket-path: ""
-  agent.tls.ciphersuites: ""
-  agent.tls.client.cert-path: ""
+  agent.mode: "managed"
+  agent.creds: "mtls:any"
+  agent.tls.secret-name: "argocd-agent-client-tls"
+  agent.tls.root-ca-secret-name: "argocd-agent-ca"
   agent.tls.client.insecure: "false"
-  agent.tls.client.key-path: ""
-  agent.tls.insecure-plaintext: "false"
-  agent.tls.max-version: ""
-  agent.tls.min-version: tls1.3
   agent.tls.root-ca-path: ""
-  agent.tls.root-ca-secret-name: argocd-agent-ca
-  agent.tls.secret-name: argocd-agent-client-tls
+  agent.tls.client.cert-path: ""
+  agent.tls.client.key-path: ""
+  agent.tls.min-version: "tls1.3"
+  agent.tls.max-version: ""
+  agent.tls.ciphersuites: ""
+  agent.log.level: "info"
+  agent.log.format: "json"
+  agent.namespace: "argocd"
+  agent.server.address: "192.168.110.14"
+  agent.server.port: "30443"
+  agent.metrics.port: "8181"
+  agent.healthz.port: "8002"
+  agent.redis.address: "valkey-argocd-valkey.argocd.svc.cluster.local:6379"
+  agent.redis.username: ""
+  agent.keep-alive.interval: "50s"
+  agent.heartbeat.interval: ""
   agent.websocket.enabled: "false"
-kind: ConfigMap
-metadata:
-  labels:
-    app.kubernetes.io/component: agent
-    app.kubernetes.io/instance: argocd-agent-agent
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: argocd-agent-agent
-    app.kubernetes.io/part-of: argocd-agent
-    app.kubernetes.io/version: v0.8.1
-    helm.sh/chart: argocd-agent-agent-0.2.8
-  name: argocd-agent-agent-params
-  namespace: argocd
+  agent.compression.enabled: "false"
+  agent.pprof.port: "6161"
+  agent.pprof.enabled: "false"
+  agent.resource-proxy.enabled: "true"
+  agent.cache.refresh-interval: "10s"
+  agent.informer-sync-timeout: "10s"
+  agent.destination-based-mapping: "true"
+  agent.create-namespace: "false"
+  agent.allowed-namespaces: "argocd"
+  agent.tls.insecure-plaintext: "false"
+  agent.label-selector: "argocd-agent=true"
+  agent.redis.tls.enabled: "false"
+  agent.redis.tls.ca-path: ""
+  agent.redis.tls.insecure: "false"
+  agent.spire.socket-path: ""
+  agent.spire.auth-method: ""
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: Role
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "Role"
 metadata:
+  name: "argocd-agent-agent-role"
+  namespace: "argocd"
   labels:
-    app.kubernetes.io/component: agent
-    app.kubernetes.io/instance: argocd-agent-agent
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: argocd-agent-agent
-    app.kubernetes.io/part-of: argocd-agent
-    app.kubernetes.io/version: v0.8.1
-    helm.sh/chart: argocd-agent-agent-0.2.8
-  name: argocd-agent-agent-role
-  namespace: argocd
+    helm.sh/chart: "argocd-agent-agent-0.2.8"
+    app.kubernetes.io/name: "argocd-agent-agent"
+    app.kubernetes.io/part-of: "argocd-agent"
+    app.kubernetes.io/component: "agent"
+    app.kubernetes.io/instance: "argocd-agent-agent"
+    app.kubernetes.io/version: "v0.8.1"
+    app.kubernetes.io/managed-by: "Helm"
 rules:
   - apiGroups:
-      - argoproj.io
+      - "argoproj.io"
     resources:
-      - applications
-      - appprojects
-      - applicationsets
+      - "applications"
+      - "appprojects"
+      - "applicationsets"
     verbs:
-      - create
-      - get
-      - list
-      - watch
-      - update
-      - delete
-      - patch
+      - "create"
+      - "get"
+      - "list"
+      - "watch"
+      - "update"
+      - "delete"
+      - "patch"
   - apiGroups:
       - ""
     resources:
-      - secrets
-      - configmaps
+      - "secrets"
+      - "configmaps"
     verbs:
-      - create
-      - get
-      - list
-      - watch
-      - update
-      - patch
-      - delete
+      - "create"
+      - "get"
+      - "list"
+      - "watch"
+      - "update"
+      - "patch"
+      - "delete"
   - apiGroups:
       - ""
     resources:
-      - events
+      - "events"
     verbs:
-      - create
-      - list
+      - "create"
+      - "list"
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: RoleBinding
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "RoleBinding"
 metadata:
+  name: "argocd-agent-agent-rolebinding"
+  namespace: "argocd"
   labels:
-    app.kubernetes.io/component: agent
-    app.kubernetes.io/instance: argocd-agent-agent
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: argocd-agent-agent
-    app.kubernetes.io/part-of: argocd-agent
-    app.kubernetes.io/version: v0.8.1
-    helm.sh/chart: argocd-agent-agent-0.2.8
-  name: argocd-agent-agent-rolebinding
-  namespace: argocd
+    helm.sh/chart: "argocd-agent-agent-0.2.8"
+    app.kubernetes.io/name: "argocd-agent-agent"
+    app.kubernetes.io/part-of: "argocd-agent"
+    app.kubernetes.io/component: "agent"
+    app.kubernetes.io/instance: "argocd-agent-agent"
+    app.kubernetes.io/version: "v0.8.1"
+    app.kubernetes.io/managed-by: "Helm"
 roleRef:
-  apiGroup: rbac.authorization.k8s.io
-  kind: Role
-  name: argocd-agent-agent-role
+  apiGroup: "rbac.authorization.k8s.io"
+  kind: "Role"
+  name: "argocd-agent-agent-role"
 subjects:
-  - kind: ServiceAccount
-    name: argocd-agent-agent-sa
-    namespace: argocd
+  - kind: "ServiceAccount"
+    name: "argocd-agent-agent-sa"
+    namespace: "argocd"
 ---
-apiVersion: v1
+apiVersion: "v1"
+kind: "ServiceAccount"
+metadata:
+  name: "argocd-agent-agent-sa"
+  namespace: "argocd"
+  labels:
+    helm.sh/chart: "argocd-agent-agent-0.2.8"
+    app.kubernetes.io/name: "argocd-agent-agent"
+    app.kubernetes.io/part-of: "argocd-agent"
+    app.kubernetes.io/component: "agent"
+    app.kubernetes.io/instance: "argocd-agent-agent"
+    app.kubernetes.io/version: "v0.8.1"
+    app.kubernetes.io/managed-by: "Helm"
 automountServiceAccountToken: true
-kind: ServiceAccount
-metadata:
-  labels:
-    app.kubernetes.io/component: agent
-    app.kubernetes.io/instance: argocd-agent-agent
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: argocd-agent-agent
-    app.kubernetes.io/part-of: argocd-agent
-    app.kubernetes.io/version: v0.8.1
-    helm.sh/chart: argocd-agent-agent-0.2.8
-  name: argocd-agent-agent-sa
-  namespace: argocd
 ---
-apiVersion: v1
-kind: ServiceAccount
+apiVersion: "v1"
+kind: "ServiceAccount"
 metadata:
-  name: argocd-agent-cert-sync
-  namespace: argocd
+  name: "argocd-agent-cert-sync"
+  namespace: "argocd"
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: Role
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "Role"
 metadata:
-  name: argocd-agent-cert-sync
-  namespace: argocd
+  name: "argocd-agent-cert-sync"
+  namespace: "argocd"
 rules:
   - apiGroups:
       - ""
-    resourceNames:
-      - argocd-agent-ca
-      - argocd-agent-client-tls
-      - argocd-redis-tls
     resources:
-      - secrets
+      - "secrets"
+    resourceNames:
+      - "argocd-agent-ca"
+      - "argocd-agent-client-tls"
+      - "argocd-redis-tls"
     verbs:
-      - get
-      - patch
-      - update
+      - "get"
+      - "patch"
+      - "update"
   - apiGroups:
       - ""
-    resourceNames:
-      - berry-argocd-ca
     resources:
-      - configmaps
+      - "configmaps"
+    resourceNames:
+      - "berry-argocd-ca"
     verbs:
-      - get
-      - patch
-      - update
+      - "get"
+      - "patch"
+      - "update"
   - apiGroups:
-      - apps
-    resourceNames:
-      - argocd-agent-agent
-      - argocd-redis
+      - "apps"
     resources:
-      - deployments
+      - "deployments"
+    resourceNames:
+      - "argocd-agent-agent"
+      - "argocd-redis"
     verbs:
-      - get
-      - patch
+      - "get"
+      - "patch"
 ---
-apiVersion: rbac.authorization.k8s.io/v1
-kind: RoleBinding
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "RoleBinding"
 metadata:
-  name: argocd-agent-cert-sync
-  namespace: argocd
+  name: "argocd-agent-cert-sync"
+  namespace: "argocd"
 roleRef:
-  apiGroup: rbac.authorization.k8s.io
-  kind: Role
-  name: argocd-agent-cert-sync
+  apiGroup: "rbac.authorization.k8s.io"
+  kind: "Role"
+  name: "argocd-agent-cert-sync"
 subjects:
-  - kind: ServiceAccount
-    name: argocd-agent-cert-sync
-    namespace: argocd
+  - kind: "ServiceAccount"
+    name: "argocd-agent-cert-sync"
+    namespace: "argocd"
