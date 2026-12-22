@@ -331,6 +331,18 @@ sudo vim /var/lib/kubelet/kubeadm-flags.env
 
 `--feature-gates=NodeSwap=true` を追加
 
+## kubelet serving certificate
+
+kubeletの提供証明書が自己署名のままだと、metrics-serverなどのkubeletへのTLS検証が失敗する。各ノードでクラスタCAに署名させる。
+
+```bash
+sudo cp -a /var/lib/kubelet/config.yaml /var/lib/kubelet/config.yaml.bak
+grep -q '^serverTLSBootstrap:' /var/lib/kubelet/config.yaml || echo 'serverTLSBootstrap: true' | sudo tee -a /var/lib/kubelet/config.yaml
+sudo systemctl restart kubelet
+```
+
+`kubernetes.io/kubelet-serving`のCSRは`kubelet-csr-approver`が承認する。
+
 ## kubeconfig
 
 ```bash

@@ -1,0 +1,24 @@
+import "std:helm" as helm
+import "std:list" as lists
+import "std:manifest" as manifest
+import "../../cluster.mcl" as fleet
+
+param cluster: String
+
+let namespace = manifest.loadOne("./app.json").namespace
+
+let base: Map<String, Any> = manifest.loadOne("../../bootstrap/charts/csr-approver/kurumi.yaml")
+
+let options = fleet.helmOptions(fleet.clusters[cluster]) with:
+  releaseName: "kubelet-csr-approver"
+  namespace: namespace
+  values: base
+
+let resources = helm.render("../../bootstrap/charts/csr-approver", options)
+
+emit each lists.filter(
+  resources,
+  fn(item) => not (item.kind == "Job" and item.metadata.name == "kubelet-csr-approver-test-connection"),
+)
+
+validate value cluster using fleet.target
