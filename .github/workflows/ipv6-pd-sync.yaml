@@ -4,11 +4,15 @@ on:
     paths:
       - "images/ipv6-pd-sync/**"
       - ".github/workflows/ipv6-pd-sync.yaml"
+      - "mise.toml"
+      - "mise.lock"
   push:
     branches: [main]
     paths:
       - "images/ipv6-pd-sync/**"
       - ".github/workflows/ipv6-pd-sync.yaml"
+      - "mise.toml"
+      - "mise.lock"
   workflow_dispatch:
 
 permissions:
@@ -29,10 +33,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
-          go-version-file: images/ipv6-pd-sync/go.mod
-          cache-dependency-path: images/ipv6-pd-sync/go.sum
+          install_args: --locked go
       - run: go mod verify
       - run: go test -race ./...
       - run: go vet ./...
