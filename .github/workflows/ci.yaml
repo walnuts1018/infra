@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     outputs:
-      run-berry: ${{ github.event_name != 'pull_request' || steps.changed.outputs.any_modified == 'true' }}
+      run-berry: ${{ github.event_name != 'pull_request' || steps.changed.outputs.any_modified != 'false' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: github.event_name == 'pull_request'
@@ -40,10 +40,6 @@ jobs:
           output_renamed_files_as_deleted_and_added: true
           fail_on_initial_diff_error: true
           fail_on_submodule_diff_error: true
-      - if: github.event_name == 'pull_request'
-        env:
-          CHANGED: ${{ steps.changed.outputs.any_modified }}
-        run: '[[ "$CHANGED" == true || "$CHANGED" == false ]]'
 
   mcl:
     uses: ./.github/workflows/mcl.yaml
