@@ -203,7 +203,7 @@ spec:
     metadata:
       annotations:
         checksum/cmd-params: "4f2ab5dcad67d7ae4753386a8f5f627c598aa3ecd2238369b5cd9af362955df1"
-        checksum/cm: "0e43f9ed3e8f33806ecd6e3518c899bb228d718d441ae5331909a8bc680c714a"
+        checksum/cm: "8cb2f8730174f6060ee8afbedae9eb2413f60fbac6a6cdde64c8625b98e2317f"
       labels:
         app.kubernetes.io/component: "application-controller"
         app.kubernetes.io/instance: "argocd"
@@ -1175,6 +1175,7 @@ data:
   application.resourceTrackingMethod: "annotation"
   application.sync.impersonation.enabled: "false"
   exec.enabled: "false"
+  resource.customizations.health.gateway.envoyproxy.io_SecurityPolicy: "hs = {}\nif obj.status == nil or obj.status.ancestors == nil then\n  hs.status = \"Progressing\"\n  hs.message = \"Waiting for the policy status\"\n  return hs\nend\nfor _, ancestor in ipairs(obj.status.ancestors) do\n  for _, condition in ipairs(ancestor.conditions or {}) do\n    if condition.type == \"Accepted\" then\n      if condition.status == \"True\" then\n        hs.status = \"Healthy\"\n        hs.message = condition.message or \"Policy accepted\"\n      else\n        hs.status = \"Degraded\"\n        hs.message = condition.message or \"Policy rejected\"\n      end\n      return hs\n    end\n  end\nend\nhs.status = \"Progressing\"\nhs.message = \"Waiting for the Accepted condition\"\nreturn hs\n"
   resource.customizations.ignoreResourceUpdates.ConfigMap: "jqPathExpressions:\n  # Ignore the cluster-autoscaler status\n  - '.metadata.annotations.\"cluster-autoscaler.kubernetes.io/last-updated\"'\n  # Ignore the annotation of the legacy Leases election\n  - '.metadata.annotations.\"control-plane.alpha.kubernetes.io/leader\"'\n"
   resource.customizations.ignoreResourceUpdates.Endpoints: "jsonPointers:\n  - /metadata\n  - /subsets\n"
   resource.customizations.ignoreResourceUpdates.all: "jsonPointers:\n  - /status\n"
@@ -1313,7 +1314,7 @@ spec:
     metadata:
       annotations:
         checksum/cmd-params: "4f2ab5dcad67d7ae4753386a8f5f627c598aa3ecd2238369b5cd9af362955df1"
-        checksum/cm: "0e43f9ed3e8f33806ecd6e3518c899bb228d718d441ae5331909a8bc680c714a"
+        checksum/cm: "8cb2f8730174f6060ee8afbedae9eb2413f60fbac6a6cdde64c8625b98e2317f"
       labels:
         app.kubernetes.io/component: "repo-server"
         app.kubernetes.io/instance: "argocd"

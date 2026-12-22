@@ -203,7 +203,7 @@ spec:
     metadata:
       annotations:
         checksum/cmd-params: "e78b9999be800b7e58a1f07f661b83d130f89b8d1c0d413c314e61f7e8681fc8"
-        checksum/cm: "5f95c7680ec67fa7d0d4625578b34495ea711cb807bcbd4602468b4b725dc693"
+        checksum/cm: "d820bcd696df869d85c29cdf9ad550bdf05f64ae4376a850eda87d0f8e0a52e0"
       labels:
         app.kubernetes.io/component: "application-controller"
         app.kubernetes.io/instance: "argocd"
@@ -1190,6 +1190,7 @@ data:
   exec.enabled: "false"
   kustomize.buildOptions: "--enable-helm"
   oidc.config: "name: walnuts-dev\nissuer: https://auth.walnuts.dev\nclientID: \"296595833422414292\"\nclientSecret: $argocd-oidc:client-secret\ncliClientID: $argocd-oidc:cli-client-id\nrequestedScopes: [openid, email, profile]\n"
+  resource.customizations.health.gateway.envoyproxy.io_SecurityPolicy: "hs = {}\nif obj.status == nil or obj.status.ancestors == nil then\n  hs.status = \"Progressing\"\n  hs.message = \"Waiting for the policy status\"\n  return hs\nend\nfor _, ancestor in ipairs(obj.status.ancestors) do\n  for _, condition in ipairs(ancestor.conditions or {}) do\n    if condition.type == \"Accepted\" then\n      if condition.status == \"True\" then\n        hs.status = \"Healthy\"\n        hs.message = condition.message or \"Policy accepted\"\n      else\n        hs.status = \"Degraded\"\n        hs.message = condition.message or \"Policy rejected\"\n      end\n      return hs\n    end\n  end\nend\nhs.status = \"Progressing\"\nhs.message = \"Waiting for the Accepted condition\"\nreturn hs\n"
   resource.customizations.ignoreResourceUpdates.ConfigMap: "jqPathExpressions:\n  # Ignore the cluster-autoscaler status\n  - '.metadata.annotations.\"cluster-autoscaler.kubernetes.io/last-updated\"'\n  # Ignore the annotation of the legacy Leases election\n  - '.metadata.annotations.\"control-plane.alpha.kubernetes.io/leader\"'\n"
   resource.customizations.ignoreResourceUpdates.Endpoints: "jsonPointers:\n  - /metadata\n  - /subsets\n"
   resource.customizations.ignoreResourceUpdates.all: "jsonPointers:\n  - /status\n"
@@ -1330,7 +1331,7 @@ spec:
     metadata:
       annotations:
         checksum/cmd-params: "e78b9999be800b7e58a1f07f661b83d130f89b8d1c0d413c314e61f7e8681fc8"
-        checksum/cm: "5f95c7680ec67fa7d0d4625578b34495ea711cb807bcbd4602468b4b725dc693"
+        checksum/cm: "d820bcd696df869d85c29cdf9ad550bdf05f64ae4376a850eda87d0f8e0a52e0"
       labels:
         app.kubernetes.io/component: "repo-server"
         app.kubernetes.io/instance: "argocd"
@@ -2062,7 +2063,7 @@ spec:
     metadata:
       annotations:
         checksum/cmd-params: "e78b9999be800b7e58a1f07f661b83d130f89b8d1c0d413c314e61f7e8681fc8"
-        checksum/cm: "5f95c7680ec67fa7d0d4625578b34495ea711cb807bcbd4602468b4b725dc693"
+        checksum/cm: "d820bcd696df869d85c29cdf9ad550bdf05f64ae4376a850eda87d0f8e0a52e0"
       labels:
         app.kubernetes.io/component: "server"
         app.kubernetes.io/instance: "argocd"
