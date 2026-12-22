@@ -2,7 +2,7 @@ param namespace: String
 
 emit resource "batch/v1/Job":
   metadata:
-    name: "visual-regression-tracker-migration-774880e294"
+    name: "visual-regression-tracker-migration-a3ef3b77a9"
     namespace: namespace
     labels:
       app: "visual-regression-tracker-migration"
@@ -37,6 +37,12 @@ emit resource "batch/v1/Job":
                     key: "DEFAULT_USER_API_KEY"
             image: "docker.io/visualregressiontracker/migration:6.0.0@sha256:0937916aeef93c408027a8b89d84f1f4829a458f7f96507b4d3914c2eec0896c"
             imagePullPolicy: "IfNotPresent"
+            # イメージのentrypointは存在しないホスト名postgres:5432を待ち続けるため、実際のCNPG接続先を待ってからmigrationとseedを実行する。
+            command:
+              - "/bin/sh"
+              - "-c"
+            args:
+              - "/app/wait-for-it.sh postgresql-default-rw.databases.svc.cluster.local:5432 && npx prisma migrate deploy && npx ts-node seed.ts"
             securityContext:
               allowPrivilegeEscalation: false
               capabilities:
