@@ -60,20 +60,6 @@ emit resource "apps/v1/Deployment":
                   - "SETGID"
                 drop:
                   - "ALL"
-              readOnlyRootFilesystem: true
+              readOnlyRootFilesystem: false
               seccompProfile:
                 type: "RuntimeDefault"
-            volumeMounts:
-              - name: "tmp"
-                mountPath: "/tmp"
-              - name: "nginx-cache"
-                mountPath: "/var/cache/nginx"
-              - name: "run"
-                mountPath: "/var/run"
-        volumes:
-          - name: "tmp"
-            emptyDir: {}
-          - name: "nginx-cache"
-            emptyDir: {}
-          - name: "run"
-            emptyDir: {}
