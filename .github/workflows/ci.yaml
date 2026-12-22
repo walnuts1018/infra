@@ -18,18 +18,20 @@ concurrency:
 
 jobs:
   berry-changes:
-    if: github.event_name == 'pull_request'
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     outputs:
+      # A missing output must not silently skip the Nix checks, so only an explicit false skips them.
       run-berry: ${{ steps.changed.outputs.any_modified != 'false' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.event_name == 'pull_request'
         with:
           fetch-depth: 0
           persist-credentials: false
       - uses: step-security/changed-files@4f22382816c0c1e409ad3ef837abbb6e44e4da99 # v47.0.6
         id: changed
+        if: github.event_name == 'pull_request'
         with:
           files: |
             nix/berry/**
@@ -45,8 +47,7 @@ jobs:
 
   berry-nix:
     needs: berry-changes
-    # !cancelled() suppresses the implicit success() check, so a skipped berry-changes on main does not skip berry-nix.
-    if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.berry-changes.outputs.run-berry == 'true') }}
+    if: needs.berry-changes.outputs.run-berry == 'true'
     uses: ./.github/workflows/berry-nix.yaml
 
   quality:
@@ -87,9 +88,7 @@ jobs:
 
   publish-snapshot:
     name: Publish rendered Kubernetes YAML
-    # Explicit results avoid the implicit success() check, which fails when a transitive
-    # dependency such as berry-changes is skipped on main.
-    if: ${{ github.ref == 'refs/heads/main' && needs.quality.result == 'success' && needs.mcl.result == 'success' && needs.berry-nix.result == 'success' }}
+    if: github.ref == 'refs/heads/main'
     needs: [quality, mcl, berry-nix]
     runs-on: ubuntu-26.04
     timeout-minutes: 10
@@ -153,4 +152,4 @@ jobs:
       - uses: re-actors/alls-green@b5b5b37504aa4183270bd3d855c52a67f212be35 # v1.3.0
         with:
           jobs: ${{ toJSON(needs) }}
-          allowed-skips: ${{ format('{0},{1},{2}', github.ref != 'refs/heads/main' && 'publish-snapshot' || '', github.event_name != 'pull_request' && 'berry-changes' || '', github.event_name == 'pull_request' && needs.berry-changes.result == 'success' && needs.berry-changes.outputs.run-berry == 'false' && 'berry-nix' || '') }}
+          allowed-skips: ${{ format('{0},{1}', github.ref != 'refs/heads/main' && 'publish-snapshot' || '', github.event_name == 'pull_request' && needs.berry-changes.outputs.run-berry == 'false' && 'berry-nix' || '') }}
