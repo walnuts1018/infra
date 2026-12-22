@@ -1,5 +1,8 @@
 import "std:string" as text
 import "std:map" as maps
+import "std:manifest" as manifest
+
+let kubernetesVersions: Map<String, String> = manifest.loadOne("./cluster-versions.json")
 
 export type Cluster =
   name: String
@@ -13,7 +16,7 @@ export type Cluster =
 export let clusters: Map<String, Cluster> =
   berry:
     name: "berry"
-    kubernetesVersion: "v1.35.10"
+    kubernetesVersion: kubernetesVersions.berry
     apiVersions:
       - "autoscaling/v2"
       - "networking.k8s.io/v1"
@@ -27,7 +30,7 @@ export let clusters: Map<String, Cluster> =
     serviceIPv6CIDR: "fd7e:bc2d:5f4a:3200::/112"
   biscuit:
     name: "biscuit"
-    kubernetesVersion: "v1.37.1"
+    kubernetesVersion: kubernetesVersions.biscuit
     apiVersions:
       - "autoscaling/v2"
       - "networking.k8s.io/v1"
@@ -41,7 +44,7 @@ export let clusters: Map<String, Cluster> =
     serviceIPv6CIDR: "fd7e:bc2d:5f4a:2200::/112"
   kurumi:
     name: "kurumi"
-    kubernetesVersion: "v1.36.4"
+    kubernetesVersion: kubernetesVersions.kurumi
     apiVersions:
       - "autoscaling/v2"
       - "gateway.networking.k8s.io/v1"

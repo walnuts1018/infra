@@ -43,10 +43,10 @@ jobs:
         run: |
           set -euo pipefail
           versions=$(yq -p=toml -o=json '.project.kubernetes_versions' k8s/mcl.toml)
+          json_versions=$(jq -ce . k8s/cluster-versions.json)
           actual=$(cd k8s && mcl render ci/cluster-versions.mcl --format json | jq -ce '.[0].data')
-          jq -en --argjson expected "$versions" --argjson actual "$actual" '$expected == $actual'
-          jq -e --argjson versions "$versions" \
-            'length > 0 and all(to_entries[]; .value == $versions[.key])' k8s/cluster-versions.json
+          jq -en --argjson expected "$versions" --argjson actual "$actual" --argjson json_versions "$json_versions" \
+            '$expected == $actual and $actual == $json_versions'
 
       - run: mise run fetch:k8s
       - run: mise run fmt:mcl:check
