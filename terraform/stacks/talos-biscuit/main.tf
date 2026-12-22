@@ -9,7 +9,9 @@ module "talos" {
   talos_version      = "v1.14.8"
   config_version     = "v1.14.0"
   kubernetes_version = "v1.37.1"
-  drain_on_upgrade   = false
+  # eclair is the only node, so draining it before a Talos upgrade would evict
+  # every workload along with the control plane; upgrade in place instead.
+  drain_on_upgrade = false
 
   nodes = {
     eclair = {

@@ -60,6 +60,7 @@ variable "nodes" {
 }
 
 variable "drain_on_upgrade" {
-  type    = bool
-  default = true
+  description = "Drain the node before a Talos upgrade. Disable it for single-node clusters, where draining would evict every workload."
+  type        = bool
+  default     = true
 }
