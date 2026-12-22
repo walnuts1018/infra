@@ -87,7 +87,9 @@ jobs:
 
   publish-snapshot:
     name: Publish rendered Kubernetes YAML
-    if: github.ref == 'refs/heads/main'
+    # Explicit results avoid the implicit success() check, which fails when a transitive
+    # dependency such as berry-changes is skipped on main.
+    if: ${{ github.ref == 'refs/heads/main' && needs.quality.result == 'success' && needs.mcl.result == 'success' && needs.berry-nix.result == 'success' }}
     needs: [quality, mcl, berry-nix]
     runs-on: ubuntu-26.04
     timeout-minutes: 10
