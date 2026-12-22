@@ -1810,8 +1810,8 @@ protocols {
             }
             passive
             password "{{ op://Network/vanilla/bgp_biscuit_password }}"
-            remote-as "65020"
-            update-source "fd7e:bc2d:5f4a:120::1"
+            remote-as "65010"
+            update-source "fd7e:bc2d:5f4a:100::1"
         }
         neighbor 192.168.120.15 {
             address-family {
