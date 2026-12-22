@@ -293,7 +293,7 @@ func check(names []string) error {
 	if err := apply(appsets, "apply", "--server-side", "-f", "-"); err != nil {
 		return err
 	}
-	if _, err := run(nil, "kubectl", "wait", "--for=condition=ResourcesUpToDate", "applicationsets", "--all", "--timeout=120s"); err != nil {
+	if _, err := run(nil, "kubectl", "wait", "--for=jsonpath={.status.conditions[?(@.type==\"ResourcesUpToDate\")].status}=True", "applicationsets", "--all", "--timeout=120s"); err != nil {
 		return err
 	}
 	data, err := run(nil, "kubectl", "get", "applications", "-o", "json")
