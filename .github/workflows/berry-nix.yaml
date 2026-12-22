@@ -3,8 +3,8 @@ on:
   workflow_call:
   workflow_dispatch:
 concurrency:
-  group: berry-nix-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  group: berry-nix-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 permissions:
   contents: read
 jobs:
@@ -15,7 +15,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          install_args: --locked yq
       - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+      - uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569 # v7.0.2
+        with:
+          primary-key: nix-berry-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('nix/berry/**') }}
+          restore-prefixes-first-match: nix-berry-${{ runner.os }}-${{ runner.arch }}-
+          save: ${{ github.ref == 'refs/heads/main' }}
       - run: nix flake metadata --no-update-lock-file ./nix/berry
       - run: nix eval --no-update-lock-file --raw ./nix/berry#nixosConfigurations.cheese.config.system.build.toplevel.drvPath
       - run: nix eval --no-update-lock-file --raw ./nix/berry#packages.aarch64-linux.sdImage.drvPath

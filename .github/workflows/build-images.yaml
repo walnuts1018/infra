@@ -7,7 +7,17 @@ on:
       - ".github/workflows/build-images.yaml"
       - "docker-bake.hcl"
       - "images/**"
+      - "!images/ipv6-pd-sync/**"
+  pull_request:
+    paths:
+      - ".github/workflows/build-images.yaml"
+      - "docker-bake.hcl"
+      - "images/**"
+      - "!images/ipv6-pd-sync/**"
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -16,7 +26,7 @@ concurrency:
 jobs:
   select:
     name: Select images
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
       contents: read
@@ -26,7 +36,6 @@ jobs:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
           persist-credentials: false
 
       - name: Generate matrix from Bake definition
@@ -36,47 +45,12 @@ jobs:
           files: docker-bake.hcl
           target: default
 
-      - name: Detect changes
-        id: changed
-        if: github.event_name == 'push'
-        continue-on-error: true
-        uses: step-security/changed-files@4f22382816c0c1e409ad3ef837abbb6e44e4da99 # v47.0.6
-        with:
-          files_yaml: |
-            images:
-              - images/**
-            shared:
-              - docker-bake.hcl
-              - .github/workflows/build-images.yaml
-          dir_names: true
-          dir_names_max_depth: 2
-          matrix: true
-          fail_on_initial_diff_error: true
-
       - name: Select Bake targets
         id: select
         env:
           BAKE: ${{ steps.bake-matrix.outputs.matrix }}
-          CHANGED: ${{ steps.changed.outputs.images_all_changed_files }}
-          FULL: ${{ github.event_name == 'workflow_dispatch' || steps.changed.outcome != 'success' || steps.changed.outputs.shared_any_changed == 'true' }}
         run: |
-          set -o pipefail
-          jq -nc \
-            --argjson bake "$BAKE" \
-            --argjson changed "${CHANGED:-[]}" \
-            --arg full "$FULL" '
-              [$bake[].target] as $all
-              | if $full == "true" then $all
-                else [
-                  $changed[]
-                  | split("/")
-                  | select(.[0] == "images")
-                  | .[1]
-                  | select(. as $name | $all | index($name))
-                ]
-                end
-              | unique
-            ' | jq -c '{targets: .} | "targets=\(.targets)"' -r >> "$GITHUB_OUTPUT"
+          jq -nr --argjson bake "$BAKE" '"targets=\([$bake[].target] | unique | tojson)"' >> "$GITHUB_OUTPUT"
 
   build:
     name: Build ${{ matrix.target }}
@@ -95,14 +69,11 @@ jobs:
       files: docker-bake.hcl
       target: ${{ matrix.target }}
       output: image
-      push: true
+      push: ${{ github.event_name != 'pull_request' }}
       cache: true
       meta-images: ghcr.io/walnuts1018/infra/${{ matrix.target }}
       meta-tags: |
         type=raw,value=v1.0.${{ github.run_number }}
         type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
     secrets:
-      registry-auths: |
-        - registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+      registry-auths: ${{ github.event_name != 'pull_request' && format('[{{"registry":"ghcr.io","username":{0},"password":{1}}}]', toJSON(github.actor), toJSON(secrets.GITHUB_TOKEN)) || '' }}
