@@ -348,9 +348,9 @@ sudo systemctl restart kubelet
 APIサーバーのメモリ使用量を抑えるため、`/etc/kubernetes/manifests/kube-apiserver.yaml`の`env`に`GOGC=50`と`GOMEMLIMIT`を設定している。
 
 - cakeとhotate: `GOMEMLIMIT=5GiB`
-- lemon: `GOMEMLIMIT=3GiB`。lemonはRAMが15GiBしかなく、`kubeReserved`3GiB・`systemReserved`1GiB・退避1GiBを引くとallocatableが約10GiBになるため、5GiBでは`MemoryPressure`が発生する。
+- lemon: `GOMEMLIMIT=2GiB`。lemonはRAMが15GiBしかなく、`kubeReserved`3GiB・`systemReserved`1GiB・退避1GiBを引くとallocatableが約10GiBになる。3GiBでもRSSが3.8GiBまで育って`MemoryPressure`が再発し、PVのノード親和性でlemonに固定されたCNPGのインスタンスがPendingになったため、2GiBまで下げている。
 
-`kubeadm upgrade`は静的Podのマニフェストを`kubeadm-config` ConfigMapから再生成する。このConfigMapには`extraEnvs`が入っていないので、アップグレード後は各ノードの`env`を再設定し、特にlemonが3GiBであることを確認する。
+`kubeadm upgrade`は静的Podのマニフェストを`kubeadm-config` ConfigMapから再生成する。このConfigMapには`extraEnvs`が入っていないので、アップグレード後は各ノードの`env`を再設定し、特にlemonが2GiBであることを確認する。
 
 ## kubeconfig
 
