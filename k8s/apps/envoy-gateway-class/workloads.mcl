@@ -46,7 +46,8 @@ emit resource "gateway.envoyproxy.io/v1alpha1/EnvoyProxy":
     name: "direct-ipv6"
     namespace: namespace
   spec:
-    ipFamily: "IPv6"
+    # クラスタのService CIDRはIPv4がプライマリのため、IPv6単一スタックのServiceはAPIサーバーに拒否される。DualStackにしてIPv6のLBアドレスも割り当てる。
+    ipFamily: "PreferDualStack"
     provider:
       type: "Kubernetes"
       kubernetes:
