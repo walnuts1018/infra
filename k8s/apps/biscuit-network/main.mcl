@@ -131,10 +131,23 @@ emit resource "cilium.io/v2/CiliumClusterwideNetworkPolicy":
           - "192.168.100.6/32"
           - "192.168.100.7/32"
           - "192.168.20.2/32"
+          - "192.168.120.15/32"
+          - "fd7e:bc2d:5f4a:120::15/128"
         toPorts:
           - ports:
               - port: "50000"
                 protocol: "TCP"
+      - fromCIDR:
+          - "192.168.100.4/32"
+          - "192.168.100.6/32"
+          - "192.168.100.7/32"
+          - "192.168.20.2/32"
+          - "192.168.120.15/32"
+          - "fd7e:bc2d:5f4a:120::15/128"
+          - "10.245.0.0/16"
+          - "fd7e:bc2d:5f4a:2100::/56"
+        toPorts:
+          - ports:
               - port: "6443"
                 protocol: "TCP"
       - fromCIDR:
@@ -169,12 +182,34 @@ emit resource "cilium.io/v2/CiliumClusterwideNetworkPolicy":
           - ports:
               - port: "10250"
                 protocol: "TCP"
+      - fromCIDR:
+          - "192.168.120.15/32"
+          - "fd7e:bc2d:5f4a:120::15/128"
+        toPorts:
+          - ports:
+              - port: "2379"
+                protocol: "TCP"
+              - port: "2380"
+                protocol: "TCP"
+              - port: "50001"
+                protocol: "TCP"
+              - port: "10250"
+                protocol: "TCP"
       - fromEndpoints:
           - matchExpressions:
               - key: "k8s:io.kubernetes.pod.namespace"
                 operator: "In"
                 values:
                   - "cilium-system"
+        toPorts:
+          - ports:
+              - port: "4244"
+                protocol: "TCP"
+      - fromCIDR:
+          - "192.168.120.15/32"
+          - "fd7e:bc2d:5f4a:120::15/128"
+          - "10.245.0.0/16"
+          - "fd7e:bc2d:5f4a:2100::/56"
         toPorts:
           - ports:
               - port: "4244"
