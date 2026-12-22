@@ -343,6 +343,15 @@ sudo systemctl restart kubelet
 
 `kubernetes.io/kubelet-serving`のCSRは`kubelet-csr-approver`が承認する。
 
+## kube-apiserver memory
+
+APIサーバーのメモリ使用量を抑えるため、`/etc/kubernetes/manifests/kube-apiserver.yaml`の`env`に`GOGC=50`と`GOMEMLIMIT`を設定している。
+
+- cakeとhotate: `GOMEMLIMIT=5GiB`
+- lemon: `GOMEMLIMIT=3GiB`。lemonはRAMが15GiBしかなく、`kubeReserved`3GiB・`systemReserved`1GiB・退避1GiBを引くとallocatableが約10GiBになるため、5GiBでは`MemoryPressure`が発生する。
+
+`kubeadm upgrade`は静的Podのマニフェストを`kubeadm-config` ConfigMapから再生成する。このConfigMapには`extraEnvs`が入っていないので、アップグレード後は各ノードの`env`を再設定し、特にlemonが3GiBであることを確認する。
+
 ## kubeconfig
 
 ```bash
