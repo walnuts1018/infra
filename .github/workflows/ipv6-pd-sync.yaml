@@ -16,10 +16,7 @@ permissions:
 
 concurrency:
   group: ipv6-pd-sync-${{ github.ref }}
-  cancel-in-progress: false
-
-env:
-  image: ghcr.io/walnuts1018/infra/ipv6-pd-sync
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   test:
@@ -39,52 +36,21 @@ jobs:
       - run: go mod verify
       - run: go test -race ./...
       - run: go vet ./...
-      - run: CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o ipv6-pd-sync .
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: ipv6-pd-sync-linux-amd64
-          path: images/ipv6-pd-sync/ipv6-pd-sync
-          if-no-files-found: error
 
-  publish:
+  build:
     needs: test
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-26.04
-    timeout-minutes: 10
+    uses: docker/github-builder/.github/workflows/build.yml@d05aa2abdc70e01efba93e917b2f135d31e5151e # v1.22.0
     permissions:
-      actions: read
       contents: read
       packages: write
       id-token: write
-      attestations: write
-      artifact-metadata: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: ipv6-pd-sync-linux-amd64
-          path: images/ipv6-pd-sync
-      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
-        with:
-          subject-path: images/ipv6-pd-sync/ipv6-pd-sync
-      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        id: build
-        with:
-          context: images/ipv6-pd-sync
-          platforms: linux/amd64
-          push: true
-          tags: ${{ env.image }}:v1.0.${{ github.run_number }}
-          labels: org.opencontainers.image.source=https://github.com/walnuts1018/infra
-      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
-        with:
-          subject-name: ${{ env.image }}
-          subject-digest: ${{ steps.build.outputs.digest }}
-          push-to-registry: true
+    with:
+      context: images/ipv6-pd-sync
+      platforms: linux/amd64
+      output: image
+      push: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+      labels: org.opencontainers.image.source=https://github.com/walnuts1018/infra
+      meta-images: ghcr.io/walnuts1018/infra/ipv6-pd-sync
+      meta-tags: type=raw,value=v1.0.${{ github.run_number }}
+    secrets:
+      registry-auths: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && format('[{{"registry":"ghcr.io","username":{0},"password":{1}}}]', toJSON(github.actor), toJSON(secrets.GITHUB_TOKEN)) || '' }}
