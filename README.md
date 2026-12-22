@@ -21,6 +21,7 @@ Walnuts 家の自宅サーバ全般のリポジトリです。
 ## Kubernetes Manifests
 
 - [README](https://github.com/walnuts1018/infra/tree/main/k8s#readme)
+- [クラスタとノードの構成](./k8s/clusters.md)
 
 ### YAML
 

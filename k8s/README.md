@@ -34,12 +34,7 @@ MCLやHelmの展開結果は、[`snapshot`ブランチの`k8s/manifests`](https:
 
 ## クラスタ構成
 
-| HostName | Model                        | CPU                                     | Memory    | Disk                                              | OS                             | ControlPlane |
-| :------- | :--------------------------- | :-------------------------------------- | :-------- | :-------------------------------------------------| :----------------------------- | :----------- |
-| cake     | HP ProDesk 400 G4 DM (Japan) | Intel Core i5-8500T Processor (6 cores) | 64GB      | KIOXIA-EXCERIA G2 (1TB), CT1000MX500SSD1/JP (1TB) | Ubuntu 24.04 LTS             | ○            |
-| hotate   | TRIGKEY Key-N100             | Intel Processor N100 (4 cores)          | 16GB      | KIOXIA-EXCERIA G3 (1TB)                           | Ubuntu 24.04 LTS             | ○            |
-| lemon    | Lenovo IdeaPad 5 15ITL05      | Intel Tiger Lake (8 threads)           | 16GB   | Samsung MZALQ512HALU 512GB                        | Ubuntu 24.04 LTS | ○           |
-| rusk     | HP ProLiant DL120 Gen9        | Intel (20 threads)                     | 32GB   | HP Smart Array 論理ドライブ(OS/TopoLVM)           | Ubuntu 26.04 |              |
+`kurumi`、`biscuit`、`berry`の各クラスタとノードの詳細は[clusters.md](./clusters.md)を参照してください。
 
 ## 稼働サービス
 
