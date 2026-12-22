@@ -311,7 +311,7 @@ spec:
                 - "NET_BIND_SERVICE"
               drop:
                 - "ALL"
-            readOnlyRootFilesystem: false
+            readOnlyRootFilesystem: true
             seccompProfile:
               type: "RuntimeDefault"
           volumeMounts:
@@ -319,6 +319,8 @@ spec:
               name: "config"
               readOnly: true
               subPath: "config.yaml"
+            - mountPath: "/tmp"
+              name: "tmp"
             - mountPath: "/var/lib/netbird"
               name: "data"
       volumes:
@@ -328,3 +330,5 @@ spec:
         - name: "data"
           persistentVolumeClaim:
             claimName: "netbird-server"
+        - name: "tmp"
+          emptyDir: {}
