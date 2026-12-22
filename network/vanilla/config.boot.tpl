@@ -1899,41 +1899,6 @@ protocols {
     }
 }
 service {
-    snmp {
-        listen-address 192.168.0.1 {
-            port "161"
-        }
-        v3 {
-            engineid "80001f880476616e696c6c61"
-            group PD-READ {
-                mode "ro"
-                seclevel "priv"
-                view "PD"
-            }
-            user pd-sync {
-                auth {
-                    plaintext-password "{{ op://kurumi/ipv6-pd-sync/auth }}"
-                    type "sha"
-                }
-                group "PD-READ"
-                mode "ro"
-                privacy {
-                    plaintext-password "{{ op://kurumi/ipv6-pd-sync/privacy }}"
-                    type "aes"
-                }
-            }
-            view PD {
-                oid 1.3.6.1.2.1.31.1.1.1.1 {
-                }
-                oid 1.3.6.1.2.1.4.34.1.3 {
-                }
-                oid 1.3.6.1.2.1.4.34.1.5 {
-                }
-                oid 1.3.6.1.2.1.4.34.1.7 {
-                }
-            }
-        }
-    }
     dhcp-server {
         shared-network-name management {
             authoritative
