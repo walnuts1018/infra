@@ -1,117 +1,120 @@
-apiVersion: "apps/v1"
-kind: "Deployment"
+apiVersion: apps/v1
+kind: Deployment
 metadata:
-  name: "esp32-thermohygrometer-exporter"
-  namespace: "esp32-thermohygrometer-exporter"
   labels:
-    app: "esp32-thermohygrometer-exporter"
-    app.kubernetes.io/name: "esp32-thermohygrometer-exporter"
+    app: esp32-thermohygrometer-exporter
+    app.kubernetes.io/name: esp32-thermohygrometer-exporter
+  name: esp32-thermohygrometer-exporter
+  namespace: esp32-thermohygrometer-exporter
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app: "esp32-thermohygrometer-exporter"
-      app.kubernetes.io/name: "esp32-thermohygrometer-exporter"
+      app: esp32-thermohygrometer-exporter
+      app.kubernetes.io/name: esp32-thermohygrometer-exporter
   template:
     metadata:
       labels:
-        app: "esp32-thermohygrometer-exporter"
-        app.kubernetes.io/name: "esp32-thermohygrometer-exporter"
+        app: esp32-thermohygrometer-exporter
+        app.kubernetes.io/name: esp32-thermohygrometer-exporter
     spec:
       automountServiceAccountToken: false
       containers:
-        - name: "esp32-thermohygrometer-exporter"
-          env:
-            - name: "FETCH_INTERVAL"
-              value: "30s"
-            - name: "DEVICE_URL"
+        - env:
+            - name: FETCH_INTERVAL
+              value: 30s
+            - name: DEVICE_URL
               valueFrom:
                 secretKeyRef:
-                  name: "esp32-thermohygrometer-exporter-db2bfc"
-                  key: "device_url"
-            - name: "OIDC_PRIVATE_KEY_JSON"
+                  key: device_url
+                  name: esp32-thermohygrometer-exporter-db2bfc
+            - name: OIDC_PRIVATE_KEY_JSON
               valueFrom:
                 secretKeyRef:
-                  name: "esp32-thermohygrometer-exporter-db2bfc"
-                  key: "private_key_json"
-            - name: "OIDC_SCOPES"
-              value: "openid urn:zitadel:iam:org:project:id:375241036420612774:aud urn:zitadel:iam:org:project:role:thermohygrometer.read"
-            - name: "OIDC_ISSUER"
-              value: "https://auth.walnuts.dev"
-            - name: "OTEL_EXPORTER_OTLP_ENDPOINT"
-              value: "http://default-collector.opentelemetry-collector.svc.cluster.local:4317"
-            - name: "OTEL_EXPORTER_OTLP_INSECURE"
+                  key: private_key_json
+                  name: esp32-thermohygrometer-exporter-db2bfc
+            - name: OIDC_SCOPES
+              value: openid urn:zitadel:iam:org:project:id:375241036420612774:aud urn:zitadel:iam:org:project:role:thermohygrometer.read
+            - name: OIDC_ISSUER
+              value: https://auth.walnuts.dev
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: http://default-collector.opentelemetry-collector.svc.cluster.local:4317
+            - name: OTEL_EXPORTER_OTLP_INSECURE
               value: "true"
-            - name: "LOG_LEVEL"
-              value: "info"
-            - name: "LOG_TYPE"
-              value: "json"
-          image: "ghcr.io/walnuts1018/esp32-thermohygrometer-exporter:v0.0.31@sha256:0d244c8c255d0a4ca2025bffbbc7e89c465480f6369fae8a750927198aadb36d"
-          imagePullPolicy: "IfNotPresent"
+            - name: LOG_LEVEL
+              value: info
+            - name: LOG_TYPE
+              value: json
+          image: ghcr.io/walnuts1018/esp32-thermohygrometer-exporter:v0.0.31@sha256:0d244c8c255d0a4ca2025bffbbc7e89c465480f6369fae8a750927198aadb36d
+          imagePullPolicy: IfNotPresent
           livenessProbe:
             failureThreshold: 3
             httpGet:
-              path: "/livez"
+              path: /livez
               port: 8080
             initialDelaySeconds: 0
             periodSeconds: 10
             timeoutSeconds: 1
+          name: esp32-thermohygrometer-exporter
           readinessProbe:
             failureThreshold: 3
             httpGet:
-              path: "/readyz"
+              path: /readyz
               port: 8080
             initialDelaySeconds: 0
             periodSeconds: 5
             timeoutSeconds: 1
           resources:
             limits:
-              cpu: "100m"
-              memory: "128Mi"
+              cpu: 100m
+              memory: 128Mi
             requests:
-              cpu: "1m"
-              memory: "30Mi"
+              cpu: 1m
+              memory: 30Mi
           securityContext:
             allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: true
             capabilities:
-              drop:
-                - "ALL"
               add:
-                - "NET_BIND_SERVICE"
+                - NET_BIND_SERVICE
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
             runAsNonRoot: true
             runAsUser: 65532
             seccompProfile:
-              type: "RuntimeDefault"
+              type: RuntimeDefault
           startupProbe:
             failureThreshold: 30
             httpGet:
-              path: "/livez"
+              path: /livez
               port: 8080
             periodSeconds: 1
             timeoutSeconds: 1
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
 ---
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
 metadata:
-  namespace: "esp32-thermohygrometer-exporter"
-  name: "esp32-thermohygrometer-exporter-db2bfc"
+  name: esp32-thermohygrometer-exporter-db2bfc
+  namespace: esp32-thermohygrometer-exporter
 spec:
-  refreshInterval: "1m"
-  secretStoreRef:
-    kind: "ClusterSecretStore"
-    name: "onepassword"
-  target:
-    name: "esp32-thermohygrometer-exporter-db2bfc"
-    template:
-      engineVersion: "v2"
-      type: "Opaque"
   data:
     - remoteRef:
-        key: "esp32_thermohygrometer_exporter"
-        property: "device_url"
-      secretKey: "device_url"
+        key: esp32_thermohygrometer_exporter
+        property: device_url
+      secretKey: device_url
     - remoteRef:
-        key: "esp32_thermohygrometer_exporter"
-        property: "private_key_json"
-      secretKey: "private_key_json"
+        key: esp32_thermohygrometer_exporter
+        property: private_key_json
+      secretKey: private_key_json
+  refreshInterval: 1m
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: onepassword
+  target:
+    name: esp32-thermohygrometer-exporter-db2bfc
+    template:
+      engineVersion: v2
+      type: Opaque

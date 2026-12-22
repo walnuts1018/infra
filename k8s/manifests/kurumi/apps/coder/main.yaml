@@ -1,47 +1,47 @@
-apiVersion: "v1"
-kind: "ServiceAccount"
+apiVersion: v1
+kind: ServiceAccount
 metadata:
   annotations: {}
   labels:
-    app.kubernetes.io/instance: "coder"
-    app.kubernetes.io/managed-by: "Helm"
-    app.kubernetes.io/name: "coder"
-    app.kubernetes.io/part-of: "coder"
-    app.kubernetes.io/version: "2.40.2"
-    helm.sh/chart: "coder-2.40.2"
-  name: "coder"
-  namespace: "coder"
+    app.kubernetes.io/instance: coder
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: coder
+    app.kubernetes.io/part-of: coder
+    app.kubernetes.io/version: 2.40.2
+    helm.sh/chart: coder-2.40.2
+  name: coder
+  namespace: coder
 ---
-apiVersion: "apps/v1"
-kind: "Deployment"
+apiVersion: apps/v1
+kind: Deployment
 metadata:
   annotations: {}
   labels:
-    app.kubernetes.io/instance: "coder"
-    app.kubernetes.io/managed-by: "Helm"
-    app.kubernetes.io/name: "coder"
-    app.kubernetes.io/part-of: "coder"
-    app.kubernetes.io/version: "2.40.2"
-    helm.sh/chart: "coder-2.40.2"
-  name: "coder"
-  namespace: "coder"
+    app.kubernetes.io/instance: coder
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: coder
+    app.kubernetes.io/part-of: coder
+    app.kubernetes.io/version: 2.40.2
+    helm.sh/chart: coder-2.40.2
+  name: coder
+  namespace: coder
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app.kubernetes.io/instance: "coder"
-      app.kubernetes.io/name: "coder"
+      app.kubernetes.io/instance: coder
+      app.kubernetes.io/name: coder
   template:
     metadata:
       annotations:
-        app.kubernetes.io/component: "coderd"
+        app.kubernetes.io/component: coderd
       labels:
-        app.kubernetes.io/instance: "coder"
-        app.kubernetes.io/managed-by: "Helm"
-        app.kubernetes.io/name: "coder"
-        app.kubernetes.io/part-of: "coder"
-        app.kubernetes.io/version: "2.40.2"
-        helm.sh/chart: "coder-2.40.2"
+        app.kubernetes.io/instance: coder
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: coder
+        app.kubernetes.io/part-of: coder
+        app.kubernetes.io/version: 2.40.2
+        helm.sh/chart: coder-2.40.2
     spec:
       affinity:
         podAntiAffinity:
@@ -49,320 +49,320 @@ spec:
             - podAffinityTerm:
                 labelSelector:
                   matchExpressions:
-                    - key: "app.kubernetes.io/instance"
-                      operator: "In"
+                    - key: app.kubernetes.io/instance
+                      operator: In
                       values:
-                        - "coder"
-                topologyKey: "kubernetes.io/hostname"
+                        - coder
+                topologyKey: kubernetes.io/hostname
               weight: 1
       containers:
         - args:
-            - "server"
-            - "--external-auth-github-default-provider-enable=false"
+            - server
+            - --external-auth-github-default-provider-enable=false
           command:
-            - "/opt/coder"
+            - /opt/coder
           env:
-            - name: "CODER_HTTP_ADDRESS"
-              value: "0.0.0.0:8080"
-            - name: "CODER_PROMETHEUS_ADDRESS"
-              value: "0.0.0.0:2112"
-            - name: "CODER_PPROF_ADDRESS"
-              value: "0.0.0.0:6060"
-            - name: "KUBE_POD_IP"
+            - name: CODER_HTTP_ADDRESS
+              value: 0.0.0.0:8080
+            - name: CODER_PROMETHEUS_ADDRESS
+              value: 0.0.0.0:2112
+            - name: CODER_PPROF_ADDRESS
+              value: 0.0.0.0:6060
+            - name: KUBE_POD_IP
               valueFrom:
                 fieldRef:
-                  fieldPath: "status.podIP"
-            - name: "CODER_DERP_SERVER_RELAY_URL"
-              value: "http://$(KUBE_POD_IP):8080"
-            - name: "CODER_CLUSTER_HOST"
+                  fieldPath: status.podIP
+            - name: CODER_DERP_SERVER_RELAY_URL
+              value: http://$(KUBE_POD_IP):8080
+            - name: CODER_CLUSTER_HOST
               valueFrom:
                 fieldRef:
-                  fieldPath: "status.podIP"
-            - name: "CODER_PG_CONNECTION_URL"
+                  fieldPath: status.podIP
+            - name: CODER_PG_CONNECTION_URL
               valueFrom:
                 secretKeyRef:
-                  key: "url"
-                  name: "coder-db-url"
-            - name: "CODER_ACCESS_URL"
-              value: "https://coder.walnuts.dev"
-            - name: "CODER_OIDC_ISSUER_URL"
-              value: "https://auth.walnuts.dev"
-            - name: "CODER_OIDC_CLIENT_ID"
+                  key: url
+                  name: coder-db-url
+            - name: CODER_ACCESS_URL
+              value: https://coder.walnuts.dev
+            - name: CODER_OIDC_ISSUER_URL
+              value: https://auth.walnuts.dev
+            - name: CODER_OIDC_CLIENT_ID
               valueFrom:
                 secretKeyRef:
-                  key: "client-id"
-                  name: "coder-oidc"
-            - name: "CODER_OIDC_CLIENT_SECRET"
+                  key: client-id
+                  name: coder-oidc
+            - name: CODER_OIDC_CLIENT_SECRET
               valueFrom:
                 secretKeyRef:
-                  key: "client-secret"
-                  name: "coder-oidc"
-            - name: "CODER_DISABLE_PASSWORD_AUTH"
+                  key: client-secret
+                  name: coder-oidc
+            - name: CODER_DISABLE_PASSWORD_AUTH
               value: "true"
-            - name: "CODER_OAUTH2_GITHUB_DEFAULT_PROVIDER_ENABLE"
+            - name: CODER_OAUTH2_GITHUB_DEFAULT_PROVIDER_ENABLE
               value: "false"
-            - name: "CODER_OIDC_SIGN_IN_TEXT"
-              value: "Sign in with ZITADEL"
-            - name: "CODER_EXTERNAL_AUTH_0_ID"
-              value: "github"
-            - name: "CODER_EXTERNAL_AUTH_0_TYPE"
-              value: "github"
-            - name: "CODER_EXTERNAL_AUTH_0_CLIENT_ID"
+            - name: CODER_OIDC_SIGN_IN_TEXT
+              value: Sign in with ZITADEL
+            - name: CODER_EXTERNAL_AUTH_0_ID
+              value: github
+            - name: CODER_EXTERNAL_AUTH_0_TYPE
+              value: github
+            - name: CODER_EXTERNAL_AUTH_0_CLIENT_ID
               valueFrom:
                 secretKeyRef:
-                  key: "client-id"
-                  name: "coder-github"
-            - name: "CODER_EXTERNAL_AUTH_0_CLIENT_SECRET"
+                  key: client-id
+                  name: coder-github
+            - name: CODER_EXTERNAL_AUTH_0_CLIENT_SECRET
               valueFrom:
                 secretKeyRef:
-                  key: "client-secret"
-                  name: "coder-github"
-            - name: "CODER_EXTERNAL_AUTH_0_APP_INSTALL_URL"
-              value: "https://github.com/apps/kurumi-coder-app/installations/new"
-          image: "ghcr.io/coder/coder:v2.40.2"
-          imagePullPolicy: "IfNotPresent"
+                  key: client-secret
+                  name: coder-github
+            - name: CODER_EXTERNAL_AUTH_0_APP_INSTALL_URL
+              value: https://github.com/apps/kurumi-coder-app/installations/new
+          image: ghcr.io/coder/coder:v2.40.2
+          imagePullPolicy: IfNotPresent
           lifecycle: {}
-          name: "coder"
+          name: coder
           ports:
             - containerPort: 8080
-              name: "http"
-              protocol: "TCP"
+              name: http
+              protocol: TCP
           readinessProbe:
             httpGet:
-              path: "/healthz"
-              port: "http"
-              scheme: "HTTP"
+              path: /healthz
+              port: http
+              scheme: HTTP
             initialDelaySeconds: 0
           resources:
             limits:
               cpu: "2"
-              memory: "2Gi"
+              memory: 2Gi
             requests:
-              cpu: "500m"
-              memory: "1Gi"
+              cpu: 500m
+              memory: 1Gi
           securityContext:
             allowPrivilegeEscalation: false
             runAsGroup: 1000
             runAsNonRoot: true
             runAsUser: 1000
             seccompProfile:
-              type: "RuntimeDefault"
+              type: RuntimeDefault
           volumeMounts: []
-      restartPolicy: "Always"
-      serviceAccountName: "coder"
+      restartPolicy: Always
+      serviceAccountName: coder
       terminationGracePeriodSeconds: 60
       volumes: []
 ---
-apiVersion: "gateway.networking.k8s.io/v1"
-kind: "HTTPRoute"
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
 metadata:
-  name: "coder"
-  namespace: "coder"
-  labels:
-    helm.sh/chart: "coder-2.40.2"
-    app.kubernetes.io/name: "coder"
-    app.kubernetes.io/instance: "coder"
-    app.kubernetes.io/part-of: "coder"
-    app.kubernetes.io/version: "2.40.2"
-    app.kubernetes.io/managed-by: "Helm"
   annotations: {}
+  labels:
+    app.kubernetes.io/instance: coder
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: coder
+    app.kubernetes.io/part-of: coder
+    app.kubernetes.io/version: 2.40.2
+    helm.sh/chart: coder-2.40.2
+  name: coder
+  namespace: coder
 spec:
+  hostnames:
+    - coder.walnuts.dev
   parentRefs:
-    - name: "envoy-gateway"
-      namespace: "envoy-gateway-system"
+    - name: envoy-gateway
+      namespace: envoy-gateway-system
   rules:
     - backendRefs:
-        - name: "coder"
+        - name: coder
           port: 80
-  hostnames:
-    - "coder.walnuts.dev"
 ---
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "Role"
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
 metadata:
-  name: "coder-workspace-perms"
-  namespace: "coder-workspaces"
+  name: coder-workspace-perms
+  namespace: coder-workspaces
 rules:
   - apiGroups:
       - ""
     resources:
-      - "pods"
+      - pods
     verbs:
-      - "create"
-      - "delete"
-      - "deletecollection"
-      - "get"
-      - "list"
-      - "patch"
-      - "update"
-      - "watch"
+      - create
+      - delete
+      - deletecollection
+      - get
+      - list
+      - patch
+      - update
+      - watch
   - apiGroups:
       - ""
     resources:
-      - "persistentvolumeclaims"
+      - persistentvolumeclaims
     verbs:
-      - "create"
-      - "delete"
-      - "deletecollection"
-      - "get"
-      - "list"
-      - "patch"
-      - "update"
-      - "watch"
+      - create
+      - delete
+      - deletecollection
+      - get
+      - list
+      - patch
+      - update
+      - watch
   - apiGroups:
-      - "apps"
+      - apps
     resources:
-      - "deployments"
+      - deployments
     verbs:
-      - "create"
-      - "delete"
-      - "deletecollection"
-      - "get"
-      - "list"
-      - "patch"
-      - "update"
-      - "watch"
+      - create
+      - delete
+      - deletecollection
+      - get
+      - list
+      - patch
+      - update
+      - watch
 ---
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "RoleBinding"
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
 metadata:
-  name: "coder"
-  namespace: "coder-workspaces"
-subjects:
-  - kind: "ServiceAccount"
-    name: "coder"
-    namespace: "coder"
+  name: coder
+  namespace: coder-workspaces
 roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "Role"
-  name: "coder-workspace-perms"
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: coder-workspace-perms
+subjects:
+  - kind: ServiceAccount
+    name: coder
+    namespace: coder
 ---
-apiVersion: "v1"
-kind: "Service"
+apiVersion: v1
+kind: Service
 metadata:
-  name: "coder"
-  namespace: "coder"
-  labels:
-    helm.sh/chart: "coder-2.40.2"
-    app.kubernetes.io/name: "coder"
-    app.kubernetes.io/instance: "coder"
-    app.kubernetes.io/part-of: "coder"
-    app.kubernetes.io/version: "2.40.2"
-    app.kubernetes.io/managed-by: "Helm"
   annotations: {}
+  labels:
+    app.kubernetes.io/instance: coder
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: coder
+    app.kubernetes.io/part-of: coder
+    app.kubernetes.io/version: 2.40.2
+    helm.sh/chart: coder-2.40.2
+  name: coder
+  namespace: coder
 spec:
-  type: "ClusterIP"
-  sessionAffinity: "None"
   ports:
-    - name: "http"
+    - name: http
       port: 80
-      targetPort: "http"
-      protocol: "TCP"
+      protocol: TCP
+      targetPort: http
   selector:
-    app.kubernetes.io/name: "coder"
-    app.kubernetes.io/instance: "coder"
+    app.kubernetes.io/instance: coder
+    app.kubernetes.io/name: coder
+  sessionAffinity: None
+  type: ClusterIP
 ---
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
 metadata:
-  name: "coder-db-url"
-  namespace: "coder"
+  name: coder-db-url
+  namespace: coder
 spec:
-  refreshInterval: "1m"
+  data:
+    - remoteRef:
+        key: terraform-runtime-coder-database-password
+        property: password
+      secretKey: database_password
+  refreshInterval: 1m
   secretStoreRef:
-    kind: "ClusterSecretStore"
-    name: "onepassword"
+    kind: ClusterSecretStore
+    name: onepassword
   target:
-    name: "coder-db-url"
+    name: coder-db-url
     template:
-      engineVersion: "v2"
-      type: "Opaque"
       data:
-        url: "postgres://coder:{{ .database_password }}@postgresql-default-rw.databases.svc.cluster.local:5432/coder?sslmode=require"
-  data:
-    - remoteRef:
-        key: "terraform-runtime-coder-database-password"
-        property: "password"
-      secretKey: "database_password"
+        url: postgres://coder:{{ .database_password }}@postgresql-default-rw.databases.svc.cluster.local:5432/coder?sslmode=require
+      engineVersion: v2
+      type: Opaque
 ---
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
 metadata:
-  name: "coder-github"
-  namespace: "coder"
+  name: coder-github
+  namespace: coder
 spec:
-  refreshInterval: "1m"
-  secretStoreRef:
-    kind: "ClusterSecretStore"
-    name: "onepassword"
-  target:
-    name: "coder-github"
-    template:
-      engineVersion: "v2"
-      type: "Opaque"
   data:
     - remoteRef:
-        key: "coder"
-        property: "github-client-id"
-      secretKey: "client-id"
+        key: coder
+        property: github-client-id
+      secretKey: client-id
     - remoteRef:
-        key: "coder"
-        property: "github-client-secret"
-      secretKey: "client-secret"
+        key: coder
+        property: github-client-secret
+      secretKey: client-secret
+  refreshInterval: 1m
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: onepassword
+  target:
+    name: coder-github
+    template:
+      engineVersion: v2
+      type: Opaque
 ---
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
 metadata:
-  name: "coder-oidc"
-  namespace: "coder"
+  name: coder-oidc
+  namespace: coder
 spec:
-  refreshInterval: "1m"
-  secretStoreRef:
-    kind: "ClusterSecretStore"
-    name: "onepassword"
-  target:
-    name: "coder-oidc"
-    template:
-      engineVersion: "v2"
-      type: "Opaque"
   data:
     - remoteRef:
-        key: "terraform-oidc-coder"
-        property: "coder-client-id"
-      secretKey: "client-id"
+        key: terraform-oidc-coder
+        property: coder-client-id
+      secretKey: client-id
     - remoteRef:
-        key: "terraform-oidc-coder"
-        property: "coder-client-secret"
-      secretKey: "client-secret"
+        key: terraform-oidc-coder
+        property: coder-client-secret
+      secretKey: client-secret
+  refreshInterval: 1m
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: onepassword
+  target:
+    name: coder-oidc
+    template:
+      engineVersion: v2
+      type: Opaque
 ---
-apiVersion: "networking.k8s.io/v1"
-kind: "NetworkPolicy"
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
 metadata:
-  name: "coder-ingress"
-  namespace: "coder"
+  name: coder-ingress
+  namespace: coder
 spec:
   ingress:
     - from:
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: "envoy-gateway-system"
+              kubernetes.io/metadata.name: envoy-gateway-system
           podSelector:
             matchLabels:
-              app.kubernetes.io/component: "proxy"
-              app.kubernetes.io/managed-by: "envoy-gateway"
-              app.kubernetes.io/name: "envoy"
+              app.kubernetes.io/component: proxy
+              app.kubernetes.io/managed-by: envoy-gateway
+              app.kubernetes.io/name: envoy
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: "coder-workspaces"
+              kubernetes.io/metadata.name: coder-workspaces
           podSelector:
             matchLabels:
-              app.kubernetes.io/name: "coder-workspace"
+              app.kubernetes.io/name: coder-workspace
       ports:
         - port: 8080
-          protocol: "TCP"
+          protocol: TCP
   podSelector:
     matchLabels:
-      app.kubernetes.io/instance: "coder"
-      app.kubernetes.io/name: "coder"
+      app.kubernetes.io/instance: coder
+      app.kubernetes.io/name: coder
   policyTypes:
-    - "Ingress"
+    - Ingress

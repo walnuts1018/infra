@@ -1,61 +1,90 @@
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
 metadata:
-  name: "biscuit-seaweedfs-backup"
-  namespace: "seaweedfs"
+  name: biscuit-seaweedfs-backup
+  namespace: seaweedfs
 spec:
-  secretStoreRef:
-    name: "onepassword"
-    kind: "ClusterSecretStore"
-  refreshInterval: "1m"
-  target:
-    name: "biscuit-seaweedfs-backup"
-    template:
-      engineVersion: "v2"
-      type: "Opaque"
   data:
-    - secretKey: "access_key"
-      remoteRef:
-        key: "biscuit-seaweedfs-backup"
-        property: "access_key"
-    - secretKey: "secret_key"
-      remoteRef:
-        key: "biscuit-seaweedfs-backup"
-        property: "secret_key"
-    - secretKey: "ca_cert"
-      remoteRef:
-        key: "biscuit-seaweedfs-backup"
-        property: "ca_cert"
+    - remoteRef:
+        key: biscuit-seaweedfs-backup
+        property: access_key
+      secretKey: access_key
+    - remoteRef:
+        key: biscuit-seaweedfs-backup
+        property: secret_key
+      secretKey: secret_key
+    - remoteRef:
+        key: biscuit-seaweedfs-backup
+        property: ca_cert
+      secretKey: ca_cert
+  refreshInterval: 1m
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: onepassword
+  target:
+    name: biscuit-seaweedfs-backup
+    template:
+      engineVersion: v2
+      type: Opaque
 ---
-apiVersion: "v1"
-kind: "ServiceAccount"
+apiVersion: v1
+kind: ServiceAccount
 metadata:
-  name: "seaweedfs-default-backup"
-  namespace: "seaweedfs"
+  name: seaweedfs-default-backup
+  namespace: seaweedfs
 ---
-apiVersion: "v1"
-kind: "ConfigMap"
+apiVersion: v1
 data:
-  filters.txt: "+ /agr-ai/worker-runs/models/**\n+ /burrito/**\n+ /horse/**\n+ /ipu/**\n+ /mcl-playground/**\n+ /misskey/**\n+ /netbox-media/**\n+ /netbox-scripts/**\n+ /oekaki-dengon-game/**\n+ /penpot/**\n+ /picca/**\n+ /stalwart/**\n+ /visual-regression-tracker/**\n- *\n"
-  rclone.conf: "[kurumi]\ntype = s3\nprovider = SeaweedFS\nenv_auth = true\nregion = us-east-1\nendpoint = http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333\n\n[biscuit]\ntype = s3\nprovider = SeaweedFS\nregion = us-east-1\nendpoint = https://192.168.16.10:443\nforce_path_style = true\nno_check_bucket = true\nupload_cutoff = 16M\n"
+  filters.txt: |
+    + /agr-ai/worker-runs/models/**
+    + /burrito/**
+    + /horse/**
+    + /ipu/**
+    + /mcl-playground/**
+    + /misskey/**
+    + /netbox-media/**
+    + /netbox-scripts/**
+    + /oekaki-dengon-game/**
+    + /penpot/**
+    + /picca/**
+    + /stalwart/**
+    + /visual-regression-tracker/**
+    - *
+  rclone.conf: |
+    [kurumi]
+    type = s3
+    provider = SeaweedFS
+    env_auth = true
+    region = us-east-1
+    endpoint = http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333
+
+    [biscuit]
+    type = s3
+    provider = SeaweedFS
+    region = us-east-1
+    endpoint = https://192.168.16.10:443
+    force_path_style = true
+    no_check_bucket = true
+    upload_cutoff = 16M
 immutable: true
+kind: ConfigMap
 metadata:
   labels:
-    app: "seaweedfs-default-backup"
-    app.kubernetes.io/name: "seaweedfs-default-backup"
-  name: "seaweedfs-default-backup-rclone-6f683e"
-  namespace: "seaweedfs"
+    app: seaweedfs-default-backup
+    app.kubernetes.io/name: seaweedfs-default-backup
+  name: seaweedfs-default-backup-rclone-6f683e
+  namespace: seaweedfs
 ---
-apiVersion: "batch/v1"
-kind: "CronJob"
+apiVersion: batch/v1
+kind: CronJob
 metadata:
   labels:
-    app: "seaweedfs-default-backup"
-    app.kubernetes.io/name: "seaweedfs-default-backup"
-  name: "seaweedfs-default-backup"
-  namespace: "seaweedfs"
+    app: seaweedfs-default-backup
+    app.kubernetes.io/name: seaweedfs-default-backup
+  name: seaweedfs-default-backup
+  namespace: seaweedfs
 spec:
-  concurrencyPolicy: "Forbid"
+  concurrencyPolicy: Forbid
   failedJobsHistoryLimit: 3
   jobTemplate:
     spec:
@@ -64,93 +93,96 @@ spec:
       template:
         metadata:
           labels:
-            app: "seaweedfs-default-backup"
-            app.kubernetes.io/name: "seaweedfs-default-backup"
+            app: seaweedfs-default-backup
+            app.kubernetes.io/name: seaweedfs-default-backup
         spec:
           containers:
             - args:
-                - "sync"
-                - "kurumi:"
-                - "biscuit:seaweedfs-backup"
-                - "--config=/config/rclone.conf"
-                - "--filter-from=/config/filters.txt"
-                - "--ca-cert=/etc/ssl/biscuit/ca.crt"
-                - "--transfers=4"
-                - "--checkers=8"
-                - "--retries=5"
-                - "--low-level-retries=20"
-                - "--stats=1m"
-                - "-v"
+                - sync
+                - 'kurumi:'
+                - biscuit:seaweedfs-backup
+                - --config=/config/rclone.conf
+                - --filter-from=/config/filters.txt
+                - --ca-cert=/etc/ssl/biscuit/ca.crt
+                - --transfers=4
+                - --checkers=8
+                - --retries=5
+                - --low-level-retries=20
+                - --stats=1m
+                - -v
               command:
-                - "rclone"
+                - rclone
               env:
-                - name: "AWS_ROLE_ARN"
-                  value: "arn:aws:iam::role/seaweedfs-default-backup"
-                - name: "AWS_ROLE_SESSION_NAME"
-                  value: "seaweedfs-default-backup"
-                - name: "AWS_WEB_IDENTITY_TOKEN_FILE"
-                  value: "/var/run/secrets/sts.seaweedfs.com/serviceaccount/token"
-                - name: "AWS_REGION"
-                  value: "us-east-1"
-                - name: "AWS_ENDPOINT_URL_STS"
-                  value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
-                - name: "RCLONE_CONFIG_BISCUIT_ACCESS_KEY_ID"
+                - name: AWS_ROLE_ARN
+                  value: arn:aws:iam::role/seaweedfs-default-backup
+                - name: AWS_ROLE_SESSION_NAME
+                  value: seaweedfs-default-backup
+                - name: AWS_WEB_IDENTITY_TOKEN_FILE
+                  value: /var/run/secrets/sts.seaweedfs.com/serviceaccount/token
+                - name: AWS_REGION
+                  value: us-east-1
+                - name: AWS_ENDPOINT_URL_STS
+                  value: http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333
+                - name: RCLONE_CONFIG_BISCUIT_ACCESS_KEY_ID
                   valueFrom:
                     secretKeyRef:
-                      key: "access_key"
-                      name: "biscuit-seaweedfs-backup"
-                - name: "RCLONE_CONFIG_BISCUIT_SECRET_ACCESS_KEY"
+                      key: access_key
+                      name: biscuit-seaweedfs-backup
+                - name: RCLONE_CONFIG_BISCUIT_SECRET_ACCESS_KEY
                   valueFrom:
                     secretKeyRef:
-                      key: "secret_key"
-                      name: "biscuit-seaweedfs-backup"
-              image: "ghcr.io/rclone/rclone:1.76.1@sha256:62dae32d3bf7a5d665b6bdb184ae8a154f94a4ef3481de0172d9f25768166134"
-              name: "rclone-sync"
+                      key: secret_key
+                      name: biscuit-seaweedfs-backup
+              image: ghcr.io/rclone/rclone:1.76.1@sha256:62dae32d3bf7a5d665b6bdb184ae8a154f94a4ef3481de0172d9f25768166134
+              name: rclone-sync
               resources:
                 limits:
-                  memory: "1Gi"
+                  memory: 1Gi
                 requests:
-                  cpu: "100m"
-                  memory: "128Mi"
+                  cpu: 100m
+                  memory: 128Mi
               securityContext:
                 capabilities:
                   add:
-                    - "NET_BIND_SERVICE"
+                    - NET_BIND_SERVICE
                   drop:
-                    - "all"
+                    - all
                 readOnlyRootFilesystem: true
                 seccompProfile:
-                  type: "RuntimeDefault"
+                  type: RuntimeDefault
               volumeMounts:
-                - mountPath: "/config"
-                  name: "rclone-config"
+                - mountPath: /config
+                  name: rclone-config
                   readOnly: true
-                - mountPath: "/etc/ssl/biscuit"
-                  name: "biscuit-ca"
+                - mountPath: /etc/ssl/biscuit
+                  name: biscuit-ca
                   readOnly: true
-                - mountPath: "/var/run/secrets/sts.seaweedfs.com/serviceaccount"
-                  name: "sts-token"
+                - mountPath: /var/run/secrets/sts.seaweedfs.com/serviceaccount
+                  name: sts-token
                   readOnly: true
-          restartPolicy: "Never"
-          serviceAccountName: "seaweedfs-default-backup"
+          restartPolicy: Never
+          securityContext:
+            seccompProfile:
+              type: RuntimeDefault
+          serviceAccountName: seaweedfs-default-backup
           volumes:
             - configMap:
-                name: "seaweedfs-default-backup-rclone-6f683e"
-              name: "rclone-config"
-            - name: "biscuit-ca"
+                name: seaweedfs-default-backup-rclone-6f683e
+              name: rclone-config
+            - name: biscuit-ca
               secret:
                 items:
-                  - key: "ca_cert"
-                    path: "ca.crt"
-                secretName: "biscuit-seaweedfs-backup"
-            - name: "sts-token"
+                  - key: ca_cert
+                    path: ca.crt
+                secretName: biscuit-seaweedfs-backup
+            - name: sts-token
               projected:
                 sources:
                   - serviceAccountToken:
-                      audience: "sts.seaweedfs.com"
+                      audience: sts.seaweedfs.com
                       expirationSeconds: 86400
-                      path: "token"
-  schedule: "10 2 * * *"
+                      path: token
+  schedule: 10 2 * * *
   startingDeadlineSeconds: 21600
   successfulJobsHistoryLimit: 3
-  timeZone: "Asia/Tokyo"
+  timeZone: Asia/Tokyo

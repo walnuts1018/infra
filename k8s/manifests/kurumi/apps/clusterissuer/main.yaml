@@ -1,101 +1,101 @@
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
 metadata:
-  namespace: "cert-manager"
-  name: "cloudflare-api-token-fb60a7"
+  name: cloudflare-api-token-fb60a7
+  namespace: cert-manager
 spec:
-  refreshInterval: "1m"
-  secretStoreRef:
-    kind: "ClusterSecretStore"
-    name: "onepassword"
-  target:
-    name: "cloudflare-api-token-fb60a7"
-    template:
-      engineVersion: "v2"
-      type: "Opaque"
   data:
     - remoteRef:
-        key: "cert-manager"
-        property: "cloudflare_api_token"
-      secretKey: "api-token"
+        key: cert-manager
+        property: cloudflare_api_token
+      secretKey: api-token
+  refreshInterval: 1m
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: onepassword
+  target:
+    name: cloudflare-api-token-fb60a7
+    template:
+      engineVersion: v2
+      type: Opaque
 ---
-apiVersion: "cert-manager.io/v1"
-kind: "ClusterIssuer"
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
 metadata:
-  name: "local"
+  name: local
 spec:
   ca:
-    secretName: "local-ca-secret"
+    secretName: local-ca-secret
 ---
-apiVersion: "cert-manager.io/v1"
-kind: "ClusterIssuer"
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
 metadata:
-  name: "letsencrypt-prod"
+  name: letsencrypt-prod
 spec:
   acme:
-    email: "r.juglans.1018@gmail.com"
+    email: r.juglans.1018@gmail.com
     privateKeySecretRef:
-      name: "letsencrypt-prod"
-    server: "https://acme-v02.api.letsencrypt.org/directory"
+      name: letsencrypt-prod
+    server: https://acme-v02.api.letsencrypt.org/directory
     solvers:
       - dns01:
           cloudflare:
             apiTokenSecretRef:
-              name: "cloudflare-api-token-fb60a7"
-              key: "api-token"
+              key: api-token
+              name: cloudflare-api-token-fb60a7
 ---
-apiVersion: "cert-manager.io/v1"
-kind: "ClusterIssuer"
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
 metadata:
-  name: "letsencrypt-stg"
+  name: letsencrypt-stg
 spec:
   acme:
-    email: "r.juglans.1018@gmail.com"
+    email: r.juglans.1018@gmail.com
     privateKeySecretRef:
-      name: "letsencrypt-stg"
-    server: "https://acme-staging-v02.api.letsencrypt.org/directory"
+      name: letsencrypt-stg
+    server: https://acme-staging-v02.api.letsencrypt.org/directory
     solvers:
       - dns01:
           cloudflare:
             apiTokenSecretRef:
-              name: "cloudflare-api-token-fb60a7"
-              key: "api-token"
+              key: api-token
+              name: cloudflare-api-token-fb60a7
 ---
-apiVersion: "trust.cert-manager.io/v1alpha1"
-kind: "Bundle"
+apiVersion: trust.cert-manager.io/v1alpha1
+kind: Bundle
 metadata:
-  name: "local-ca-bundle"
+  name: local-ca-bundle
 spec:
   sources:
     - useDefaultCAs: true
     - secret:
-        name: "local-ca-secret"
-        key: "tls.crt"
+        key: tls.crt
+        name: local-ca-secret
   target:
     configMap:
-      key: "trust-bundle.pem"
+      key: trust-bundle.pem
 ---
-apiVersion: "cert-manager.io/v1"
-kind: "Certificate"
+apiVersion: cert-manager.io/v1
+kind: Certificate
 metadata:
-  name: "local-ca-cert"
-  namespace: "cert-manager"
+  name: local-ca-cert
+  namespace: cert-manager
 spec:
-  commonName: "operator"
-  duration: "70128h"
+  commonName: operator
+  duration: 70128h
   isCA: true
   issuerRef:
-    kind: "ClusterIssuer"
-    name: "selfsigned"
-    group: "cert-manager.io"
+    group: cert-manager.io
+    kind: ClusterIssuer
+    name: selfsigned
   privateKey:
-    algorithm: "ECDSA"
+    algorithm: ECDSA
     size: 256
-  secretName: "local-ca-secret"
+  secretName: local-ca-secret
 ---
-apiVersion: "cert-manager.io/v1"
-kind: "ClusterIssuer"
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
 metadata:
-  name: "selfsigned"
+  name: selfsigned
 spec:
   selfSigned: {}

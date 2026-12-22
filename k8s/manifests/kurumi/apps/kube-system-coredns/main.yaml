@@ -1,25 +1,25 @@
-apiVersion: "cilium.io/v2"
-kind: "CiliumNetworkPolicy"
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
 metadata:
-  name: "kube-system-coredns-egress"
-  namespace: "kube-system"
+  name: kube-system-coredns-egress
+  namespace: kube-system
 spec:
   egress:
     - toEntities:
-        - "kube-apiserver"
+        - kube-apiserver
       toPorts:
         - ports:
             - port: "6443"
-              protocol: "TCP"
+              protocol: TCP
     - toCIDRSet:
-        - cidr: "192.168.0.1/32"
-        - cidr: "fd7e:bc2d:5f4a:100::1/128"
+        - cidr: 192.168.0.1/32
+        - cidr: fd7e:bc2d:5f4a:100::1/128
       toPorts:
         - ports:
             - port: "53"
-              protocol: "UDP"
+              protocol: UDP
             - port: "53"
-              protocol: "TCP"
+              protocol: TCP
   endpointSelector:
     matchLabels:
-      k8s:k8s-app: "kube-dns"
+      k8s:k8s-app: kube-dns

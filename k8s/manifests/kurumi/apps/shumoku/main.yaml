@@ -1,286 +1,286 @@
-apiVersion: "apps/v1"
-kind: "Deployment"
+apiVersion: apps/v1
+kind: Deployment
 metadata:
-  name: "shumoku"
   labels:
-    helm.sh/chart: "shumoku-0.3.0"
-    app.kubernetes.io/name: "shumoku"
-    app.kubernetes.io/instance: "shumoku"
-    app.kubernetes.io/version: "0.3.0"
-    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/instance: shumoku
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: shumoku
+    app.kubernetes.io/version: 0.3.0
+    helm.sh/chart: shumoku-0.3.0
+  name: shumoku
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app.kubernetes.io/name: "shumoku"
-      app.kubernetes.io/instance: "shumoku"
+      app.kubernetes.io/instance: shumoku
+      app.kubernetes.io/name: shumoku
   template:
     metadata:
       labels:
-        helm.sh/chart: "shumoku-0.3.0"
-        app.kubernetes.io/name: "shumoku"
-        app.kubernetes.io/instance: "shumoku"
-        app.kubernetes.io/version: "0.3.0"
-        app.kubernetes.io/managed-by: "Helm"
+        app.kubernetes.io/instance: shumoku
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: shumoku
+        app.kubernetes.io/version: 0.3.0
+        helm.sh/chart: shumoku-0.3.0
     spec:
-      serviceAccountName: "shumoku"
-      securityContext:
-        fsGroup: 1000
-        runAsGroup: 1000
-        runAsUser: 1000
-      containers:
-        - name: "shumoku"
-          securityContext:
-            allowPrivilegeEscalation: false
-            capabilities:
-              drop:
-                - "ALL"
-            readOnlyRootFilesystem: false
-            runAsNonRoot: true
-          image: "ghcr.io/konoe-akitoshi/shumoku:0.3.0"
-          imagePullPolicy: "IfNotPresent"
-          ports:
-            - name: "http"
-              containerPort: 8080
-              protocol: "TCP"
-          env:
-            - name: "PORT"
-              value: "8080"
-            - name: "HOST"
-              value: "0.0.0.0"
-            - name: "DATA_DIR"
-              value: "/data"
-            - name: "SHUMOKU_DEPLOYMENT"
-              value: "kubernetes"
-            - name: "DEMO_MODE"
-              value: "false"
-            - name: "SHUMOKU_SECURE_COOKIES"
-              value: "false"
-            - name: "SHUMOKU_TRUST_PROXY"
-              value: "false"
-          livenessProbe:
-            httpGet:
-              path: "/api/health"
-              port: "http"
-            initialDelaySeconds: 5
-            periodSeconds: 30
-            timeoutSeconds: 3
-            failureThreshold: 3
-          readinessProbe:
-            httpGet:
-              path: "/api/health"
-              port: "http"
-            initialDelaySeconds: 5
-            periodSeconds: 10
-            timeoutSeconds: 3
-            failureThreshold: 3
-          resources:
-            limits:
-              memory: "300Mi"
-            requests:
-              cpu: "100m"
-              memory: "100Mi"
-          volumeMounts:
-            - name: "data"
-              mountPath: "/data"
-            - name: "tmp"
-              mountPath: "/tmp"
-      volumes:
-        - name: "data"
-          persistentVolumeClaim:
-            claimName: "shumoku"
-        - name: "tmp"
-          emptyDir: {}
       affinity:
         nodeAffinity:
           requiredDuringSchedulingIgnoredDuringExecution:
             nodeSelectorTerms:
               - matchExpressions:
-                  - key: "storage.walnuts.dev/slow"
-                    operator: "DoesNotExist"
+                  - key: storage.walnuts.dev/slow
+                    operator: DoesNotExist
+      containers:
+        - env:
+            - name: PORT
+              value: "8080"
+            - name: HOST
+              value: 0.0.0.0
+            - name: DATA_DIR
+              value: /data
+            - name: SHUMOKU_DEPLOYMENT
+              value: kubernetes
+            - name: DEMO_MODE
+              value: "false"
+            - name: SHUMOKU_SECURE_COOKIES
+              value: "false"
+            - name: SHUMOKU_TRUST_PROXY
+              value: "false"
+          image: ghcr.io/konoe-akitoshi/shumoku:0.3.0
+          imagePullPolicy: IfNotPresent
+          livenessProbe:
+            failureThreshold: 3
+            httpGet:
+              path: /api/health
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 30
+            timeoutSeconds: 3
+          name: shumoku
+          ports:
+            - containerPort: 8080
+              name: http
+              protocol: TCP
+          readinessProbe:
+            failureThreshold: 3
+            httpGet:
+              path: /api/health
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 3
+          resources:
+            limits:
+              memory: 300Mi
+            requests:
+              cpu: 100m
+              memory: 100Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: false
+            runAsNonRoot: true
+          volumeMounts:
+            - mountPath: /data
+              name: data
+            - mountPath: /tmp
+              name: tmp
+      securityContext:
+        fsGroup: 1000
+        runAsGroup: 1000
+        runAsUser: 1000
+      serviceAccountName: shumoku
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: shumoku
+        - emptyDir: {}
+          name: tmp
 ---
-apiVersion: "v1"
-kind: "PersistentVolumeClaim"
+apiVersion: v1
+kind: PersistentVolumeClaim
 metadata:
-  name: "shumoku"
-  labels:
-    helm.sh/chart: "shumoku-0.3.0"
-    app.kubernetes.io/name: "shumoku"
-    app.kubernetes.io/instance: "shumoku"
-    app.kubernetes.io/version: "0.3.0"
-    app.kubernetes.io/managed-by: "Helm"
   annotations:
-    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
+    argocd.argoproj.io/sync-options: Prune=confirm,Delete=confirm
+  labels:
+    app.kubernetes.io/instance: shumoku
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: shumoku
+    app.kubernetes.io/version: 0.3.0
+    helm.sh/chart: shumoku-0.3.0
+  name: shumoku
 spec:
   accessModes:
-    - "ReadWriteOnce"
-  storageClassName: "longhorn"
+    - ReadWriteOnce
   resources:
     requests:
-      storage: "1Gi"
+      storage: 1Gi
+  storageClassName: longhorn
 ---
-apiVersion: "v1"
-kind: "Service"
+apiVersion: v1
+kind: Service
 metadata:
-  name: "shumoku"
   labels:
-    helm.sh/chart: "shumoku-0.3.0"
-    app.kubernetes.io/name: "shumoku"
-    app.kubernetes.io/instance: "shumoku"
-    app.kubernetes.io/version: "0.3.0"
-    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/instance: shumoku
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: shumoku
+    app.kubernetes.io/version: 0.3.0
+    helm.sh/chart: shumoku-0.3.0
+  name: shumoku
 spec:
-  type: "ClusterIP"
   ports:
-    - port: 8080
-      targetPort: "http"
-      protocol: "TCP"
-      name: "http"
+    - name: http
+      port: 8080
+      protocol: TCP
+      targetPort: http
   selector:
-    app.kubernetes.io/name: "shumoku"
-    app.kubernetes.io/instance: "shumoku"
+    app.kubernetes.io/instance: shumoku
+    app.kubernetes.io/name: shumoku
+  type: ClusterIP
 ---
-apiVersion: "v1"
-kind: "ServiceAccount"
+apiVersion: v1
+kind: ServiceAccount
 metadata:
-  name: "shumoku"
   labels:
-    helm.sh/chart: "shumoku-0.3.0"
-    app.kubernetes.io/name: "shumoku"
-    app.kubernetes.io/instance: "shumoku"
-    app.kubernetes.io/version: "0.3.0"
-    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/instance: shumoku
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: shumoku
+    app.kubernetes.io/version: 0.3.0
+    helm.sh/chart: shumoku-0.3.0
+  name: shumoku
 ---
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
 metadata:
-  name: "shumoku-oidc-50ece6"
+  name: shumoku-oidc-50ece6
 spec:
   data:
     - remoteRef:
-        key: "terraform-oidc-shumoku"
-        property: "shumoku-client-id"
-      secretKey: "client-id"
+        key: terraform-oidc-shumoku
+        property: shumoku-client-id
+      secretKey: client-id
     - remoteRef:
-        key: "terraform-oidc-shumoku"
-        property: "shumoku-client-secret"
-      secretKey: "client-secret"
-  refreshInterval: "1m"
+        key: terraform-oidc-shumoku
+        property: shumoku-client-secret
+      secretKey: client-secret
+  refreshInterval: 1m
   secretStoreRef:
-    kind: "ClusterSecretStore"
-    name: "onepassword"
+    kind: ClusterSecretStore
+    name: onepassword
   target:
-    name: "shumoku-oidc-50ece6"
+    name: shumoku-oidc-50ece6
     template:
-      engineVersion: "v2"
-      type: "Opaque"
+      engineVersion: v2
+      type: Opaque
 ---
-apiVersion: "gateway.networking.k8s.io/v1"
-kind: "HTTPRoute"
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
 metadata:
-  name: "shumoku"
-  namespace: "netbox"
+  name: shumoku
+  namespace: netbox
 spec:
   hostnames:
-    - "shumoku.walnuts.dev"
+    - shumoku.walnuts.dev
   parentRefs:
-    - name: "envoy-gateway"
-      namespace: "envoy-gateway-system"
+    - name: envoy-gateway
+      namespace: envoy-gateway-system
   rules:
     - backendRefs:
-        - name: "keda-add-ons-http-interceptor-proxy"
-          namespace: "keda"
+        - name: keda-add-ons-http-interceptor-proxy
+          namespace: keda
           port: 8080
 ---
-apiVersion: "gateway.networking.k8s.io/v1beta1"
-kind: "ReferenceGrant"
+apiVersion: gateway.networking.k8s.io/v1beta1
+kind: ReferenceGrant
 metadata:
-  name: "shumoku-allow-interceptor"
-  namespace: "keda"
+  name: shumoku-allow-interceptor
+  namespace: keda
 spec:
   from:
-    - group: "gateway.networking.k8s.io"
-      kind: "HTTPRoute"
-      namespace: "netbox"
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      namespace: netbox
   to:
     - group: ""
-      kind: "Service"
-      name: "keda-add-ons-http-interceptor-proxy"
+      kind: Service
+      name: keda-add-ons-http-interceptor-proxy
 ---
-apiVersion: "gateway.envoyproxy.io/v1alpha1"
-kind: "SecurityPolicy"
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
 metadata:
-  name: "shumoku"
-  namespace: "netbox"
+  name: shumoku
+  namespace: netbox
 spec:
   authorization:
-    defaultAction: "Deny"
+    defaultAction: Deny
     rules:
-      - action: "Allow"
-        name: "allow-walnuts"
+      - action: Allow
+        name: allow-walnuts
         principal:
           jwt:
             claims:
-              - name: "sub"
+              - name: sub
                 values:
                   - "237477703714865517"
-            provider: "zitadel"
+            provider: zitadel
   jwt:
     providers:
-      - issuer: "https://auth.walnuts.dev"
-        name: "zitadel"
-        audiences:
+      - audiences:
           - "383952809537569106"
+        issuer: https://auth.walnuts.dev
+        name: zitadel
         remoteJWKS:
-          uri: "https://auth.walnuts.dev/oauth/v2/keys"
+          uri: https://auth.walnuts.dev/oauth/v2/keys
   oidc:
     clientIDRef:
-      name: "shumoku-oidc-50ece6"
+      name: shumoku-oidc-50ece6
     clientSecret:
-      name: "shumoku-oidc-50ece6"
+      name: shumoku-oidc-50ece6
     forwardAccessToken: true
-    logoutPath: "/oauth2/logout"
+    logoutPath: /oauth2/logout
     provider:
-      issuer: "https://auth.walnuts.dev"
-    redirectURL: "https://shumoku.walnuts.dev/oauth2/callback"
+      issuer: https://auth.walnuts.dev
+    redirectURL: https://shumoku.walnuts.dev/oauth2/callback
     scopes:
-      - "openid"
-      - "email"
-      - "profile"
+      - openid
+      - email
+      - profile
   targetRefs:
-    - group: "gateway.networking.k8s.io"
-      kind: "HTTPRoute"
-      name: "shumoku"
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: shumoku
 ---
-apiVersion: "http.keda.sh/v1beta1"
-kind: "InterceptorRoute"
+apiVersion: http.keda.sh/v1beta1
+kind: InterceptorRoute
 metadata:
-  name: "shumoku"
-  namespace: "netbox"
+  name: shumoku
+  namespace: netbox
 spec:
   rules:
     - hosts:
-        - "shumoku.walnuts.dev"
+        - shumoku.walnuts.dev
   scalingMetric:
     concurrency:
       targetValue: 10
   target:
     port: 8080
-    service: "shumoku"
+    service: shumoku
 ---
-apiVersion: "keda.sh/v1alpha1"
-kind: "ScaledObject"
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
 metadata:
-  name: "shumoku"
-  namespace: "netbox"
+  name: shumoku
+  namespace: netbox
 spec:
   cooldownPeriod: 300
   maxReplicaCount: 1
   minReplicaCount: 0
   scaleTargetRef:
-    name: "shumoku"
+    name: shumoku
   triggers:
     - metadata:
-        interceptorRoute: "shumoku"
-        scalerAddress: "keda-add-ons-http-external-scaler.keda:9090"
-      type: "external-push"
+        interceptorRoute: shumoku
+        scalerAddress: keda-add-ons-http-external-scaler.keda:9090
+      type: external-push

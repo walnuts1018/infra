@@ -1,454 +1,474 @@
-apiVersion: "pingcap.com/v1alpha1"
-kind: "TidbCluster"
+apiVersion: pingcap.com/v1alpha1
+kind: TidbCluster
 metadata:
-  name: "tikv-cluster"
-  namespace: "databases"
   annotations:
-    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
+    argocd.argoproj.io/sync-options: Prune=confirm,Delete=confirm
+  name: tikv-cluster
+  namespace: databases
 spec:
-  configUpdateStrategy: "RollingUpdate"
+  configUpdateStrategy: RollingUpdate
   discovery: {}
   enableDynamicConfiguration: true
   helper:
-    image: "alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e"
+    image: alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
   pd:
     affinity:
       nodeAffinity:
         requiredDuringSchedulingIgnoredDuringExecution:
           nodeSelectorTerms:
             - matchExpressions:
-                - key: "storage.walnuts.dev/slow"
-                  operator: "DoesNotExist"
+                - key: storage.walnuts.dev/slow
+                  operator: DoesNotExist
       podAntiAffinity:
         requiredDuringSchedulingIgnoredDuringExecution:
           - labelSelector:
               matchLabels:
-                app.kubernetes.io/component: "pd"
-                app.kubernetes.io/instance: "tikv-cluster"
-            topologyKey: "kubernetes.io/hostname"
-    baseImage: "pingcap/pd"
-    config: "[security]\n  cert-allowed-cn = [\"TiDB\", \"SeaweedFS\"]\n"
+                app.kubernetes.io/component: pd
+                app.kubernetes.io/instance: tikv-cluster
+            topologyKey: kubernetes.io/hostname
+    baseImage: pingcap/pd
+    config: |
+      [security]
+        cert-allowed-cn = ["TiDB", "SeaweedFS"]
     limits:
-      memory: "512Mi"
+      memory: 512Mi
     maxFailoverCount: 0
     replicas: 3
     requests:
-      cpu: "100m"
-      memory: "256Mi"
-      storage: "1Gi"
-    storageClassName: "local-path"
-  pvReclaimPolicy: "Retain"
+      cpu: 100m
+      memory: 256Mi
+      storage: 1Gi
+    storageClassName: local-path
+  pvReclaimPolicy: Retain
   tikv:
     additionalVolumeMounts:
-      - mountPath: "/tikv-server"
-        name: "tikv-runtime"
+      - mountPath: /tikv-server
+        name: tikv-runtime
         readOnly: true
-        subPath: "tikv-server"
+        subPath: tikv-server
     additionalVolumes:
       - emptyDir:
-          sizeLimit: "1Gi"
-        name: "tikv-runtime"
+          sizeLimit: 1Gi
+        name: tikv-runtime
     affinity:
       nodeAffinity:
         requiredDuringSchedulingIgnoredDuringExecution:
           nodeSelectorTerms:
             - matchExpressions:
-                - key: "storage.walnuts.dev/slow"
-                  operator: "DoesNotExist"
+                - key: storage.walnuts.dev/slow
+                  operator: DoesNotExist
       podAntiAffinity:
         requiredDuringSchedulingIgnoredDuringExecution:
           - labelSelector:
               matchLabels:
-                app.kubernetes.io/component: "tikv"
-                app.kubernetes.io/instance: "tikv-cluster"
-            topologyKey: "kubernetes.io/hostname"
-    baseImage: "pingcap/tikv"
-    config: "[security]\n  cert-allowed-cn = [\"TiDB\", \"SeaweedFS\"]\n"
+                app.kubernetes.io/component: tikv
+                app.kubernetes.io/instance: tikv-cluster
+            topologyKey: kubernetes.io/hostname
+    baseImage: pingcap/tikv
+    config: |
+      [security]
+        cert-allowed-cn = ["TiDB", "SeaweedFS"]
     initContainers:
       - args:
-          - "cp /tikv-server /opt/tikv-runtime/tikv-server && strip --strip-debug /opt/tikv-runtime/tikv-server && test -x /opt/tikv-runtime/tikv-server"
+          - cp /tikv-server /opt/tikv-runtime/tikv-server && strip --strip-debug /opt/tikv-runtime/tikv-server && test -x /opt/tikv-runtime/tikv-server
         command:
-          - "/bin/sh"
-          - "-ec"
-        image: "pingcap/tikv:v8.5.7"
-        name: "strip-tikv-debug"
+          - /bin/sh
+          - -ec
+        image: pingcap/tikv:v8.5.7
+        name: strip-tikv-debug
         resources:
           limits:
-            memory: "1Gi"
+            memory: 1Gi
           requests:
-            cpu: "25m"
-            memory: "128Mi"
+            cpu: 25m
+            memory: 128Mi
         securityContext:
           allowPrivilegeEscalation: false
           capabilities:
             drop:
-              - "ALL"
+              - ALL
           runAsUser: 0
         volumeMounts:
-          - mountPath: "/opt/tikv-runtime"
-            name: "tikv-runtime"
+          - mountPath: /opt/tikv-runtime
+            name: tikv-runtime
     limits:
-      memory: "2Gi"
+      memory: 2Gi
     maxFailoverCount: 0
     replicas: 3
     requests:
-      cpu: "100m"
-      memory: "1Gi"
-      storage: "8Gi"
-    storageClassName: "local-path"
-  timezone: "Asia/Tokyo"
+      cpu: 100m
+      memory: 1Gi
+      storage: 8Gi
+    storageClassName: local-path
+  timezone: Asia/Tokyo
   tlsCluster:
     enabled: true
-  version: "v8.5.7"
+  version: v8.5.7
 ---
-apiVersion: "cert-manager.io/v1"
-kind: "Certificate"
+apiVersion: cert-manager.io/v1
+kind: Certificate
 metadata:
-  name: "tikv-cluster-pd-cluster-secret"
-  namespace: "databases"
+  name: tikv-cluster-pd-cluster-secret
+  namespace: databases
 spec:
-  commonName: "TiDB"
+  commonName: TiDB
   dnsNames:
-    - "tikv-cluster-pd"
-    - "tikv-cluster-pd.databases"
-    - "tikv-cluster-pd.databases.svc"
-    - "tikv-cluster-pd.databases.svc.cluster.local"
-    - "tikv-cluster-pd-peer"
-    - "tikv-cluster-pd-peer.databases"
-    - "tikv-cluster-pd-peer.databases.svc"
-    - "tikv-cluster-pd-peer.databases.svc.cluster.local"
-    - "*.tikv-cluster-pd-peer"
-    - "*.tikv-cluster-pd-peer.databases"
-    - "*.tikv-cluster-pd-peer.databases.svc"
-    - "*.tikv-cluster-pd-peer.databases.svc.cluster.local"
-  duration: "8760h"
+    - tikv-cluster-pd
+    - tikv-cluster-pd.databases
+    - tikv-cluster-pd.databases.svc
+    - tikv-cluster-pd.databases.svc.cluster.local
+    - tikv-cluster-pd-peer
+    - tikv-cluster-pd-peer.databases
+    - tikv-cluster-pd-peer.databases.svc
+    - tikv-cluster-pd-peer.databases.svc.cluster.local
+    - '*.tikv-cluster-pd-peer'
+    - '*.tikv-cluster-pd-peer.databases'
+    - '*.tikv-cluster-pd-peer.databases.svc'
+    - '*.tikv-cluster-pd-peer.databases.svc.cluster.local'
+  duration: 8760h
   issuerRef:
-    group: "cert-manager.io"
-    kind: "ClusterIssuer"
-    name: "local"
-  renewBefore: "360h"
-  secretName: "tikv-cluster-pd-cluster-secret"
+    group: cert-manager.io
+    kind: ClusterIssuer
+    name: local
+  renewBefore: 360h
+  secretName: tikv-cluster-pd-cluster-secret
   usages:
-    - "server auth"
-    - "client auth"
+    - server auth
+    - client auth
 ---
-apiVersion: "cert-manager.io/v1"
-kind: "Certificate"
+apiVersion: cert-manager.io/v1
+kind: Certificate
 metadata:
-  name: "tikv-cluster-tikv-cluster-secret"
-  namespace: "databases"
+  name: tikv-cluster-tikv-cluster-secret
+  namespace: databases
 spec:
-  commonName: "TiDB"
+  commonName: TiDB
   dnsNames:
-    - "tikv-cluster-tikv"
-    - "tikv-cluster-tikv.databases"
-    - "tikv-cluster-tikv.databases.svc"
-    - "tikv-cluster-tikv.databases.svc.cluster.local"
-    - "tikv-cluster-tikv-peer"
-    - "tikv-cluster-tikv-peer.databases"
-    - "tikv-cluster-tikv-peer.databases.svc"
-    - "tikv-cluster-tikv-peer.databases.svc.cluster.local"
-    - "*.tikv-cluster-tikv-peer"
-    - "*.tikv-cluster-tikv-peer.databases"
-    - "*.tikv-cluster-tikv-peer.databases.svc"
-    - "*.tikv-cluster-tikv-peer.databases.svc.cluster.local"
-  duration: "8760h"
+    - tikv-cluster-tikv
+    - tikv-cluster-tikv.databases
+    - tikv-cluster-tikv.databases.svc
+    - tikv-cluster-tikv.databases.svc.cluster.local
+    - tikv-cluster-tikv-peer
+    - tikv-cluster-tikv-peer.databases
+    - tikv-cluster-tikv-peer.databases.svc
+    - tikv-cluster-tikv-peer.databases.svc.cluster.local
+    - '*.tikv-cluster-tikv-peer'
+    - '*.tikv-cluster-tikv-peer.databases'
+    - '*.tikv-cluster-tikv-peer.databases.svc'
+    - '*.tikv-cluster-tikv-peer.databases.svc.cluster.local'
+  duration: 8760h
   issuerRef:
-    group: "cert-manager.io"
-    kind: "ClusterIssuer"
-    name: "local"
-  renewBefore: "360h"
-  secretName: "tikv-cluster-tikv-cluster-secret"
+    group: cert-manager.io
+    kind: ClusterIssuer
+    name: local
+  renewBefore: 360h
+  secretName: tikv-cluster-tikv-cluster-secret
   usages:
-    - "server auth"
-    - "client auth"
+    - server auth
+    - client auth
 ---
-apiVersion: "cert-manager.io/v1"
-kind: "Certificate"
+apiVersion: cert-manager.io/v1
+kind: Certificate
 metadata:
-  name: "tikv-cluster-cluster-client-secret"
-  namespace: "databases"
+  name: tikv-cluster-cluster-client-secret
+  namespace: databases
 spec:
-  commonName: "TiDB"
-  duration: "8760h"
+  commonName: TiDB
+  duration: 8760h
   issuerRef:
-    group: "cert-manager.io"
-    kind: "ClusterIssuer"
-    name: "local"
-  renewBefore: "360h"
-  secretName: "tikv-cluster-cluster-client-secret"
+    group: cert-manager.io
+    kind: ClusterIssuer
+    name: local
+  renewBefore: 360h
+  secretName: tikv-cluster-cluster-client-secret
   usages:
-    - "client auth"
+    - client auth
 ---
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "RoleBinding"
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
 metadata:
-  name: "prometheus-targetallocator-tikv-metrics-secrets"
-  namespace: "databases"
+  name: prometheus-targetallocator-tikv-metrics-secrets
+  namespace: databases
 roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "Role"
-  name: "prometheus-targetallocator-tikv-metrics-secrets"
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: prometheus-targetallocator-tikv-metrics-secrets
 subjects:
-  - kind: "ServiceAccount"
-    name: "otel-prometheus-targetallocator"
-    namespace: "opentelemetry-collector"
+  - kind: ServiceAccount
+    name: otel-prometheus-targetallocator
+    namespace: opentelemetry-collector
 ---
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "Role"
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
 metadata:
-  name: "prometheus-targetallocator-tikv-metrics-secrets"
-  namespace: "databases"
+  name: prometheus-targetallocator-tikv-metrics-secrets
+  namespace: databases
 rules:
   - apiGroups:
       - ""
     resourceNames:
-      - "tikv-cluster-pd-cluster-secret"
-      - "tikv-cluster-tikv-cluster-secret"
+      - tikv-cluster-pd-cluster-secret
+      - tikv-cluster-tikv-cluster-secret
     resources:
-      - "secrets"
+      - secrets
     verbs:
-      - "get"
+      - get
 ---
-apiVersion: "monitoring.coreos.com/v1"
-kind: "ServiceMonitor"
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
 metadata:
   labels:
-    walnuts.dev/scraped-by: "pd-leader-prober"
-  name: "tikv-cluster-pd-leader-prober"
-  namespace: "databases"
+    walnuts.dev/scraped-by: pd-leader-prober
+  name: tikv-cluster-pd-leader-prober
+  namespace: databases
 spec:
   endpoints:
-    - interval: "30s"
+    - interval: 30s
       metricRelabelings:
-        - action: "replace"
-          replacement: "https://tikv-cluster-pd-peer.databases.svc.cluster.local:2379/pd/api/v1/leader"
-          targetLabel: "instance"
-        - action: "replace"
-          replacement: "pd-leader"
-          targetLabel: "target"
+        - action: replace
+          replacement: https://tikv-cluster-pd-peer.databases.svc.cluster.local:2379/pd/api/v1/leader
+          targetLabel: instance
+        - action: replace
+          replacement: pd-leader
+          targetLabel: target
       params:
         module:
-          - "http_pd_leader"
+          - http_pd_leader
         target:
-          - "https://tikv-cluster-pd-peer.databases.svc.cluster.local:2379/pd/api/v1/leader"
-      path: "/probe"
-      port: "http"
-      scheme: "http"
-      scrapeTimeout: "10s"
+          - https://tikv-cluster-pd-peer.databases.svc.cluster.local:2379/pd/api/v1/leader
+      path: /probe
+      port: http
+      scheme: http
+      scrapeTimeout: 10s
   namespaceSelector:
     matchNames:
-      - "databases"
+      - databases
   selector:
     matchLabels:
-      app.kubernetes.io/instance: "tikv-cluster"
-      app.kubernetes.io/name: "pd-leader-prober"
+      app.kubernetes.io/instance: tikv-cluster
+      app.kubernetes.io/name: pd-leader-prober
 ---
-apiVersion: "monitoring.coreos.com/v1"
-kind: "PodMonitor"
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
 metadata:
   labels:
-    app: "tikv-cluster"
-    app.kubernetes.io/name: "tikv-cluster"
-  name: "tikv-cluster-pd"
-  namespace: "databases"
+    app: tikv-cluster
+    app.kubernetes.io/name: tikv-cluster
+  name: tikv-cluster-pd
+  namespace: databases
 spec:
   podMetricsEndpoints:
-    - interval: "30s"
-      path: "/metrics"
+    - interval: 30s
+      path: /metrics
       portNumber: 2379
-      scheme: "https"
+      scheme: https
       tlsConfig:
         ca:
           secret:
-            key: "ca.crt"
-            name: "tikv-cluster-pd-cluster-secret"
+            key: ca.crt
+            name: tikv-cluster-pd-cluster-secret
         cert:
           secret:
-            key: "tls.crt"
-            name: "tikv-cluster-pd-cluster-secret"
+            key: tls.crt
+            name: tikv-cluster-pd-cluster-secret
         keySecret:
-          key: "tls.key"
-          name: "tikv-cluster-pd-cluster-secret"
-        serverName: "tikv-cluster-pd-peer.databases.svc.cluster.local"
+          key: tls.key
+          name: tikv-cluster-pd-cluster-secret
+        serverName: tikv-cluster-pd-peer.databases.svc.cluster.local
   selector:
     matchLabels:
-      app.kubernetes.io/component: "pd"
-      app.kubernetes.io/instance: "tikv-cluster"
+      app.kubernetes.io/component: pd
+      app.kubernetes.io/instance: tikv-cluster
 ---
-apiVersion: "monitoring.coreos.com/v1"
-kind: "PodMonitor"
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
 metadata:
   labels:
-    app: "tikv-cluster"
-    app.kubernetes.io/name: "tikv-cluster"
-  name: "tikv-cluster-tikv"
-  namespace: "databases"
+    app: tikv-cluster
+    app.kubernetes.io/name: tikv-cluster
+  name: tikv-cluster-tikv
+  namespace: databases
 spec:
   podMetricsEndpoints:
-    - interval: "30s"
-      path: "/metrics"
-      port: "server"
+    - interval: 30s
+      path: /metrics
+      port: server
       relabelings:
-        - regex: "(.+):20160"
-          replacement: "$1:20180"
+        - regex: (.+):20160
+          replacement: $1:20180
           sourceLabels:
-            - "__address__"
-          targetLabel: "__address__"
-      scheme: "https"
+            - __address__
+          targetLabel: __address__
+      scheme: https
       tlsConfig:
         ca:
           secret:
-            key: "ca.crt"
-            name: "tikv-cluster-tikv-cluster-secret"
+            key: ca.crt
+            name: tikv-cluster-tikv-cluster-secret
         cert:
           secret:
-            key: "tls.crt"
-            name: "tikv-cluster-tikv-cluster-secret"
+            key: tls.crt
+            name: tikv-cluster-tikv-cluster-secret
         keySecret:
-          key: "tls.key"
-          name: "tikv-cluster-tikv-cluster-secret"
-        serverName: "tikv-cluster-tikv-peer.databases.svc.cluster.local"
+          key: tls.key
+          name: tikv-cluster-tikv-cluster-secret
+        serverName: tikv-cluster-tikv-peer.databases.svc.cluster.local
   selector:
     matchLabels:
-      app.kubernetes.io/component: "tikv"
-      app.kubernetes.io/instance: "tikv-cluster"
+      app.kubernetes.io/component: tikv
+      app.kubernetes.io/instance: tikv-cluster
 ---
-apiVersion: "networking.k8s.io/v1"
-kind: "NetworkPolicy"
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
 metadata:
-  name: "tikv-cluster-pd-leader-prober"
-  namespace: "databases"
+  name: tikv-cluster-pd-leader-prober
+  namespace: databases
 spec:
   egress:
     - ports:
         - port: 2379
-          protocol: "TCP"
+          protocol: TCP
       to:
         - podSelector:
             matchLabels:
-              app.kubernetes.io/component: "pd"
-              app.kubernetes.io/instance: "tikv-cluster"
+              app.kubernetes.io/component: pd
+              app.kubernetes.io/instance: tikv-cluster
     - ports:
         - port: 53
-          protocol: "UDP"
+          protocol: UDP
         - port: 53
-          protocol: "TCP"
+          protocol: TCP
       to:
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: "kube-system"
+              kubernetes.io/metadata.name: kube-system
           podSelector:
             matchLabels:
-              k8s-app: "kube-dns"
+              k8s-app: kube-dns
   ingress:
     - from:
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: "opentelemetry-collector"
+              kubernetes.io/metadata.name: opentelemetry-collector
           podSelector:
             matchLabels:
-              app.kubernetes.io/component: "opentelemetry-collector"
-              app.kubernetes.io/instance: "opentelemetry-collector.prometheus"
+              app.kubernetes.io/component: opentelemetry-collector
+              app.kubernetes.io/instance: opentelemetry-collector.prometheus
       ports:
         - port: 9115
-          protocol: "TCP"
+          protocol: TCP
   podSelector:
     matchLabels:
-      app.kubernetes.io/instance: "tikv-cluster"
-      app.kubernetes.io/name: "pd-leader-prober"
+      app.kubernetes.io/instance: tikv-cluster
+      app.kubernetes.io/name: pd-leader-prober
   policyTypes:
-    - "Ingress"
-    - "Egress"
+    - Ingress
+    - Egress
 ---
-apiVersion: "v1"
-kind: "Service"
+apiVersion: v1
+kind: Service
 metadata:
   labels:
-    app.kubernetes.io/instance: "tikv-cluster"
-    app.kubernetes.io/name: "pd-leader-prober"
-  name: "tikv-cluster-pd-leader-prober"
-  namespace: "databases"
+    app.kubernetes.io/instance: tikv-cluster
+    app.kubernetes.io/name: pd-leader-prober
+  name: tikv-cluster-pd-leader-prober
+  namespace: databases
 spec:
   ports:
-    - name: "http"
+    - name: http
       port: 9115
-      protocol: "TCP"
-      targetPort: "http"
+      protocol: TCP
+      targetPort: http
   selector:
-    app.kubernetes.io/instance: "tikv-cluster"
-    app.kubernetes.io/name: "pd-leader-prober"
+    app.kubernetes.io/instance: tikv-cluster
+    app.kubernetes.io/name: pd-leader-prober
 ---
-apiVersion: "v1"
-kind: "ConfigMap"
+apiVersion: v1
 data:
-  blackbox.yml: "modules:\n  http_pd_leader:\n    prober: http\n    timeout: 5s\n    http:\n      method: GET\n      valid_status_codes: [200]\n      preferred_ip_protocol: ip4\n      fail_if_body_not_matches_regexp:\n        - '\"member_id\"\\s*:\\s*[0-9]+'\n        - '\"name\"\\s*:\\s*\"tikv-cluster-pd-[0-9]+\"'\n      tls_config:\n        ca_file: /etc/pd-client-tls/ca.crt\n        cert_file: /etc/pd-client-tls/tls.crt\n        key_file: /etc/pd-client-tls/tls.key\n        server_name: tikv-cluster-pd-peer.databases.svc.cluster.local\n"
+  blackbox.yml: |
+    modules:
+      http_pd_leader:
+        prober: http
+        timeout: 5s
+        http:
+          method: GET
+          valid_status_codes: [200]
+          preferred_ip_protocol: ip4
+          fail_if_body_not_matches_regexp:
+            - '"member_id"\s*:\s*[0-9]+'
+            - '"name"\s*:\s*"tikv-cluster-pd-[0-9]+"'
+          tls_config:
+            ca_file: /etc/pd-client-tls/ca.crt
+            cert_file: /etc/pd-client-tls/tls.crt
+            key_file: /etc/pd-client-tls/tls.key
+            server_name: tikv-cluster-pd-peer.databases.svc.cluster.local
+kind: ConfigMap
 metadata:
-  name: "tikv-cluster-pd-leader-prober"
-  namespace: "databases"
+  name: tikv-cluster-pd-leader-prober
+  namespace: databases
 ---
-apiVersion: "apps/v1"
-kind: "Deployment"
+apiVersion: apps/v1
+kind: Deployment
 metadata:
   labels:
-    app.kubernetes.io/instance: "tikv-cluster"
-    app.kubernetes.io/name: "pd-leader-prober"
-  name: "tikv-cluster-pd-leader-prober"
-  namespace: "databases"
+    app.kubernetes.io/instance: tikv-cluster
+    app.kubernetes.io/name: pd-leader-prober
+  name: tikv-cluster-pd-leader-prober
+  namespace: databases
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app.kubernetes.io/instance: "tikv-cluster"
-      app.kubernetes.io/name: "pd-leader-prober"
+      app.kubernetes.io/instance: tikv-cluster
+      app.kubernetes.io/name: pd-leader-prober
   template:
     metadata:
       labels:
-        app.kubernetes.io/instance: "tikv-cluster"
-        app.kubernetes.io/name: "pd-leader-prober"
+        app.kubernetes.io/instance: tikv-cluster
+        app.kubernetes.io/name: pd-leader-prober
     spec:
       containers:
         - args:
-            - "--config.file=/etc/blackbox/blackbox.yml"
-          image: "quay.io/prometheus/blackbox-exporter:v0.30.0@sha256:c08ac4a5a4d9f8b915690eefbb317e826ab86f44f2a81e0115a7d49acf36cbc8"
-          name: "blackbox-exporter"
+            - --config.file=/etc/blackbox/blackbox.yml
+          image: quay.io/prometheus/blackbox-exporter:v0.30.0@sha256:c08ac4a5a4d9f8b915690eefbb317e826ab86f44f2a81e0115a7d49acf36cbc8
+          name: blackbox-exporter
           ports:
             - containerPort: 9115
-              name: "http"
-              protocol: "TCP"
+              name: http
+              protocol: TCP
           resources:
             limits:
-              cpu: "50m"
-              memory: "64Mi"
+              cpu: 50m
+              memory: 64Mi
             requests:
-              cpu: "50m"
-              memory: "64Mi"
+              cpu: 50m
+              memory: 64Mi
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
               drop:
-                - "ALL"
+                - ALL
             readOnlyRootFilesystem: true
             runAsGroup: 1000
             runAsNonRoot: true
             runAsUser: 1000
           volumeMounts:
-            - mountPath: "/etc/blackbox"
-              name: "config"
+            - mountPath: /etc/blackbox
+              name: config
               readOnly: true
-            - mountPath: "/etc/pd-client-tls"
-              name: "pd-client-tls"
+            - mountPath: /etc/pd-client-tls
+              name: pd-client-tls
               readOnly: true
       securityContext:
         fsGroup: 1000
-        fsGroupChangePolicy: "OnRootMismatch"
+        fsGroupChangePolicy: OnRootMismatch
         seccompProfile:
-          type: "RuntimeDefault"
+          type: RuntimeDefault
       volumes:
         - configMap:
-            name: "tikv-cluster-pd-leader-prober"
-          name: "config"
-        - name: "pd-client-tls"
+            name: tikv-cluster-pd-leader-prober
+          name: config
+        - name: pd-client-tls
           secret:
             defaultMode: 288
-            secretName: "tikv-cluster-pd-cluster-secret"
+            secretName: tikv-cluster-pd-cluster-secret

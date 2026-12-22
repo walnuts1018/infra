@@ -1,372 +1,434 @@
-apiVersion: "scylla.scylladb.com/v1"
-kind: "ScyllaCluster"
+apiVersion: scylla.scylladb.com/v1
+kind: ScyllaCluster
 metadata:
-  name: "scylla-cluster"
-  namespace: "databases"
   annotations:
-    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
+    argocd.argoproj.io/sync-options: Prune=confirm,Delete=confirm
+  name: scylla-cluster
+  namespace: databases
 spec:
-  version: "2026.3.2"
-  agentVersion: "3.12.1@sha256:b04eedb439652d1c949dead49de4837cf3f2a3656c8ecc5f574c340556da7673"
-  repository: "scylladb/scylla"
-  agentRepository: "scylladb/scylla-manager-agent"
-  developerMode: true
+  agentRepository: scylladb/scylla-manager-agent
+  agentVersion: 3.12.1@sha256:b04eedb439652d1c949dead49de4837cf3f2a3656c8ecc5f574c340556da7673
   backups:
-    - cron: "15 20 * * *"
+    - cron: 15 20 * * *
       location:
-        - "s3:scylla-backup"
-      name: "biscuit-daily"
+        - s3:scylla-backup
+      name: biscuit-daily
       retention: 7
   datacenter:
-    name: "iwakura"
+    name: iwakura
     racks:
       - agentVolumeMounts:
-          - mountPath: "/etc/ssl/certs/biscuit-ca.crt"
-            name: "biscuit-ca"
+          - mountPath: /etc/ssl/certs/biscuit-ca.crt
+            name: biscuit-ca
             readOnly: true
-            subPath: "biscuit-ca.crt"
+            subPath: biscuit-ca.crt
         members: 3
-        name: "iwakura-a"
+        name: iwakura-a
         placement:
           nodeAffinity:
             requiredDuringSchedulingIgnoredDuringExecution:
               nodeSelectorTerms:
                 - matchExpressions:
-                    - key: "storage.walnuts.dev/slow"
-                      operator: "DoesNotExist"
+                    - key: storage.walnuts.dev/slow
+                      operator: DoesNotExist
           podAffinity: {}
           podAntiAffinity:
             preferredDuringSchedulingIgnoredDuringExecution:
               - podAffinityTerm:
                   labelSelector:
                     matchExpressions:
-                      - key: "scylla/cluster"
-                        operator: "In"
+                      - key: scylla/cluster
+                        operator: In
                         values:
-                          - "scylla-cluster"
-                  topologyKey: "kubernetes.io/hostname"
+                          - scylla-cluster
+                  topologyKey: kubernetes.io/hostname
                 weight: 100
           tolerations: []
         resources:
           limits:
             cpu: "1"
-            memory: "2Gi"
+            memory: 2Gi
           requests:
-            cpu: "20m"
-            memory: "300Mi"
-        scyllaAgentConfig: "biscuit-scylla-backup"
-        scyllaConfig: "scylla-config-f2b364"
+            cpu: 20m
+            memory: 300Mi
+        scyllaAgentConfig: biscuit-scylla-backup
+        scyllaConfig: scylla-config-f2b364
         storage:
-          capacity: "8Gi"
-          storageClassName: "local-path"
+          capacity: 8Gi
+          storageClassName: local-path
         volumes:
-          - name: "biscuit-ca"
+          - name: biscuit-ca
             secret:
               items:
-                - key: "biscuit-ca.crt"
-                  path: "biscuit-ca.crt"
-              secretName: "biscuit-scylla-backup"
+                - key: biscuit-ca.crt
+                  path: biscuit-ca.crt
+              secretName: biscuit-scylla-backup
+  developerMode: true
+  repository: scylladb/scylla
+  version: 2026.3.2
 ---
-apiVersion: "monitoring.coreos.com/v1"
-kind: "ServiceMonitor"
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
 metadata:
-  name: "scylla-cluster-service-monitor"
-  namespace: "databases"
+  name: scylla-cluster-service-monitor
+  namespace: databases
 spec:
-  jobLabel: "app"
-  targetLabels:
-    - "scylla/cluster"
+  endpoints:
+    - metricRelabelings:
+        - regex: agent-prometheus
+          replacement: manager_agent
+          sourceLabels:
+            - endpoint
+          targetLabel: job
+      port: agent-prometheus
+    - metricRelabelings:
+        - action: replace
+          regex: (.*)
+          replacement: ${1}
+          sourceLabels:
+            - scylla_cluster
+          targetLabel: cluster
+        - action: replace
+          regex: (.*)
+          replacement: ${1}
+          sourceLabels:
+            - scylla_datacenter
+          targetLabel: dc
+      port: prometheus
+  jobLabel: app
   podTargetLabels:
-    - "scylla/datacenter"
+    - scylla/datacenter
   selector:
     matchLabels:
-      app: "scylla"
-  endpoints:
-    - port: "agent-prometheus"
-      metricRelabelings:
-        - sourceLabels:
-            - "endpoint"
-          targetLabel: "job"
-          regex: "agent-prometheus"
-          replacement: "manager_agent"
-    - port: "prometheus"
-      metricRelabelings:
-        - sourceLabels:
-            - "scylla_cluster"
-          targetLabel: "cluster"
-          regex: "(.*)"
-          replacement: "${1}"
-          action: "replace"
-        - sourceLabels:
-            - "scylla_datacenter"
-          targetLabel: "dc"
-          regex: "(.*)"
-          replacement: "${1}"
-          action: "replace"
+      app: scylla
+  targetLabels:
+    - scylla/cluster
 ---
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
 metadata:
-  name: "biscuit-scylla-backup"
-  namespace: "databases"
+  name: biscuit-scylla-backup
+  namespace: databases
 spec:
   data:
     - remoteRef:
-        key: "biscuit-scylla-backup"
-        property: "access_key"
-      secretKey: "access_key"
+        key: biscuit-scylla-backup
+        property: access_key
+      secretKey: access_key
     - remoteRef:
-        key: "biscuit-scylla-backup"
-        property: "secret_key"
-      secretKey: "secret_key"
+        key: biscuit-scylla-backup
+        property: secret_key
+      secretKey: secret_key
     - remoteRef:
-        key: "biscuit-scylla-backup"
-        property: "ca_cert"
-      secretKey: "ca_cert"
-  refreshInterval: "1m"
+        key: biscuit-scylla-backup
+        property: ca_cert
+      secretKey: ca_cert
+  refreshInterval: 1m
   secretStoreRef:
-    kind: "ClusterSecretStore"
-    name: "onepassword"
+    kind: ClusterSecretStore
+    name: onepassword
   target:
-    name: "biscuit-scylla-backup"
+    name: biscuit-scylla-backup
     template:
       data:
-        biscuit-ca.crt: "{{ .ca_cert }}"
-        scylla-manager-agent.yaml: "{\n    \"s3\": {\n        \"access_key_id\": \"{{ .access_key }}\",\n        \"endpoint\": \"https://192.168.16.10:443\",\n        \"env_auth\": \"false\",\n        \"force_path_style\": \"true\",\n        \"provider\": \"Other\",\n        \"region\": \"us-east-1\",\n        \"secret_access_key\": \"{{ .secret_key }}\"\n    }\n}"
-      engineVersion: "v2"
-      type: "Opaque"
+        biscuit-ca.crt: '{{ .ca_cert }}'
+        scylla-manager-agent.yaml: |-
+          {
+              "s3": {
+                  "access_key_id": "{{ .access_key }}",
+                  "endpoint": "https://192.168.16.10:443",
+                  "env_auth": "false",
+                  "force_path_style": "true",
+                  "provider": "Other",
+                  "region": "us-east-1",
+                  "secret_access_key": "{{ .secret_key }}"
+              }
+          }
+      engineVersion: v2
+      type: Opaque
 ---
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
 metadata:
-  name: "scylla-cluster-migrations-23ebe1"
-  namespace: "databases"
+  name: scylla-cluster-migrations-23ebe1
+  namespace: databases
 spec:
   data:
     - remoteRef:
-        key: "scylladb"
-        property: "admin"
-      secretKey: "admin_password"
+        key: scylladb
+        property: admin
+      secretKey: admin_password
     - remoteRef:
-        key: "scylladb"
-        property: "walnuk"
-      secretKey: "walnuk_password"
+        key: scylladb
+        property: walnuk
+      secretKey: walnuk_password
     - remoteRef:
-        key: "scylladb"
-        property: "prfexample"
-      secretKey: "prfexample_password"
+        key: scylladb
+        property: prfexample
+      secretKey: prfexample_password
     - remoteRef:
-        key: "scylladb"
-        property: "picca"
-      secretKey: "picca_password"
+        key: scylladb
+        property: picca
+      secretKey: picca_password
     - remoteRef:
-        key: "scylladb"
-        property: "picca_dev"
-      secretKey: "picca_dev_password"
-  refreshInterval: "1m"
+        key: scylladb
+        property: picca_dev
+      secretKey: picca_dev_password
+  refreshInterval: 1m
   secretStoreRef:
-    kind: "ClusterSecretStore"
-    name: "onepassword"
+    kind: ClusterSecretStore
+    name: onepassword
   target:
-    name: "scylla-cluster-migrations-23ebe1"
+    name: scylla-cluster-migrations-23ebe1
     template:
       data:
-        admin_password: "{{ .admin_password }}"
-        admin_username: "cassandra"
-        migrations.cql: "CREATE KEYSPACE IF NOT EXISTS walnuk\n    WITH replication = {'class': 'NetworkTopologyStrategy', 'iwakura': '3'}\n    AND tablets = {'enabled': false};\nCREATE ROLE IF NOT EXISTS 'walnuk'\n    WITH PASSWORD = '{{ .walnuk_password }}'\n    AND SUPERUSER = false\n    AND LOGIN = true;\nGRANT ALL PERMISSIONS ON KEYSPACE walnuk TO 'walnuk';\n\n\nCREATE KEYSPACE IF NOT EXISTS picca\n    WITH replication = {'class': 'NetworkTopologyStrategy', 'iwakura': '3'}\n    AND tablets = {'enabled': false};\nCREATE ROLE IF NOT EXISTS 'picca'\n    WITH PASSWORD = '{{ .picca_password }}'\n    AND SUPERUSER = false\n    AND LOGIN = true;\nGRANT ALL PERMISSIONS ON KEYSPACE picca TO 'picca';\n\nCREATE TABLE IF NOT EXISTS picca.stack_timeline_watermark_by_owner (\n    owner_id uuid PRIMARY KEY,\n    applied_revision bigint\n);\n\nCREATE KEYSPACE IF NOT EXISTS picca_dev\n    WITH replication = {'class': 'NetworkTopologyStrategy', 'iwakura': '3'}\n    AND tablets = {'enabled': false};\nCREATE ROLE IF NOT EXISTS 'picca_dev'\n    WITH PASSWORD = '{{ .picca_dev_password }}'\n    AND SUPERUSER = false\n    AND LOGIN = true;\nGRANT ALL PERMISSIONS ON KEYSPACE picca_dev TO 'picca_dev';\nCREATE TABLE IF NOT EXISTS picca_dev.stack_timeline_watermark_by_owner (\n    owner_id uuid PRIMARY KEY,\n    applied_revision bigint\n);\n\nCREATE KEYSPACE IF NOT EXISTS prfexample\n    WITH replication = {'class': 'NetworkTopologyStrategy', 'iwakura': '3'}\n    AND tablets = {'enabled': false};\nCREATE ROLE IF NOT EXISTS 'prfexample'\n    WITH PASSWORD = '{{ .prfexample_password }}'\n    AND SUPERUSER = false\n    AND LOGIN = true;\nGRANT ALL PERMISSIONS ON KEYSPACE prfexample TO 'prfexample';\nCREATE TABLE IF NOT EXISTS prfexample.stack_timeline_watermark_by_owner (\n    owner_id uuid PRIMARY KEY,\n    applied_revision bigint\n);\n"
-      engineVersion: "v2"
-      type: "Opaque"
+        admin_password: '{{ .admin_password }}'
+        admin_username: cassandra
+        migrations.cql: |
+          CREATE KEYSPACE IF NOT EXISTS walnuk
+              WITH replication = {'class': 'NetworkTopologyStrategy', 'iwakura': '3'}
+              AND tablets = {'enabled': false};
+          CREATE ROLE IF NOT EXISTS 'walnuk'
+              WITH PASSWORD = '{{ .walnuk_password }}'
+              AND SUPERUSER = false
+              AND LOGIN = true;
+          GRANT ALL PERMISSIONS ON KEYSPACE walnuk TO 'walnuk';
+
+
+          CREATE KEYSPACE IF NOT EXISTS picca
+              WITH replication = {'class': 'NetworkTopologyStrategy', 'iwakura': '3'}
+              AND tablets = {'enabled': false};
+          CREATE ROLE IF NOT EXISTS 'picca'
+              WITH PASSWORD = '{{ .picca_password }}'
+              AND SUPERUSER = false
+              AND LOGIN = true;
+          GRANT ALL PERMISSIONS ON KEYSPACE picca TO 'picca';
+
+          CREATE TABLE IF NOT EXISTS picca.stack_timeline_watermark_by_owner (
+              owner_id uuid PRIMARY KEY,
+              applied_revision bigint
+          );
+
+          CREATE KEYSPACE IF NOT EXISTS picca_dev
+              WITH replication = {'class': 'NetworkTopologyStrategy', 'iwakura': '3'}
+              AND tablets = {'enabled': false};
+          CREATE ROLE IF NOT EXISTS 'picca_dev'
+              WITH PASSWORD = '{{ .picca_dev_password }}'
+              AND SUPERUSER = false
+              AND LOGIN = true;
+          GRANT ALL PERMISSIONS ON KEYSPACE picca_dev TO 'picca_dev';
+          CREATE TABLE IF NOT EXISTS picca_dev.stack_timeline_watermark_by_owner (
+              owner_id uuid PRIMARY KEY,
+              applied_revision bigint
+          );
+
+          CREATE KEYSPACE IF NOT EXISTS prfexample
+              WITH replication = {'class': 'NetworkTopologyStrategy', 'iwakura': '3'}
+              AND tablets = {'enabled': false};
+          CREATE ROLE IF NOT EXISTS 'prfexample'
+              WITH PASSWORD = '{{ .prfexample_password }}'
+              AND SUPERUSER = false
+              AND LOGIN = true;
+          GRANT ALL PERMISSIONS ON KEYSPACE prfexample TO 'prfexample';
+          CREATE TABLE IF NOT EXISTS prfexample.stack_timeline_watermark_by_owner (
+              owner_id uuid PRIMARY KEY,
+              applied_revision bigint
+          );
+      engineVersion: v2
+      type: Opaque
 ---
-apiVersion: "cilium.io/v2"
-kind: "CiliumNetworkPolicy"
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
 metadata:
-  name: "scylla-cluster-ingress"
-  namespace: "databases"
+  name: scylla-cluster-ingress
+  namespace: databases
 spec:
   endpointSelector:
     matchLabels:
-      k8s:io.kubernetes.pod.namespace: "databases"
-      k8s:scylla/cluster: "scylla-cluster"
+      k8s:io.kubernetes.pod.namespace: databases
+      k8s:scylla/cluster: scylla-cluster
   ingress:
     - fromEndpoints:
         - matchLabels:
-            k8s:io.kubernetes.pod.namespace: "databases"
-            k8s:scylla/cluster: "scylla-cluster"
+            k8s:io.kubernetes.pod.namespace: databases
+            k8s:scylla/cluster: scylla-cluster
       toPorts:
         - ports:
             - endPort: 65535
               port: "1"
-              protocol: "TCP"
+              protocol: TCP
     - fromEndpoints:
         - matchLabels:
-            k8s:app.kubernetes.io/name: "picca-apiserver"
-            k8s:io.kubernetes.pod.namespace: "picca"
+            k8s:app.kubernetes.io/name: picca-apiserver
+            k8s:io.kubernetes.pod.namespace: picca
         - matchLabels:
-            k8s:app.kubernetes.io/name: "picca-stack-timeline-worker"
-            k8s:io.kubernetes.pod.namespace: "picca"
+            k8s:app.kubernetes.io/name: picca-stack-timeline-worker
+            k8s:io.kubernetes.pod.namespace: picca
         - matchLabels:
-            k8s:app.kubernetes.io/name: "picca-download-worker"
-            k8s:io.kubernetes.pod.namespace: "picca"
+            k8s:app.kubernetes.io/name: picca-download-worker
+            k8s:io.kubernetes.pod.namespace: picca
         - matchLabels:
-            k8s:app.kubernetes.io/name: "picca-empty-trash-worker"
-            k8s:io.kubernetes.pod.namespace: "picca"
+            k8s:app.kubernetes.io/name: picca-empty-trash-worker
+            k8s:io.kubernetes.pod.namespace: picca
         - matchLabels:
-            k8s:app.kubernetes.io/name: "picca-image-processing-worker"
-            k8s:io.kubernetes.pod.namespace: "picca"
+            k8s:app.kubernetes.io/name: picca-image-processing-worker
+            k8s:io.kubernetes.pod.namespace: picca
         - matchLabels:
-            k8s:app.kubernetes.io/name: "picca-video-processing-worker"
-            k8s:io.kubernetes.pod.namespace: "picca"
+            k8s:app.kubernetes.io/name: picca-video-processing-worker
+            k8s:io.kubernetes.pod.namespace: picca
         - matchLabels:
-            k8s:app.kubernetes.io/name: "prfexample"
-            k8s:io.kubernetes.pod.namespace: "prfexample"
+            k8s:app.kubernetes.io/name: prfexample
+            k8s:io.kubernetes.pod.namespace: prfexample
         - matchLabels:
-            k8s:app.kubernetes.io/name: "walnuk-backend"
-            k8s:io.kubernetes.pod.namespace: "walnuk"
+            k8s:app.kubernetes.io/name: walnuk-backend
+            k8s:io.kubernetes.pod.namespace: walnuk
         - matchLabels:
-            k8s:app: "scylla-cluster-setup"
-            k8s:io.kubernetes.pod.namespace: "databases"
+            k8s:app: scylla-cluster-setup
+            k8s:io.kubernetes.pod.namespace: databases
       toPorts:
         - ports:
             - port: "9142"
-              protocol: "TCP"
+              protocol: TCP
     - fromEndpoints:
         - matchLabels:
-            k8s:app.kubernetes.io/instance: "scylla-manager"
-            k8s:app.kubernetes.io/name: "scylla-manager"
-            k8s:io.kubernetes.pod.namespace: "scylla-manager"
+            k8s:app.kubernetes.io/instance: scylla-manager
+            k8s:app.kubernetes.io/name: scylla-manager
+            k8s:io.kubernetes.pod.namespace: scylla-manager
       toPorts:
         - ports:
             - port: "9042"
-              protocol: "TCP"
+              protocol: TCP
             - port: "10001"
-              protocol: "TCP"
+              protocol: TCP
     - fromEndpoints:
         - matchLabels:
-            k8s:app.kubernetes.io/component: "opentelemetry-collector"
-            k8s:app.kubernetes.io/instance: "opentelemetry-collector.prometheus"
-            k8s:io.kubernetes.pod.namespace: "opentelemetry-collector"
+            k8s:app.kubernetes.io/component: opentelemetry-collector
+            k8s:app.kubernetes.io/instance: opentelemetry-collector.prometheus
+            k8s:io.kubernetes.pod.namespace: opentelemetry-collector
       toPorts:
         - ports:
             - port: "5090"
-              protocol: "TCP"
+              protocol: TCP
             - port: "9180"
-              protocol: "TCP"
+              protocol: TCP
     - fromEntities:
-        - "host"
+        - host
       toPorts:
         - ports:
             - port: "8080"
-              protocol: "TCP"
+              protocol: TCP
             - port: "9100"
-              protocol: "TCP"
+              protocol: TCP
             - port: "10001"
-              protocol: "TCP"
+              protocol: TCP
             - port: "42081"
-              protocol: "TCP"
+              protocol: TCP
 ---
-apiVersion: "v1"
-kind: "ConfigMap"
+apiVersion: v1
 data:
-  scylla.yaml: "authenticator: PasswordAuthenticator\nauthorizer: CassandraAuthorizer\n"
+  scylla.yaml: |
+    authenticator: PasswordAuthenticator
+    authorizer: CassandraAuthorizer
 immutable: true
+kind: ConfigMap
 metadata:
   labels: {}
-  name: "scylla-config-f2b364"
-  namespace: "databases"
+  name: scylla-config-f2b364
+  namespace: databases
 ---
-apiVersion: "v1"
-kind: "ConfigMap"
+apiVersion: v1
 data:
   setup.sh: "#!/bin/bash\nset -e\n\nSCYLLA_PORT=\"${SCYLLA_PORT:-9142}\"\nMAX_RETRIES=\"${MAX_RETRIES:-60}\" # 10分\nRETRY_INTERVAL=\"${RETRY_INTERVAL:-10}\"\nADMIN_CERTS_DIR=\"${ADMIN_CERTS_DIR:-/certs/admin}\"\nCA_CERTS_DIR=\"${CA_CERTS_DIR:-/certs/ca}\"\nSCHEMA_FILE=\"${SCHEMA_FILE:-/config/migrations.cql}\"\nSCYLLA_ADMIN_USER=\"${SCYLLA_ADMIN_USER:-cassandra}\"\nSCYLLA_ADMIN_PASSWORD=\"${SCYLLA_ADMIN_PASSWORD:-cassandra}\"\n\nlog() {\n    local level=\"$1\"\n    local msg=\"$2\"\n    local timestamp\n    timestamp=$(date '+%Y-%m-%dT%H:%M:%S%z')\n    \n    shift 2\n    local json=\"{\\\"level\\\":\\\"$level\\\",\\\"time\\\":\\\"$timestamp\\\",\\\"msg\\\":\\\"$msg\\\"\"\n    while [[ $# -gt 0 ]]; do\n        json+=\",\\\"$1\\\":\\\"$2\\\"\"\n        shift 2\n    done\n    echo \"$json}\"\n}\n\nsetup_cqlshrc_config() {\n    local cqlshrc_path=\"$1\"\n\n\n    cat > \"${cqlshrc_path}.credentials\" <<EOF\n[PlainTextAuthProvider]\nusername = ${SCYLLA_ADMIN_USER}\npassword = ${SCYLLA_ADMIN_PASSWORD}\nEOF\n    chmod 600 \"${cqlshrc_path}.credentials\"\n\n    cat > \"${cqlshrc_path}\" <<EOF\n[connection]\nhostname = ${SCYLLA_HOST}\nport = ${SCYLLA_PORT}\nssl = true\nfactory = cqlshlib.ssl.ssl_transport_factory\n\n[ssl]\nvalidate = true\ncertfile = /certs/ca/ca-bundle.crt\nusercert = /certs/admin/tls.crt\nuserkey = /certs/admin/tls.key\n\n[authentication]\ncredentials = ${cqlshrc_path}.credentials\nEOF\n}\n\nwait_for_cluster() {\n    local cqlshrc=\"$1\"\n    local retries=0\n\n    log \"info\" \"Waiting for ScyllaDB cluster to be ready...\"\n    \n    while [ $retries -lt $MAX_RETRIES ]; do\n    if cqlsh --cqlshrc=\"${cqlshrc}\" -e \"DESCRIBE CLUSTER\" 2>/dev/null; then\n        log \"info\" \"ScyllaDB cluster is ready!\"\n        return 0\n    fi\n    \n    retries=$((retries + 1))\n    log \"info\" \"Attempt ${retries}/${MAX_RETRIES}:  Cluster not ready yet.  Waiting ${RETRY_INTERVAL}s...\"\n    sleep $RETRY_INTERVAL\n    done\n\n    log \"error\" \"Timeout waiting for ScyllaDB cluster\"\n    exit 1\n}\n\n\nmigration() {\n    local cqlshrc=\"$1\"\n    \n    log \"info\" \"Applying migrations from ${SCHEMA_FILE}...\"\n    cqlsh --cqlshrc=\"${cqlshrc}\" -f \"${SCHEMA_FILE}\"\n    log \"info\" \"Migrations applied successfully.\"\n}\n\nlog \"info\" \"Preparing temporary directory...\"\nmkdir -p /tmp/cqlsh\n\nlog \"info\" \"Starting ScyllaDB setup process\"\nsetup_cqlshrc_config \"/tmp/cqlsh/default.cqlshrc\"\n\nlog \"info\" \"Waiting for cluster...\"\nwait_for_cluster \"/tmp/cqlsh/default.cqlshrc\"\n\nlog \"info\" \"Running migrations...\"\nmigration \"/tmp/cqlsh/default.cqlshrc\"\n\nlog \"info\" \"Final verification...\"\nlog \"info\" \"Listing all roles:\"\ncqlsh --cqlshrc=\"/tmp/cqlsh/default.cqlshrc\" -e \"LIST ROLES;\"\n\nlog \"info\" \"Listing all keyspaces:\"\ncqlsh --cqlshrc=\"/tmp/cqlsh/default.cqlshrc\" -e \"DESCRIBE KEYSPACES;\"\n\nlog \"info\" \"ScyllaDB setup process completed successfully!\"\n"
 immutable: true
+kind: ConfigMap
 metadata:
   labels: {}
-  name: "scylla-setup-09ebf4"
-  namespace: "databases"
+  name: scylla-setup-09ebf4
+  namespace: databases
 ---
-apiVersion: "batch/v1"
-kind: "Job"
+apiVersion: batch/v1
+kind: Job
 metadata:
   labels:
-    app: "scylla-cluster-setup"
-    app.kubernetes.io/name: "scylla-cluster-setup"
-  name: "scylla-cluster-setup-f8516b0be6"
-  namespace: "databases"
+    app: scylla-cluster-setup
+    app.kubernetes.io/name: scylla-cluster-setup
+  name: scylla-cluster-setup-f8516b0be6
+  namespace: databases
 spec:
   template:
     metadata:
       labels:
-        app: "scylla-cluster-setup"
-        app.kubernetes.io/name: "scylla-cluster-setup"
+        app: scylla-cluster-setup
+        app.kubernetes.io/name: scylla-cluster-setup
     spec:
       containers:
         - args:
-            - "-c"
-            - "export PATH=$PATH:/jq && bash /scripts/setup.sh"
+            - -c
+            - export PATH=$PATH:/jq && bash /scripts/setup.sh
           command:
-            - "/bin/bash"
+            - /bin/bash
           env:
-            - name: "SCYLLA_HOST"
-              value: "scylla-cluster-client"
-            - name: "SCYLLA_PORT"
+            - name: SCYLLA_HOST
+              value: scylla-cluster-client
+            - name: SCYLLA_PORT
               value: "9142"
-            - name: "SCYLLA_ADMIN_USER"
+            - name: SCYLLA_ADMIN_USER
               valueFrom:
                 secretKeyRef:
-                  key: "admin_username"
-                  name: "scylla-cluster-migrations-23ebe1"
-            - name: "SCYLLA_ADMIN_PASSWORD"
+                  key: admin_username
+                  name: scylla-cluster-migrations-23ebe1
+            - name: SCYLLA_ADMIN_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  key: "admin_password"
-                  name: "scylla-cluster-migrations-23ebe1"
-          image: "scylladb/scylla:2026.3.2@sha256:27d6871286b28c2e47f5db8d4400735a7cba8a699426bb308566327bd8946fa1"
-          name: "setup"
+                  key: admin_password
+                  name: scylla-cluster-migrations-23ebe1
+          image: scylladb/scylla:2026.3.2@sha256:27d6871286b28c2e47f5db8d4400735a7cba8a699426bb308566327bd8946fa1
+          name: setup
           volumeMounts:
-            - mountPath: "/certs/admin"
-              name: "admin-certs"
+            - mountPath: /certs/admin
+              name: admin-certs
               readOnly: true
-            - mountPath: "/certs/ca"
-              name: "serving-ca"
+            - mountPath: /certs/ca
+              name: serving-ca
               readOnly: true
-            - mountPath: "/scripts"
-              name: "scripts"
+            - mountPath: /scripts
+              name: scripts
               readOnly: true
-            - mountPath: "/config/migrations.cql"
-              name: "migration-config"
+            - mountPath: /config/migrations.cql
+              name: migration-config
               readOnly: true
-              subPath: "migrations.cql"
-            - mountPath: "/jq"
-              name: "jq"
+              subPath: migrations.cql
+            - mountPath: /jq
+              name: jq
               readOnly: true
-      restartPolicy: "OnFailure"
+      restartPolicy: OnFailure
       volumes:
-        - name: "admin-certs"
+        - name: admin-certs
           secret:
             items:
-              - key: "tls.crt"
-                path: "tls.crt"
-              - key: "tls.key"
-                path: "tls.key"
-            secretName: "scylla-cluster-local-user-admin"
+              - key: tls.crt
+                path: tls.crt
+              - key: tls.key
+                path: tls.key
+            secretName: scylla-cluster-local-user-admin
         - configMap:
             items:
-              - key: "ca-bundle.crt"
-                path: "ca-bundle.crt"
-            name: "scylla-cluster-local-serving-ca"
-          name: "serving-ca"
+              - key: ca-bundle.crt
+                path: ca-bundle.crt
+            name: scylla-cluster-local-serving-ca
+          name: serving-ca
         - configMap:
             items:
-              - key: "setup.sh"
-                path: "setup.sh"
-            name: "scylla-setup-09ebf4"
-          name: "scripts"
-        - name: "migration-config"
+              - key: setup.sh
+                path: setup.sh
+            name: scylla-setup-09ebf4
+          name: scripts
+        - name: migration-config
           secret:
             items:
-              - key: "migrations.cql"
-                path: "migrations.cql"
-            secretName: "scylla-cluster-migrations-23ebe1"
+              - key: migrations.cql
+                path: migrations.cql
+            secretName: scylla-cluster-migrations-23ebe1
         - image:
-            reference: "ghcr.io/jqlang/jq:1.8.1"
-          name: "jq"
+            reference: ghcr.io/jqlang/jq:1.8.1
+          name: jq

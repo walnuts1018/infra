@@ -1,513 +1,513 @@
-apiVersion: "cert-manager.io/v1"
-kind: "Certificate"
+apiVersion: cert-manager.io/v1
+kind: Certificate
 metadata:
-  name: "envoy-gateway"
-  namespace: "envoy-gateway-system"
+  name: envoy-gateway
+  namespace: envoy-gateway-system
 spec:
   dnsNames:
-    - "*.seaweedfs.walnuts.dev"
-    - "*.walnuts.dev"
-    - "walnuts.dev"
-    - "*.waln.uk"
-    - "waln.uk"
+    - '*.seaweedfs.walnuts.dev'
+    - '*.walnuts.dev'
+    - walnuts.dev
+    - '*.waln.uk'
+    - waln.uk
   issuerRef:
-    kind: "ClusterIssuer"
-    name: "letsencrypt-prod"
-    group: "cert-manager.io"
-  secretName: "envoy-gateway-cert"
+    group: cert-manager.io
+    kind: ClusterIssuer
+    name: letsencrypt-prod
+  secretName: envoy-gateway-cert
 ---
-apiVersion: "cert-manager.io/v1"
-kind: "Certificate"
+apiVersion: cert-manager.io/v1
+kind: Certificate
 metadata:
-  name: "direct-ipv6"
-  namespace: "envoy-gateway-system"
+  name: direct-ipv6
+  namespace: envoy-gateway-system
 spec:
   dnsNames:
-    - "ipv6.walnuts.dev"
+    - ipv6.walnuts.dev
   issuerRef:
-    group: "cert-manager.io"
-    kind: "ClusterIssuer"
-    name: "letsencrypt-prod"
-  secretName: "direct-ipv6-cert"
+    group: cert-manager.io
+    kind: ClusterIssuer
+    name: letsencrypt-prod
+  secretName: direct-ipv6-cert
 ---
-apiVersion: "cert-manager.io/v1"
-kind: "Certificate"
+apiVersion: cert-manager.io/v1
+kind: Certificate
 metadata:
-  name: "envoy-gateway-internal"
-  namespace: "envoy-gateway-system"
+  name: envoy-gateway-internal
+  namespace: envoy-gateway-system
 spec:
   dnsNames:
-    - "*.local.walnuts.dev"
-    - "*.seaweedfs.local.walnuts.dev"
+    - '*.local.walnuts.dev'
+    - '*.seaweedfs.local.walnuts.dev'
   issuerRef:
-    kind: "ClusterIssuer"
-    name: "letsencrypt-prod"
-    group: "cert-manager.io"
-  secretName: "envoy-gateway-internal-cert"
+    group: cert-manager.io
+    kind: ClusterIssuer
+    name: letsencrypt-prod
+  secretName: envoy-gateway-internal-cert
 ---
-apiVersion: "gateway.envoyproxy.io/v1alpha1"
-kind: "ClientTrafficPolicy"
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: ClientTrafficPolicy
 metadata:
-  name: "enable-http3"
-  namespace: "envoy-gateway-system"
+  name: enable-http3
+  namespace: envoy-gateway-system
 spec:
   headers:
     lateResponseHeaders:
       addIfAbsent:
-        - name: "Strict-Transport-Security"
-          value: "max-age=31536000"
+        - name: Strict-Transport-Security
+          value: max-age=31536000
       remove:
-        - "Server"
+        - Server
   http3: {}
   targetRefs:
-    - kind: "Gateway"
-      name: "envoy-gateway"
-      group: "gateway.networking.k8s.io"
-    - kind: "Gateway"
-      name: "envoy-gateway-internal"
-      group: "gateway.networking.k8s.io"
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: envoy-gateway
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: envoy-gateway-internal
   tls:
     alpnProtocols:
-      - "h2"
-      - "http/1.1"
+      - h2
+      - http/1.1
 ---
-apiVersion: "gateway.envoyproxy.io/v1alpha1"
-kind: "ClientTrafficPolicy"
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: ClientTrafficPolicy
 metadata:
-  name: "direct-ipv6"
-  namespace: "envoy-gateway-system"
+  name: direct-ipv6
+  namespace: envoy-gateway-system
 spec:
-  targetRefs:
-    - group: "gateway.networking.k8s.io"
-      kind: "Gateway"
-      name: "direct-ipv6"
-  http3: {}
   clientIPDetection:
     directSourceIP: {}
   headers:
     earlyRequestHeaders:
       remove:
-        - "Forwarded"
-        - "X-Forwarded-For"
-        - "X-Real-IP"
-        - "CF-Connecting-IP"
-        - "True-Client-IP"
+        - Forwarded
+        - X-Forwarded-For
+        - X-Real-IP
+        - CF-Connecting-IP
+        - True-Client-IP
     lateResponseHeaders:
       addIfAbsent:
-        - name: "Strict-Transport-Security"
-          value: "max-age=31536000"
+        - name: Strict-Transport-Security
+          value: max-age=31536000
       remove:
-        - "Server"
+        - Server
+  http3: {}
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: direct-ipv6
   tls:
     alpnProtocols:
-      - "h2"
-      - "http/1.1"
+      - h2
+      - http/1.1
 ---
-apiVersion: "gateway.networking.k8s.io/v1"
-kind: "Gateway"
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
 metadata:
-  name: "envoy-gateway"
-  namespace: "envoy-gateway-system"
   annotations:
-    external-dns-cloudflare.alpha.kubernetes.io/target: "111.100.165.117"
+    external-dns-cloudflare.alpha.kubernetes.io/target: 111.100.165.117
+  name: envoy-gateway
+  namespace: envoy-gateway-system
 spec:
+  gatewayClassName: envoy-gateway
   infrastructure:
     annotations:
-      lbipam.cilium.io/ips: "192.168.12.138,fd7e:bc2d:5f4a:1300::138"
-  gatewayClassName: "envoy-gateway"
+      lbipam.cilium.io/ips: 192.168.12.138,fd7e:bc2d:5f4a:1300::138
   listeners:
-    - name: "http"
-      allowedRoutes:
+    - allowedRoutes:
         namespaces:
-          from: "Same"
-      hostname: "*.walnuts.dev"
+          from: Same
+      hostname: '*.walnuts.dev'
+      name: http
       port: 80
-      protocol: "HTTP"
-    - name: "http-apex"
-      allowedRoutes:
+      protocol: HTTP
+    - allowedRoutes:
         namespaces:
-          from: "Same"
-      hostname: "walnuts.dev"
+          from: Same
+      hostname: walnuts.dev
+      name: http-apex
       port: 80
-      protocol: "HTTP"
-    - name: "http-seaweedfs"
-      allowedRoutes:
+      protocol: HTTP
+    - allowedRoutes:
         namespaces:
-          from: "Same"
-      hostname: "*.seaweedfs.walnuts.dev"
+          from: Same
+      hostname: '*.seaweedfs.walnuts.dev'
+      name: http-seaweedfs
       port: 80
-      protocol: "HTTP"
-    - name: "http-waln-uk"
-      allowedRoutes:
+      protocol: HTTP
+    - allowedRoutes:
         namespaces:
-          from: "Same"
-      hostname: "waln.uk"
+          from: Same
+      hostname: waln.uk
+      name: http-waln-uk
       port: 80
-      protocol: "HTTP"
-    - name: "http-waln-uk-wildcard"
-      allowedRoutes:
+      protocol: HTTP
+    - allowedRoutes:
         namespaces:
-          from: "Same"
-      hostname: "*.waln.uk"
+          from: Same
+      hostname: '*.waln.uk'
+      name: http-waln-uk-wildcard
       port: 80
-      protocol: "HTTP"
-    - name: "https"
-      allowedRoutes:
+      protocol: HTTP
+    - allowedRoutes:
         namespaces:
-          from: "All"
-      hostname: "*.walnuts.dev"
+          from: All
+      hostname: '*.walnuts.dev'
+      name: https
       port: 443
-      protocol: "HTTPS"
+      protocol: HTTPS
       tls:
-        certificateRefs:
-          - kind: "Secret"
-            name: "envoy-gateway-cert"
-            group: ""
-        mode: "Terminate"
-    - name: "https-apex"
-      allowedRoutes:
-        namespaces:
-          from: "All"
-      hostname: "walnuts.dev"
-      port: 443
-      protocol: "HTTPS"
-      tls:
-        certificateRefs:
-          - kind: "Secret"
-            name: "envoy-gateway-cert"
-            group: ""
-        mode: "Terminate"
-    - name: "https-seaweedfs"
-      allowedRoutes:
-        namespaces:
-          from: "All"
-      hostname: "*.seaweedfs.walnuts.dev"
-      port: 443
-      protocol: "HTTPS"
-      tls:
-        certificateRefs:
-          - kind: "Secret"
-            name: "envoy-gateway-cert"
-            group: ""
-        mode: "Terminate"
-    - name: "https-waln-uk"
-      allowedRoutes:
-        namespaces:
-          from: "All"
-      hostname: "waln.uk"
-      port: 443
-      protocol: "HTTPS"
-      tls:
-        certificateRefs:
-          - kind: "Secret"
-            name: "envoy-gateway-cert"
-            group: ""
-        mode: "Terminate"
-    - name: "https-waln-uk-wildcard"
-      allowedRoutes:
-        namespaces:
-          from: "All"
-      hostname: "*.waln.uk"
-      port: 443
-      protocol: "HTTPS"
-      tls:
-        certificateRefs:
-          - kind: "Secret"
-            name: "envoy-gateway-cert"
-            group: ""
-        mode: "Terminate"
-    - name: "tls-passthrough"
-      allowedRoutes:
-        kinds:
-          - kind: "TLSRoute"
-            group: "gateway.networking.k8s.io"
-        namespaces:
-          from: "All"
-      hostname: "*.tls.walnuts.dev"
-      port: 8443
-      protocol: "TLS"
-      tls:
-        mode: "Passthrough"
-    - name: "smtp"
-      allowedRoutes:
-        namespaces:
-          from: "All"
-      port: 25
-      protocol: "TCP"
-    - name: "smtps"
-      allowedRoutes:
-        namespaces:
-          from: "All"
-      port: 465
-      protocol: "TCP"
-    - name: "submission"
-      allowedRoutes:
-        namespaces:
-          from: "All"
-      port: 587
-      protocol: "TCP"
-    - name: "imaps"
-      allowedRoutes:
-        namespaces:
-          from: "All"
-      port: 993
-      protocol: "TCP"
----
-apiVersion: "gateway.networking.k8s.io/v1"
-kind: "Gateway"
-metadata:
-  name: "direct-ipv6"
-  namespace: "envoy-gateway-system"
-spec:
-  gatewayClassName: "direct-ipv6"
-  listeners:
-    - name: "https"
-      hostname: "ipv6.walnuts.dev"
-      port: 443
-      protocol: "HTTPS"
-      allowedRoutes:
-        kinds:
-          - group: "gateway.networking.k8s.io"
-            kind: "HTTPRoute"
-        namespaces:
-          from: "Selector"
-          selector:
-            matchLabels:
-              kubernetes.io/metadata.name: "mcl-website"
-              walnuts.dev/direct-ipv6: "true"
-      tls:
-        mode: "Terminate"
         certificateRefs:
           - group: ""
-            kind: "Secret"
-            name: "direct-ipv6-cert"
-    - name: "http"
-      hostname: "ipv6.walnuts.dev"
-      port: 80
-      protocol: "HTTP"
-      allowedRoutes:
-        kinds:
-          - group: "gateway.networking.k8s.io"
-            kind: "HTTPRoute"
+            kind: Secret
+            name: envoy-gateway-cert
+        mode: Terminate
+    - allowedRoutes:
         namespaces:
-          from: "Selector"
+          from: All
+      hostname: walnuts.dev
+      name: https-apex
+      port: 443
+      protocol: HTTPS
+      tls:
+        certificateRefs:
+          - group: ""
+            kind: Secret
+            name: envoy-gateway-cert
+        mode: Terminate
+    - allowedRoutes:
+        namespaces:
+          from: All
+      hostname: '*.seaweedfs.walnuts.dev'
+      name: https-seaweedfs
+      port: 443
+      protocol: HTTPS
+      tls:
+        certificateRefs:
+          - group: ""
+            kind: Secret
+            name: envoy-gateway-cert
+        mode: Terminate
+    - allowedRoutes:
+        namespaces:
+          from: All
+      hostname: waln.uk
+      name: https-waln-uk
+      port: 443
+      protocol: HTTPS
+      tls:
+        certificateRefs:
+          - group: ""
+            kind: Secret
+            name: envoy-gateway-cert
+        mode: Terminate
+    - allowedRoutes:
+        namespaces:
+          from: All
+      hostname: '*.waln.uk'
+      name: https-waln-uk-wildcard
+      port: 443
+      protocol: HTTPS
+      tls:
+        certificateRefs:
+          - group: ""
+            kind: Secret
+            name: envoy-gateway-cert
+        mode: Terminate
+    - allowedRoutes:
+        kinds:
+          - group: gateway.networking.k8s.io
+            kind: TLSRoute
+        namespaces:
+          from: All
+      hostname: '*.tls.walnuts.dev'
+      name: tls-passthrough
+      port: 8443
+      protocol: TLS
+      tls:
+        mode: Passthrough
+    - allowedRoutes:
+        namespaces:
+          from: All
+      name: smtp
+      port: 25
+      protocol: TCP
+    - allowedRoutes:
+        namespaces:
+          from: All
+      name: smtps
+      port: 465
+      protocol: TCP
+    - allowedRoutes:
+        namespaces:
+          from: All
+      name: submission
+      port: 587
+      protocol: TCP
+    - allowedRoutes:
+        namespaces:
+          from: All
+      name: imaps
+      port: 993
+      protocol: TCP
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: direct-ipv6
+  namespace: envoy-gateway-system
+spec:
+  gatewayClassName: direct-ipv6
+  listeners:
+    - allowedRoutes:
+        kinds:
+          - group: gateway.networking.k8s.io
+            kind: HTTPRoute
+        namespaces:
+          from: Selector
           selector:
             matchLabels:
-              kubernetes.io/metadata.name: "mcl-website"
+              kubernetes.io/metadata.name: mcl-website
               walnuts.dev/direct-ipv6: "true"
+      hostname: ipv6.walnuts.dev
+      name: https
+      port: 443
+      protocol: HTTPS
+      tls:
+        certificateRefs:
+          - group: ""
+            kind: Secret
+            name: direct-ipv6-cert
+        mode: Terminate
+    - allowedRoutes:
+        kinds:
+          - group: gateway.networking.k8s.io
+            kind: HTTPRoute
+        namespaces:
+          from: Selector
+          selector:
+            matchLabels:
+              kubernetes.io/metadata.name: mcl-website
+              walnuts.dev/direct-ipv6: "true"
+      hostname: ipv6.walnuts.dev
+      name: http
+      port: 80
+      protocol: HTTP
 ---
-apiVersion: "gateway.networking.k8s.io/v1"
-kind: "GatewayClass"
+apiVersion: gateway.networking.k8s.io/v1
+kind: GatewayClass
 metadata:
-  name: "envoy-gateway"
+  name: envoy-gateway
 spec:
-  controllerName: "gateway.envoyproxy.io/gatewayclass-controller"
+  controllerName: gateway.envoyproxy.io/gatewayclass-controller
   parametersRef:
-    kind: "EnvoyProxy"
-    name: "custom-config"
-    namespace: "envoy-gateway-system"
-    group: "gateway.envoyproxy.io"
+    group: gateway.envoyproxy.io
+    kind: EnvoyProxy
+    name: custom-config
+    namespace: envoy-gateway-system
 ---
-apiVersion: "gateway.networking.k8s.io/v1"
-kind: "GatewayClass"
+apiVersion: gateway.networking.k8s.io/v1
+kind: GatewayClass
 metadata:
-  name: "direct-ipv6"
+  name: direct-ipv6
 spec:
-  controllerName: "gateway.envoyproxy.io/gatewayclass-controller"
+  controllerName: gateway.envoyproxy.io/gatewayclass-controller
   parametersRef:
-    group: "gateway.envoyproxy.io"
-    kind: "EnvoyProxy"
-    name: "direct-ipv6"
-    namespace: "envoy-gateway-system"
+    group: gateway.envoyproxy.io
+    kind: EnvoyProxy
+    name: direct-ipv6
+    namespace: envoy-gateway-system
 ---
-apiVersion: "gateway.networking.k8s.io/v1"
-kind: "Gateway"
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
 metadata:
-  name: "envoy-gateway-internal"
-  namespace: "envoy-gateway-system"
   annotations:
-    external-dns-local.alpha.kubernetes.io/target: "192.168.12.137,fd7e:bc2d:5f4a:1300::137"
+    external-dns-local.alpha.kubernetes.io/target: 192.168.12.137,fd7e:bc2d:5f4a:1300::137
+  name: envoy-gateway-internal
+  namespace: envoy-gateway-system
 spec:
+  gatewayClassName: envoy-gateway
   infrastructure:
     annotations:
-      lbipam.cilium.io/ips: "192.168.12.137,fd7e:bc2d:5f4a:1300::137"
-  gatewayClassName: "envoy-gateway"
+      lbipam.cilium.io/ips: 192.168.12.137,fd7e:bc2d:5f4a:1300::137
   listeners:
-    - name: "http"
-      allowedRoutes:
+    - allowedRoutes:
         namespaces:
-          from: "Same"
-      hostname: "*.local.walnuts.dev"
+          from: Same
+      hostname: '*.local.walnuts.dev'
+      name: http
       port: 80
-      protocol: "HTTP"
-    - name: "http-seaweedfs"
-      allowedRoutes:
+      protocol: HTTP
+    - allowedRoutes:
         namespaces:
-          from: "Same"
-      hostname: "*.seaweedfs.local.walnuts.dev"
+          from: Same
+      hostname: '*.seaweedfs.local.walnuts.dev'
+      name: http-seaweedfs
       port: 80
-      protocol: "HTTP"
-    - name: "https"
-      allowedRoutes:
+      protocol: HTTP
+    - allowedRoutes:
         namespaces:
-          from: "All"
-      hostname: "*.local.walnuts.dev"
+          from: All
+      hostname: '*.local.walnuts.dev'
+      name: https
       port: 443
-      protocol: "HTTPS"
+      protocol: HTTPS
       tls:
         certificateRefs:
-          - kind: "Secret"
-            name: "envoy-gateway-internal-cert"
-            group: ""
-        mode: "Terminate"
-    - name: "https-seaweedfs"
-      allowedRoutes:
+          - group: ""
+            kind: Secret
+            name: envoy-gateway-internal-cert
+        mode: Terminate
+    - allowedRoutes:
         namespaces:
-          from: "All"
-      hostname: "*.seaweedfs.local.walnuts.dev"
+          from: All
+      hostname: '*.seaweedfs.local.walnuts.dev'
+      name: https-seaweedfs
       port: 443
-      protocol: "HTTPS"
+      protocol: HTTPS
       tls:
         certificateRefs:
-          - kind: "Secret"
-            name: "envoy-gateway-internal-cert"
-            group: ""
-        mode: "Terminate"
+          - group: ""
+            kind: Secret
+            name: envoy-gateway-internal-cert
+        mode: Terminate
 ---
-apiVersion: "gateway.envoyproxy.io/v1alpha1"
-kind: "EnvoyProxy"
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyProxy
 metadata:
-  name: "custom-config"
-  namespace: "envoy-gateway-system"
+  name: custom-config
+  namespace: envoy-gateway-system
 spec:
-  ipFamily: "PreferDualStack"
+  ipFamily: PreferDualStack
   provider:
     kubernetes:
       envoyDeployment:
         container:
           resources:
             limits:
-              memory: "1Gi"
+              memory: 1Gi
             requests:
-              cpu: "8m"
-              memory: "96Mi"
+              cpu: 8m
+              memory: 96Mi
         replicas: 2
       envoyHpa:
         maxReplicas: 5
         metrics:
           - resource:
-              name: "memory"
+              name: memory
               target:
                 averageUtilization: 100
-                type: "Utilization"
-            type: "Resource"
+                type: Utilization
+            type: Resource
         minReplicas: 2
       envoyService:
-        externalTrafficPolicy: "Local"
-        type: "LoadBalancer"
-    type: "Kubernetes"
+        externalTrafficPolicy: Local
+        type: LoadBalancer
+    type: Kubernetes
   telemetry:
     tracing:
       provider:
         backendRefs:
-          - name: "default-collector"
-            namespace: "opentelemetry-collector"
+          - name: default-collector
+            namespace: opentelemetry-collector
             port: 4317
-        type: "OpenTelemetry"
+        type: OpenTelemetry
       samplingRate: 100
 ---
-apiVersion: "gateway.envoyproxy.io/v1alpha1"
-kind: "EnvoyProxy"
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyProxy
 metadata:
-  name: "direct-ipv6"
-  namespace: "envoy-gateway-system"
+  name: direct-ipv6
+  namespace: envoy-gateway-system
 spec:
-  ipFamily: "IPv6"
+  ipFamily: PreferDualStack
   provider:
-    type: "Kubernetes"
     kubernetes:
       envoyDeployment:
-        replicas: 2
         container:
           resources:
-            requests:
-              cpu: "8m"
-              memory: "96Mi"
             limits:
-              memory: "1Gi"
+              memory: 1Gi
+            requests:
+              cpu: 8m
+              memory: 96Mi
+        replicas: 2
       envoyService:
-        type: "LoadBalancer"
+        allocateLoadBalancerNodePorts: false
+        externalTrafficPolicy: Local
         labels:
           walnuts.dev/public-ipv6: "true"
-        externalTrafficPolicy: "Local"
-        allocateLoadBalancerNodePorts: false
+        type: LoadBalancer
+    type: Kubernetes
 ---
-apiVersion: "gateway.networking.k8s.io/v1"
-kind: "HTTPRoute"
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
 metadata:
-  name: "envoy-gateway-http-redirect"
-  namespace: "envoy-gateway-system"
   annotations:
-    external-dns-cloudflare.alpha.kubernetes.io/controller: "ignore"
-    external-dns-local.alpha.kubernetes.io/controller: "ignore"
+    external-dns-cloudflare.alpha.kubernetes.io/controller: ignore
+    external-dns-local.alpha.kubernetes.io/controller: ignore
+  name: envoy-gateway-http-redirect
+  namespace: envoy-gateway-system
 spec:
   parentRefs:
-    - name: "envoy-gateway"
-      sectionName: "http"
-    - name: "envoy-gateway"
-      sectionName: "http-apex"
-    - name: "envoy-gateway"
-      sectionName: "http-seaweedfs"
-    - name: "envoy-gateway"
-      sectionName: "http-waln-uk"
-    - name: "envoy-gateway"
-      sectionName: "http-waln-uk-wildcard"
+    - name: envoy-gateway
+      sectionName: http
+    - name: envoy-gateway
+      sectionName: http-apex
+    - name: envoy-gateway
+      sectionName: http-seaweedfs
+    - name: envoy-gateway
+      sectionName: http-waln-uk
+    - name: envoy-gateway
+      sectionName: http-waln-uk-wildcard
   rules:
     - filters:
         - requestRedirect:
-            scheme: "https"
+            scheme: https
             statusCode: 301
-          type: "RequestRedirect"
+          type: RequestRedirect
 ---
-apiVersion: "gateway.networking.k8s.io/v1"
-kind: "HTTPRoute"
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
 metadata:
-  name: "envoy-gateway-internal-http-redirect"
-  namespace: "envoy-gateway-system"
   annotations:
-    external-dns-cloudflare.alpha.kubernetes.io/controller: "ignore"
-    external-dns-local.alpha.kubernetes.io/controller: "ignore"
+    external-dns-cloudflare.alpha.kubernetes.io/controller: ignore
+    external-dns-local.alpha.kubernetes.io/controller: ignore
+  name: envoy-gateway-internal-http-redirect
+  namespace: envoy-gateway-system
 spec:
   parentRefs:
-    - name: "envoy-gateway-internal"
-      sectionName: "http"
-    - name: "envoy-gateway-internal"
-      sectionName: "http-seaweedfs"
+    - name: envoy-gateway-internal
+      sectionName: http
+    - name: envoy-gateway-internal
+      sectionName: http-seaweedfs
   rules:
     - filters:
         - requestRedirect:
-            scheme: "https"
+            scheme: https
             statusCode: 301
-          type: "RequestRedirect"
+          type: RequestRedirect
 ---
-apiVersion: "monitoring.coreos.com/v1"
-kind: "PodMonitor"
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
 metadata:
-  name: "envoy-gateway-proxy"
-  namespace: "envoy-gateway-system"
   labels:
-    app: "envoy-gateway-proxy"
-    app.kubernetes.io/name: "envoy-gateway-proxy"
+    app: envoy-gateway-proxy
+    app.kubernetes.io/name: envoy-gateway-proxy
+  name: envoy-gateway-proxy
+  namespace: envoy-gateway-system
 spec:
   namespaceSelector:
     matchNames:
-      - "envoy-gateway-system"
+      - envoy-gateway-system
   podMetricsEndpoints:
-    - interval: "15s"
-      path: "/stats/prometheus"
-      port: "metrics"
+    - interval: 15s
+      path: /stats/prometheus
+      port: metrics
   selector:
     matchLabels:
-      app.kubernetes.io/component: "proxy"
-      app.kubernetes.io/managed-by: "envoy-gateway"
-      app.kubernetes.io/name: "envoy"
+      app.kubernetes.io/component: proxy
+      app.kubernetes.io/managed-by: envoy-gateway
+      app.kubernetes.io/name: envoy

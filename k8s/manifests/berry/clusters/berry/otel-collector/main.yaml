@@ -1,528 +1,637 @@
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "ClusterRoleBinding"
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
 metadata:
   labels:
-    helm.sh/chart: "kube-state-metrics-9.2.0"
-    app.kubernetes.io/managed-by: "Helm"
-    app.kubernetes.io/component: "metrics"
-    app.kubernetes.io/part-of: "kube-state-metrics"
-    app.kubernetes.io/name: "kube-state-metrics"
-    app.kubernetes.io/instance: "kube-state-metrics"
-    app.kubernetes.io/version: "2.21.0"
-  name: "kube-state-metrics"
+    app.kubernetes.io/component: metrics
+    app.kubernetes.io/instance: kube-state-metrics
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: kube-state-metrics
+    app.kubernetes.io/part-of: kube-state-metrics
+    app.kubernetes.io/version: 2.21.0
+    helm.sh/chart: kube-state-metrics-9.2.0
+  name: kube-state-metrics
 roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "ClusterRole"
-  name: "kube-state-metrics"
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: kube-state-metrics
 subjects:
-  - kind: "ServiceAccount"
-    name: "kube-state-metrics"
-    namespace: "kube-state-metrics"
+  - kind: ServiceAccount
+    name: kube-state-metrics
+    namespace: kube-state-metrics
 ---
-apiVersion: "apps/v1"
-kind: "Deployment"
+apiVersion: apps/v1
+kind: Deployment
 metadata:
-  name: "kube-state-metrics"
-  namespace: "kube-state-metrics"
   labels:
-    helm.sh/chart: "kube-state-metrics-9.2.0"
-    app.kubernetes.io/managed-by: "Helm"
-    app.kubernetes.io/component: "metrics"
-    app.kubernetes.io/part-of: "kube-state-metrics"
-    app.kubernetes.io/name: "kube-state-metrics"
-    app.kubernetes.io/instance: "kube-state-metrics"
-    app.kubernetes.io/version: "2.21.0"
+    app.kubernetes.io/component: metrics
+    app.kubernetes.io/instance: kube-state-metrics
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: kube-state-metrics
+    app.kubernetes.io/part-of: kube-state-metrics
+    app.kubernetes.io/version: 2.21.0
+    helm.sh/chart: kube-state-metrics-9.2.0
+  name: kube-state-metrics
+  namespace: kube-state-metrics
 spec:
+  replicas: 1
+  revisionHistoryLimit: 10
   selector:
     matchLabels:
-      app.kubernetes.io/name: "kube-state-metrics"
-      app.kubernetes.io/instance: "kube-state-metrics"
-  replicas: 1
+      app.kubernetes.io/instance: kube-state-metrics
+      app.kubernetes.io/name: kube-state-metrics
   strategy:
-    type: "RollingUpdate"
-  revisionHistoryLimit: 10
+    type: RollingUpdate
   template:
     metadata:
       labels:
-        app.kubernetes.io/component: "metrics"
-        app.kubernetes.io/instance: "kube-state-metrics"
-        app.kubernetes.io/managed-by: "Helm"
-        app.kubernetes.io/name: "kube-state-metrics"
-        app.kubernetes.io/part-of: "kube-state-metrics"
-        app.kubernetes.io/version: "2.21.0"
+        app.kubernetes.io/component: metrics
+        app.kubernetes.io/instance: kube-state-metrics
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: kube-state-metrics
+        app.kubernetes.io/part-of: kube-state-metrics
+        app.kubernetes.io/version: 2.21.0
     spec:
       automountServiceAccountToken: true
+      containers:
+        - args:
+            - --port=8080
+            - --resources=certificatesigningrequests,configmaps,cronjobs,daemonsets,deployments,endpointslices,horizontalpodautoscalers,ingresses,jobs,leases,limitranges,mutatingwebhookconfigurations,namespaces,networkpolicies,nodes,persistentvolumeclaims,persistentvolumes,poddisruptionbudgets,pods,replicasets,replicationcontrollers,resourcequotas,secrets,services,statefulsets,storageclasses,validatingwebhookconfigurations,volumeattachments
+          image: registry.k8s.io/kube-state-metrics/kube-state-metrics:v2.21.0
+          imagePullPolicy: IfNotPresent
+          livenessProbe:
+            failureThreshold: 3
+            httpGet:
+              path: /livez
+              port: http
+              scheme: HTTP
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 5
+          name: kube-state-metrics
+          ports:
+            - containerPort: 8080
+              name: http
+            - containerPort: 8081
+              name: metrics
+          readinessProbe:
+            failureThreshold: 3
+            httpGet:
+              path: /readyz
+              port: metrics
+              scheme: HTTP
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 5
+          resources:
+            limits:
+              cpu: 100m
+              memory: 128Mi
+            requests:
+              cpu: 10m
+              memory: 32Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+      dnsPolicy: ClusterFirst
       hostNetwork: false
-      serviceAccountName: "kube-state-metrics"
+      nodeSelector:
+        kubernetes.io/os: linux
       securityContext:
         fsGroup: 65534
         runAsGroup: 65534
         runAsNonRoot: true
         runAsUser: 65534
         seccompProfile:
-          type: "RuntimeDefault"
-      dnsPolicy: "ClusterFirst"
-      containers:
-        - name: "kube-state-metrics"
-          args:
-            - "--port=8080"
-            - "--resources=certificatesigningrequests,configmaps,cronjobs,daemonsets,deployments,endpointslices,horizontalpodautoscalers,ingresses,jobs,leases,limitranges,mutatingwebhookconfigurations,namespaces,networkpolicies,nodes,persistentvolumeclaims,persistentvolumes,poddisruptionbudgets,pods,replicasets,replicationcontrollers,resourcequotas,secrets,services,statefulsets,storageclasses,validatingwebhookconfigurations,volumeattachments"
-          imagePullPolicy: "IfNotPresent"
-          image: "registry.k8s.io/kube-state-metrics/kube-state-metrics:v2.21.0"
-          ports:
-            - containerPort: 8080
-              name: "http"
-            - containerPort: 8081
-              name: "metrics"
-          livenessProbe:
-            failureThreshold: 3
-            httpGet:
-              path: "/livez"
-              port: "http"
-              scheme: "HTTP"
-            initialDelaySeconds: 5
-            periodSeconds: 10
-            successThreshold: 1
-            timeoutSeconds: 5
-          readinessProbe:
-            failureThreshold: 3
-            httpGet:
-              path: "/readyz"
-              port: "metrics"
-              scheme: "HTTP"
-            initialDelaySeconds: 5
-            periodSeconds: 10
-            successThreshold: 1
-            timeoutSeconds: 5
-          resources:
-            limits:
-              cpu: "100m"
-              memory: "128Mi"
-            requests:
-              cpu: "10m"
-              memory: "32Mi"
-          securityContext:
-            allowPrivilegeEscalation: false
-            capabilities:
-              drop:
-                - "ALL"
-            readOnlyRootFilesystem: true
-      nodeSelector:
-        kubernetes.io/os: "linux"
+          type: RuntimeDefault
+      serviceAccountName: kube-state-metrics
       tolerations:
-        - operator: "Exists"
+        - operator: Exists
 ---
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "ClusterRole"
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
 metadata:
   labels:
-    helm.sh/chart: "kube-state-metrics-9.2.0"
-    app.kubernetes.io/managed-by: "Helm"
-    app.kubernetes.io/component: "metrics"
-    app.kubernetes.io/part-of: "kube-state-metrics"
-    app.kubernetes.io/name: "kube-state-metrics"
-    app.kubernetes.io/instance: "kube-state-metrics"
-    app.kubernetes.io/version: "2.21.0"
-  name: "kube-state-metrics"
+    app.kubernetes.io/component: metrics
+    app.kubernetes.io/instance: kube-state-metrics
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: kube-state-metrics
+    app.kubernetes.io/part-of: kube-state-metrics
+    app.kubernetes.io/version: 2.21.0
+    helm.sh/chart: kube-state-metrics-9.2.0
+  name: kube-state-metrics
 rules:
   - apiGroups:
-      - "certificates.k8s.io"
+      - certificates.k8s.io
     resources:
-      - "certificatesigningrequests"
+      - certificatesigningrequests
     verbs:
-      - "list"
-      - "watch"
+      - list
+      - watch
   - apiGroups:
       - ""
     resources:
-      - "configmaps"
+      - configmaps
     verbs:
-      - "list"
-      - "watch"
+      - list
+      - watch
   - apiGroups:
-      - "batch"
+      - batch
     resources:
-      - "cronjobs"
+      - cronjobs
     verbs:
-      - "list"
-      - "watch"
+      - list
+      - watch
   - apiGroups:
-      - "apps"
+      - apps
     resources:
-      - "daemonsets"
+      - daemonsets
     verbs:
-      - "list"
-      - "watch"
+      - list
+      - watch
   - apiGroups:
-      - "apps"
+      - apps
     resources:
-      - "deployments"
+      - deployments
     verbs:
-      - "list"
-      - "watch"
+      - list
+      - watch
   - apiGroups:
-      - "discovery.k8s.io"
+      - discovery.k8s.io
     resources:
-      - "endpointslices"
+      - endpointslices
     verbs:
-      - "list"
-      - "watch"
+      - list
+      - watch
   - apiGroups:
-      - "autoscaling"
+      - autoscaling
     resources:
-      - "horizontalpodautoscalers"
+      - horizontalpodautoscalers
     verbs:
-      - "list"
-      - "watch"
+      - list
+      - watch
   - apiGroups:
-      - "networking.k8s.io"
+      - networking.k8s.io
     resources:
-      - "ingresses"
+      - ingresses
     verbs:
-      - "list"
-      - "watch"
+      - list
+      - watch
   - apiGroups:
-      - "batch"
+      - batch
     resources:
-      - "jobs"
+      - jobs
     verbs:
-      - "list"
-      - "watch"
+      - list
+      - watch
   - apiGroups:
-      - "coordination.k8s.io"
+      - coordination.k8s.io
     resources:
-      - "leases"
+      - leases
     verbs:
-      - "list"
-      - "watch"
-  - apiGroups:
-      - ""
-    resources:
-      - "limitranges"
-    verbs:
-      - "list"
-      - "watch"
-  - apiGroups:
-      - "admissionregistration.k8s.io"
-    resources:
-      - "mutatingwebhookconfigurations"
-    verbs:
-      - "list"
-      - "watch"
+      - list
+      - watch
   - apiGroups:
       - ""
     resources:
-      - "namespaces"
+      - limitranges
     verbs:
-      - "list"
-      - "watch"
+      - list
+      - watch
   - apiGroups:
-      - "networking.k8s.io"
+      - admissionregistration.k8s.io
     resources:
-      - "networkpolicies"
+      - mutatingwebhookconfigurations
     verbs:
-      - "list"
-      - "watch"
-  - apiGroups:
-      - ""
-    resources:
-      - "nodes"
-    verbs:
-      - "list"
-      - "watch"
+      - list
+      - watch
   - apiGroups:
       - ""
     resources:
-      - "persistentvolumeclaims"
+      - namespaces
     verbs:
-      - "list"
-      - "watch"
+      - list
+      - watch
+  - apiGroups:
+      - networking.k8s.io
+    resources:
+      - networkpolicies
+    verbs:
+      - list
+      - watch
   - apiGroups:
       - ""
     resources:
-      - "persistentvolumes"
+      - nodes
     verbs:
-      - "list"
-      - "watch"
-  - apiGroups:
-      - "policy"
-    resources:
-      - "poddisruptionbudgets"
-    verbs:
-      - "list"
-      - "watch"
+      - list
+      - watch
   - apiGroups:
       - ""
     resources:
-      - "pods"
+      - persistentvolumeclaims
     verbs:
-      - "list"
-      - "watch"
-  - apiGroups:
-      - "apps"
-    resources:
-      - "replicasets"
-    verbs:
-      - "list"
-      - "watch"
+      - list
+      - watch
   - apiGroups:
       - ""
     resources:
-      - "replicationcontrollers"
+      - persistentvolumes
     verbs:
-      - "list"
-      - "watch"
+      - list
+      - watch
+  - apiGroups:
+      - policy
+    resources:
+      - poddisruptionbudgets
+    verbs:
+      - list
+      - watch
   - apiGroups:
       - ""
     resources:
-      - "resourcequotas"
+      - pods
     verbs:
-      - "list"
-      - "watch"
+      - list
+      - watch
+  - apiGroups:
+      - apps
+    resources:
+      - replicasets
+    verbs:
+      - list
+      - watch
   - apiGroups:
       - ""
     resources:
-      - "secrets"
+      - replicationcontrollers
     verbs:
-      - "list"
-      - "watch"
+      - list
+      - watch
   - apiGroups:
       - ""
     resources:
-      - "services"
+      - resourcequotas
     verbs:
-      - "list"
-      - "watch"
+      - list
+      - watch
   - apiGroups:
-      - "apps"
+      - ""
     resources:
-      - "statefulsets"
+      - secrets
     verbs:
-      - "list"
-      - "watch"
+      - list
+      - watch
   - apiGroups:
-      - "storage.k8s.io"
+      - ""
     resources:
-      - "storageclasses"
+      - services
     verbs:
-      - "list"
-      - "watch"
+      - list
+      - watch
   - apiGroups:
-      - "admissionregistration.k8s.io"
+      - apps
     resources:
-      - "validatingwebhookconfigurations"
+      - statefulsets
     verbs:
-      - "list"
-      - "watch"
+      - list
+      - watch
   - apiGroups:
-      - "storage.k8s.io"
+      - storage.k8s.io
     resources:
-      - "volumeattachments"
+      - storageclasses
     verbs:
-      - "list"
-      - "watch"
+      - list
+      - watch
+  - apiGroups:
+      - admissionregistration.k8s.io
+    resources:
+      - validatingwebhookconfigurations
+    verbs:
+      - list
+      - watch
+  - apiGroups:
+      - storage.k8s.io
+    resources:
+      - volumeattachments
+    verbs:
+      - list
+      - watch
 ---
-apiVersion: "v1"
-kind: "Service"
+apiVersion: v1
+kind: Service
 metadata:
-  name: "kube-state-metrics"
-  namespace: "kube-state-metrics"
-  labels:
-    helm.sh/chart: "kube-state-metrics-9.2.0"
-    app.kubernetes.io/managed-by: "Helm"
-    app.kubernetes.io/component: "metrics"
-    app.kubernetes.io/part-of: "kube-state-metrics"
-    app.kubernetes.io/name: "kube-state-metrics"
-    app.kubernetes.io/instance: "kube-state-metrics"
-    app.kubernetes.io/version: "2.21.0"
   annotations:
     prometheus.io/scrape: "true"
+  labels:
+    app.kubernetes.io/component: metrics
+    app.kubernetes.io/instance: kube-state-metrics
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: kube-state-metrics
+    app.kubernetes.io/part-of: kube-state-metrics
+    app.kubernetes.io/version: 2.21.0
+    helm.sh/chart: kube-state-metrics-9.2.0
+  name: kube-state-metrics
+  namespace: kube-state-metrics
 spec:
-  type: "ClusterIP"
   ports:
-    - name: "http"
-      protocol: "TCP"
+    - name: http
       port: 8080
-      targetPort: "http"
+      protocol: TCP
+      targetPort: http
   selector:
-    app.kubernetes.io/name: "kube-state-metrics"
-    app.kubernetes.io/instance: "kube-state-metrics"
+    app.kubernetes.io/instance: kube-state-metrics
+    app.kubernetes.io/name: kube-state-metrics
+  type: ClusterIP
 ---
-apiVersion: "v1"
-kind: "ServiceAccount"
+apiVersion: v1
 automountServiceAccountToken: true
+kind: ServiceAccount
 metadata:
   labels:
-    helm.sh/chart: "kube-state-metrics-9.2.0"
-    app.kubernetes.io/managed-by: "Helm"
-    app.kubernetes.io/component: "metrics"
-    app.kubernetes.io/part-of: "kube-state-metrics"
-    app.kubernetes.io/name: "kube-state-metrics"
-    app.kubernetes.io/instance: "kube-state-metrics"
-    app.kubernetes.io/version: "2.21.0"
-  name: "kube-state-metrics"
-  namespace: "kube-state-metrics"
+    app.kubernetes.io/component: metrics
+    app.kubernetes.io/instance: kube-state-metrics
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: kube-state-metrics
+    app.kubernetes.io/part-of: kube-state-metrics
+    app.kubernetes.io/version: 2.21.0
+    helm.sh/chart: kube-state-metrics-9.2.0
+  name: kube-state-metrics
+  namespace: kube-state-metrics
 ---
-apiVersion: "v1"
-kind: "ServiceAccount"
+apiVersion: v1
+kind: ServiceAccount
 metadata:
-  name: "otel-collector"
-  namespace: "opentelemetry-collector"
+  name: otel-collector
+  namespace: opentelemetry-collector
 ---
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "ClusterRole"
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
 metadata:
-  name: "otel-collector"
+  name: otel-collector
 rules:
   - apiGroups:
       - ""
     resources:
-      - "nodes"
-      - "pods"
-      - "services"
-      - "namespaces"
-      - "replicationcontrollers"
-      - "events"
-      - "resourcequotas"
+      - nodes
+      - pods
+      - services
+      - namespaces
+      - replicationcontrollers
+      - events
+      - resourcequotas
     verbs:
-      - "get"
-      - "list"
-      - "watch"
+      - get
+      - list
+      - watch
   - apiGroups:
       - ""
     resources:
-      - "nodes/stats"
+      - nodes/stats
     verbs:
-      - "get"
+      - get
   - apiGroups:
-      - "apps"
+      - apps
     resources:
-      - "replicasets"
-      - "deployments"
-      - "daemonsets"
-      - "statefulsets"
+      - replicasets
+      - deployments
+      - daemonsets
+      - statefulsets
     verbs:
-      - "get"
-      - "list"
-      - "watch"
+      - get
+      - list
+      - watch
   - apiGroups:
-      - "batch"
+      - batch
     resources:
-      - "jobs"
-      - "cronjobs"
+      - jobs
+      - cronjobs
     verbs:
-      - "get"
-      - "list"
-      - "watch"
+      - get
+      - list
+      - watch
   - apiGroups:
-      - "autoscaling"
+      - autoscaling
     resources:
-      - "horizontalpodautoscalers"
+      - horizontalpodautoscalers
     verbs:
-      - "get"
-      - "list"
-      - "watch"
+      - get
+      - list
+      - watch
 ---
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "ClusterRoleBinding"
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
 metadata:
-  name: "otel-collector"
+  name: otel-collector
 roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "ClusterRole"
-  name: "otel-collector"
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: otel-collector
 subjects:
-  - kind: "ServiceAccount"
-    name: "otel-collector"
-    namespace: "opentelemetry-collector"
+  - kind: ServiceAccount
+    name: otel-collector
+    namespace: opentelemetry-collector
 ---
-apiVersion: "v1"
-kind: "ConfigMap"
-metadata:
-  name: "otel-collector-config"
-  namespace: "opentelemetry-collector"
+apiVersion: v1
 data:
-  config.yaml: "receivers:\n  file_log:\n    include_file_path: true\n    include:\n      - /var/log/pods/*/*/*.log\n    operators:\n      - id: container-parser\n        type: container\n  host_metrics:\n    collection_interval: 30s\n    root_path: /hostfs\n    scrapers:\n      cpu: {}\n      memory: {}\n      disk: {}\n      network: {}\n      load: {}\n      system: {}\n  kubelet_stats:\n    collection_interval: 30s\n    auth_type: serviceAccount\n    endpoint: \"https://${env:K8S_NODE_IP}:10250\"\n    ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt\n    metric_groups:\n      - node\n      - pod\n      - container\n      - volume\n  k8s_cluster:\n    collection_interval: 30s\n  prometheus:\n    config:\n      scrape_configs:\n        - job_name: kube-state-metrics\n          scrape_interval: 30s\n          static_configs:\n            - targets:\n                - kube-state-metrics.kube-state-metrics.svc.cluster.local:8080\n        - job_name: cert-manager\n          scrape_interval: 60s\n          static_configs:\n            - targets:\n                - cert-manager.cert-manager.svc.cluster.local:9402\nprocessors:\n  memory_limiter:\n    check_interval: 5s\n    limit_mib: 192\n    spike_limit_percentage: 20\n  k8s_attributes:\n    auth_type: serviceAccount\n    filter:\n      node_from_env_var: K8S_NODE_NAME\n    extract:\n      metadata:\n        - k8s.namespace.name\n        - k8s.pod.name\n        - k8s.pod.uid\n        - k8s.deployment.name\n        - k8s.daemonset.name\n        - k8s.statefulset.name\n        - k8s.node.name\n        - k8s.cluster.uid\n  resource/cluster_name:\n    attributes:\n      - key: k8s.cluster.name\n        action: upsert\n        value: berry\n  batch:\n    send_batch_size: 1024\n    timeout: 10s\nexporters:\n  otlp_http/kurumi:\n    endpoint: https://otlp.local.walnuts.dev\n    compression: gzip\n    timeout: 15s\n    retry_on_failure:\n      enabled: true\n      initial_interval: 5s\n      max_interval: 60s\n      max_elapsed_time: 300s\n    sending_queue:\n      enabled: true\n      num_consumers: 2\n      queue_size: 500\nservice:\n  pipelines:\n    logs:\n      receivers:\n        - file_log\n      processors:\n        - memory_limiter\n        - k8s_attributes\n        - resource/cluster_name\n        - batch\n      exporters:\n        - otlp_http/kurumi\n    metrics:\n      receivers:\n        - host_metrics\n        - kubelet_stats\n        - k8s_cluster\n        - prometheus\n      processors:\n        - memory_limiter\n        - k8s_attributes\n        - resource/cluster_name\n        - batch\n      exporters:\n        - otlp_http/kurumi\n"
----
-apiVersion: "apps/v1"
-kind: "DaemonSet"
+  config.yaml: |
+    receivers:
+      file_log:
+        include_file_path: true
+        include:
+          - /var/log/pods/*/*/*.log
+        operators:
+          - id: container-parser
+            type: container
+      host_metrics:
+        collection_interval: 30s
+        root_path: /hostfs
+        scrapers:
+          cpu: {}
+          memory: {}
+          disk: {}
+          network: {}
+          load: {}
+          system: {}
+      kubelet_stats:
+        collection_interval: 30s
+        auth_type: serviceAccount
+        endpoint: "https://${env:K8S_NODE_IP}:10250"
+        ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+        metric_groups:
+          - node
+          - pod
+          - container
+          - volume
+      k8s_cluster:
+        collection_interval: 30s
+      prometheus:
+        config:
+          scrape_configs:
+            - job_name: kube-state-metrics
+              scrape_interval: 30s
+              static_configs:
+                - targets:
+                    - kube-state-metrics.kube-state-metrics.svc.cluster.local:8080
+            - job_name: cert-manager
+              scrape_interval: 60s
+              static_configs:
+                - targets:
+                    - cert-manager.cert-manager.svc.cluster.local:9402
+    processors:
+      memory_limiter:
+        check_interval: 5s
+        limit_mib: 192
+        spike_limit_percentage: 20
+      k8s_attributes:
+        auth_type: serviceAccount
+        filter:
+          node_from_env_var: K8S_NODE_NAME
+        extract:
+          metadata:
+            - k8s.namespace.name
+            - k8s.pod.name
+            - k8s.pod.uid
+            - k8s.deployment.name
+            - k8s.daemonset.name
+            - k8s.statefulset.name
+            - k8s.node.name
+            - k8s.cluster.uid
+      resource/cluster_name:
+        attributes:
+          - key: k8s.cluster.name
+            action: upsert
+            value: berry
+      batch:
+        send_batch_size: 1024
+        timeout: 10s
+    exporters:
+      otlp_http/kurumi:
+        endpoint: https://otlp.local.walnuts.dev
+        compression: gzip
+        timeout: 15s
+        retry_on_failure:
+          enabled: true
+          initial_interval: 5s
+          max_interval: 60s
+          max_elapsed_time: 300s
+        sending_queue:
+          enabled: true
+          num_consumers: 2
+          queue_size: 500
+    service:
+      pipelines:
+        logs:
+          receivers:
+            - file_log
+          processors:
+            - memory_limiter
+            - k8s_attributes
+            - resource/cluster_name
+            - batch
+          exporters:
+            - otlp_http/kurumi
+        metrics:
+          receivers:
+            - host_metrics
+            - kubelet_stats
+            - k8s_cluster
+            - prometheus
+          processors:
+            - memory_limiter
+            - k8s_attributes
+            - resource/cluster_name
+            - batch
+          exporters:
+            - otlp_http/kurumi
+kind: ConfigMap
 metadata:
-  name: "otel-collector"
-  namespace: "opentelemetry-collector"
+  name: otel-collector-config
+  namespace: opentelemetry-collector
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
   labels:
-    app.kubernetes.io/name: "otel-collector"
+    app.kubernetes.io/name: otel-collector
+  name: otel-collector
+  namespace: opentelemetry-collector
 spec:
   selector:
     matchLabels:
-      app.kubernetes.io/name: "otel-collector"
+      app.kubernetes.io/name: otel-collector
   template:
     metadata:
       labels:
-        app.kubernetes.io/name: "otel-collector"
+        app.kubernetes.io/name: otel-collector
     spec:
-      hostNetwork: true
-      dnsPolicy: "ClusterFirstWithHostNet"
-      serviceAccountName: "otel-collector"
-      tolerations:
-        - operator: "Exists"
       containers:
-        - name: "otel-collector"
-          image: "ghcr.io/open-telemetry/opentelemetry-collector-releases/opentelemetry-collector-contrib:0.167.0@sha256:f563e1c93442c64c14b6922c9ec92ef611b74af509987e17014e685d64f2b8d0"
-          args:
-            - "--config=/conf/config.yaml"
+        - args:
+            - --config=/conf/config.yaml
           env:
-            - name: "K8S_NODE_NAME"
+            - name: K8S_NODE_NAME
               valueFrom:
                 fieldRef:
-                  fieldPath: "spec.nodeName"
-            - name: "K8S_NODE_IP"
+                  fieldPath: spec.nodeName
+            - name: K8S_NODE_IP
               valueFrom:
                 fieldRef:
-                  fieldPath: "status.hostIP"
+                  fieldPath: status.hostIP
+          image: ghcr.io/open-telemetry/opentelemetry-collector-releases/opentelemetry-collector-contrib:0.167.0@sha256:f563e1c93442c64c14b6922c9ec92ef611b74af509987e17014e685d64f2b8d0
+          name: otel-collector
           resources:
-            requests:
-              cpu: "20m"
-              memory: "64Mi"
             limits:
-              cpu: "200m"
-              memory: "256Mi"
+              cpu: 200m
+              memory: 256Mi
+            requests:
+              cpu: 20m
+              memory: 64Mi
           securityContext:
-            readOnlyRootFilesystem: true
             allowPrivilegeEscalation: false
             capabilities:
               drop:
-                - "ALL"
+                - ALL
+            readOnlyRootFilesystem: true
             seccompProfile:
-              type: "RuntimeDefault"
+              type: RuntimeDefault
           volumeMounts:
-            - name: "config"
-              mountPath: "/conf"
+            - mountPath: /conf
+              name: config
               readOnly: true
-            - name: "varlogpods"
-              mountPath: "/var/log/pods"
+            - mountPath: /var/log/pods
+              name: varlogpods
               readOnly: true
-            - name: "hostproc"
-              mountPath: "/hostfs/proc"
+            - mountPath: /hostfs/proc
+              name: hostproc
               readOnly: true
-            - name: "hostsys"
-              mountPath: "/hostfs/sys"
+            - mountPath: /hostfs/sys
+              name: hostsys
               readOnly: true
-            - name: "hostosrelease"
-              mountPath: "/hostfs/etc/os-release"
+            - mountPath: /hostfs/etc/os-release
+              name: hostosrelease
               readOnly: true
+      dnsPolicy: ClusterFirstWithHostNet
+      hostNetwork: true
+      serviceAccountName: otel-collector
+      tolerations:
+        - operator: Exists
       volumes:
-        - name: "config"
-          configMap:
-            name: "otel-collector-config"
-        - name: "varlogpods"
-          hostPath:
-            path: "/var/log/pods"
-        - name: "hostproc"
-          hostPath:
-            path: "/proc"
-        - name: "hostsys"
-          hostPath:
-            path: "/sys"
-        - name: "hostosrelease"
-          hostPath:
-            path: "/etc/os-release"
+        - configMap:
+            name: otel-collector-config
+          name: config
+        - hostPath:
+            path: /var/log/pods
+          name: varlogpods
+        - hostPath:
+            path: /proc
+          name: hostproc
+        - hostPath:
+            path: /sys
+          name: hostsys
+        - hostPath:
+            path: /etc/os-release
+          name: hostosrelease

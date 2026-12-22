@@ -1,16 +1,16 @@
-apiVersion: "elasticsearch.k8s.elastic.co/v1"
-kind: "Elasticsearch"
+apiVersion: elasticsearch.k8s.elastic.co/v1
+kind: Elasticsearch
 metadata:
   annotations:
-    argocd.argoproj.io/sync-options: "SkipDryRunOnMissingResource=true,Prune=confirm,Delete=confirm"
-  name: "stalwart"
-  namespace: "stalwart"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true,Prune=confirm,Delete=confirm
+  name: stalwart
+  namespace: stalwart
 spec:
   nodeSets:
     - config:
         node.store.allow_mmap: false
       count: 1
-      name: "default"
+      name: default
       podTemplate:
         spec:
           affinity:
@@ -18,610 +18,624 @@ spec:
               requiredDuringSchedulingIgnoredDuringExecution:
                 nodeSelectorTerms:
                   - matchExpressions:
-                      - key: "storage.walnuts.dev/slow"
-                        operator: "DoesNotExist"
+                      - key: storage.walnuts.dev/slow
+                        operator: DoesNotExist
           containers:
-            - name: "elasticsearch"
+            - name: elasticsearch
               resources:
                 limits:
                   cpu: "1"
-                  memory: "2Gi"
+                  memory: 2Gi
                 requests:
-                  cpu: "250m"
-                  memory: "1Gi"
+                  cpu: 250m
+                  memory: 1Gi
       volumeClaimTemplates:
         - metadata:
-            name: "elasticsearch-data"
+            name: elasticsearch-data
           spec:
             accessModes:
-              - "ReadWriteOnce"
+              - ReadWriteOnce
             resources:
               requests:
-                storage: "4Gi"
-            storageClassName: "longhorn"
-  version: "9.4.2"
-  volumeClaimDeletePolicy: "DeleteOnScaledownOnly"
+                storage: 4Gi
+            storageClassName: longhorn
+  version: 9.4.2
+  volumeClaimDeletePolicy: DeleteOnScaledownOnly
 ---
-apiVersion: "valkey.io/v1alpha1"
-kind: "ValkeyCluster"
+apiVersion: valkey.io/v1alpha1
+kind: ValkeyCluster
 metadata:
   annotations:
-    argocd.argoproj.io/sync-options: "SkipDryRunOnMissingResource=true"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
   labels:
-    app: "stalwart-valkey"
-    app.kubernetes.io/name: "stalwart-valkey"
-  name: "stalwart-valkey"
-  namespace: "stalwart"
+    app: stalwart-valkey
+    app.kubernetes.io/name: stalwart-valkey
+  name: stalwart-valkey
+  namespace: stalwart
 spec:
   acl:
     users:
-      - name: "default"
+      - name: default
         password:
-          type: "Any"
-        permissions: "+@all ~* &*"
+          type: Any
+        permissions: +@all ~* &*
+  replicasPerShard: 2
   resources:
     limits:
       cpu: "1"
-      memory: "1Gi"
+      memory: 1Gi
     requests:
-      cpu: "5m"
-      memory: "5Mi"
+      cpu: 5m
+      memory: 5Mi
   shards: 1
-  replicasPerShard: 2
 ---
-apiVersion: "cert-manager.io/v1"
-kind: "Certificate"
+apiVersion: cert-manager.io/v1
+kind: Certificate
 metadata:
-  name: "stalwart-mx"
-  namespace: "stalwart"
+  name: stalwart-mx
+  namespace: stalwart
 spec:
   dnsNames:
-    - "mx.walnuts.dev"
+    - mx.walnuts.dev
   issuerRef:
-    group: "cert-manager.io"
-    kind: "ClusterIssuer"
-    name: "letsencrypt-prod"
-  secretName: "stalwart-mx-tls"
+    group: cert-manager.io
+    kind: ClusterIssuer
+    name: letsencrypt-prod
+  secretName: stalwart-mx-tls
 ---
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
 metadata:
-  name: "stalwart-b99151"
+  name: stalwart-b99151
 spec:
   data:
     - remoteRef:
-        key: "postgres_passwords"
-        property: "stalwart"
-      secretKey: "postgres_password"
+        key: postgres_passwords
+        property: stalwart
+      secretKey: postgres_password
     - remoteRef:
-        key: "terraform-ses"
-        property: "smtp-username"
-      secretKey: "ses_smtp_username"
+        key: terraform-ses
+        property: smtp-username
+      secretKey: ses_smtp_username
     - remoteRef:
-        key: "terraform-ses"
-        property: "smtp-password"
-      secretKey: "ses_smtp_password"
-  refreshInterval: "1m"
+        key: terraform-ses
+        property: smtp-password
+      secretKey: ses_smtp_password
+  refreshInterval: 1m
   secretStoreRef:
-    kind: "ClusterSecretStore"
-    name: "onepassword"
+    kind: ClusterSecretStore
+    name: onepassword
   target:
-    name: "stalwart-b99151"
+    name: stalwart-b99151
     template:
       data:
-        postgres_password: "{{ .postgres_password }}"
-        ses_smtp_password: "{{ .ses_smtp_password }}"
-        ses_smtp_username: "{{ .ses_smtp_username }}"
-      engineVersion: "v2"
-      type: "Opaque"
+        postgres_password: '{{ .postgres_password }}'
+        ses_smtp_password: '{{ .ses_smtp_password }}'
+        ses_smtp_username: '{{ .ses_smtp_username }}'
+      engineVersion: v2
+      type: Opaque
 ---
-apiVersion: "seaweed.seaweedfs.com/v1"
-kind: "ResourceReferenceGrant"
+apiVersion: seaweed.seaweedfs.com/v1
+kind: ResourceReferenceGrant
 metadata:
-  name: "seaweedfs-s3-credentials"
-  namespace: "stalwart"
+  name: seaweedfs-s3-credentials
+  namespace: stalwart
 spec:
   from:
-    - group: "seaweed.seaweedfs.com"
-      kind: "S3Credentials"
-      namespace: "seaweedfs"
+    - group: seaweed.seaweedfs.com
+      kind: S3Credentials
+      namespace: seaweedfs
   to:
     - group: ""
-      kind: "Secret"
+      kind: Secret
 ---
-apiVersion: "v1"
-kind: "ServiceAccount"
+apiVersion: v1
+kind: ServiceAccount
 metadata:
-  name: "stalwart"
-  namespace: "stalwart"
+  name: stalwart
+  namespace: stalwart
 ---
-apiVersion: "gateway.envoyproxy.io/v1alpha1"
-kind: "BackendTrafficPolicy"
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: BackendTrafficPolicy
 metadata:
-  name: "stalwart-proxy-protocol"
-  namespace: "stalwart"
+  name: stalwart-proxy-protocol
+  namespace: stalwart
 spec:
   proxyProtocol:
-    version: "V2"
+    version: V2
   targetRefs:
-    - group: "gateway.networking.k8s.io"
-      kind: "TCPRoute"
-      name: "stalwart-smtp"
-    - group: "gateway.networking.k8s.io"
-      kind: "TCPRoute"
-      name: "stalwart-smtps"
-    - group: "gateway.networking.k8s.io"
-      kind: "TCPRoute"
-      name: "stalwart-submission"
-    - group: "gateway.networking.k8s.io"
-      kind: "TCPRoute"
-      name: "stalwart-imaps"
-    - group: "gateway.networking.k8s.io"
-      kind: "HTTPRoute"
-      name: "stalwart"
-    - group: "gateway.networking.k8s.io"
-      kind: "HTTPRoute"
-      name: "stalwart-local"
+    - group: gateway.networking.k8s.io
+      kind: TCPRoute
+      name: stalwart-smtp
+    - group: gateway.networking.k8s.io
+      kind: TCPRoute
+      name: stalwart-smtps
+    - group: gateway.networking.k8s.io
+      kind: TCPRoute
+      name: stalwart-submission
+    - group: gateway.networking.k8s.io
+      kind: TCPRoute
+      name: stalwart-imaps
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: stalwart
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: stalwart-local
 ---
-apiVersion: "cilium.io/v2"
-kind: "CiliumNetworkPolicy"
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
 metadata:
-  name: "stalwart-egress"
-  namespace: "stalwart"
+  name: stalwart-egress
+  namespace: stalwart
 spec:
   egress:
     - toEndpoints:
         - matchLabels:
-            k8s:io.kubernetes.pod.namespace: "kube-system"
-            k8s:k8s-app: "kube-dns"
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
       toPorts:
         - ports:
             - port: "53"
-              protocol: "UDP"
+              protocol: UDP
             - port: "53"
-              protocol: "TCP"
+              protocol: TCP
     - toEndpoints:
         - matchLabels:
-            k8s:cnpg.io/cluster: "postgresql-default"
-            k8s:cnpg.io/instanceRole: "primary"
-            k8s:io.kubernetes.pod.namespace: "databases"
+            k8s:cnpg.io/cluster: postgresql-default
+            k8s:cnpg.io/instanceRole: primary
+            k8s:io.kubernetes.pod.namespace: databases
       toPorts:
         - ports:
             - port: "5432"
-              protocol: "TCP"
+              protocol: TCP
     - toEndpoints:
         - matchLabels:
-            k8s:io.kubernetes.pod.namespace: "stalwart"
-            k8s:valkey.io/cluster: "stalwart-valkey"
+            k8s:io.kubernetes.pod.namespace: stalwart
+            k8s:valkey.io/cluster: stalwart-valkey
       toPorts:
         - ports:
             - port: "6379"
-              protocol: "TCP"
+              protocol: TCP
     - toEndpoints:
         - matchLabels:
-            k8s:common.k8s.elastic.co/type: "elasticsearch"
-            k8s:elasticsearch.k8s.elastic.co/cluster-name: "stalwart"
-            k8s:io.kubernetes.pod.namespace: "stalwart"
+            k8s:common.k8s.elastic.co/type: elasticsearch
+            k8s:elasticsearch.k8s.elastic.co/cluster-name: stalwart
+            k8s:io.kubernetes.pod.namespace: stalwart
       toPorts:
         - ports:
             - port: "9200"
-              protocol: "TCP"
+              protocol: TCP
     - toEndpoints:
         - matchLabels:
-            k8s:app.kubernetes.io/component: "s3"
-            k8s:app.kubernetes.io/instance: "seaweedfs-default"
-            k8s:app.kubernetes.io/name: "seaweedfs"
-            k8s:io.kubernetes.pod.namespace: "seaweedfs"
+            k8s:app.kubernetes.io/component: s3
+            k8s:app.kubernetes.io/instance: seaweedfs-default
+            k8s:app.kubernetes.io/name: seaweedfs
+            k8s:io.kubernetes.pod.namespace: seaweedfs
       toPorts:
         - ports:
             - port: "8333"
-              protocol: "TCP"
+              protocol: TCP
     - toEndpoints:
         - matchLabels:
-            k8s:app.kubernetes.io/component: "proxy"
-            k8s:app.kubernetes.io/managed-by: "envoy-gateway"
-            k8s:app.kubernetes.io/name: "envoy"
-            k8s:io.kubernetes.pod.namespace: "envoy-gateway-system"
+            k8s:app.kubernetes.io/component: proxy
+            k8s:app.kubernetes.io/managed-by: envoy-gateway
+            k8s:app.kubernetes.io/name: envoy
+            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
       toPorts:
         - ports:
             - port: "10443"
-              protocol: "TCP"
+              protocol: TCP
     - toEndpoints:
         - matchLabels:
-            k8s:app.kubernetes.io/instance: "opentelemetry-collector.default"
-            k8s:app.kubernetes.io/name: "default-collector"
-            k8s:io.kubernetes.pod.namespace: "opentelemetry-collector"
+            k8s:app.kubernetes.io/instance: opentelemetry-collector.default
+            k8s:app.kubernetes.io/name: default-collector
+            k8s:io.kubernetes.pod.namespace: opentelemetry-collector
       toPorts:
         - ports:
             - port: "4317"
-              protocol: "TCP"
+              protocol: TCP
     - toEntities:
-        - "world"
+        - world
       toPorts:
         - ports:
             - port: "25"
-              protocol: "TCP"
+              protocol: TCP
             - port: "587"
-              protocol: "TCP"
+              protocol: TCP
             - port: "443"
-              protocol: "TCP"
+              protocol: TCP
   endpointSelector:
     matchLabels:
-      k8s:app: "stalwart"
-      k8s:app.kubernetes.io/name: "stalwart"
+      k8s:app: stalwart
+      k8s:app.kubernetes.io/name: stalwart
 ---
-apiVersion: "gateway.networking.k8s.io/v1"
-kind: "HTTPRoute"
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
 metadata:
-  name: "stalwart-local"
-  namespace: "stalwart"
+  name: stalwart-local
+  namespace: stalwart
 spec:
   hostnames:
-    - "stalwart.local.walnuts.dev"
+    - stalwart.local.walnuts.dev
   parentRefs:
-    - name: "envoy-gateway-internal"
-      namespace: "envoy-gateway-system"
+    - name: envoy-gateway-internal
+      namespace: envoy-gateway-system
   rules:
     - backendRefs:
-        - kind: "Service"
-          name: "stalwart"
+        - kind: Service
+          name: stalwart
           port: 8080
           weight: 1
       matches:
         - path:
-            type: "PathPrefix"
-            value: "/"
+            type: PathPrefix
+            value: /
 ---
-apiVersion: "gateway.networking.k8s.io/v1"
-kind: "HTTPRoute"
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
 metadata:
-  name: "stalwart"
-  namespace: "stalwart"
+  name: stalwart
+  namespace: stalwart
 spec:
   hostnames:
-    - "autoconfig.walnuts.dev"
-    - "autodiscover.walnuts.dev"
+    - autoconfig.walnuts.dev
+    - autodiscover.walnuts.dev
   parentRefs:
-    - name: "envoy-gateway"
-      namespace: "envoy-gateway-system"
+    - name: envoy-gateway
+      namespace: envoy-gateway-system
   rules:
     - backendRefs:
-        - kind: "Service"
-          name: "stalwart"
+        - kind: Service
+          name: stalwart
           port: 8080
           weight: 1
       matches:
         - path:
-            type: "Exact"
-            value: "/.well-known/autoconfig/mail/config-v1.1.xml"
+            type: Exact
+            value: /.well-known/autoconfig/mail/config-v1.1.xml
         - path:
-            type: "Exact"
-            value: "/autodiscover/autodiscover.xml"
+            type: Exact
+            value: /autodiscover/autodiscover.xml
         - path:
-            type: "Exact"
-            value: "/Autodiscover/Autodiscover.xml"
+            type: Exact
+            value: /Autodiscover/Autodiscover.xml
         - path:
-            type: "Exact"
-            value: "/healthz/ready"
+            type: Exact
+            value: /healthz/ready
 ---
-apiVersion: "networking.k8s.io/v1"
-kind: "NetworkPolicy"
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
 metadata:
-  name: "stalwart-ingress"
-  namespace: "stalwart"
+  name: stalwart-ingress
+  namespace: stalwart
 spec:
   ingress:
     - from:
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: "envoy-gateway-system"
+              kubernetes.io/metadata.name: envoy-gateway-system
           podSelector:
             matchLabels:
-              app.kubernetes.io/component: "proxy"
-              app.kubernetes.io/managed-by: "envoy-gateway"
-              app.kubernetes.io/name: "envoy"
+              app.kubernetes.io/component: proxy
+              app.kubernetes.io/managed-by: envoy-gateway
+              app.kubernetes.io/name: envoy
       ports:
         - port: 8080
-          protocol: "TCP"
+          protocol: TCP
         - port: 443
-          protocol: "TCP"
+          protocol: TCP
         - port: 25
-          protocol: "TCP"
+          protocol: TCP
         - port: 465
-          protocol: "TCP"
+          protocol: TCP
         - port: 587
-          protocol: "TCP"
+          protocol: TCP
         - port: 993
-          protocol: "TCP"
+          protocol: TCP
   podSelector:
     matchLabels:
-      app: "stalwart"
-      app.kubernetes.io/name: "stalwart"
+      app: stalwart
+      app.kubernetes.io/name: stalwart
   policyTypes:
-    - "Ingress"
+    - Ingress
 ---
-apiVersion: "v1"
-kind: "Service"
+apiVersion: v1
+kind: Service
 metadata:
   labels:
-    app: "stalwart"
-    app.kubernetes.io/name: "stalwart"
-  name: "stalwart"
-  namespace: "stalwart"
+    app: stalwart
+    app.kubernetes.io/name: stalwart
+  name: stalwart
+  namespace: stalwart
 spec:
   ports:
-    - name: "http"
+    - name: http
       port: 8080
-      protocol: "TCP"
-      targetPort: "http"
-    - name: "https"
+      protocol: TCP
+      targetPort: http
+    - name: https
       port: 443
-      protocol: "TCP"
-      targetPort: "https"
-    - name: "smtp"
+      protocol: TCP
+      targetPort: https
+    - name: smtp
       port: 25
-      protocol: "TCP"
-      targetPort: "smtp"
-    - name: "smtps"
+      protocol: TCP
+      targetPort: smtp
+    - name: smtps
       port: 465
-      protocol: "TCP"
-      targetPort: "smtps"
-    - name: "submission"
+      protocol: TCP
+      targetPort: smtps
+    - name: submission
       port: 587
-      protocol: "TCP"
-      targetPort: "submission"
-    - name: "imaps"
+      protocol: TCP
+      targetPort: submission
+    - name: imaps
       port: 993
-      protocol: "TCP"
-      targetPort: "imaps"
+      protocol: TCP
+      targetPort: imaps
   selector:
-    app: "stalwart"
-    app.kubernetes.io/name: "stalwart"
-  type: "ClusterIP"
+    app: stalwart
+    app.kubernetes.io/name: stalwart
+  type: ClusterIP
 ---
-apiVersion: "gateway.networking.k8s.io/v1"
-kind: "TCPRoute"
+apiVersion: gateway.networking.k8s.io/v1
+kind: TCPRoute
 metadata:
-  name: "stalwart-smtp"
-  namespace: "stalwart"
+  name: stalwart-smtp
+  namespace: stalwart
 spec:
   parentRefs:
-    - name: "envoy-gateway"
-      namespace: "envoy-gateway-system"
-      sectionName: "smtp"
+    - name: envoy-gateway
+      namespace: envoy-gateway-system
+      sectionName: smtp
   rules:
     - backendRefs:
-        - name: "stalwart"
+        - name: stalwart
           port: 25
 ---
-apiVersion: "gateway.networking.k8s.io/v1"
-kind: "TCPRoute"
+apiVersion: gateway.networking.k8s.io/v1
+kind: TCPRoute
 metadata:
-  name: "stalwart-smtps"
-  namespace: "stalwart"
+  name: stalwart-smtps
+  namespace: stalwart
 spec:
   parentRefs:
-    - name: "envoy-gateway"
-      namespace: "envoy-gateway-system"
-      sectionName: "smtps"
+    - name: envoy-gateway
+      namespace: envoy-gateway-system
+      sectionName: smtps
   rules:
     - backendRefs:
-        - name: "stalwart"
+        - name: stalwart
           port: 465
 ---
-apiVersion: "gateway.networking.k8s.io/v1"
-kind: "TCPRoute"
+apiVersion: gateway.networking.k8s.io/v1
+kind: TCPRoute
 metadata:
-  name: "stalwart-submission"
-  namespace: "stalwart"
+  name: stalwart-submission
+  namespace: stalwart
 spec:
   parentRefs:
-    - name: "envoy-gateway"
-      namespace: "envoy-gateway-system"
-      sectionName: "submission"
+    - name: envoy-gateway
+      namespace: envoy-gateway-system
+      sectionName: submission
   rules:
     - backendRefs:
-        - name: "stalwart"
+        - name: stalwart
           port: 587
 ---
-apiVersion: "gateway.networking.k8s.io/v1"
-kind: "TCPRoute"
+apiVersion: gateway.networking.k8s.io/v1
+kind: TCPRoute
 metadata:
-  name: "stalwart-imaps"
-  namespace: "stalwart"
+  name: stalwart-imaps
+  namespace: stalwart
 spec:
   parentRefs:
-    - name: "envoy-gateway"
-      namespace: "envoy-gateway-system"
-      sectionName: "imaps"
+    - name: envoy-gateway
+      namespace: envoy-gateway-system
+      sectionName: imaps
   rules:
     - backendRefs:
-        - name: "stalwart"
+        - name: stalwart
           port: 993
 ---
-apiVersion: "v1"
-kind: "ConfigMap"
+apiVersion: v1
 data:
-  config.json: "{\n  \"@type\": \"PostgreSql\",\n  \"host\": \"postgresql-default-rw.databases.svc.cluster.local\",\n  \"port\": 5432,\n  \"database\": \"stalwart\",\n  \"authUsername\": \"stalwart\",\n  \"authSecret\": {\n    \"@type\": \"EnvironmentVariable\",\n    \"variableName\": \"STALWART_DB_PASSWORD\"\n  }\n}\n"
+  config.json: |
+    {
+      "@type": "PostgreSql",
+      "host": "postgresql-default-rw.databases.svc.cluster.local",
+      "port": 5432,
+      "database": "stalwart",
+      "authUsername": "stalwart",
+      "authSecret": {
+        "@type": "EnvironmentVariable",
+        "variableName": "STALWART_DB_PASSWORD"
+      }
+    }
 immutable: true
+kind: ConfigMap
 metadata:
   labels:
-    app: "stalwart"
-    app.kubernetes.io/name: "stalwart"
-  name: "stalwart-config-75c21d"
-  namespace: "stalwart"
+    app: stalwart
+    app.kubernetes.io/name: stalwart
+  name: stalwart-config-75c21d
+  namespace: stalwart
 ---
-apiVersion: "apps/v1"
-kind: "Deployment"
+apiVersion: apps/v1
+kind: Deployment
 metadata:
   annotations:
     reloader.stakater.com/auto: "true"
   labels:
-    app: "stalwart"
-    app.kubernetes.io/name: "stalwart"
-  name: "stalwart"
-  namespace: "stalwart"
+    app: stalwart
+    app.kubernetes.io/name: stalwart
+  name: stalwart
+  namespace: stalwart
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app: "stalwart"
-      app.kubernetes.io/name: "stalwart"
+      app: stalwart
+      app.kubernetes.io/name: stalwart
   strategy:
     rollingUpdate:
       maxSurge: 1
       maxUnavailable: 0
-    type: "RollingUpdate"
+    type: RollingUpdate
   template:
     metadata:
       labels:
-        app: "stalwart"
-        app.kubernetes.io/name: "stalwart"
+        app: stalwart
+        app.kubernetes.io/name: stalwart
     spec:
       automountServiceAccountToken: false
       containers:
         - args:
-            - "--config"
-            - "/opt/stalwart/etc/config.json"
+            - --config
+            - /opt/stalwart/etc/config.json
           env:
-            - name: "STALWART_DB_PASSWORD"
+            - name: STALWART_DB_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  key: "postgres_password"
-                  name: "stalwart-b99151"
-            - name: "STALWART_S3_ACCESS_KEY"
+                  key: postgres_password
+                  name: stalwart-b99151
+            - name: STALWART_S3_ACCESS_KEY
               valueFrom:
                 secretKeyRef:
-                  key: "s3_access_key"
-                  name: "stalwart-s3-credentials"
-            - name: "STALWART_S3_SECRET_KEY"
+                  key: s3_access_key
+                  name: stalwart-s3-credentials
+            - name: STALWART_S3_SECRET_KEY
               valueFrom:
                 secretKeyRef:
-                  key: "s3_secret_access_key"
-                  name: "stalwart-s3-credentials"
-            - name: "STALWART_SES_SMTP_USERNAME"
+                  key: s3_secret_access_key
+                  name: stalwart-s3-credentials
+            - name: STALWART_SES_SMTP_USERNAME
               valueFrom:
                 secretKeyRef:
-                  key: "ses_smtp_username"
-                  name: "stalwart-b99151"
-            - name: "STALWART_SES_SMTP_PASSWORD"
+                  key: ses_smtp_username
+                  name: stalwart-b99151
+            - name: STALWART_SES_SMTP_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  key: "ses_smtp_password"
-                  name: "stalwart-b99151"
-          image: "docker.io/stalwartlabs/stalwart:v0.16.27@sha256:c429b311c93db5606598abc1c68225a85a6953183848ae01bee9c6a98885836c"
-          imagePullPolicy: "IfNotPresent"
+                  key: ses_smtp_password
+                  name: stalwart-b99151
+          image: docker.io/stalwartlabs/stalwart:v0.16.27@sha256:c429b311c93db5606598abc1c68225a85a6953183848ae01bee9c6a98885836c
+          imagePullPolicy: IfNotPresent
           livenessProbe:
             httpGet:
-              path: "/healthz/live"
+              path: /healthz/live
               port: 8081
             initialDelaySeconds: 30
             periodSeconds: 10
-          name: "stalwart"
+          name: stalwart
           ports:
             - containerPort: 8080
-              name: "http"
+              name: http
             - containerPort: 443
-              name: "https"
+              name: https
             - containerPort: 25
-              name: "smtp"
+              name: smtp
             - containerPort: 465
-              name: "smtps"
+              name: smtps
             - containerPort: 587
-              name: "submission"
+              name: submission
             - containerPort: 993
-              name: "imaps"
+              name: imaps
           readinessProbe:
             httpGet:
-              path: "/healthz/ready"
+              path: /healthz/ready
               port: 8081
             initialDelaySeconds: 5
             periodSeconds: 10
           resizePolicy:
-            - resourceName: "cpu"
-              restartPolicy: "NotRequired"
-            - resourceName: "memory"
-              restartPolicy: "RestartContainer"
+            - resourceName: cpu
+              restartPolicy: NotRequired
+            - resourceName: memory
+              restartPolicy: RestartContainer
           resources:
             limits:
-              cpu: "500m"
-              memory: "256Mi"
+              cpu: 500m
+              memory: 256Mi
             requests:
-              cpu: "5m"
-              memory: "60Mi"
+              cpu: 5m
+              memory: 60Mi
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
               add:
-                - "NET_BIND_SERVICE"
+                - NET_BIND_SERVICE
               drop:
-                - "ALL"
+                - ALL
             runAsGroup: 2000
             runAsNonRoot: true
             runAsUser: 2000
             seccompProfile:
-              type: "RuntimeDefault"
+              type: RuntimeDefault
           startupProbe:
             failureThreshold: 20
             httpGet:
-              path: "/healthz/live"
+              path: /healthz/live
               port: 8081
             periodSeconds: 10
           volumeMounts:
-            - mountPath: "/opt/stalwart/etc/config.json"
-              name: "stalwart-config"
+            - mountPath: /opt/stalwart/etc/config.json
+              name: stalwart-config
               readOnly: true
-              subPath: "config.json"
-            - mountPath: "/tmp"
-              name: "tmp"
-            - mountPath: "/var/run/stalwart/tls"
-              name: "tls"
+              subPath: config.json
+            - mountPath: /tmp
+              name: tmp
+            - mountPath: /var/run/stalwart/tls
+              name: tls
               readOnly: true
-      serviceAccountName: "stalwart"
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccountName: stalwart
       topologySpreadConstraints:
         - labelSelector:
             matchLabels:
-              app: "stalwart"
-              app.kubernetes.io/name: "stalwart"
+              app: stalwart
+              app.kubernetes.io/name: stalwart
           maxSkew: 1
-          topologyKey: "kubernetes.io/hostname"
-          whenUnsatisfiable: "ScheduleAnyway"
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
       volumes:
         - configMap:
             items:
-              - key: "config.json"
-                path: "config.json"
-            name: "stalwart-config-75c21d"
-          name: "stalwart-config"
+              - key: config.json
+                path: config.json
+            name: stalwart-config-75c21d
+          name: stalwart-config
         - emptyDir: {}
-          name: "tmp"
-        - name: "tls"
+          name: tmp
+        - name: tls
           secret:
-            secretName: "stalwart-mx-tls"
+            secretName: stalwart-mx-tls
 ---
-apiVersion: "autoscaling.k8s.io/v1"
-kind: "VerticalPodAutoscaler"
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
 metadata:
   labels:
-    app: "stalwart"
-    app.kubernetes.io/name: "stalwart"
-  name: "stalwart"
-  namespace: "stalwart"
+    app: stalwart
+    app.kubernetes.io/name: stalwart
+  name: stalwart
+  namespace: stalwart
 spec:
   resourcePolicy:
     containerPolicies:
-      - containerName: "stalwart"
+      - containerName: stalwart
         controlledResources:
-          - "memory"
+          - memory
         maxAllowed:
-          cpu: "500m"
-          memory: "256Mi"
+          cpu: 500m
+          memory: 256Mi
         minAllowed:
-          cpu: "10m"
-          memory: "10Mi"
+          cpu: 10m
+          memory: 10Mi
   targetRef:
-    apiVersion: "apps/v1"
-    kind: "Deployment"
-    name: "stalwart"
+    apiVersion: apps/v1
+    kind: Deployment
+    name: stalwart
   updatePolicy:
-    updateMode: "Auto"
+    updateMode: Auto

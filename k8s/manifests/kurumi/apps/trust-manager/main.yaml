@@ -1,864 +1,974 @@
-apiVersion: "cert-manager.io/v1"
-kind: "Issuer"
+apiVersion: cert-manager.io/v1
+kind: Issuer
 metadata:
-  name: "trust-manager"
-  namespace: "cert-manager"
   labels:
-    app.kubernetes.io/instance: "trust-manager"
-    app.kubernetes.io/managed-by: "Helm"
-    app.kubernetes.io/name: "trust-manager"
-    app.kubernetes.io/version: "v0.26.0"
-    helm.sh/chart: "trust-manager-v0.26.0"
+    app.kubernetes.io/instance: trust-manager
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: trust-manager
+    app.kubernetes.io/version: v0.26.0
+    helm.sh/chart: trust-manager-v0.26.0
+  name: trust-manager
+  namespace: cert-manager
 spec:
   selfSigned: {}
 ---
-apiVersion: "cert-manager.io/v1"
-kind: "Certificate"
+apiVersion: cert-manager.io/v1
+kind: Certificate
 metadata:
-  name: "trust-manager"
-  namespace: "cert-manager"
   labels:
-    app.kubernetes.io/instance: "trust-manager"
-    app.kubernetes.io/managed-by: "Helm"
-    app.kubernetes.io/name: "trust-manager"
-    app.kubernetes.io/version: "v0.26.0"
-    helm.sh/chart: "trust-manager-v0.26.0"
+    app.kubernetes.io/instance: trust-manager
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: trust-manager
+    app.kubernetes.io/version: v0.26.0
+    helm.sh/chart: trust-manager-v0.26.0
+  name: trust-manager
+  namespace: cert-manager
 spec:
-  commonName: "trust-manager.cert-manager.svc"
+  commonName: trust-manager.cert-manager.svc
   dnsNames:
-    - "trust-manager.cert-manager.svc"
-  secretName: "trust-manager-tls"
+    - trust-manager.cert-manager.svc
+  issuerRef:
+    group: cert-manager.io
+    kind: Issuer
+    name: trust-manager
+  privateKey:
+    rotationPolicy: Always
+  revisionHistoryLimit: 1
+  secretName: trust-manager-tls
   secretTemplate:
     annotations:
       cert-manager.io/allow-direct-injection: "true"
-  privateKey:
-    rotationPolicy: "Always"
-  revisionHistoryLimit: 1
-  issuerRef:
-    name: "trust-manager"
-    kind: "Issuer"
-    group: "cert-manager.io"
 ---
-kind: "ClusterRole"
-apiVersion: "rbac.authorization.k8s.io/v1"
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
 metadata:
   labels:
-    app.kubernetes.io/instance: "trust-manager"
-    app.kubernetes.io/managed-by: "Helm"
-    app.kubernetes.io/name: "trust-manager"
-    app.kubernetes.io/version: "v0.26.0"
-    helm.sh/chart: "trust-manager-v0.26.0"
+    app.kubernetes.io/instance: trust-manager
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: trust-manager
+    app.kubernetes.io/version: v0.26.0
+    helm.sh/chart: trust-manager-v0.26.0
     rbac.authorization.k8s.io/aggregate-to-cluster-reader: "true"
-  name: "trust-manager-cluster-view"
+  name: trust-manager-cluster-view
 rules:
   - apiGroups:
-      - "trust.cert-manager.io"
+      - trust.cert-manager.io
     resources:
-      - "bundles"
+      - bundles
     verbs:
-      - "get"
-      - "list"
-      - "watch"
+      - get
+      - list
+      - watch
 ---
-kind: "ClusterRole"
-apiVersion: "rbac.authorization.k8s.io/v1"
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
 metadata:
   labels:
-    app.kubernetes.io/instance: "trust-manager"
-    app.kubernetes.io/managed-by: "Helm"
-    app.kubernetes.io/name: "trust-manager"
-    app.kubernetes.io/version: "v0.26.0"
-    helm.sh/chart: "trust-manager-v0.26.0"
-  name: "trust-manager"
+    app.kubernetes.io/instance: trust-manager
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: trust-manager
+    app.kubernetes.io/version: v0.26.0
+    helm.sh/chart: trust-manager-v0.26.0
+  name: trust-manager
 rules:
   - apiGroups:
-      - "trust.cert-manager.io"
+      - trust.cert-manager.io
     resources:
-      - "bundles"
+      - bundles
     verbs:
-      - "get"
-      - "list"
-      - "watch"
+      - get
+      - list
+      - watch
   - apiGroups:
-      - "trust.cert-manager.io"
+      - trust.cert-manager.io
     resources:
-      - "bundles/finalizers"
+      - bundles/finalizers
     verbs:
-      - "update"
+      - update
   - apiGroups:
-      - "trust.cert-manager.io"
+      - trust.cert-manager.io
     resources:
-      - "bundles/status"
+      - bundles/status
     verbs:
-      - "patch"
-  - apiGroups:
-      - ""
-    resources:
-      - "namespaces"
-    verbs:
-      - "get"
-      - "list"
-      - "watch"
+      - patch
   - apiGroups:
       - ""
     resources:
-      - "configmaps"
+      - namespaces
     verbs:
-      - "get"
-      - "list"
-      - "create"
-      - "patch"
-      - "watch"
-      - "delete"
+      - get
+      - list
+      - watch
   - apiGroups:
       - ""
-      - "events.k8s.io"
     resources:
-      - "events"
+      - configmaps
     verbs:
-      - "create"
-      - "patch"
+      - get
+      - list
+      - create
+      - patch
+      - watch
+      - delete
+  - apiGroups:
+      - ""
+      - events.k8s.io
+    resources:
+      - events
+    verbs:
+      - create
+      - patch
 ---
-kind: "ClusterRoleBinding"
-apiVersion: "rbac.authorization.k8s.io/v1"
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
 metadata:
   labels:
-    app.kubernetes.io/instance: "trust-manager"
-    app.kubernetes.io/managed-by: "Helm"
-    app.kubernetes.io/name: "trust-manager"
-    app.kubernetes.io/version: "v0.26.0"
-    helm.sh/chart: "trust-manager-v0.26.0"
-  name: "trust-manager"
+    app.kubernetes.io/instance: trust-manager
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: trust-manager
+    app.kubernetes.io/version: v0.26.0
+    helm.sh/chart: trust-manager-v0.26.0
+  name: trust-manager
 roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "ClusterRole"
-  name: "trust-manager"
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: trust-manager
 subjects:
-  - kind: "ServiceAccount"
-    name: "trust-manager"
-    namespace: "cert-manager"
+  - kind: ServiceAccount
+    name: trust-manager
+    namespace: cert-manager
 ---
-apiVersion: "apiextensions.k8s.io/v1"
-kind: "CustomResourceDefinition"
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
 metadata:
-  name: "bundles.trust.cert-manager.io"
   annotations:
-    helm.sh/resource-policy: "keep"
-    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
+    argocd.argoproj.io/sync-options: Prune=confirm,Delete=confirm
+    helm.sh/resource-policy: keep
   labels:
-    app.kubernetes.io/instance: "trust-manager"
-    app.kubernetes.io/managed-by: "Helm"
-    app.kubernetes.io/name: "trust-manager"
-    app.kubernetes.io/version: "v0.26.0"
-    helm.sh/chart: "trust-manager-v0.26.0"
+    app.kubernetes.io/instance: trust-manager
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: trust-manager
+    app.kubernetes.io/version: v0.26.0
+    helm.sh/chart: trust-manager-v0.26.0
+  name: bundles.trust.cert-manager.io
 spec:
-  group: "trust.cert-manager.io"
+  group: trust.cert-manager.io
   names:
-    kind: "Bundle"
-    listKind: "BundleList"
-    plural: "bundles"
-    singular: "bundle"
-  scope: "Cluster"
+    kind: Bundle
+    listKind: BundleList
+    plural: bundles
+    singular: bundle
+  scope: Cluster
   versions:
     - additionalPrinterColumns:
-        - description: "Bundle ConfigMap Target Key"
-          jsonPath: ".spec.target.configMap.key"
-          name: "ConfigMap Target"
-          type: "string"
-        - description: "Bundle Secret Target Key"
-          jsonPath: ".spec.target.secret.key"
-          name: "Secret Target"
-          type: "string"
-        - description: "Bundle has been synced"
-          jsonPath: ".status.conditions[?(@.type == \"Synced\")].status"
-          name: "Synced"
-          type: "string"
-        - description: "Reason Bundle has Synced status"
-          jsonPath: ".status.conditions[?(@.type == \"Synced\")].reason"
-          name: "Reason"
-          type: "string"
-        - description: "Timestamp Bundle was created"
-          jsonPath: ".metadata.creationTimestamp"
-          name: "Age"
-          type: "date"
-      name: "v1alpha1"
+        - description: Bundle ConfigMap Target Key
+          jsonPath: .spec.target.configMap.key
+          name: ConfigMap Target
+          type: string
+        - description: Bundle Secret Target Key
+          jsonPath: .spec.target.secret.key
+          name: Secret Target
+          type: string
+        - description: Bundle has been synced
+          jsonPath: .status.conditions[?(@.type == "Synced")].status
+          name: Synced
+          type: string
+        - description: Reason Bundle has Synced status
+          jsonPath: .status.conditions[?(@.type == "Synced")].reason
+          name: Reason
+          type: string
+        - description: Timestamp Bundle was created
+          jsonPath: .metadata.creationTimestamp
+          name: Age
+          type: date
+      name: v1alpha1
       schema:
         openAPIV3Schema:
           properties:
             apiVersion:
-              description: "APIVersion defines the versioned schema of this representation of an object.\nServers should convert recognized schemas to the latest internal value, and\nmay reject unrecognized values.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources"
-              type: "string"
+              description: |-
+                APIVersion defines the versioned schema of this representation of an object.
+                Servers should convert recognized schemas to the latest internal value, and
+                may reject unrecognized values.
+                More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
+              type: string
             kind:
-              description: "Kind is a string value representing the REST resource this object represents.\nServers may infer this from the endpoint the client submits requests to.\nCannot be updated.\nIn CamelCase.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds"
-              type: "string"
+              description: |-
+                Kind is a string value representing the REST resource this object represents.
+                Servers may infer this from the endpoint the client submits requests to.
+                Cannot be updated.
+                In CamelCase.
+                More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+              type: string
             metadata:
-              type: "object"
+              type: object
             spec:
-              description: "spec represents the desired state of the Bundle resource."
+              description: spec represents the desired state of the Bundle resource.
               properties:
                 sources:
-                  description: "sources is a set of references to data whose data will sync to the target."
+                  description: sources is a set of references to data whose data will sync to the target.
                   items:
-                    description: "BundleSource is the set of sources whose data will be appended and synced to\nthe BundleTarget in all Namespaces."
+                    description: |-
+                      BundleSource is the set of sources whose data will be appended and synced to
+                      the BundleTarget in all Namespaces.
                     properties:
                       configMap:
-                        description: "configMap is a reference (by name) to a ConfigMap's `data` key(s), or to a\nlist of ConfigMap's `data` key(s) using label selector, in the trust namespace."
+                        description: |-
+                          configMap is a reference (by name) to a ConfigMap's `data` key(s), or to a
+                          list of ConfigMap's `data` key(s) using label selector, in the trust namespace.
                         properties:
                           includeAllKeys:
-                            description: "includeAllKeys is a flag to include all keys in the object's `data` field to be used. False by default.\nThis field must not be true when `key` is set."
-                            type: "boolean"
+                            description: |-
+                              includeAllKeys is a flag to include all keys in the object's `data` field to be used. False by default.
+                              This field must not be true when `key` is set.
+                            type: boolean
                           key:
-                            description: "key of the entry in the object's `data` field to be used."
+                            description: key of the entry in the object's `data` field to be used.
                             maxLength: 253
                             minLength: 1
-                            type: "string"
+                            type: string
                           name:
-                            description: "name is the name of the source object in the trust namespace.\nThis field must be left empty when `selector` is set"
+                            description: |-
+                              name is the name of the source object in the trust namespace.
+                              This field must be left empty when `selector` is set
                             maxLength: 253
                             minLength: 1
-                            type: "string"
+                            type: string
                           selector:
-                            description: "selector is the label selector to use to fetch a list of objects. Must not be set\nwhen `name` is set."
+                            description: |-
+                              selector is the label selector to use to fetch a list of objects. Must not be set
+                              when `name` is set.
                             properties:
                               matchExpressions:
-                                description: "matchExpressions is a list of label selector requirements. The requirements are ANDed."
+                                description: matchExpressions is a list of label selector requirements. The requirements are ANDed.
                                 items:
-                                  description: "A label selector requirement is a selector that contains values, a key, and an operator that\nrelates the key and values."
+                                  description: |-
+                                    A label selector requirement is a selector that contains values, a key, and an operator that
+                                    relates the key and values.
                                   properties:
                                     key:
-                                      description: "key is the label key that the selector applies to."
-                                      type: "string"
+                                      description: key is the label key that the selector applies to.
+                                      type: string
                                     operator:
-                                      description: "operator represents a key's relationship to a set of values.\nValid operators are In, NotIn, Exists and DoesNotExist."
-                                      type: "string"
+                                      description: |-
+                                        operator represents a key's relationship to a set of values.
+                                        Valid operators are In, NotIn, Exists and DoesNotExist.
+                                      type: string
                                     values:
-                                      description: "values is an array of string values. If the operator is In or NotIn,\nthe values array must be non-empty. If the operator is Exists or DoesNotExist,\nthe values array must be empty. This array is replaced during a strategic\nmerge patch."
+                                      description: |-
+                                        values is an array of string values. If the operator is In or NotIn,
+                                        the values array must be non-empty. If the operator is Exists or DoesNotExist,
+                                        the values array must be empty. This array is replaced during a strategic
+                                        merge patch.
                                       items:
-                                        type: "string"
-                                      type: "array"
-                                      x-kubernetes-list-type: "atomic"
+                                        type: string
+                                      type: array
+                                      x-kubernetes-list-type: atomic
                                   required:
-                                    - "key"
-                                    - "operator"
-                                  type: "object"
-                                type: "array"
-                                x-kubernetes-list-type: "atomic"
+                                    - key
+                                    - operator
+                                  type: object
+                                type: array
+                                x-kubernetes-list-type: atomic
                               matchLabels:
                                 additionalProperties:
-                                  type: "string"
-                                description: "matchLabels is a map of {key,value} pairs. A single {key,value} in the matchLabels\nmap is equivalent to an element of matchExpressions, whose key field is \"key\", the\noperator is \"In\", and the values array contains only \"value\". The requirements are ANDed."
-                                type: "object"
-                            type: "object"
-                            x-kubernetes-map-type: "atomic"
-                        type: "object"
-                        x-kubernetes-map-type: "atomic"
+                                  type: string
+                                description: |-
+                                  matchLabels is a map of {key,value} pairs. A single {key,value} in the matchLabels
+                                  map is equivalent to an element of matchExpressions, whose key field is "key", the
+                                  operator is "In", and the values array contains only "value". The requirements are ANDed.
+                                type: object
+                            type: object
+                            x-kubernetes-map-type: atomic
+                        type: object
+                        x-kubernetes-map-type: atomic
                         x-kubernetes-validations:
-                          - message: "exactly one of the fields in [name selector] must be set"
-                            rule: "(has(self.name)?1:0)+(has(self.selector)?1:0) == 1"
+                          - message: exactly one of the fields in [name selector] must be set
+                            rule: (has(self.name)?1:0)+(has(self.selector)?1:0) == 1
                       inLine:
-                        description: "inLine is a simple string to append as the source data."
+                        description: inLine is a simple string to append as the source data.
                         maxLength: 1048576
                         minLength: 1
-                        type: "string"
+                        type: string
                       secret:
-                        description: "secret is a reference (by name) to a Secret's `data` key(s), or to a\nlist of Secret's `data` key(s) using label selector, in the trust namespace."
+                        description: |-
+                          secret is a reference (by name) to a Secret's `data` key(s), or to a
+                          list of Secret's `data` key(s) using label selector, in the trust namespace.
                         properties:
                           includeAllKeys:
-                            description: "includeAllKeys is a flag to include all keys in the object's `data` field to be used. False by default.\nThis field must not be true when `key` is set."
-                            type: "boolean"
+                            description: |-
+                              includeAllKeys is a flag to include all keys in the object's `data` field to be used. False by default.
+                              This field must not be true when `key` is set.
+                            type: boolean
                           key:
-                            description: "key of the entry in the object's `data` field to be used."
+                            description: key of the entry in the object's `data` field to be used.
                             maxLength: 253
                             minLength: 1
-                            type: "string"
+                            type: string
                           name:
-                            description: "name is the name of the source object in the trust namespace.\nThis field must be left empty when `selector` is set"
+                            description: |-
+                              name is the name of the source object in the trust namespace.
+                              This field must be left empty when `selector` is set
                             maxLength: 253
                             minLength: 1
-                            type: "string"
+                            type: string
                           selector:
-                            description: "selector is the label selector to use to fetch a list of objects. Must not be set\nwhen `name` is set."
+                            description: |-
+                              selector is the label selector to use to fetch a list of objects. Must not be set
+                              when `name` is set.
                             properties:
                               matchExpressions:
-                                description: "matchExpressions is a list of label selector requirements. The requirements are ANDed."
+                                description: matchExpressions is a list of label selector requirements. The requirements are ANDed.
                                 items:
-                                  description: "A label selector requirement is a selector that contains values, a key, and an operator that\nrelates the key and values."
+                                  description: |-
+                                    A label selector requirement is a selector that contains values, a key, and an operator that
+                                    relates the key and values.
                                   properties:
                                     key:
-                                      description: "key is the label key that the selector applies to."
-                                      type: "string"
+                                      description: key is the label key that the selector applies to.
+                                      type: string
                                     operator:
-                                      description: "operator represents a key's relationship to a set of values.\nValid operators are In, NotIn, Exists and DoesNotExist."
-                                      type: "string"
+                                      description: |-
+                                        operator represents a key's relationship to a set of values.
+                                        Valid operators are In, NotIn, Exists and DoesNotExist.
+                                      type: string
                                     values:
-                                      description: "values is an array of string values. If the operator is In or NotIn,\nthe values array must be non-empty. If the operator is Exists or DoesNotExist,\nthe values array must be empty. This array is replaced during a strategic\nmerge patch."
+                                      description: |-
+                                        values is an array of string values. If the operator is In or NotIn,
+                                        the values array must be non-empty. If the operator is Exists or DoesNotExist,
+                                        the values array must be empty. This array is replaced during a strategic
+                                        merge patch.
                                       items:
-                                        type: "string"
-                                      type: "array"
-                                      x-kubernetes-list-type: "atomic"
+                                        type: string
+                                      type: array
+                                      x-kubernetes-list-type: atomic
                                   required:
-                                    - "key"
-                                    - "operator"
-                                  type: "object"
-                                type: "array"
-                                x-kubernetes-list-type: "atomic"
+                                    - key
+                                    - operator
+                                  type: object
+                                type: array
+                                x-kubernetes-list-type: atomic
                               matchLabels:
                                 additionalProperties:
-                                  type: "string"
-                                description: "matchLabels is a map of {key,value} pairs. A single {key,value} in the matchLabels\nmap is equivalent to an element of matchExpressions, whose key field is \"key\", the\noperator is \"In\", and the values array contains only \"value\". The requirements are ANDed."
-                                type: "object"
-                            type: "object"
-                            x-kubernetes-map-type: "atomic"
-                        type: "object"
-                        x-kubernetes-map-type: "atomic"
+                                  type: string
+                                description: |-
+                                  matchLabels is a map of {key,value} pairs. A single {key,value} in the matchLabels
+                                  map is equivalent to an element of matchExpressions, whose key field is "key", the
+                                  operator is "In", and the values array contains only "value". The requirements are ANDed.
+                                type: object
+                            type: object
+                            x-kubernetes-map-type: atomic
+                        type: object
+                        x-kubernetes-map-type: atomic
                         x-kubernetes-validations:
-                          - message: "exactly one of the fields in [name selector] must be set"
-                            rule: "(has(self.name)?1:0)+(has(self.selector)?1:0) == 1"
+                          - message: exactly one of the fields in [name selector] must be set
+                            rule: (has(self.name)?1:0)+(has(self.selector)?1:0) == 1
                       useDefaultCAs:
-                        description: "useDefaultCAs indicates whether the default CA bundle should be used as a source.\nThe default CA bundle is available only if trust-manager was installed with\ndefault CA support enabled, either via the Helm chart or by starting the\ntrust-manager controller with the \"--default-package-location\" flag.\nIf default CA support was not enabled at startup, setting this field to true\nwill result in reconciliation failure.\nThe version of the default CA package used for this Bundle is reported in\nstatus.defaultCAVersion."
-                        type: "boolean"
-                    type: "object"
-                    x-kubernetes-map-type: "atomic"
+                        description: |-
+                          useDefaultCAs indicates whether the default CA bundle should be used as a source.
+                          The default CA bundle is available only if trust-manager was installed with
+                          default CA support enabled, either via the Helm chart or by starting the
+                          trust-manager controller with the "--default-package-location" flag.
+                          If default CA support was not enabled at startup, setting this field to true
+                          will result in reconciliation failure.
+                          The version of the default CA package used for this Bundle is reported in
+                          status.defaultCAVersion.
+                        type: boolean
+                    type: object
+                    x-kubernetes-map-type: atomic
                     x-kubernetes-validations:
-                      - message: "exactly one of the fields in [configMap secret inLine useDefaultCAs] must be set"
-                        rule: "(has(self.configMap)?1:0)+(has(self.secret)?1:0)+(has(self.inLine)?1:0)+(has(self.useDefaultCAs)?1:0) == 1"
+                      - message: exactly one of the fields in [configMap secret inLine useDefaultCAs] must be set
+                        rule: (has(self.configMap)?1:0)+(has(self.secret)?1:0)+(has(self.inLine)?1:0)+(has(self.useDefaultCAs)?1:0) == 1
                   maxItems: 100
                   minItems: 1
-                  type: "array"
-                  x-kubernetes-list-type: "atomic"
+                  type: array
+                  x-kubernetes-list-type: atomic
                 target:
-                  description: "target is the target location in all namespaces to sync source data to."
+                  description: target is the target location in all namespaces to sync source data to.
                   properties:
                     additionalFormats:
-                      description: "additionalFormats specifies any additional formats to write to the target"
+                      description: additionalFormats specifies any additional formats to write to the target
                       properties:
                         jks:
-                          description: "jks requests a JKS-formatted binary trust bundle to be written to the target.\nThe bundle has \"changeit\" as the default password.\nFor more information refer to this link https://cert-manager.io/docs/faq/#keystore-passwords\nFormat is deprecated: Writing JKS is subject for removal. Please migrate to PKCS12.\nPKCS#12 trust stores created by trust-manager are compatible with Java."
+                          description: |-
+                            jks requests a JKS-formatted binary trust bundle to be written to the target.
+                            The bundle has "changeit" as the default password.
+                            For more information refer to this link https://cert-manager.io/docs/faq/#keystore-passwords
+                            Format is deprecated: Writing JKS is subject for removal. Please migrate to PKCS12.
+                            PKCS#12 trust stores created by trust-manager are compatible with Java.
                           minProperties: 1
                           properties:
                             key:
-                              description: "key is the key of the entry in the object's `data` field to be used."
+                              description: key is the key of the entry in the object's `data` field to be used.
                               maxLength: 253
                               minLength: 1
-                              type: "string"
+                              type: string
                             password:
-                              default: "changeit"
-                              description: "password for JKS trust store"
+                              default: changeit
+                              description: password for JKS trust store
                               maxLength: 128
                               minLength: 1
-                              type: "string"
+                              type: string
                           required:
-                            - "key"
-                          type: "object"
-                          x-kubernetes-map-type: "atomic"
+                            - key
+                          type: object
+                          x-kubernetes-map-type: atomic
                         pkcs12:
-                          description: "pkcs12 requests a PKCS12-formatted binary trust bundle to be written to the target.\n\nThe bundle is by default created without a password.\nFor more information refer to this link https://cert-manager.io/docs/faq/#keystore-passwords"
+                          description: |-
+                            pkcs12 requests a PKCS12-formatted binary trust bundle to be written to the target.
+
+                            The bundle is by default created without a password.
+                            For more information refer to this link https://cert-manager.io/docs/faq/#keystore-passwords
                           minProperties: 1
                           properties:
                             key:
-                              description: "key is the key of the entry in the object's `data` field to be used."
+                              description: key is the key of the entry in the object's `data` field to be used.
                               maxLength: 253
                               minLength: 1
-                              type: "string"
+                              type: string
                             password:
                               default: ""
-                              description: "password for PKCS12 trust store"
+                              description: password for PKCS12 trust store
                               maxLength: 128
                               minLength: 0
-                              type: "string"
+                              type: string
                             profile:
-                              description: "profile specifies the certificate encryption algorithms and the HMAC algorithm\nused to create the PKCS12 trust store.\n\nIf provided, allowed values are:\n`LegacyRC2`: Deprecated. Not supported by default in OpenSSL 3 or Java 20.\n`LegacyDES`: Less secure algorithm. Use this option for maximal compatibility.\n`Modern2023`: Secure algorithm. Use this option in case you have to always use secure algorithms (e.g. because of company policy).\n\nDefault value is `LegacyRC2` for backward compatibility."
+                              description: |-
+                                profile specifies the certificate encryption algorithms and the HMAC algorithm
+                                used to create the PKCS12 trust store.
+
+                                If provided, allowed values are:
+                                `LegacyRC2`: Deprecated. Not supported by default in OpenSSL 3 or Java 20.
+                                `LegacyDES`: Less secure algorithm. Use this option for maximal compatibility.
+                                `Modern2023`: Secure algorithm. Use this option in case you have to always use secure algorithms (e.g. because of company policy).
+
+                                Default value is `LegacyRC2` for backward compatibility.
                               enum:
-                                - "LegacyRC2"
-                                - "LegacyDES"
-                                - "Modern2023"
-                              type: "string"
+                                - LegacyRC2
+                                - LegacyDES
+                                - Modern2023
+                              type: string
                           required:
-                            - "key"
-                          type: "object"
-                          x-kubernetes-map-type: "atomic"
-                      type: "object"
+                            - key
+                          type: object
+                          x-kubernetes-map-type: atomic
+                      type: object
                       x-kubernetes-validations:
-                        - message: "at least one of the fields in [jks pkcs12] must be set"
-                          rule: "has(self.jks)||has(self.pkcs12)"
+                        - message: at least one of the fields in [jks pkcs12] must be set
+                          rule: has(self.jks)||has(self.pkcs12)
                     configMap:
-                      description: "configMap is the target ConfigMap in Namespaces that all Bundle source\ndata will be synced to."
+                      description: |-
+                        configMap is the target ConfigMap in Namespaces that all Bundle source
+                        data will be synced to.
                       properties:
                         key:
-                          description: "key is the key of the entry in the object's `data` field to be used."
+                          description: key is the key of the entry in the object's `data` field to be used.
                           maxLength: 253
                           minLength: 1
-                          type: "string"
+                          type: string
                         metadata:
-                          description: "metadata is an optional set of labels and annotations to be copied to the target."
+                          description: metadata is an optional set of labels and annotations to be copied to the target.
                           minProperties: 1
                           properties:
                             annotations:
                               additionalProperties:
-                                type: "string"
-                              description: "annotations is a key value map to be copied to the target."
+                                type: string
+                              description: annotations is a key value map to be copied to the target.
                               minProperties: 1
-                              type: "object"
+                              type: object
                             labels:
                               additionalProperties:
-                                type: "string"
-                              description: "labels is a key value map to be copied to the target."
+                                type: string
+                              description: labels is a key value map to be copied to the target.
                               minProperties: 1
-                              type: "object"
-                          type: "object"
+                              type: object
+                          type: object
                       required:
-                        - "key"
-                      type: "object"
+                        - key
+                      type: object
                     namespaceSelector:
-                      description: "namespaceSelector will, if set, only sync the target resource in\nNamespaces which match the selector."
+                      description: |-
+                        namespaceSelector will, if set, only sync the target resource in
+                        Namespaces which match the selector.
                       properties:
                         matchExpressions:
-                          description: "matchExpressions is a list of label selector requirements. The requirements are ANDed."
+                          description: matchExpressions is a list of label selector requirements. The requirements are ANDed.
                           items:
-                            description: "A label selector requirement is a selector that contains values, a key, and an operator that\nrelates the key and values."
+                            description: |-
+                              A label selector requirement is a selector that contains values, a key, and an operator that
+                              relates the key and values.
                             properties:
                               key:
-                                description: "key is the label key that the selector applies to."
-                                type: "string"
+                                description: key is the label key that the selector applies to.
+                                type: string
                               operator:
-                                description: "operator represents a key's relationship to a set of values.\nValid operators are In, NotIn, Exists and DoesNotExist."
-                                type: "string"
+                                description: |-
+                                  operator represents a key's relationship to a set of values.
+                                  Valid operators are In, NotIn, Exists and DoesNotExist.
+                                type: string
                               values:
-                                description: "values is an array of string values. If the operator is In or NotIn,\nthe values array must be non-empty. If the operator is Exists or DoesNotExist,\nthe values array must be empty. This array is replaced during a strategic\nmerge patch."
+                                description: |-
+                                  values is an array of string values. If the operator is In or NotIn,
+                                  the values array must be non-empty. If the operator is Exists or DoesNotExist,
+                                  the values array must be empty. This array is replaced during a strategic
+                                  merge patch.
                                 items:
-                                  type: "string"
-                                type: "array"
-                                x-kubernetes-list-type: "atomic"
+                                  type: string
+                                type: array
+                                x-kubernetes-list-type: atomic
                             required:
-                              - "key"
-                              - "operator"
-                            type: "object"
-                          type: "array"
-                          x-kubernetes-list-type: "atomic"
+                              - key
+                              - operator
+                            type: object
+                          type: array
+                          x-kubernetes-list-type: atomic
                         matchLabels:
                           additionalProperties:
-                            type: "string"
-                          description: "matchLabels is a map of {key,value} pairs. A single {key,value} in the matchLabels\nmap is equivalent to an element of matchExpressions, whose key field is \"key\", the\noperator is \"In\", and the values array contains only \"value\". The requirements are ANDed."
-                          type: "object"
-                      type: "object"
-                      x-kubernetes-map-type: "atomic"
+                            type: string
+                          description: |-
+                            matchLabels is a map of {key,value} pairs. A single {key,value} in the matchLabels
+                            map is equivalent to an element of matchExpressions, whose key field is "key", the
+                            operator is "In", and the values array contains only "value". The requirements are ANDed.
+                          type: object
+                      type: object
+                      x-kubernetes-map-type: atomic
                     secret:
-                      description: "secret is the target Secret that all Bundle source data will be synced to.\nUsing Secrets as targets is only supported if enabled at trust-manager startup.\nBy default, trust-manager has no permissions for writing to secrets and can only read secrets in the trust namespace."
+                      description: |-
+                        secret is the target Secret that all Bundle source data will be synced to.
+                        Using Secrets as targets is only supported if enabled at trust-manager startup.
+                        By default, trust-manager has no permissions for writing to secrets and can only read secrets in the trust namespace.
                       properties:
                         key:
-                          description: "key is the key of the entry in the object's `data` field to be used."
+                          description: key is the key of the entry in the object's `data` field to be used.
                           maxLength: 253
                           minLength: 1
-                          type: "string"
+                          type: string
                         metadata:
-                          description: "metadata is an optional set of labels and annotations to be copied to the target."
+                          description: metadata is an optional set of labels and annotations to be copied to the target.
                           minProperties: 1
                           properties:
                             annotations:
                               additionalProperties:
-                                type: "string"
-                              description: "annotations is a key value map to be copied to the target."
+                                type: string
+                              description: annotations is a key value map to be copied to the target.
                               minProperties: 1
-                              type: "object"
+                              type: object
                             labels:
                               additionalProperties:
-                                type: "string"
-                              description: "labels is a key value map to be copied to the target."
+                                type: string
+                              description: labels is a key value map to be copied to the target.
                               minProperties: 1
-                              type: "object"
-                          type: "object"
+                              type: object
+                          type: object
                       required:
-                        - "key"
-                      type: "object"
-                  type: "object"
+                        - key
+                      type: object
+                  type: object
                   x-kubernetes-validations:
-                    - message: "at least one of the fields in [configMap secret] must be set"
-                      rule: "has(self.configMap)||has(self.secret)"
+                    - message: at least one of the fields in [configMap secret] must be set
+                      rule: has(self.configMap)||has(self.secret)
               required:
-                - "sources"
-              type: "object"
+                - sources
+              type: object
             status:
-              description: "status of the Bundle. This is set and managed automatically."
+              description: status of the Bundle. This is set and managed automatically.
               minProperties: 1
               properties:
                 conditions:
-                  description: "conditions represent the latest available observations of the Bundle's current state."
+                  description: conditions represent the latest available observations of the Bundle's current state.
                   items:
-                    description: "Condition contains details for one aspect of the current state of this API Resource."
+                    description: Condition contains details for one aspect of the current state of this API Resource.
                     properties:
                       lastTransitionTime:
-                        description: "lastTransitionTime is the last time the condition transitioned from one status to another.\nThis should be when the underlying condition changed.  If that is not known, then using the time when the API field changed is acceptable."
-                        format: "date-time"
-                        type: "string"
+                        description: |-
+                          lastTransitionTime is the last time the condition transitioned from one status to another.
+                          This should be when the underlying condition changed.  If that is not known, then using the time when the API field changed is acceptable.
+                        format: date-time
+                        type: string
                       message:
-                        description: "message is a human readable message indicating details about the transition.\nThis may be an empty string."
+                        description: |-
+                          message is a human readable message indicating details about the transition.
+                          This may be an empty string.
                         maxLength: 32768
-                        type: "string"
+                        type: string
                       observedGeneration:
-                        description: "observedGeneration represents the .metadata.generation that the condition was set based upon.\nFor instance, if .metadata.generation is currently 12, but the .status.conditions[x].observedGeneration is 9, the condition is out of date\nwith respect to the current state of the instance."
-                        format: "int64"
+                        description: |-
+                          observedGeneration represents the .metadata.generation that the condition was set based upon.
+                          For instance, if .metadata.generation is currently 12, but the .status.conditions[x].observedGeneration is 9, the condition is out of date
+                          with respect to the current state of the instance.
+                        format: int64
                         minimum: 0
-                        type: "integer"
+                        type: integer
                       reason:
-                        description: "reason contains a programmatic identifier indicating the reason for the condition's last transition.\nProducers of specific condition types may define expected values and meanings for this field,\nand whether the values are considered a guaranteed API.\nThe value should be a CamelCase string.\nThis field may not be empty."
+                        description: |-
+                          reason contains a programmatic identifier indicating the reason for the condition's last transition.
+                          Producers of specific condition types may define expected values and meanings for this field,
+                          and whether the values are considered a guaranteed API.
+                          The value should be a CamelCase string.
+                          This field may not be empty.
                         maxLength: 1024
                         minLength: 1
-                        pattern: "^[A-Za-z]([A-Za-z0-9_,:]*[A-Za-z0-9_])?$"
-                        type: "string"
+                        pattern: ^[A-Za-z]([A-Za-z0-9_,:]*[A-Za-z0-9_])?$
+                        type: string
                       status:
-                        description: "status of the condition, one of True, False, Unknown."
+                        description: status of the condition, one of True, False, Unknown.
                         enum:
                           - "True"
                           - "False"
-                          - "Unknown"
-                        type: "string"
+                          - Unknown
+                        type: string
                       type:
-                        description: "type of condition in CamelCase or in foo.example.com/CamelCase."
+                        description: type of condition in CamelCase or in foo.example.com/CamelCase.
                         maxLength: 316
-                        pattern: "^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*/)?(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])$"
-                        type: "string"
+                        pattern: ^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*/)?(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])$
+                        type: string
                     required:
-                      - "lastTransitionTime"
-                      - "message"
-                      - "reason"
-                      - "status"
-                      - "type"
-                    type: "object"
+                      - lastTransitionTime
+                      - message
+                      - reason
+                      - status
+                      - type
+                    type: object
                   maxItems: 10
                   minItems: 0
-                  type: "array"
+                  type: array
                   x-kubernetes-list-map-keys:
-                    - "type"
-                  x-kubernetes-list-type: "map"
+                    - type
+                  x-kubernetes-list-type: map
                 defaultCAVersion:
-                  description: "defaultCAVersion is the version of the default CA package used when resolving\nthe default CA source(s) for this Bundle (for example, when any source has\nuseDefaultCAs set to true), if applicable.\nBundles resolved from identical sets of default CA certificates will report\nthe same defaultCAVersion value."
+                  description: |-
+                    defaultCAVersion is the version of the default CA package used when resolving
+                    the default CA source(s) for this Bundle (for example, when any source has
+                    useDefaultCAs set to true), if applicable.
+                    Bundles resolved from identical sets of default CA certificates will report
+                    the same defaultCAVersion value.
                   maxLength: 253
                   minLength: 1
-                  type: "string"
-              type: "object"
+                  type: string
+              type: object
           required:
-            - "spec"
-          type: "object"
+            - spec
+          type: object
       served: true
       storage: true
       subresources:
         status: {}
 ---
-apiVersion: "apps/v1"
-kind: "Deployment"
+apiVersion: apps/v1
+kind: Deployment
 metadata:
-  name: "trust-manager"
-  namespace: "cert-manager"
   labels:
-    app.kubernetes.io/instance: "trust-manager"
-    app.kubernetes.io/managed-by: "Helm"
-    app.kubernetes.io/name: "trust-manager"
-    app.kubernetes.io/version: "v0.26.0"
-    helm.sh/chart: "trust-manager-v0.26.0"
+    app.kubernetes.io/instance: trust-manager
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: trust-manager
+    app.kubernetes.io/version: v0.26.0
+    helm.sh/chart: trust-manager-v0.26.0
+  name: trust-manager
+  namespace: cert-manager
 spec:
   replicas: 1
   revisionHistoryLimit: 10
   selector:
     matchLabels:
-      app: "trust-manager"
+      app: trust-manager
   template:
     metadata:
       labels:
-        app: "trust-manager"
-        app.kubernetes.io/instance: "trust-manager"
-        app.kubernetes.io/managed-by: "Helm"
-        app.kubernetes.io/name: "trust-manager"
-        app.kubernetes.io/version: "v0.26.0"
-        helm.sh/chart: "trust-manager-v0.26.0"
+        app: trust-manager
+        app.kubernetes.io/instance: trust-manager
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: trust-manager
+        app.kubernetes.io/version: v0.26.0
+        helm.sh/chart: trust-manager-v0.26.0
     spec:
-      serviceAccountName: "trust-manager"
       automountServiceAccountToken: true
-      initContainers:
-        - name: "cert-manager-package-debian"
-          image: "quay.io/jetstack/trust-pkg-debian-trixie:20250419-deb13u1.1"
-          imagePullPolicy: "IfNotPresent"
-          args:
-            - "/copyandmaybepause"
-            - "/debian-package"
-            - "/packages"
-          volumeMounts:
-            - mountPath: "/packages"
-              name: "packages"
-              readOnly: false
-          securityContext:
-            allowPrivilegeEscalation: false
-            capabilities:
-              drop:
-                - "ALL"
-            readOnlyRootFilesystem: true
-            runAsNonRoot: true
-            seccompProfile:
-              type: "RuntimeDefault"
       containers:
-        - name: "trust-manager"
-          image: "quay.io/jetstack/trust-manager:v0.26.0"
-          imagePullPolicy: "IfNotPresent"
+        - args:
+            - --log-format=text
+            - --log-level=1
+            - --metrics-port=9402
+            - --readiness-probe-port=6060
+            - --readiness-probe-path=/readyz
+            - --leader-elect=true
+            - --leader-election-lease-duration=15s
+            - --leader-election-renew-deadline=10s
+            - --trust-namespace=cert-manager
+            - --webhook-host=0.0.0.0
+            - --webhook-port=6443
+            - --webhook-certificate-dir=/tls
+            - --default-package-location=/packages/cert-manager-package-debian.json
+          image: quay.io/jetstack/trust-manager:v0.26.0
+          imagePullPolicy: IfNotPresent
+          name: trust-manager
           ports:
             - containerPort: 6443
-              name: "webhook"
+              name: webhook
             - containerPort: 9402
-              name: "metrics"
+              name: metrics
           readinessProbe:
             httpGet:
+              path: /readyz
               port: 6060
-              path: "/readyz"
             initialDelaySeconds: 3
             periodSeconds: 7
-          args:
-            - "--log-format=text"
-            - "--log-level=1"
-            - "--metrics-port=9402"
-            - "--readiness-probe-port=6060"
-            - "--readiness-probe-path=/readyz"
-            - "--leader-elect=true"
-            - "--leader-election-lease-duration=15s"
-            - "--leader-election-renew-deadline=10s"
-            - "--trust-namespace=cert-manager"
-            - "--webhook-host=0.0.0.0"
-            - "--webhook-port=6443"
-            - "--webhook-certificate-dir=/tls"
-            - "--default-package-location=/packages/cert-manager-package-debian.json"
-          volumeMounts:
-            - mountPath: "/tls"
-              name: "tls"
-              readOnly: true
-            - mountPath: "/packages"
-              name: "packages"
-              readOnly: true
           resources:
             limits:
-              cpu: "100m"
-              memory: "128Mi"
+              cpu: 100m
+              memory: 128Mi
             requests:
-              cpu: "5m"
-              memory: "32Mi"
+              cpu: 5m
+              memory: 32Mi
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
               drop:
-                - "ALL"
+                - ALL
             readOnlyRootFilesystem: true
             runAsNonRoot: true
             seccompProfile:
-              type: "RuntimeDefault"
+              type: RuntimeDefault
+          volumeMounts:
+            - mountPath: /tls
+              name: tls
+              readOnly: true
+            - mountPath: /packages
+              name: packages
+              readOnly: true
+      initContainers:
+        - args:
+            - /copyandmaybepause
+            - /debian-package
+            - /packages
+          image: quay.io/jetstack/trust-pkg-debian-trixie:20250419-deb13u1.1
+          imagePullPolicy: IfNotPresent
+          name: cert-manager-package-debian
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            seccompProfile:
+              type: RuntimeDefault
+          volumeMounts:
+            - mountPath: /packages
+              name: packages
+              readOnly: false
       nodeSelector:
-        kubernetes.io/os: "linux"
+        kubernetes.io/os: linux
+      serviceAccountName: trust-manager
       volumes:
-        - name: "packages"
-          emptyDir:
-            sizeLimit: "50M"
-        - name: "tls"
+        - emptyDir:
+            sizeLimit: 50M
+          name: packages
+        - name: tls
           secret:
             defaultMode: 420
-            secretName: "trust-manager-tls"
+            secretName: trust-manager-tls
 ---
-apiVersion: "v1"
-kind: "Service"
+apiVersion: v1
+kind: Service
 metadata:
-  name: "trust-manager-metrics"
-  namespace: "cert-manager"
   labels:
-    app: "trust-manager"
-    app.kubernetes.io/component: "metrics"
-    app.kubernetes.io/instance: "trust-manager"
-    app.kubernetes.io/managed-by: "Helm"
-    app.kubernetes.io/name: "trust-manager"
-    app.kubernetes.io/version: "v0.26.0"
-    helm.sh/chart: "trust-manager-v0.26.0"
+    app: trust-manager
+    app.kubernetes.io/component: metrics
+    app.kubernetes.io/instance: trust-manager
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: trust-manager
+    app.kubernetes.io/version: v0.26.0
+    helm.sh/chart: trust-manager-v0.26.0
+  name: trust-manager-metrics
+  namespace: cert-manager
 spec:
-  type: "ClusterIP"
   ports:
-    - port: 9402
+    - name: metrics
+      port: 9402
+      protocol: TCP
       targetPort: 9402
-      protocol: "TCP"
-      name: "metrics"
   selector:
-    app: "trust-manager"
+    app: trust-manager
+  type: ClusterIP
 ---
-apiVersion: "monitoring.coreos.com/v1"
-kind: "ServiceMonitor"
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
 metadata:
-  name: "trust-manager"
-  namespace: "cert-manager"
   labels:
-    app: "trust-manager"
-    app.kubernetes.io/instance: "trust-manager"
-    app.kubernetes.io/managed-by: "Helm"
-    app.kubernetes.io/name: "trust-manager"
-    app.kubernetes.io/version: "v0.26.0"
-    helm.sh/chart: "trust-manager-v0.26.0"
-    prometheus: "default"
+    app: trust-manager
+    app.kubernetes.io/instance: trust-manager
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: trust-manager
+    app.kubernetes.io/version: v0.26.0
+    helm.sh/chart: trust-manager-v0.26.0
+    prometheus: default
+  name: trust-manager
+  namespace: cert-manager
 spec:
-  jobLabel: "trust-manager"
-  selector:
-    matchLabels:
-      app: "trust-manager"
-      app.kubernetes.io/component: "metrics"
+  endpoints:
+    - interval: 10s
+      path: /metrics
+      scrapeTimeout: 5s
+      targetPort: 9402
+  jobLabel: trust-manager
   namespaceSelector:
     matchNames:
-      - "cert-manager"
-  endpoints:
-    - targetPort: 9402
-      path: "/metrics"
-      interval: "10s"
-      scrapeTimeout: "5s"
+      - cert-manager
+  selector:
+    matchLabels:
+      app: trust-manager
+      app.kubernetes.io/component: metrics
 ---
-kind: "Role"
-apiVersion: "rbac.authorization.k8s.io/v1"
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
 metadata:
-  name: "trust-manager"
-  namespace: "cert-manager"
   labels:
-    app.kubernetes.io/instance: "trust-manager"
-    app.kubernetes.io/managed-by: "Helm"
-    app.kubernetes.io/name: "trust-manager"
-    app.kubernetes.io/version: "v0.26.0"
-    helm.sh/chart: "trust-manager-v0.26.0"
+    app.kubernetes.io/instance: trust-manager
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: trust-manager
+    app.kubernetes.io/version: v0.26.0
+    helm.sh/chart: trust-manager-v0.26.0
+  name: trust-manager
+  namespace: cert-manager
 rules:
   - apiGroups:
       - ""
     resources:
-      - "secrets"
+      - secrets
     verbs:
-      - "get"
-      - "list"
-      - "watch"
+      - get
+      - list
+      - watch
 ---
-kind: "Role"
-apiVersion: "rbac.authorization.k8s.io/v1"
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
 metadata:
-  name: "trust-manager:leaderelection"
-  namespace: "cert-manager"
   labels:
-    app.kubernetes.io/instance: "trust-manager"
-    app.kubernetes.io/managed-by: "Helm"
-    app.kubernetes.io/name: "trust-manager"
-    app.kubernetes.io/version: "v0.26.0"
-    helm.sh/chart: "trust-manager-v0.26.0"
+    app.kubernetes.io/instance: trust-manager
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: trust-manager
+    app.kubernetes.io/version: v0.26.0
+    helm.sh/chart: trust-manager-v0.26.0
+  name: trust-manager:leaderelection
+  namespace: cert-manager
 rules:
   - apiGroups:
-      - "coordination.k8s.io"
+      - coordination.k8s.io
     resources:
-      - "leases"
+      - leases
     verbs:
-      - "get"
-      - "create"
-      - "update"
-      - "watch"
-      - "list"
+      - get
+      - create
+      - update
+      - watch
+      - list
 ---
-kind: "RoleBinding"
-apiVersion: "rbac.authorization.k8s.io/v1"
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
 metadata:
-  name: "trust-manager"
-  namespace: "cert-manager"
   labels:
-    app.kubernetes.io/instance: "trust-manager"
-    app.kubernetes.io/managed-by: "Helm"
-    app.kubernetes.io/name: "trust-manager"
-    app.kubernetes.io/version: "v0.26.0"
-    helm.sh/chart: "trust-manager-v0.26.0"
+    app.kubernetes.io/instance: trust-manager
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: trust-manager
+    app.kubernetes.io/version: v0.26.0
+    helm.sh/chart: trust-manager-v0.26.0
+  name: trust-manager
+  namespace: cert-manager
 roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "Role"
-  name: "trust-manager"
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: trust-manager
 subjects:
-  - kind: "ServiceAccount"
-    name: "trust-manager"
-    namespace: "cert-manager"
+  - kind: ServiceAccount
+    name: trust-manager
+    namespace: cert-manager
 ---
-kind: "RoleBinding"
-apiVersion: "rbac.authorization.k8s.io/v1"
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
 metadata:
-  name: "trust-manager:leaderelection"
-  namespace: "cert-manager"
   labels:
-    app.kubernetes.io/instance: "trust-manager"
-    app.kubernetes.io/managed-by: "Helm"
-    app.kubernetes.io/name: "trust-manager"
-    app.kubernetes.io/version: "v0.26.0"
-    helm.sh/chart: "trust-manager-v0.26.0"
+    app.kubernetes.io/instance: trust-manager
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: trust-manager
+    app.kubernetes.io/version: v0.26.0
+    helm.sh/chart: trust-manager-v0.26.0
+  name: trust-manager:leaderelection
+  namespace: cert-manager
 roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "Role"
-  name: "trust-manager:leaderelection"
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: trust-manager:leaderelection
 subjects:
-  - kind: "ServiceAccount"
-    name: "trust-manager"
-    namespace: "cert-manager"
+  - kind: ServiceAccount
+    name: trust-manager
+    namespace: cert-manager
 ---
-apiVersion: "v1"
-kind: "ServiceAccount"
+apiVersion: v1
 automountServiceAccountToken: true
+kind: ServiceAccount
 metadata:
-  name: "trust-manager"
-  namespace: "cert-manager"
   labels:
-    app.kubernetes.io/instance: "trust-manager"
-    app.kubernetes.io/managed-by: "Helm"
-    app.kubernetes.io/name: "trust-manager"
-    app.kubernetes.io/version: "v0.26.0"
-    helm.sh/chart: "trust-manager-v0.26.0"
+    app.kubernetes.io/instance: trust-manager
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: trust-manager
+    app.kubernetes.io/version: v0.26.0
+    helm.sh/chart: trust-manager-v0.26.0
+  name: trust-manager
+  namespace: cert-manager
 ---
-apiVersion: "v1"
-kind: "Service"
+apiVersion: v1
+kind: Service
 metadata:
-  name: "trust-manager"
-  namespace: "cert-manager"
   labels:
-    app: "trust-manager"
-    app.kubernetes.io/instance: "trust-manager"
-    app.kubernetes.io/managed-by: "Helm"
-    app.kubernetes.io/name: "trust-manager"
-    app.kubernetes.io/version: "v0.26.0"
-    helm.sh/chart: "trust-manager-v0.26.0"
+    app: trust-manager
+    app.kubernetes.io/instance: trust-manager
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: trust-manager
+    app.kubernetes.io/version: v0.26.0
+    helm.sh/chart: trust-manager-v0.26.0
+  name: trust-manager
+  namespace: cert-manager
 spec:
-  type: "ClusterIP"
   ports:
-    - port: 443
+    - name: webhook
+      port: 443
+      protocol: TCP
       targetPort: 6443
-      protocol: "TCP"
-      name: "webhook"
   selector:
-    app: "trust-manager"
+    app: trust-manager
+  type: ClusterIP
 ---
-apiVersion: "admissionregistration.k8s.io/v1"
-kind: "ValidatingWebhookConfiguration"
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingWebhookConfiguration
 metadata:
-  name: "trust-manager"
-  labels:
-    app: "trust-manager"
-    app.kubernetes.io/instance: "trust-manager"
-    app.kubernetes.io/managed-by: "Helm"
-    app.kubernetes.io/name: "trust-manager"
-    app.kubernetes.io/version: "v0.26.0"
-    helm.sh/chart: "trust-manager-v0.26.0"
   annotations:
-    cert-manager.io/inject-ca-from-secret: "cert-manager/trust-manager-tls"
+    cert-manager.io/inject-ca-from-secret: cert-manager/trust-manager-tls
+  labels:
+    app: trust-manager
+    app.kubernetes.io/instance: trust-manager
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: trust-manager
+    app.kubernetes.io/version: v0.26.0
+    helm.sh/chart: trust-manager-v0.26.0
+  name: trust-manager
 webhooks:
-  - name: "trust.cert-manager.io"
-    rules:
-      - apiGroups:
-          - "trust.cert-manager.io"
-        apiVersions:
-          - "v1alpha1"
-        operations:
-          - "CREATE"
-          - "UPDATE"
-        resources:
-          - "bundles"
-    admissionReviewVersions:
-      - "v1"
-    timeoutSeconds: 5
-    failurePolicy: "Fail"
-    sideEffects: "None"
+  - admissionReviewVersions:
+      - v1
     clientConfig:
       service:
-        name: "trust-manager"
-        namespace: "cert-manager"
-        path: "/validate-trust-cert-manager-io-v1alpha1-bundle"
+        name: trust-manager
+        namespace: cert-manager
+        path: /validate-trust-cert-manager-io-v1alpha1-bundle
+    failurePolicy: Fail
+    name: trust.cert-manager.io
+    rules:
+      - apiGroups:
+          - trust.cert-manager.io
+        apiVersions:
+          - v1alpha1
+        operations:
+          - CREATE
+          - UPDATE
+        resources:
+          - bundles
+    sideEffects: None
+    timeoutSeconds: 5

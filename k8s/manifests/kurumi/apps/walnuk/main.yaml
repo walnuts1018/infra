@@ -1,669 +1,669 @@
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
 metadata:
-  name: "scylla-cluster-local-serving-ca"
-  namespace: "walnuk"
+  name: scylla-cluster-local-serving-ca
+  namespace: walnuk
 spec:
   dataFrom:
     - extract:
-        key: "scylla-cluster-local-serving-ca"
-  refreshInterval: "1h"
+        key: scylla-cluster-local-serving-ca
+  refreshInterval: 1h
   secretStoreRef:
-    kind: "SecretStore"
-    name: "scylla-client-cert"
+    kind: SecretStore
+    name: scylla-client-cert
   target:
-    name: "scylla-cluster-local-serving-ca"
+    name: scylla-cluster-local-serving-ca
 ---
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
 metadata:
-  name: "scylla-cluster-local-client-ca"
-  namespace: "walnuk"
+  name: scylla-cluster-local-client-ca
+  namespace: walnuk
 spec:
   dataFrom:
     - extract:
-        key: "scylla-cluster-local-client-ca"
-  refreshInterval: "1h"
+        key: scylla-cluster-local-client-ca
+  refreshInterval: 1h
   secretStoreRef:
-    kind: "SecretStore"
-    name: "scylla-client-cert"
+    kind: SecretStore
+    name: scylla-client-cert
   target:
-    name: "scylla-cluster-local-client-ca"
+    name: scylla-cluster-local-client-ca
 ---
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "Role"
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
 metadata:
-  name: "walnuk-read-scylla-client-cert"
-  namespace: "databases"
+  name: walnuk-read-scylla-client-cert
+  namespace: databases
 rules:
   - apiGroups:
       - ""
     resourceNames:
-      - "scylla-cluster-local-client-ca"
-      - "scylla-cluster-local-serving-ca"
+      - scylla-cluster-local-client-ca
+      - scylla-cluster-local-serving-ca
     resources:
-      - "secrets"
+      - secrets
     verbs:
-      - "get"
+      - get
 ---
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "RoleBinding"
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
 metadata:
-  name: "walnuk-read-scylla-client-cert"
-  namespace: "databases"
+  name: walnuk-read-scylla-client-cert
+  namespace: databases
 roleRef:
-  kind: "Role"
-  name: "walnuk-read-scylla-client-cert"
-  apiGroup: "rbac.authorization.k8s.io"
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: walnuk-read-scylla-client-cert
 subjects:
-  - kind: "ServiceAccount"
-    name: "walnuk-scylla-secret-reader"
-    namespace: "walnuk"
+  - kind: ServiceAccount
+    name: walnuk-scylla-secret-reader
+    namespace: walnuk
 ---
-apiVersion: "v1"
-kind: "ServiceAccount"
+apiVersion: v1
+kind: ServiceAccount
 metadata:
-  name: "walnuk-scylla-secret-reader"
-  namespace: "walnuk"
+  name: walnuk-scylla-secret-reader
+  namespace: walnuk
 ---
-apiVersion: "external-secrets.io/v1"
-kind: "SecretStore"
+apiVersion: external-secrets.io/v1
+kind: SecretStore
 metadata:
-  name: "scylla-client-cert"
-  namespace: "walnuk"
+  name: scylla-client-cert
+  namespace: walnuk
 spec:
   provider:
     kubernetes:
       auth:
         serviceAccount:
-          name: "walnuk-scylla-secret-reader"
-          namespace: "walnuk"
-      remoteNamespace: "databases"
+          name: walnuk-scylla-secret-reader
+          namespace: walnuk
+      remoteNamespace: databases
       server:
         caProvider:
-          name: "kube-root-ca.crt"
-          key: "ca.crt"
-          type: "ConfigMap"
-        url: "https://kubernetes.default.svc"
+          key: ca.crt
+          name: kube-root-ca.crt
+          type: ConfigMap
+        url: https://kubernetes.default.svc
 ---
-apiVersion: "apps/v1"
-kind: "Deployment"
+apiVersion: apps/v1
+kind: Deployment
 metadata:
-  name: "walnuk-backend"
-  namespace: "walnuk"
   labels:
-    app: "walnuk-backend"
-    app.kubernetes.io/name: "walnuk-backend"
+    app: walnuk-backend
+    app.kubernetes.io/name: walnuk-backend
+  name: walnuk-backend
+  namespace: walnuk
 spec:
   selector:
     matchLabels:
-      app: "walnuk-backend"
-      app.kubernetes.io/name: "walnuk-backend"
+      app: walnuk-backend
+      app.kubernetes.io/name: walnuk-backend
   template:
     metadata:
       labels:
-        app: "walnuk-backend"
-        app.kubernetes.io/name: "walnuk-backend"
+        app: walnuk-backend
+        app.kubernetes.io/name: walnuk-backend
     spec:
       automountServiceAccountToken: false
       containers:
-        - name: "apiserver"
-          env:
-            - name: "OTEL_EXPORTER_OTLP_ENDPOINT"
-              value: "http://default-collector.opentelemetry-collector.svc.cluster.local:4317"
-            - name: "SCYLLA_CA_CERT_PATH"
-              value: "/etc/certs/scylla-db/ca.crt"
-            - name: "SCYLLA_CLIENT_CERT_PATH"
-              value: "/etc/certs/scylla-db-client/tls.crt"
-            - name: "SCYLLA_CLIENT_KEY_PATH"
-              value: "/etc/certs/scylla-db-client/tls.key"
-            - name: "SCYLLA_URL"
-              value: "scylla-cluster-client.databases.svc.cluster.local:9142"
-            - name: "SCYLLA_USER"
+        - env:
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: http://default-collector.opentelemetry-collector.svc.cluster.local:4317
+            - name: SCYLLA_CA_CERT_PATH
+              value: /etc/certs/scylla-db/ca.crt
+            - name: SCYLLA_CLIENT_CERT_PATH
+              value: /etc/certs/scylla-db-client/tls.crt
+            - name: SCYLLA_CLIENT_KEY_PATH
+              value: /etc/certs/scylla-db-client/tls.key
+            - name: SCYLLA_URL
+              value: scylla-cluster-client.databases.svc.cluster.local:9142
+            - name: SCYLLA_USER
               valueFrom:
                 secretKeyRef:
-                  name: "walnuk-51af8a"
-                  key: "scylladb_username"
-            - name: "SCYLLA_PASSWORD"
+                  key: scylladb_username
+                  name: walnuk-51af8a
+            - name: SCYLLA_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: "walnuk-51af8a"
-                  key: "scylladb_password"
-            - name: "RUST_BACKTRACE"
+                  key: scylladb_password
+                  name: walnuk-51af8a
+            - name: RUST_BACKTRACE
               value: "1"
-          image: "ghcr.io/walnuts1018/walnuk-backend:v0.0.179@sha256:27de62b0ac70e2dd71eaede12d9fa919479c9d80bd67dca03ee7f3b50b9ea8f8"
-          imagePullPolicy: "IfNotPresent"
+          image: ghcr.io/walnuts1018/walnuk-backend:v0.0.179@sha256:27de62b0ac70e2dd71eaede12d9fa919479c9d80bd67dca03ee7f3b50b9ea8f8
+          imagePullPolicy: IfNotPresent
           livenessProbe:
             httpGet:
-              path: "/health/livez"
+              path: /health/livez
               port: 8080
+          name: apiserver
           ports:
             - containerPort: 8080
           readinessProbe:
             httpGet:
-              path: "/health/readyz"
+              path: /health/readyz
               port: 8080
           resizePolicy:
-            - resourceName: "cpu"
-              restartPolicy: "NotRequired"
-            - resourceName: "memory"
-              restartPolicy: "RestartContainer"
+            - resourceName: cpu
+              restartPolicy: NotRequired
+            - resourceName: memory
+              restartPolicy: RestartContainer
           resources:
             limits:
-              cpu: "200m"
-              memory: "256Mi"
+              cpu: 200m
+              memory: 256Mi
             requests:
-              cpu: "10m"
-              memory: "32Mi"
+              cpu: 10m
+              memory: 32Mi
           securityContext:
             allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: true
             capabilities:
-              drop:
-                - "ALL"
               add:
-                - "NET_BIND_SERVICE"
+                - NET_BIND_SERVICE
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
             runAsNonRoot: true
             seccompProfile:
-              type: "RuntimeDefault"
+              type: RuntimeDefault
           volumeMounts:
-            - name: "tmp"
-              mountPath: "/tmp"
-            - name: "scylla-db-ca-cert"
-              mountPath: "/etc/certs/scylla-db"
+            - mountPath: /tmp
+              name: tmp
+            - mountPath: /etc/certs/scylla-db
+              name: scylla-db-ca-cert
               readOnly: true
-            - name: "scylla-db-client-cert"
-              mountPath: "/etc/certs/scylla-db-client"
+            - mountPath: /etc/certs/scylla-db-client
+              name: scylla-db-client-cert
               readOnly: true
-      priorityClassName: "high"
+      priorityClassName: high
       securityContext:
-        runAsNonRoot: true
         runAsGroup: 65532
+        runAsNonRoot: true
         runAsUser: 65532
       topologySpreadConstraints:
         - labelSelector:
             matchLabels:
-              app: "walnuk-backend"
-              app.kubernetes.io/name: "walnuk-backend"
+              app: walnuk-backend
+              app.kubernetes.io/name: walnuk-backend
           maxSkew: 1
-          topologyKey: "kubernetes.io/hostname"
-          whenUnsatisfiable: "ScheduleAnyway"
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
       volumes:
-        - name: "tmp"
-          emptyDir: {}
-        - name: "scylla-db-ca-cert"
+        - emptyDir: {}
+          name: tmp
+        - name: scylla-db-ca-cert
           secret:
             items:
-              - key: "tls.crt"
-                path: "ca.crt"
-            secretName: "scylla-cluster-local-serving-ca"
-        - name: "scylla-db-client-cert"
+              - key: tls.crt
+                path: ca.crt
+            secretName: scylla-cluster-local-serving-ca
+        - name: scylla-db-client-cert
           secret:
             items:
-              - key: "tls.crt"
-                path: "tls.crt"
-              - key: "tls.key"
-                path: "tls.key"
-            secretName: "scylla-cluster-local-client-ca"
+              - key: tls.crt
+                path: tls.crt
+              - key: tls.key
+                path: tls.key
+            secretName: scylla-cluster-local-client-ca
 ---
-apiVersion: "apps/v1"
-kind: "Deployment"
+apiVersion: apps/v1
+kind: Deployment
 metadata:
-  name: "walnuk-frontend"
-  namespace: "walnuk"
   labels:
-    app: "walnuk-frontend"
-    app.kubernetes.io/name: "walnuk-frontend"
+    app: walnuk-frontend
+    app.kubernetes.io/name: walnuk-frontend
+  name: walnuk-frontend
+  namespace: walnuk
 spec:
   replicas: 2
   selector:
     matchLabels:
-      app: "walnuk-frontend"
-      app.kubernetes.io/name: "walnuk-frontend"
+      app: walnuk-frontend
+      app.kubernetes.io/name: walnuk-frontend
   template:
     metadata:
       labels:
-        app: "walnuk-frontend"
-        app.kubernetes.io/name: "walnuk-frontend"
+        app: walnuk-frontend
+        app.kubernetes.io/name: walnuk-frontend
     spec:
       automountServiceAccountToken: false
       containers:
-        - name: "next"
-          env:
-            - name: "OTEL_EXPORTER_OTLP_ENDPOINT"
-              value: "http://default-collector.opentelemetry-collector.svc.cluster.local:4317"
-            - name: "API_ENDPOINT"
-              value: "http://walnuk-backend.walnuk.svc.cluster.local:8080"
-          image: "ghcr.io/walnuts1018/walnuk-frontend:v0.0.179@sha256:61f2b62982b26ab96ebdbea11f5e90a06cb2b04d13dbd983f1113deb19fdd142"
-          imagePullPolicy: "IfNotPresent"
+        - env:
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: http://default-collector.opentelemetry-collector.svc.cluster.local:4317
+            - name: API_ENDPOINT
+              value: http://walnuk-backend.walnuk.svc.cluster.local:8080
+          image: ghcr.io/walnuts1018/walnuk-frontend:v0.0.179@sha256:61f2b62982b26ab96ebdbea11f5e90a06cb2b04d13dbd983f1113deb19fdd142
+          imagePullPolicy: IfNotPresent
           livenessProbe:
             httpGet:
-              path: "/"
+              path: /
               port: 3000
+          name: next
           ports:
             - containerPort: 3000
           resizePolicy:
-            - resourceName: "cpu"
-              restartPolicy: "NotRequired"
-            - resourceName: "memory"
-              restartPolicy: "RestartContainer"
+            - resourceName: cpu
+              restartPolicy: NotRequired
+            - resourceName: memory
+              restartPolicy: RestartContainer
           resources:
             limits:
-              cpu: "500m"
-              memory: "512Mi"
+              cpu: 500m
+              memory: 512Mi
             requests:
-              cpu: "25m"
-              memory: "150Mi"
+              cpu: 25m
+              memory: 150Mi
           securityContext:
             allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: true
             capabilities:
-              drop:
-                - "ALL"
               add:
-                - "NET_BIND_SERVICE"
+                - NET_BIND_SERVICE
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
             runAsNonRoot: true
             seccompProfile:
-              type: "RuntimeDefault"
+              type: RuntimeDefault
           volumeMounts:
-            - name: "next-cache"
-              mountPath: "/app/.next/cache"
-      priorityClassName: "high"
+            - mountPath: /app/.next/cache
+              name: next-cache
+      priorityClassName: high
       securityContext:
-        runAsNonRoot: true
         runAsGroup: 65534
+        runAsNonRoot: true
         runAsUser: 10001
       topologySpreadConstraints:
         - labelSelector:
             matchLabels:
-              app: "walnuk-frontend"
-              app.kubernetes.io/name: "walnuk-frontend"
+              app: walnuk-frontend
+              app.kubernetes.io/name: walnuk-frontend
           maxSkew: 1
-          topologyKey: "kubernetes.io/hostname"
-          whenUnsatisfiable: "ScheduleAnyway"
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
       volumes:
-        - name: "next-cache"
-          emptyDir: {}
+        - emptyDir: {}
+          name: next-cache
 ---
-apiVersion: "v1"
-kind: "Service"
+apiVersion: v1
+kind: Service
 metadata:
-  name: "walnuk-backend"
-  namespace: "walnuk"
   labels:
-    app: "walnuk-backend"
-    app.kubernetes.io/name: "walnuk-backend"
+    app: walnuk-backend
+    app.kubernetes.io/name: walnuk-backend
+  name: walnuk-backend
+  namespace: walnuk
 spec:
   ports:
-    - name: "http"
+    - name: http
       port: 8080
       targetPort: 8080
   selector:
-    app: "walnuk-backend"
-    app.kubernetes.io/name: "walnuk-backend"
-  type: "ClusterIP"
+    app: walnuk-backend
+    app.kubernetes.io/name: walnuk-backend
+  type: ClusterIP
 ---
-apiVersion: "v1"
-kind: "Service"
+apiVersion: v1
+kind: Service
 metadata:
-  name: "walnuk-frontend"
-  namespace: "walnuk"
   labels:
-    app: "walnuk-frontend"
-    app.kubernetes.io/name: "walnuk-frontend"
+    app: walnuk-frontend
+    app.kubernetes.io/name: walnuk-frontend
+  name: walnuk-frontend
+  namespace: walnuk
 spec:
   ports:
-    - name: "http"
+    - name: http
       port: 3000
       targetPort: 3000
   selector:
-    app: "walnuk-frontend"
-    app.kubernetes.io/name: "walnuk-frontend"
-  type: "ClusterIP"
+    app: walnuk-frontend
+    app.kubernetes.io/name: walnuk-frontend
+  type: ClusterIP
 ---
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
 metadata:
-  name: "walnuk-51af8a"
-  namespace: "walnuk"
+  name: walnuk-51af8a
+  namespace: walnuk
 spec:
-  refreshInterval: "1m"
-  secretStoreRef:
-    kind: "ClusterSecretStore"
-    name: "onepassword"
-  target:
-    name: "walnuk-51af8a"
-    template:
-      engineVersion: "v2"
-      type: "Opaque"
-      data:
-        scylladb_password: "{{ .scylladb_password }}"
-        scylladb_username: "walnuk"
   data:
     - remoteRef:
-        key: "scylladb"
-        property: "walnuk"
-      secretKey: "scylladb_password"
+        key: scylladb
+        property: walnuk
+      secretKey: scylladb_password
+  refreshInterval: 1m
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: onepassword
+  target:
+    name: walnuk-51af8a
+    template:
+      data:
+        scylladb_password: '{{ .scylladb_password }}'
+        scylladb_username: walnuk
+      engineVersion: v2
+      type: Opaque
 ---
-apiVersion: "keda.sh/v1alpha1"
-kind: "ScaledObject"
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
 metadata:
-  name: "walnuk-backend"
-  namespace: "walnuk"
   labels:
-    app: "walnuk-backend"
-    app.kubernetes.io/name: "walnuk-backend"
+    app: walnuk-backend
+    app.kubernetes.io/name: walnuk-backend
+  name: walnuk-backend
+  namespace: walnuk
 spec:
   maxReplicaCount: 5
   minReplicaCount: 2
   scaleTargetRef:
-    apiVersion: "apps/v1"
-    kind: "Deployment"
-    name: "walnuk-backend"
+    apiVersion: apps/v1
+    kind: Deployment
+    name: walnuk-backend
   triggers:
     - metadata:
         value: "95"
-      metricType: "Utilization"
-      type: "cpu"
+      metricType: Utilization
+      type: cpu
 ---
-apiVersion: "keda.sh/v1alpha1"
-kind: "ScaledObject"
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
 metadata:
-  name: "walnuk-frontend"
-  namespace: "walnuk"
   labels:
-    app: "walnuk-frontend"
-    app.kubernetes.io/name: "walnuk-frontend"
+    app: walnuk-frontend
+    app.kubernetes.io/name: walnuk-frontend
+  name: walnuk-frontend
+  namespace: walnuk
 spec:
   maxReplicaCount: 5
   minReplicaCount: 2
   scaleTargetRef:
-    apiVersion: "apps/v1"
-    kind: "Deployment"
-    name: "walnuk-frontend"
+    apiVersion: apps/v1
+    kind: Deployment
+    name: walnuk-frontend
   triggers:
     - metadata:
-        metricName: "envoy_cluster_upstream_rq_total_frontend"
-        query: "sum(rate(envoy_cluster_upstream_rq_total{envoy_cluster_name=\"httproute/walnuk/walnuk/rule/2\",envoy_response_code=~\"2..|5..\"}[2m]))"
-        serverAddress: "http://vm-query-victoria-metrics-cluster-vmselect.victoria-metrics.svc.cluster.local:8481/select/0/prometheus"
+        metricName: envoy_cluster_upstream_rq_total_frontend
+        query: sum(rate(envoy_cluster_upstream_rq_total{envoy_cluster_name="httproute/walnuk/walnuk/rule/2",envoy_response_code=~"2..|5.."}[2m]))
+        serverAddress: http://vm-query-victoria-metrics-cluster-vmselect.victoria-metrics.svc.cluster.local:8481/select/0/prometheus
         threshold: "10"
-      type: "prometheus"
+      type: prometheus
 ---
-apiVersion: "policy/v1"
-kind: "PodDisruptionBudget"
+apiVersion: policy/v1
+kind: PodDisruptionBudget
 metadata:
-  name: "walnuk-backend"
-  namespace: "walnuk"
   labels:
-    app: "walnuk-backend"
-    app.kubernetes.io/name: "walnuk-backend"
+    app: walnuk-backend
+    app.kubernetes.io/name: walnuk-backend
+  name: walnuk-backend
+  namespace: walnuk
 spec:
   minAvailable: 1
   selector:
     matchLabels:
-      app: "walnuk-backend"
-      app.kubernetes.io/name: "walnuk-backend"
+      app: walnuk-backend
+      app.kubernetes.io/name: walnuk-backend
 ---
-apiVersion: "policy/v1"
-kind: "PodDisruptionBudget"
+apiVersion: policy/v1
+kind: PodDisruptionBudget
 metadata:
-  name: "walnuk-frontend"
-  namespace: "walnuk"
   labels:
-    app: "walnuk-frontend"
-    app.kubernetes.io/name: "walnuk-frontend"
+    app: walnuk-frontend
+    app.kubernetes.io/name: walnuk-frontend
+  name: walnuk-frontend
+  namespace: walnuk
 spec:
   minAvailable: 1
   selector:
     matchLabels:
-      app: "walnuk-frontend"
-      app.kubernetes.io/name: "walnuk-frontend"
+      app: walnuk-frontend
+      app.kubernetes.io/name: walnuk-frontend
 ---
-apiVersion: "autoscaling.k8s.io/v1"
-kind: "VerticalPodAutoscaler"
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
 metadata:
-  name: "walnuk-backend"
-  namespace: "walnuk"
   labels:
-    app: "walnuk-backend"
-    app.kubernetes.io/name: "walnuk-backend"
+    app: walnuk-backend
+    app.kubernetes.io/name: walnuk-backend
+  name: walnuk-backend
+  namespace: walnuk
 spec:
   resourcePolicy:
     containerPolicies:
-      - containerName: "apiserver"
+      - containerName: apiserver
         controlledResources:
-          - "memory"
+          - memory
         maxAllowed:
-          cpu: "500m"
-          memory: "256Mi"
+          cpu: 500m
+          memory: 256Mi
         minAllowed:
-          cpu: "5m"
-          memory: "10Mi"
+          cpu: 5m
+          memory: 10Mi
   targetRef:
-    apiVersion: "apps/v1"
-    kind: "Deployment"
-    name: "walnuk-backend"
+    apiVersion: apps/v1
+    kind: Deployment
+    name: walnuk-backend
   updatePolicy:
-    updateMode: "Auto"
+    updateMode: Auto
 ---
-apiVersion: "autoscaling.k8s.io/v1"
-kind: "VerticalPodAutoscaler"
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
 metadata:
-  name: "walnuk-frontend"
-  namespace: "walnuk"
   labels:
-    app: "walnuk-frontend"
-    app.kubernetes.io/name: "walnuk-frontend"
+    app: walnuk-frontend
+    app.kubernetes.io/name: walnuk-frontend
+  name: walnuk-frontend
+  namespace: walnuk
 spec:
   resourcePolicy:
     containerPolicies:
-      - containerName: "next"
+      - containerName: next
         controlledResources:
-          - "memory"
+          - memory
         maxAllowed:
-          cpu: "500m"
-          memory: "512Mi"
+          cpu: 500m
+          memory: 512Mi
         minAllowed:
-          cpu: "10m"
-          memory: "64Mi"
+          cpu: 10m
+          memory: 64Mi
   targetRef:
-    apiVersion: "apps/v1"
-    kind: "Deployment"
-    name: "walnuk-frontend"
+    apiVersion: apps/v1
+    kind: Deployment
+    name: walnuk-frontend
   updatePolicy:
-    updateMode: "Auto"
+    updateMode: Auto
 ---
-apiVersion: "gateway.envoyproxy.io/v1alpha1"
-kind: "HTTPRouteFilter"
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: HTTPRouteFilter
 metadata:
-  name: "admin-auth-filter"
-  namespace: "walnuk"
+  name: admin-auth-filter
+  namespace: walnuk
 spec:
   directResponse:
     body:
-      inline: "Unauthorized"
-      type: "Inline"
-    contentType: "text/plain"
+      inline: Unauthorized
+      type: Inline
+    contentType: text/plain
     statusCode: 401
 ---
-apiVersion: "gateway.networking.k8s.io/v1"
-kind: "HTTPRoute"
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
 metadata:
-  name: "walnuk"
-  namespace: "walnuk"
   annotations:
     external-dns-cloudflare.alpha.kubernetes.io/cloudflare-proxied: "true"
+  name: walnuk
+  namespace: walnuk
 spec:
   hostnames:
-    - "waln.uk"
+    - waln.uk
   parentRefs:
-    - name: "envoy-gateway"
-      namespace: "envoy-gateway-system"
+    - name: envoy-gateway
+      namespace: envoy-gateway-system
   rules:
     - backendRefs:
-        - kind: "Service"
-          name: "walnuk-backend"
+        - kind: Service
+          name: walnuk-backend
           port: 8080
           weight: 1
       matches:
         - path:
-            type: "RegularExpression"
-            value: "/[A-Za-z0-9]+"
+            type: RegularExpression
+            value: /[A-Za-z0-9]+
     - filters:
         - extensionRef:
-            kind: "HTTPRouteFilter"
-            name: "admin-auth-filter"
-            group: "gateway.envoyproxy.io"
-          type: "ExtensionRef"
+            group: gateway.envoyproxy.io
+            kind: HTTPRouteFilter
+            name: admin-auth-filter
+          type: ExtensionRef
       matches:
         - path:
-            type: "PathPrefix"
-            value: "/pages/admin"
+            type: PathPrefix
+            value: /pages/admin
     - backendRefs:
-        - kind: "Service"
-          name: "walnuk-frontend"
+        - kind: Service
+          name: walnuk-frontend
           port: 3000
           weight: 1
       matches:
         - path:
-            type: "PathPrefix"
-            value: "/"
+            type: PathPrefix
+            value: /
         - path:
-            type: "PathPrefix"
-            value: "/pages"
+            type: PathPrefix
+            value: /pages
 ---
-apiVersion: "networking.k8s.io/v1"
-kind: "NetworkPolicy"
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
 metadata:
-  name: "walnuk-backend"
-  namespace: "walnuk"
+  name: walnuk-backend
+  namespace: walnuk
 spec:
   egress:
     - ports:
         - port: 4317
-          protocol: "TCP"
+          protocol: TCP
       to:
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: "opentelemetry-collector"
+              kubernetes.io/metadata.name: opentelemetry-collector
           podSelector:
             matchLabels:
-              app.kubernetes.io/component: "opentelemetry-collector"
-              app.kubernetes.io/instance: "opentelemetry-collector.default"
-              app.kubernetes.io/name: "default-collector"
+              app.kubernetes.io/component: opentelemetry-collector
+              app.kubernetes.io/instance: opentelemetry-collector.default
+              app.kubernetes.io/name: default-collector
     - ports:
         - port: 9142
-          protocol: "TCP"
+          protocol: TCP
       to:
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: "databases"
+              kubernetes.io/metadata.name: databases
           podSelector:
             matchLabels:
-              scylla/cluster: "scylla-cluster"
+              scylla/cluster: scylla-cluster
     - ports:
         - port: 443
-          protocol: "TCP"
+          protocol: TCP
       to:
         - ipBlock:
-            cidr: "0.0.0.0/0"
+            cidr: 0.0.0.0/0
             except:
-              - "0.0.0.0/8"
-              - "10.0.0.0/8"
-              - "100.64.0.0/10"
-              - "127.0.0.0/8"
-              - "169.254.0.0/16"
-              - "172.16.0.0/12"
-              - "192.0.0.0/24"
-              - "192.0.2.0/24"
-              - "192.168.0.0/16"
-              - "198.18.0.0/15"
-              - "198.51.100.0/24"
-              - "203.0.113.0/24"
-              - "224.0.0.0/4"
-              - "240.0.0.0/4"
+              - 0.0.0.0/8
+              - 10.0.0.0/8
+              - 100.64.0.0/10
+              - 127.0.0.0/8
+              - 169.254.0.0/16
+              - 172.16.0.0/12
+              - 192.0.0.0/24
+              - 192.0.2.0/24
+              - 192.168.0.0/16
+              - 198.18.0.0/15
+              - 198.51.100.0/24
+              - 203.0.113.0/24
+              - 224.0.0.0/4
+              - 240.0.0.0/4
         - ipBlock:
-            cidr: "::/0"
+            cidr: ::/0
             except:
-              - "::/128"
-              - "::1/128"
-              - "64:ff9b::/96"
-              - "100::/64"
-              - "2001:db8::/32"
-              - "fc00::/7"
-              - "fe80::/10"
-              - "ff00::/8"
+              - ::/128
+              - ::1/128
+              - 64:ff9b::/96
+              - 100::/64
+              - 2001:db8::/32
+              - fc00::/7
+              - fe80::/10
+              - ff00::/8
     - ports:
         - port: 53
-          protocol: "UDP"
+          protocol: UDP
         - port: 53
-          protocol: "TCP"
+          protocol: TCP
       to:
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: "kube-system"
+              kubernetes.io/metadata.name: kube-system
           podSelector:
             matchLabels:
-              k8s-app: "kube-dns"
+              k8s-app: kube-dns
   podSelector:
     matchLabels:
-      app: "walnuk-backend"
-      app.kubernetes.io/name: "walnuk-backend"
+      app: walnuk-backend
+      app.kubernetes.io/name: walnuk-backend
   policyTypes:
-    - "Egress"
+    - Egress
 ---
-apiVersion: "networking.k8s.io/v1"
-kind: "NetworkPolicy"
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
 metadata:
-  name: "walnuk-backend-ingress"
-  namespace: "walnuk"
+  name: walnuk-backend-ingress
+  namespace: walnuk
 spec:
   ingress:
     - from:
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: "envoy-gateway-system"
+              kubernetes.io/metadata.name: envoy-gateway-system
           podSelector:
             matchLabels:
-              app.kubernetes.io/component: "proxy"
-              app.kubernetes.io/managed-by: "envoy-gateway"
-              app.kubernetes.io/name: "envoy"
+              app.kubernetes.io/component: proxy
+              app.kubernetes.io/managed-by: envoy-gateway
+              app.kubernetes.io/name: envoy
         - podSelector:
             matchLabels:
-              app: "walnuk-frontend"
-              app.kubernetes.io/name: "walnuk-frontend"
+              app: walnuk-frontend
+              app.kubernetes.io/name: walnuk-frontend
       ports:
         - port: 8080
-          protocol: "TCP"
+          protocol: TCP
   podSelector:
     matchLabels:
-      app: "walnuk-backend"
-      app.kubernetes.io/name: "walnuk-backend"
+      app: walnuk-backend
+      app.kubernetes.io/name: walnuk-backend
   policyTypes:
-    - "Ingress"
+    - Ingress
 ---
-apiVersion: "networking.k8s.io/v1"
-kind: "NetworkPolicy"
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
 metadata:
-  name: "walnuk-frontend-ingress"
-  namespace: "walnuk"
+  name: walnuk-frontend-ingress
+  namespace: walnuk
 spec:
   ingress:
     - from:
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: "envoy-gateway-system"
+              kubernetes.io/metadata.name: envoy-gateway-system
           podSelector:
             matchLabels:
-              app.kubernetes.io/component: "proxy"
-              app.kubernetes.io/managed-by: "envoy-gateway"
-              app.kubernetes.io/name: "envoy"
+              app.kubernetes.io/component: proxy
+              app.kubernetes.io/managed-by: envoy-gateway
+              app.kubernetes.io/name: envoy
       ports:
         - port: 3000
-          protocol: "TCP"
+          protocol: TCP
   podSelector:
     matchLabels:
-      app: "walnuk-frontend"
-      app.kubernetes.io/name: "walnuk-frontend"
+      app: walnuk-frontend
+      app.kubernetes.io/name: walnuk-frontend
   policyTypes:
-    - "Ingress"
+    - Ingress

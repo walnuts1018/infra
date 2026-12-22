@@ -1,320 +1,320 @@
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "ClusterRole"
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
 metadata:
-  name: "external-dns-coredns"
   labels:
-    helm.sh/chart: "external-dns-1.24.0"
-    app.kubernetes.io/name: "external-dns"
-    app.kubernetes.io/instance: "external-dns-coredns"
-    app.kubernetes.io/version: "0.24.0"
-    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/instance: external-dns-coredns
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: external-dns
+    app.kubernetes.io/version: 0.24.0
+    helm.sh/chart: external-dns-1.24.0
+  name: external-dns-coredns
 rules:
   - apiGroups:
-      - "externaldns.k8s.io"
+      - externaldns.k8s.io
     resources:
-      - "dnsendpoints"
+      - dnsendpoints
     verbs:
-      - "get"
-      - "watch"
-      - "list"
+      - get
+      - watch
+      - list
   - apiGroups:
-      - "externaldns.k8s.io"
+      - externaldns.k8s.io
     resources:
-      - "dnsendpoints/status"
+      - dnsendpoints/status
     verbs:
-      - "update"
+      - update
   - apiGroups:
-      - "gateway.networking.k8s.io"
+      - gateway.networking.k8s.io
     resources:
-      - "gateways"
+      - gateways
     verbs:
-      - "get"
-      - "watch"
-      - "list"
+      - get
+      - watch
+      - list
   - apiGroups:
       - ""
     resources:
-      - "namespaces"
+      - namespaces
     verbs:
-      - "get"
-      - "watch"
-      - "list"
+      - get
+      - watch
+      - list
   - apiGroups:
-      - "gateway.networking.k8s.io"
+      - gateway.networking.k8s.io
     resources:
-      - "httproutes"
+      - httproutes
     verbs:
-      - "get"
-      - "watch"
-      - "list"
+      - get
+      - watch
+      - list
   - apiGroups:
-      - "gateway.networking.k8s.io"
+      - gateway.networking.k8s.io
     resources:
-      - "grpcroutes"
+      - grpcroutes
     verbs:
-      - "get"
-      - "watch"
-      - "list"
+      - get
+      - watch
+      - list
   - apiGroups:
-      - "gateway.networking.k8s.io"
+      - gateway.networking.k8s.io
     resources:
-      - "tlsroutes"
+      - tlsroutes
     verbs:
-      - "get"
-      - "watch"
-      - "list"
+      - get
+      - watch
+      - list
   - apiGroups:
-      - "gateway.networking.k8s.io"
+      - gateway.networking.k8s.io
     resources:
-      - "tcproutes"
+      - tcproutes
     verbs:
-      - "get"
-      - "watch"
-      - "list"
+      - get
+      - watch
+      - list
   - apiGroups:
-      - "gateway.networking.k8s.io"
+      - gateway.networking.k8s.io
     resources:
-      - "udproutes"
+      - udproutes
     verbs:
-      - "get"
-      - "watch"
-      - "list"
+      - get
+      - watch
+      - list
 ---
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "ClusterRoleBinding"
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
 metadata:
-  name: "external-dns-coredns-viewer"
   labels:
-    helm.sh/chart: "external-dns-1.24.0"
-    app.kubernetes.io/name: "external-dns"
-    app.kubernetes.io/instance: "external-dns-coredns"
-    app.kubernetes.io/version: "0.24.0"
-    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/instance: external-dns-coredns
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: external-dns
+    app.kubernetes.io/version: 0.24.0
+    helm.sh/chart: external-dns-1.24.0
+  name: external-dns-coredns-viewer
 roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "ClusterRole"
-  name: "external-dns-coredns"
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: external-dns-coredns
 subjects:
-  - kind: "ServiceAccount"
-    name: "external-dns-coredns"
-    namespace: "external-dns-coredns"
+  - kind: ServiceAccount
+    name: external-dns-coredns
+    namespace: external-dns-coredns
 ---
-apiVersion: "apps/v1"
-kind: "Deployment"
+apiVersion: apps/v1
+kind: Deployment
 metadata:
-  name: "external-dns-coredns"
-  namespace: "external-dns-coredns"
   labels:
-    helm.sh/chart: "external-dns-1.24.0"
-    app.kubernetes.io/name: "external-dns"
-    app.kubernetes.io/instance: "external-dns-coredns"
-    app.kubernetes.io/version: "0.24.0"
-    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/instance: external-dns-coredns
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: external-dns
+    app.kubernetes.io/version: 0.24.0
+    helm.sh/chart: external-dns-1.24.0
+  name: external-dns-coredns
+  namespace: external-dns-coredns
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app.kubernetes.io/name: "external-dns"
-      app.kubernetes.io/instance: "external-dns-coredns"
+      app.kubernetes.io/instance: external-dns-coredns
+      app.kubernetes.io/name: external-dns
   strategy:
-    type: "Recreate"
+    type: Recreate
   template:
     metadata:
       labels:
-        app.kubernetes.io/name: "external-dns"
-        app.kubernetes.io/instance: "external-dns-coredns"
+        app.kubernetes.io/instance: external-dns-coredns
+        app.kubernetes.io/name: external-dns
     spec:
       automountServiceAccountToken: true
-      serviceAccountName: "external-dns-coredns"
-      securityContext:
-        fsGroup: 65534
-        runAsNonRoot: true
-        seccompProfile:
-          type: "RuntimeDefault"
       containers:
-        - name: "external-dns"
-          securityContext:
-            allowPrivilegeEscalation: false
-            capabilities:
-              drop:
-                - "ALL"
-            privileged: false
-            readOnlyRootFilesystem: true
-            runAsGroup: 65532
-            runAsNonRoot: true
-            runAsUser: 65532
-          image: "registry.k8s.io/external-dns/external-dns:v0.24.0"
-          imagePullPolicy: "IfNotPresent"
+        - args:
+            - --log-level=info
+            - --log-format=text
+            - --interval=1m
+            - --events
+            - --source=gateway-httproute
+            - --source=gateway-grpcroute
+            - --source=gateway-tlsroute
+            - --source=gateway-tcproute
+            - --source=gateway-udproute
+            - --source=crd
+            - --policy=sync
+            - --registry=noop
+            - --txt-owner-id=external-dns-coredns
+            - --domain-filter=local.walnuts.dev
+            - --annotation-prefix=external-dns-local.alpha.kubernetes.io/
+            - --provider=coredns
+            - --coredns-strictly-owned
+            - --crd-source-apiversion=externaldns.k8s.io/v1alpha1
+            - --crd-source-kind=DNSEndpoint
           env:
-            - name: "ETCD_URLS"
-              value: "http://coredns-etcd.coredns.svc.cluster.local:2379"
-          args:
-            - "--log-level=info"
-            - "--log-format=text"
-            - "--interval=1m"
-            - "--events"
-            - "--source=gateway-httproute"
-            - "--source=gateway-grpcroute"
-            - "--source=gateway-tlsroute"
-            - "--source=gateway-tcproute"
-            - "--source=gateway-udproute"
-            - "--source=crd"
-            - "--policy=sync"
-            - "--registry=noop"
-            - "--txt-owner-id=external-dns-coredns"
-            - "--domain-filter=local.walnuts.dev"
-            - "--annotation-prefix=external-dns-local.alpha.kubernetes.io/"
-            - "--provider=coredns"
-            - "--coredns-strictly-owned"
-            - "--crd-source-apiversion=externaldns.k8s.io/v1alpha1"
-            - "--crd-source-kind=DNSEndpoint"
-          ports:
-            - name: "http"
-              protocol: "TCP"
-              containerPort: 7979
+            - name: ETCD_URLS
+              value: http://coredns-etcd.coredns.svc.cluster.local:2379
+          image: registry.k8s.io/external-dns/external-dns:v0.24.0
+          imagePullPolicy: IfNotPresent
           livenessProbe:
             failureThreshold: 2
             httpGet:
-              path: "/healthz"
-              port: "http"
+              path: /healthz
+              port: http
             initialDelaySeconds: 10
             periodSeconds: 10
             successThreshold: 1
             timeoutSeconds: 5
+          name: external-dns
+          ports:
+            - containerPort: 7979
+              name: http
+              protocol: TCP
           readinessProbe:
             failureThreshold: 6
             httpGet:
-              path: "/healthz"
-              port: "http"
+              path: /healthz
+              port: http
             initialDelaySeconds: 5
             periodSeconds: 10
             successThreshold: 1
             timeoutSeconds: 5
           resources:
             limits:
-              memory: "1Gi"
+              memory: 1Gi
             requests:
-              cpu: "3m"
-              memory: "48Mi"
+              cpu: 3m
+              memory: 48Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 65532
+            runAsNonRoot: true
+            runAsUser: 65532
+      securityContext:
+        fsGroup: 65534
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccountName: external-dns-coredns
       topologySpreadConstraints:
         - labelSelector:
             matchLabels:
-              app.kubernetes.io/name: "external-dns"
+              app.kubernetes.io/name: external-dns
           maxSkew: 1
-          topologyKey: "kubernetes.io/hostname"
-          whenUnsatisfiable: "ScheduleAnyway"
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
 ---
-apiVersion: "v1"
-kind: "Service"
+apiVersion: v1
+kind: Service
 metadata:
-  name: "external-dns-coredns"
-  namespace: "external-dns-coredns"
   labels:
-    helm.sh/chart: "external-dns-1.24.0"
-    app.kubernetes.io/name: "external-dns"
-    app.kubernetes.io/instance: "external-dns-coredns"
-    app.kubernetes.io/version: "0.24.0"
-    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/instance: external-dns-coredns
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: external-dns
+    app.kubernetes.io/version: 0.24.0
+    helm.sh/chart: external-dns-1.24.0
+  name: external-dns-coredns
+  namespace: external-dns-coredns
 spec:
-  type: "ClusterIP"
-  selector:
-    app.kubernetes.io/name: "external-dns"
-    app.kubernetes.io/instance: "external-dns-coredns"
   ports:
-    - name: "http"
+    - name: http
       port: 7979
-      targetPort: "http"
-      protocol: "TCP"
+      protocol: TCP
+      targetPort: http
+  selector:
+    app.kubernetes.io/instance: external-dns-coredns
+    app.kubernetes.io/name: external-dns
+  type: ClusterIP
 ---
-apiVersion: "v1"
-kind: "ServiceAccount"
-metadata:
-  name: "external-dns-coredns"
-  namespace: "external-dns-coredns"
-  labels:
-    helm.sh/chart: "external-dns-1.24.0"
-    app.kubernetes.io/name: "external-dns"
-    app.kubernetes.io/instance: "external-dns-coredns"
-    app.kubernetes.io/version: "0.24.0"
-    app.kubernetes.io/managed-by: "Helm"
+apiVersion: v1
 automountServiceAccountToken: true
----
-apiVersion: "monitoring.coreos.com/v1"
-kind: "ServiceMonitor"
+kind: ServiceAccount
 metadata:
-  name: "external-dns-coredns"
-  namespace: "external-dns-coredns"
   labels:
-    helm.sh/chart: "external-dns-1.24.0"
-    app.kubernetes.io/name: "external-dns"
-    app.kubernetes.io/instance: "external-dns-coredns"
-    app.kubernetes.io/version: "0.24.0"
-    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/instance: external-dns-coredns
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: external-dns
+    app.kubernetes.io/version: 0.24.0
+    helm.sh/chart: external-dns-1.24.0
+  name: external-dns-coredns
+  namespace: external-dns-coredns
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  labels:
+    app.kubernetes.io/instance: external-dns-coredns
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: external-dns
+    app.kubernetes.io/version: 0.24.0
+    helm.sh/chart: external-dns-1.24.0
+  name: external-dns-coredns
+  namespace: external-dns-coredns
 spec:
-  jobLabel: "app.kubernetes.io/instance"
+  endpoints:
+    - path: /metrics
+      port: http
+  jobLabel: app.kubernetes.io/instance
   namespaceSelector:
     matchNames:
-      - "external-dns-coredns"
+      - external-dns-coredns
   selector:
     matchLabels:
-      app.kubernetes.io/name: "external-dns"
-      app.kubernetes.io/instance: "external-dns-coredns"
-  endpoints:
-    - port: "http"
-      path: "/metrics"
+      app.kubernetes.io/instance: external-dns-coredns
+      app.kubernetes.io/name: external-dns
 ---
-apiVersion: "cilium.io/v2"
-kind: "CiliumNetworkPolicy"
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
 metadata:
-  name: "external-dns-coredns-apiserver-egress"
-  namespace: "external-dns-coredns"
+  name: external-dns-coredns-apiserver-egress
+  namespace: external-dns-coredns
 spec:
   egress:
     - toEntities:
-        - "kube-apiserver"
+        - kube-apiserver
       toPorts:
         - ports:
             - port: "443"
-              protocol: "TCP"
+              protocol: TCP
             - port: "6443"
-              protocol: "TCP"
+              protocol: TCP
   endpointSelector:
     matchLabels:
-      k8s:app.kubernetes.io/instance: "external-dns-coredns"
-      k8s:app.kubernetes.io/name: "external-dns"
+      k8s:app.kubernetes.io/instance: external-dns-coredns
+      k8s:app.kubernetes.io/name: external-dns
 ---
-apiVersion: "networking.k8s.io/v1"
-kind: "NetworkPolicy"
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
 metadata:
-  name: "external-dns-coredns-egress"
-  namespace: "external-dns-coredns"
+  name: external-dns-coredns-egress
+  namespace: external-dns-coredns
 spec:
   egress:
     - ports:
         - port: 53
-          protocol: "UDP"
+          protocol: UDP
         - port: 53
-          protocol: "TCP"
+          protocol: TCP
       to:
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: "kube-system"
+              kubernetes.io/metadata.name: kube-system
           podSelector:
             matchLabels:
-              k8s-app: "kube-dns"
+              k8s-app: kube-dns
     - ports:
         - port: 2379
-          protocol: "TCP"
+          protocol: TCP
       to:
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: "coredns"
+              kubernetes.io/metadata.name: coredns
           podSelector:
             matchLabels:
-              app.kubernetes.io/name: "coredns-etcd"
+              app.kubernetes.io/name: coredns-etcd
   podSelector:
     matchLabels:
-      app.kubernetes.io/instance: "external-dns-coredns"
-      app.kubernetes.io/name: "external-dns"
+      app.kubernetes.io/instance: external-dns-coredns
+      app.kubernetes.io/name: external-dns
   policyTypes:
-    - "Egress"
+    - Egress

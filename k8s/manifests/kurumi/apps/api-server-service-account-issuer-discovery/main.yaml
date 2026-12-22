@@ -1,22 +1,22 @@
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "ClusterRole"
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
 metadata:
-  name: "api-server-service-account-issuer-discovery"
+  name: api-server-service-account-issuer-discovery
 rules:
   - nonResourceURLs:
-      - "/openid/v1/jwks"
+      - /openid/v1/jwks
     verbs:
-      - "get"
+      - get
 ---
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "ClusterRoleBinding"
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
 metadata:
-  name: "api-server-service-account-issuer-discovery"
+  name: api-server-service-account-issuer-discovery
 roleRef:
-  kind: "ClusterRole"
-  name: "api-server-service-account-issuer-discovery"
-  apiGroup: "rbac.authorization.k8s.io"
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: api-server-service-account-issuer-discovery
 subjects:
-  - kind: "User"
-    name: "system:anonymous"
-    apiGroup: "rbac.authorization.k8s.io"
+  - apiGroup: rbac.authorization.k8s.io
+    kind: User
+    name: system:anonymous

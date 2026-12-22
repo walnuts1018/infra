@@ -1,254 +1,254 @@
-apiVersion: "policy/v1"
-kind: "PodDisruptionBudget"
+apiVersion: policy/v1
+kind: PodDisruptionBudget
 metadata:
-  name: "influxdb-influxdb2"
   labels:
-    app.kubernetes.io/name: "influxdb2"
-    app.kubernetes.io/instance: "influxdb"
-    app.kubernetes.io/version: "2.7.4"
-    app.kubernetes.io/managed-by: "Helm"
-    helm.sh/chart: "influxdb2-2.1.2"
+    app.kubernetes.io/instance: influxdb
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: influxdb2
+    app.kubernetes.io/version: 2.7.4
+    helm.sh/chart: influxdb2-2.1.2
+  name: influxdb-influxdb2
 spec:
   minAvailable: 1
   selector:
     matchLabels:
-      app.kubernetes.io/name: "influxdb2"
-      app.kubernetes.io/instance: "influxdb"
+      app.kubernetes.io/instance: influxdb
+      app.kubernetes.io/name: influxdb2
 ---
-kind: "PersistentVolumeClaim"
-apiVersion: "v1"
+apiVersion: v1
+kind: PersistentVolumeClaim
 metadata:
-  name: "influxdb-influxdb2"
-  labels:
-    app.kubernetes.io/name: "influxdb2"
-    app.kubernetes.io/instance: "influxdb"
-    app.kubernetes.io/version: "2.7.4"
-    app.kubernetes.io/managed-by: "Helm"
-    helm.sh/chart: "influxdb2-2.1.2"
   annotations:
-    helm.sh/resource-policy: "keep"
-    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
+    argocd.argoproj.io/sync-options: Prune=confirm,Delete=confirm
+    helm.sh/resource-policy: keep
+  labels:
+    app.kubernetes.io/instance: influxdb
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: influxdb2
+    app.kubernetes.io/version: 2.7.4
+    helm.sh/chart: influxdb2-2.1.2
+  name: influxdb-influxdb2
 spec:
   accessModes:
-    - "ReadWriteOnce"
+    - ReadWriteOnce
   resources:
     requests:
-      storage: "10Gi"
-  storageClassName: "longhorn"
+      storage: 10Gi
+  storageClassName: longhorn
 ---
-apiVersion: "v1"
-kind: "Service"
+apiVersion: v1
+kind: Service
 metadata:
-  name: "influxdb-influxdb2"
   labels:
-    app.kubernetes.io/name: "influxdb2"
-    app.kubernetes.io/instance: "influxdb"
-    app.kubernetes.io/version: "2.7.4"
-    app.kubernetes.io/managed-by: "Helm"
-    helm.sh/chart: "influxdb2-2.1.2"
+    app.kubernetes.io/instance: influxdb
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: influxdb2
+    app.kubernetes.io/version: 2.7.4
+    helm.sh/chart: influxdb2-2.1.2
+  name: influxdb-influxdb2
 spec:
-  type: "ClusterIP"
   ports:
-    - name: "http"
+    - name: http
       port: 80
-      protocol: "TCP"
+      protocol: TCP
       targetPort: 8086
   selector:
-    app.kubernetes.io/name: "influxdb2"
-    app.kubernetes.io/instance: "influxdb"
+    app.kubernetes.io/instance: influxdb
+    app.kubernetes.io/name: influxdb2
+  type: ClusterIP
 ---
-apiVersion: "v1"
-kind: "ServiceAccount"
+apiVersion: v1
+kind: ServiceAccount
 metadata:
-  name: "influxdb-influxdb2"
   labels:
-    app.kubernetes.io/name: "influxdb2"
-    app.kubernetes.io/instance: "influxdb"
-    app.kubernetes.io/version: "2.7.4"
-    app.kubernetes.io/managed-by: "Helm"
-    helm.sh/chart: "influxdb2-2.1.2"
+    app.kubernetes.io/instance: influxdb
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: influxdb2
+    app.kubernetes.io/version: 2.7.4
+    helm.sh/chart: influxdb2-2.1.2
+  name: influxdb-influxdb2
 ---
-apiVersion: "apps/v1"
-kind: "StatefulSet"
+apiVersion: apps/v1
+kind: StatefulSet
 metadata:
-  name: "influxdb-influxdb2"
   labels:
-    app.kubernetes.io/name: "influxdb2"
-    app.kubernetes.io/instance: "influxdb"
-    app.kubernetes.io/version: "2.7.4"
-    app.kubernetes.io/managed-by: "Helm"
-    helm.sh/chart: "influxdb2-2.1.2"
+    app.kubernetes.io/instance: influxdb
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: influxdb2
+    app.kubernetes.io/version: 2.7.4
+    helm.sh/chart: influxdb2-2.1.2
+  name: influxdb-influxdb2
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app.kubernetes.io/name: "influxdb2"
-      app.kubernetes.io/instance: "influxdb"
-  serviceName: "influxdb-influxdb2"
+      app.kubernetes.io/instance: influxdb
+      app.kubernetes.io/name: influxdb2
+  serviceName: influxdb-influxdb2
   template:
     metadata:
       labels:
-        app.kubernetes.io/name: "influxdb2"
-        app.kubernetes.io/instance: "influxdb"
+        app.kubernetes.io/instance: influxdb
+        app.kubernetes.io/name: influxdb2
     spec:
-      volumes:
-        - name: "data"
-          persistentVolumeClaim:
-            claimName: "influxdb-influxdb2"
-      serviceAccountName: "influxdb-influxdb2"
-      containers:
-        - name: "influxdb2"
-          image: "influxdb:2.7.4-alpine"
-          imagePullPolicy: "IfNotPresent"
-          ports:
-            - name: "http"
-              containerPort: 8086
-              protocol: "TCP"
-          env:
-            - name: "DOCKER_INFLUXDB_INIT_MODE"
-              value: "setup"
-            - name: "DOCKER_INFLUXDB_INIT_USERNAME"
-              value: "admin"
-            - name: "DOCKER_INFLUXDB_INIT_PASSWORD"
-              valueFrom:
-                secretKeyRef:
-                  name: "influxdb"
-                  key: "admin-password"
-            - name: "DOCKER_INFLUXDB_INIT_ORG"
-              value: "influxdata"
-            - name: "DOCKER_INFLUXDB_INIT_BUCKET"
-              value: "default"
-            - name: "DOCKER_INFLUXDB_INIT_RETENTION"
-              value: "0s"
-            - name: "DOCKER_INFLUXDB_INIT_ADMIN_TOKEN"
-              valueFrom:
-                secretKeyRef:
-                  name: "influxdb"
-                  key: "admin-token"
-            - name: "INFLUXD_BOLT_PATH"
-              value: "/var/lib/influxdb2/influxd.bolt"
-            - name: "INFLUXD_ENGINE_PATH"
-              value: "/var/lib/influxdb2"
-          livenessProbe:
-            httpGet:
-              path: "/health"
-              port: "http"
-              scheme: "HTTP"
-            initialDelaySeconds: 0
-            periodSeconds: 10
-            timeoutSeconds: 1
-            failureThreshold: 3
-          readinessProbe:
-            httpGet:
-              path: "/health"
-              port: "http"
-              scheme: "HTTP"
-            initialDelaySeconds: 0
-            periodSeconds: 10
-            timeoutSeconds: 1
-            successThreshold: 1
-            failureThreshold: 3
-          startupProbe:
-            httpGet:
-              path: "/health"
-              port: "http"
-              scheme: "HTTP"
-            initialDelaySeconds: 30
-            periodSeconds: 5
-            timeoutSeconds: 1
-            failureThreshold: 90
-          volumeMounts:
-            - name: "data"
-              mountPath: "/var/lib/influxdb2"
-              subPath: null
-          resources:
-            limits:
-              memory: "512Mi"
-            requests:
-              cpu: "10m"
-              memory: "230Mi"
       affinity:
         nodeAffinity:
           requiredDuringSchedulingIgnoredDuringExecution:
             nodeSelectorTerms:
               - matchExpressions:
-                  - key: "storage.walnuts.dev/slow"
-                    operator: "DoesNotExist"
+                  - key: storage.walnuts.dev/slow
+                    operator: DoesNotExist
+      containers:
+        - env:
+            - name: DOCKER_INFLUXDB_INIT_MODE
+              value: setup
+            - name: DOCKER_INFLUXDB_INIT_USERNAME
+              value: admin
+            - name: DOCKER_INFLUXDB_INIT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  key: admin-password
+                  name: influxdb
+            - name: DOCKER_INFLUXDB_INIT_ORG
+              value: influxdata
+            - name: DOCKER_INFLUXDB_INIT_BUCKET
+              value: default
+            - name: DOCKER_INFLUXDB_INIT_RETENTION
+              value: 0s
+            - name: DOCKER_INFLUXDB_INIT_ADMIN_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  key: admin-token
+                  name: influxdb
+            - name: INFLUXD_BOLT_PATH
+              value: /var/lib/influxdb2/influxd.bolt
+            - name: INFLUXD_ENGINE_PATH
+              value: /var/lib/influxdb2
+          image: influxdb:2.7.4-alpine
+          imagePullPolicy: IfNotPresent
+          livenessProbe:
+            failureThreshold: 3
+            httpGet:
+              path: /health
+              port: http
+              scheme: HTTP
+            initialDelaySeconds: 0
+            periodSeconds: 10
+            timeoutSeconds: 1
+          name: influxdb2
+          ports:
+            - containerPort: 8086
+              name: http
+              protocol: TCP
+          readinessProbe:
+            failureThreshold: 3
+            httpGet:
+              path: /health
+              port: http
+              scheme: HTTP
+            initialDelaySeconds: 0
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 1
+          resources:
+            limits:
+              memory: 512Mi
+            requests:
+              cpu: 10m
+              memory: 230Mi
+          startupProbe:
+            failureThreshold: 90
+            httpGet:
+              path: /health
+              port: http
+              scheme: HTTP
+            initialDelaySeconds: 30
+            periodSeconds: 5
+            timeoutSeconds: 1
+          volumeMounts:
+            - mountPath: /var/lib/influxdb2
+              name: data
+              subPath: null
+      serviceAccountName: influxdb-influxdb2
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: influxdb-influxdb2
 ---
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
 metadata:
-  name: "influxdb"
+  name: influxdb
 spec:
   data:
     - remoteRef:
-        key: "influxdb"
-        property: "admin-password"
-      secretKey: "admin-password"
+        key: influxdb
+        property: admin-password
+      secretKey: admin-password
     - remoteRef:
-        key: "influxdb"
-        property: "admin-token"
-      secretKey: "admin-token"
-  refreshInterval: "1m"
+        key: influxdb
+        property: admin-token
+      secretKey: admin-token
+  refreshInterval: 1m
   secretStoreRef:
-    kind: "ClusterSecretStore"
-    name: "onepassword"
+    kind: ClusterSecretStore
+    name: onepassword
   target:
-    name: "influxdb"
+    name: influxdb
     template:
-      engineVersion: "v2"
-      type: "Opaque"
+      engineVersion: v2
+      type: Opaque
 ---
-apiVersion: "gateway.networking.k8s.io/v1"
-kind: "HTTPRoute"
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
 metadata:
-  name: "influxdb"
-  namespace: "databases"
+  name: influxdb
+  namespace: databases
 spec:
   hostnames:
-    - "influxdb.walnuts.dev"
+    - influxdb.walnuts.dev
   parentRefs:
-    - name: "envoy-gateway"
-      namespace: "envoy-gateway-system"
+    - name: envoy-gateway
+      namespace: envoy-gateway-system
   rules:
     - backendRefs:
-        - kind: "Service"
-          name: "influxdb-influxdb2"
+        - kind: Service
+          name: influxdb-influxdb2
           port: 80
           weight: 1
       matches:
         - path:
-            type: "PathPrefix"
-            value: "/"
+            type: PathPrefix
+            value: /
 ---
-apiVersion: "networking.k8s.io/v1"
-kind: "NetworkPolicy"
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
 metadata:
-  name: "influxdb-ingress"
-  namespace: "databases"
+  name: influxdb-ingress
+  namespace: databases
 spec:
   ingress:
     - from:
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: "envoy-gateway-system"
+              kubernetes.io/metadata.name: envoy-gateway-system
           podSelector:
             matchLabels:
-              app.kubernetes.io/component: "proxy"
-              app.kubernetes.io/managed-by: "envoy-gateway"
-              app.kubernetes.io/name: "envoy"
+              app.kubernetes.io/component: proxy
+              app.kubernetes.io/managed-by: envoy-gateway
+              app.kubernetes.io/name: envoy
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: "fitbit-manager"
+              kubernetes.io/metadata.name: fitbit-manager
           podSelector:
             matchLabels:
-              app.kubernetes.io/name: "fitbit-manager"
+              app.kubernetes.io/name: fitbit-manager
       ports:
         - port: 8086
-          protocol: "TCP"
+          protocol: TCP
   podSelector:
     matchLabels:
-      app.kubernetes.io/instance: "influxdb"
-      app.kubernetes.io/name: "influxdb2"
+      app.kubernetes.io/instance: influxdb
+      app.kubernetes.io/name: influxdb2
   policyTypes:
-    - "Ingress"
+    - Ingress

@@ -1,255 +1,720 @@
-apiVersion: "apps/v1"
-kind: "DaemonSet"
+apiVersion: apps/v1
+kind: DaemonSet
 metadata:
-  name: "caretta"
   labels:
-    app: "caretta"
-    helm.sh/chart: "caretta-0.0.16"
-    app.kubernetes.io/name: "caretta"
-    app.kubernetes.io/instance: "caretta"
-    app.kubernetes.io/version: "v0.0.16"
-    app.kubernetes.io/managed-by: "Helm"
+    app: caretta
+    app.kubernetes.io/instance: caretta
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: caretta
+    app.kubernetes.io/version: v0.0.16
+    helm.sh/chart: caretta-0.0.16
+  name: caretta
 spec:
   selector:
     matchLabels:
-      app: "caretta"
-      app.kubernetes.io/name: "caretta"
-      app.kubernetes.io/instance: "caretta"
+      app: caretta
+      app.kubernetes.io/instance: caretta
+      app.kubernetes.io/name: caretta
   template:
     metadata:
       annotations: null
       labels:
-        app: "caretta"
-        app.kubernetes.io/name: "caretta"
-        app.kubernetes.io/instance: "caretta"
+        app: caretta
+        app.kubernetes.io/instance: caretta
+        app.kubernetes.io/name: caretta
     spec:
-      serviceAccountName: "caretta"
-      securityContext: {}
       containers:
-        - name: "caretta"
+        - env:
+            - name: RESOLVE_DNS
+              value: "true"
+            - name: PROMETHEUS_PORT
+              value: "7117"
+            - name: PROMETHEUS_ENDPOINT
+              value: /metrics
+            - name: POLL_INTERVAL
+              value: "5"
+          image: quay.io/groundcover/caretta:v0.0.16
+          imagePullPolicy: IfNotPresent
+          name: caretta
+          ports:
+            - containerPort: 7117
+              name: prom-metrics
+              protocol: TCP
+          resources:
+            limits:
+              cpu: 150m
+              memory: 600Mi
+            requests:
+              cpu: 80m
+              memory: 400Mi
           securityContext:
             privileged: true
             readOnlyRootFilesystem: true
-          image: "quay.io/groundcover/caretta:v0.0.16"
-          imagePullPolicy: "IfNotPresent"
           volumeMounts:
-            - mountPath: "/proc"
-              name: "proc"
-            - mountPath: "/sys/kernel/debug"
-              name: "debug"
-          ports:
-            - name: "prom-metrics"
-              containerPort: 7117
-              protocol: "TCP"
-          env:
-            - name: "RESOLVE_DNS"
-              value: "true"
-            - name: "PROMETHEUS_PORT"
-              value: "7117"
-            - name: "PROMETHEUS_ENDPOINT"
-              value: "/metrics"
-            - name: "POLL_INTERVAL"
-              value: "5"
-          resources:
-            limits:
-              cpu: "150m"
-              memory: "600Mi"
-            requests:
-              cpu: "80m"
-              memory: "400Mi"
+            - mountPath: /proc
+              name: proc
+            - mountPath: /sys/kernel/debug
+              name: debug
+      securityContext: {}
+      serviceAccountName: caretta
       tolerations:
-        - operator: "Exists"
+        - operator: Exists
       volumes:
-        - name: "proc"
-          hostPath:
-            path: "/proc"
-        - name: "debug"
-          hostPath:
-            path: "/sys/kernel/debug"
+        - hostPath:
+            path: /proc
+          name: proc
+        - hostPath:
+            path: /sys/kernel/debug
+          name: debug
 ---
-apiVersion: "v1"
-kind: "ConfigMap"
-metadata:
-  name: "caretta-grafana-dashboards"
-  namespace: "monitoring"
+apiVersion: v1
 data:
-  dashboard.json: "{\n  \"annotations\": {\n    \"list\": [\n      {\n        \"builtIn\": 1,\n        \"datasource\": {\n          \"type\": \"grafana\",\n          \"uid\": \"-- Grafana --\"\n        },\n        \"enable\": true,\n        \"hide\": true,\n        \"iconColor\": \"rgba(0, 211, 255, 1)\",\n        \"name\": \"Annotations & Alerts\",\n        \"target\": {\n          \"limit\": 100,\n          \"matchAny\": false,\n          \"tags\": [],\n          \"type\": \"dashboard\"\n        },\n        \"type\": \"dashboard\"\n      }\n    ]\n  },\n  \"editable\": true,\n  \"fiscalYearStartMonth\": 0,\n  \"graphTooltip\": 0,\n  \"id\": 2,\n  \"links\": [],\n  \"liveNow\": false,\n  \"panels\": [\n    {\n      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\": \"PBFA97CFB590B2093\"\n      },\n      \"gridPos\": {\n        \"h\": 24,\n        \"w\": 17,\n        \"x\": 0,\n        \"y\": 0\n      },\n      \"id\": 2,\n      \"interval\": \"15s\",\n      \"options\": {\n        \"nodes\": {\n          \"arcs\": [\n            {\n              \"color\": \"#5794F2\",\n              \"field\": \"arc__color\"\n            }\n          ]\n        }\n      },\n      \"targets\": [\n        {\n          \"datasource\": {\n            \"type\": \"prometheus\",\n            \"uid\": \"PBFA97CFB590B2093\"\n          },\n          \"editorMode\": \"code\",\n          \"exemplar\": false,\n          \"expr\": \"increase((sum by (id, title, subTitle, detail__kind, arc__color) (label_replace((label_replace(label_replace(label_replace(label_replace((caretta_links_observed{client_namespace=~\\\"$namespace\\\", client_kind=~\\\"$kind\\\", client_name=~\\\"$workload\\\", server_port=~\\\"$port\\\"} or caretta_links_observed{server_namespace=~\\\"$namespace\\\", server_kind=~\\\"$kind\\\", server_name=~\\\"$workload\\\", server_port=~\\\"$port\\\"}), \\\"detail__kind\\\", \\\"$1\\\", \\\"server_kind\\\", \\\"(.*)\\\"), \\\"subTitle\\\", \\\"$1\\\", \\\"server_namespace\\\", \\\"(.*)\\\"), \\\"title\\\", \\\"$1\\\", \\\"server_name\\\", \\\"(.*)\\\"), \\\"id\\\", \\\"$1\\\", \\\"server_id\\\", \\\"(.*)\\\") or label_replace(label_replace(label_replace(label_replace((caretta_links_observed{client_namespace=~\\\"$namespace\\\", client_kind=~\\\"$kind\\\", client_name=~\\\"$workload\\\", server_port=~\\\"$port\\\"} or caretta_links_observed{server_namespace=~\\\"$namespace\\\", server_kind=~\\\"$kind\\\", server_name=~\\\"$workload\\\", server_port=~\\\"$port\\\"}), \\\"detail__kind\\\", \\\"$1\\\", \\\"client_kind\\\", \\\"(.*)\\\"), \\\"subTitle\\\", \\\"$1\\\", \\\"client_namespace\\\", \\\"(.*)\\\"), \\\"title\\\", \\\"$1\\\", \\\"client_name\\\", \\\"(.*)\\\"), \\\"id\\\", \\\"$1\\\", \\\"client_id\\\", \\\"(.*)\\\")  ), \\\"arc__color\\\", \\\"1\\\", \\\"link_id\\\", \\\"(.*)\\\")) )[$__range:$__interval])  > 0\",\n          \"format\": \"table\",\n          \"instant\": true,\n          \"legendFormat\": \"__auto\",\n          \"range\": false,\n          \"refId\": \"nodes\"\n        },\n        {\n          \"datasource\": {\n            \"type\": \"prometheus\",\n            \"uid\": \"PBFA97CFB590B2093\"\n          },\n          \"editorMode\": \"code\",\n          \"exemplar\": false,\n          \"expr\": \"increase((sum by (id, source, target, mainStat) ((label_replace(label_replace(label_replace(label_replace((caretta_links_observed{client_namespace=~\\\"$namespace\\\", client_kind=~\\\"$kind\\\", client_name=~\\\"$workload\\\", server_port=~\\\"$port\\\"} or caretta_links_observed{server_namespace=~\\\"$namespace\\\", server_kind=~\\\"$kind\\\", server_name=~\\\"$workload\\\", server_port=~\\\"$port\\\"}), \\\"id\\\", \\\"$1\\\", \\\"link_id\\\", \\\"(.*)\\\"), \\\"source\\\", \\\"$1\\\", \\\"client_id\\\", \\\"(.*)\\\"), \\\"target\\\", \\\"$1\\\", \\\"server_id\\\", \\\"(.*)\\\"), \\\"mainStat\\\", \\\"$1\\\", \\\"server_port\\\", \\\"(.*)\\\"))) )[$__range:$__interval]) > 0\",\n          \"format\": \"table\",\n          \"hide\": false,\n          \"instant\": true,\n          \"legendFormat\": \"__auto\",\n          \"range\": false,\n          \"refId\": \"edges\"\n        }\n      ],\n      \"title\": \"Service Map ☸️\",\n      \"type\": \"nodeGraph\"\n    },\n    {\n      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\": \"PBFA97CFB590B2093\"\n      },\n      \"fieldConfig\": {\n        \"defaults\": {\n          \"color\": {\n            \"fixedColor\": \"blue\",\n            \"mode\": \"fixed\"\n          },\n          \"custom\": {\n            \"hideFrom\": {\n              \"legend\": false,\n              \"tooltip\": false,\n              \"viz\": false\n            }\n          },\n          \"links\": [],\n          \"mappings\": []\n        },\n        \"overrides\": []\n      },\n      \"gridPos\": {\n        \"h\": 7,\n        \"w\": 4,\n        \"x\": 17,\n        \"y\": 0\n      },\n      \"id\": 4,\n      \"options\": {\n        \"displayLabels\": [\n          \"name\"\n        ],\n        \"legend\": {\n          \"displayMode\": \"list\",\n          \"placement\": \"right\",\n          \"showLegend\": false\n        },\n        \"pieType\": \"donut\",\n        \"reduceOptions\": {\n          \"calcs\": [\n            \"lastNotNull\"\n          ],\n          \"fields\": \"\",\n          \"values\": false\n        },\n        \"tooltip\": {\n          \"mode\": \"single\",\n          \"sort\": \"none\"\n        }\n      },\n      \"targets\": [\n        {\n          \"datasource\": {\n            \"type\": \"prometheus\",\n            \"uid\": \"PBFA97CFB590B2093\"\n          },\n          \"editorMode\": \"code\",\n          \"expr\": \"sum by (server_port) (increase((caretta_links_observed{client_namespace=~\\\"$namespace\\\", client_kind=~\\\"$kind\\\", client_name=~\\\"$workload\\\", server_port=~\\\"$port\\\"} or caretta_links_observed{server_namespace=~\\\"$namespace\\\", server_kind=~\\\"$kind\\\", server_name=~\\\"$workload\\\", server_port=~\\\"$port\\\"})[$__range:$__interval])) > 0\",\n          \"legendFormat\": \"__auto\",\n          \"range\": true,\n          \"refId\": \"A\"\n        }\n      ],\n      \"title\": \"Active Ports\",\n      \"type\": \"piechart\"\n    },\n    {\n      \"datasource\": {\n        \"type\": \"datasource\",\n        \"uid\": \"grafana\"\n      },\n      \"gridPos\": {\n        \"h\": 7,\n        \"w\": 3,\n        \"x\": 21,\n        \"y\": 0\n      },\n      \"id\": 10,\n      \"options\": {\n        \"code\": {\n          \"language\": \"plaintext\",\n          \"showLineNumbers\": false,\n          \"showMiniMap\": false\n        },\n        \"content\": \"<table style=\\\"width:100%; height:100%;border:0px solid black;\\\">\\n     <td style=\\\"text-align: center;vertical-align: middle;border:0px solid black; \\\">\\n<div style=\\\"text-align: center\\\">\\n<p align=\\\"center\\\">\\n  <img src=\\\"https://raw.githubusercontent.com/groundcover-com/caretta/main/images/logo.svg\\\" width=\\\"75%\\\" alt=\\\"caretta\\\" title=\\\"caretta\\\" />\\n  <h4>by <a href=\\\"https://www.groundcover.com\\\">groundcover</h4>\\n\\n  \\n  [![slack](https://img.shields.io/badge/slack-groundcover-yellowgreen.svg?logo=slack)](http://www.groundcover.com/join-slack)\\n  \\n</div>\\n</p>\\n</div>\\n</td>\\n</table>\\n\",\n        \"mode\": \"markdown\"\n      },\n      \"pluginVersion\": \"9.3.1\",\n      \"type\": \"text\"\n    },\n    {\n      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\": \"PBFA97CFB590B2093\"\n      },\n      \"fieldConfig\": {\n        \"defaults\": {\n          \"color\": {\n            \"fixedColor\": \"purple\",\n            \"mode\": \"continuous-blues\"\n          },\n          \"mappings\": [],\n          \"thresholds\": {\n            \"mode\": \"absolute\",\n            \"steps\": [\n              {\n                \"color\": \"green\",\n                \"value\": null\n              },\n              {\n                \"color\": \"red\",\n                \"value\": 80\n              }\n            ]\n          },\n          \"unit\": \"Bps\"\n        },\n        \"overrides\": []\n      },\n      \"gridPos\": {\n        \"h\": 8,\n        \"w\": 7,\n        \"x\": 17,\n        \"y\": 7\n      },\n      \"id\": 8,\n      \"options\": {\n        \"displayMode\": \"gradient\",\n        \"minVizHeight\": 10,\n        \"minVizWidth\": 0,\n        \"orientation\": \"horizontal\",\n        \"reduceOptions\": {\n          \"calcs\": [\n            \"lastNotNull\"\n          ],\n          \"fields\": \"\",\n          \"values\": false\n        },\n        \"showUnfilled\": true\n      },\n      \"pluginVersion\": \"9.3.1\",\n      \"targets\": [\n        {\n          \"datasource\": {\n            \"type\": \"prometheus\",\n            \"uid\": \"PBFA97CFB590B2093\"\n          },\n          \"editorMode\": \"code\",\n          \"exemplar\": false,\n          \"expr\": \"topk(8, sum by (client_name) ((rate(caretta_links_observed{client_namespace=~\\\"$namespace\\\", client_kind=~\\\"$kind\\\", client_name=~\\\"$workload\\\", server_port=~\\\"$port\\\"}[$__range:$__interval]))))\",\n          \"format\": \"time_series\",\n          \"instant\": true,\n          \"legendFormat\": \"__auto\",\n          \"range\": false,\n          \"refId\": \"A\"\n        }\n      ],\n      \"title\": \"Top Throughput Workloads\",\n      \"type\": \"bargauge\"\n    },\n    {\n      \"datasource\": {\n        \"type\": \"prometheus\",\n        \"uid\": \"PBFA97CFB590B2093\"\n      },\n      \"description\": \"\",\n      \"fieldConfig\": {\n        \"defaults\": {\n          \"color\": {\n            \"mode\": \"continuous-blues\"\n          },\n          \"mappings\": [],\n          \"thresholds\": {\n            \"mode\": \"absolute\",\n            \"steps\": [\n              {\n                \"color\": \"green\",\n                \"value\": null\n              },\n              {\n                \"color\": \"red\",\n                \"value\": 80\n              }\n            ]\n          },\n          \"unit\": \"Bps\"\n        },\n        \"overrides\": []\n      },\n      \"gridPos\": {\n        \"h\": 9,\n        \"w\": 7,\n        \"x\": 17,\n        \"y\": 15\n      },\n      \"id\": 6,\n      \"options\": {\n        \"colorMode\": \"background\",\n        \"graphMode\": \"area\",\n        \"justifyMode\": \"center\",\n        \"orientation\": \"horizontal\",\n        \"reduceOptions\": {\n          \"calcs\": [\n            \"lastNotNull\"\n          ],\n          \"fields\": \"\",\n          \"values\": false\n        },\n        \"text\": {},\n        \"textMode\": \"auto\"\n      },\n      \"pluginVersion\": \"9.3.1\",\n      \"targets\": [\n        {\n          \"datasource\": {\n            \"type\": \"prometheus\",\n            \"uid\": \"PBFA97CFB590B2093\"\n          },\n          \"editorMode\": \"code\",\n          \"exemplar\": false,\n          \"expr\": \"topk(7, sum by (client_name, server_name) ( rate( (caretta_links_observed{client_namespace=~\\\"$namespace\\\", client_kind=~\\\"$kind\\\", client_name=~\\\"$workload\\\", server_port=~\\\"$port\\\", client_kind!~\\\"(node|external)\\\",} or caretta_links_observed{server_namespace=~\\\"$namespace\\\", server_kind=~\\\"$kind\\\", server_name=~\\\"$workload\\\", server_port=~\\\"$port\\\", server_kind!~\\\"(node|external)\\\"})[$__range:$__interval]) ) )\",\n          \"format\": \"time_series\",\n          \"instant\": true,\n          \"legendFormat\": \"{{client_name}} ⮂ {{server_name}}\",\n          \"range\": false,\n          \"refId\": \"A\"\n        }\n      ],\n      \"title\": \"Top Throughput Connections\",\n      \"type\": \"stat\"\n    }\n  ],\n  \"schemaVersion\": 37,\n  \"style\": \"dark\",\n  \"tags\": [],\n  \"templating\": {\n    \"list\": [\n      {\n        \"allValue\": \"(.*)\",\n        \"current\": {\n          \"selected\": true,\n          \"text\": [\n            \"All\"\n          ],\n          \"value\": [\n            \"$__all\"\n          ]\n        },\n        \"datasource\": {\n          \"type\": \"prometheus\",\n          \"uid\": \"PBFA97CFB590B2093\"\n        },\n        \"definition\": \"query_result(caretta_links_observed)\",\n        \"hide\": 0,\n        \"includeAll\": true,\n        \"multi\": true,\n        \"name\": \"namespace\",\n        \"options\": [],\n        \"query\": {\n          \"query\": \"query_result(caretta_links_observed)\",\n          \"refId\": \"StandardVariableQuery\"\n        },\n        \"refresh\": 1,\n        \"regex\": \"/.*_namespace=\\\"([^\\\"]*).*/\",\n        \"skipUrlSync\": false,\n        \"sort\": 1,\n        \"type\": \"query\"\n      },\n      {\n        \"allValue\": \"(.*)\",\n        \"current\": {\n          \"selected\": true,\n          \"text\": [\n            \"All\"\n          ],\n          \"value\": [\n            \"$__all\"\n          ]\n        },\n        \"datasource\": {\n          \"type\": \"prometheus\",\n          \"uid\": \"PBFA97CFB590B2093\"\n        },\n        \"definition\": \"query_result(caretta_links_observed)\",\n        \"hide\": 0,\n        \"includeAll\": true,\n        \"multi\": true,\n        \"name\": \"kind\",\n        \"options\": [],\n        \"query\": {\n          \"query\": \"query_result(caretta_links_observed)\",\n          \"refId\": \"StandardVariableQuery\"\n        },\n        \"refresh\": 1,\n        \"regex\": \"/.*_kind=\\\"([^\\\"]*).*/\",\n        \"skipUrlSync\": false,\n        \"sort\": 0,\n        \"type\": \"query\"\n      },\n      {\n        \"allValue\": \"(.*)\",\n        \"current\": {\n          \"selected\": true,\n          \"text\": [\n            \"All\"\n          ],\n          \"value\": [\n            \"$__all\"\n          ]\n        },\n        \"datasource\": {\n          \"type\": \"prometheus\",\n          \"uid\": \"PBFA97CFB590B2093\"\n        },\n        \"definition\": \"query_result(caretta_links_observed)\",\n        \"hide\": 0,\n        \"includeAll\": true,\n        \"label\": \"workload\",\n        \"multi\": true,\n        \"name\": \"workload\",\n        \"options\": [],\n        \"query\": {\n          \"query\": \"query_result(caretta_links_observed)\",\n          \"refId\": \"StandardVariableQuery\"\n        },\n        \"refresh\": 2,\n        \"regex\": \"/.*_name=\\\"([^\\\"]*).*/\",\n        \"skipUrlSync\": false,\n        \"sort\": 1,\n        \"type\": \"query\"\n      },\n      {\n        \"allValue\": \"(.*)\",\n        \"current\": {\n          \"selected\": true,\n          \"text\": [\n            \"All\"\n          ],\n          \"value\": [\n            \"$__all\"\n          ]\n        },\n        \"datasource\": {\n          \"type\": \"prometheus\",\n          \"uid\": \"PBFA97CFB590B2093\"\n        },\n        \"definition\": \"label_values(server_port)\",\n        \"hide\": 0,\n        \"includeAll\": true,\n        \"label\": \"server port\",\n        \"multi\": true,\n        \"name\": \"port\",\n        \"options\": [],\n        \"query\": {\n          \"query\": \"label_values(server_port)\",\n          \"refId\": \"StandardVariableQuery\"\n        },\n        \"refresh\": 1,\n        \"regex\": \"\",\n        \"skipUrlSync\": false,\n        \"sort\": 0,\n        \"type\": \"query\"\n      }\n    ]\n  },\n  \"time\": {\n    \"from\": \"now-5m\",\n    \"to\": \"now\"\n  },\n  \"timepicker\": {},\n  \"timezone\": \"\",\n  \"title\": \"Caretta Dashboard\",\n  \"uid\": \"k0Om62pVf\",\n  \"version\": 1,\n  \"weekStart\": \"\"\n}"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "ClusterRole"
+  dashboard.json: |-
+    {
+      "annotations": {
+        "list": [
+          {
+            "builtIn": 1,
+            "datasource": {
+              "type": "grafana",
+              "uid": "-- Grafana --"
+            },
+            "enable": true,
+            "hide": true,
+            "iconColor": "rgba(0, 211, 255, 1)",
+            "name": "Annotations & Alerts",
+            "target": {
+              "limit": 100,
+              "matchAny": false,
+              "tags": [],
+              "type": "dashboard"
+            },
+            "type": "dashboard"
+          }
+        ]
+      },
+      "editable": true,
+      "fiscalYearStartMonth": 0,
+      "graphTooltip": 0,
+      "id": 2,
+      "links": [],
+      "liveNow": false,
+      "panels": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "PBFA97CFB590B2093"
+          },
+          "gridPos": {
+            "h": 24,
+            "w": 17,
+            "x": 0,
+            "y": 0
+          },
+          "id": 2,
+          "interval": "15s",
+          "options": {
+            "nodes": {
+              "arcs": [
+                {
+                  "color": "#5794F2",
+                  "field": "arc__color"
+                }
+              ]
+            }
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "PBFA97CFB590B2093"
+              },
+              "editorMode": "code",
+              "exemplar": false,
+              "expr": "increase((sum by (id, title, subTitle, detail__kind, arc__color) (label_replace((label_replace(label_replace(label_replace(label_replace((caretta_links_observed{client_namespace=~\"$namespace\", client_kind=~\"$kind\", client_name=~\"$workload\", server_port=~\"$port\"} or caretta_links_observed{server_namespace=~\"$namespace\", server_kind=~\"$kind\", server_name=~\"$workload\", server_port=~\"$port\"}), \"detail__kind\", \"$1\", \"server_kind\", \"(.*)\"), \"subTitle\", \"$1\", \"server_namespace\", \"(.*)\"), \"title\", \"$1\", \"server_name\", \"(.*)\"), \"id\", \"$1\", \"server_id\", \"(.*)\") or label_replace(label_replace(label_replace(label_replace((caretta_links_observed{client_namespace=~\"$namespace\", client_kind=~\"$kind\", client_name=~\"$workload\", server_port=~\"$port\"} or caretta_links_observed{server_namespace=~\"$namespace\", server_kind=~\"$kind\", server_name=~\"$workload\", server_port=~\"$port\"}), \"detail__kind\", \"$1\", \"client_kind\", \"(.*)\"), \"subTitle\", \"$1\", \"client_namespace\", \"(.*)\"), \"title\", \"$1\", \"client_name\", \"(.*)\"), \"id\", \"$1\", \"client_id\", \"(.*)\")  ), \"arc__color\", \"1\", \"link_id\", \"(.*)\")) )[$__range:$__interval])  > 0",
+              "format": "table",
+              "instant": true,
+              "legendFormat": "__auto",
+              "range": false,
+              "refId": "nodes"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "PBFA97CFB590B2093"
+              },
+              "editorMode": "code",
+              "exemplar": false,
+              "expr": "increase((sum by (id, source, target, mainStat) ((label_replace(label_replace(label_replace(label_replace((caretta_links_observed{client_namespace=~\"$namespace\", client_kind=~\"$kind\", client_name=~\"$workload\", server_port=~\"$port\"} or caretta_links_observed{server_namespace=~\"$namespace\", server_kind=~\"$kind\", server_name=~\"$workload\", server_port=~\"$port\"}), \"id\", \"$1\", \"link_id\", \"(.*)\"), \"source\", \"$1\", \"client_id\", \"(.*)\"), \"target\", \"$1\", \"server_id\", \"(.*)\"), \"mainStat\", \"$1\", \"server_port\", \"(.*)\"))) )[$__range:$__interval]) > 0",
+              "format": "table",
+              "hide": false,
+              "instant": true,
+              "legendFormat": "__auto",
+              "range": false,
+              "refId": "edges"
+            }
+          ],
+          "title": "Service Map ☸️",
+          "type": "nodeGraph"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "PBFA97CFB590B2093"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "fixedColor": "blue",
+                "mode": "fixed"
+              },
+              "custom": {
+                "hideFrom": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                }
+              },
+              "links": [],
+              "mappings": []
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "h": 7,
+            "w": 4,
+            "x": 17,
+            "y": 0
+          },
+          "id": 4,
+          "options": {
+            "displayLabels": [
+              "name"
+            ],
+            "legend": {
+              "displayMode": "list",
+              "placement": "right",
+              "showLegend": false
+            },
+            "pieType": "donut",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "tooltip": {
+              "mode": "single",
+              "sort": "none"
+            }
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "PBFA97CFB590B2093"
+              },
+              "editorMode": "code",
+              "expr": "sum by (server_port) (increase((caretta_links_observed{client_namespace=~\"$namespace\", client_kind=~\"$kind\", client_name=~\"$workload\", server_port=~\"$port\"} or caretta_links_observed{server_namespace=~\"$namespace\", server_kind=~\"$kind\", server_name=~\"$workload\", server_port=~\"$port\"})[$__range:$__interval])) > 0",
+              "legendFormat": "__auto",
+              "range": true,
+              "refId": "A"
+            }
+          ],
+          "title": "Active Ports",
+          "type": "piechart"
+        },
+        {
+          "datasource": {
+            "type": "datasource",
+            "uid": "grafana"
+          },
+          "gridPos": {
+            "h": 7,
+            "w": 3,
+            "x": 21,
+            "y": 0
+          },
+          "id": 10,
+          "options": {
+            "code": {
+              "language": "plaintext",
+              "showLineNumbers": false,
+              "showMiniMap": false
+            },
+            "content": "<table style=\"width:100%; height:100%;border:0px solid black;\">\n     <td style=\"text-align: center;vertical-align: middle;border:0px solid black; \">\n<div style=\"text-align: center\">\n<p align=\"center\">\n  <img src=\"https://raw.githubusercontent.com/groundcover-com/caretta/main/images/logo.svg\" width=\"75%\" alt=\"caretta\" title=\"caretta\" />\n  <h4>by <a href=\"https://www.groundcover.com\">groundcover</h4>\n\n  \n  [![slack](https://img.shields.io/badge/slack-groundcover-yellowgreen.svg?logo=slack)](http://www.groundcover.com/join-slack)\n  \n</div>\n</p>\n</div>\n</td>\n</table>\n",
+            "mode": "markdown"
+          },
+          "pluginVersion": "9.3.1",
+          "type": "text"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "PBFA97CFB590B2093"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "fixedColor": "purple",
+                "mode": "continuous-blues"
+              },
+              "mappings": [],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "red",
+                    "value": 80
+                  }
+                ]
+              },
+              "unit": "Bps"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 7,
+            "x": 17,
+            "y": 7
+          },
+          "id": 8,
+          "options": {
+            "displayMode": "gradient",
+            "minVizHeight": 10,
+            "minVizWidth": 0,
+            "orientation": "horizontal",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "showUnfilled": true
+          },
+          "pluginVersion": "9.3.1",
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "PBFA97CFB590B2093"
+              },
+              "editorMode": "code",
+              "exemplar": false,
+              "expr": "topk(8, sum by (client_name) ((rate(caretta_links_observed{client_namespace=~\"$namespace\", client_kind=~\"$kind\", client_name=~\"$workload\", server_port=~\"$port\"}[$__range:$__interval]))))",
+              "format": "time_series",
+              "instant": true,
+              "legendFormat": "__auto",
+              "range": false,
+              "refId": "A"
+            }
+          ],
+          "title": "Top Throughput Workloads",
+          "type": "bargauge"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "PBFA97CFB590B2093"
+          },
+          "description": "",
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "continuous-blues"
+              },
+              "mappings": [],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "red",
+                    "value": 80
+                  }
+                ]
+              },
+              "unit": "Bps"
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "h": 9,
+            "w": 7,
+            "x": 17,
+            "y": 15
+          },
+          "id": 6,
+          "options": {
+            "colorMode": "background",
+            "graphMode": "area",
+            "justifyMode": "center",
+            "orientation": "horizontal",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "text": {},
+            "textMode": "auto"
+          },
+          "pluginVersion": "9.3.1",
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "PBFA97CFB590B2093"
+              },
+              "editorMode": "code",
+              "exemplar": false,
+              "expr": "topk(7, sum by (client_name, server_name) ( rate( (caretta_links_observed{client_namespace=~\"$namespace\", client_kind=~\"$kind\", client_name=~\"$workload\", server_port=~\"$port\", client_kind!~\"(node|external)\",} or caretta_links_observed{server_namespace=~\"$namespace\", server_kind=~\"$kind\", server_name=~\"$workload\", server_port=~\"$port\", server_kind!~\"(node|external)\"})[$__range:$__interval]) ) )",
+              "format": "time_series",
+              "instant": true,
+              "legendFormat": "{{client_name}} ⮂ {{server_name}}",
+              "range": false,
+              "refId": "A"
+            }
+          ],
+          "title": "Top Throughput Connections",
+          "type": "stat"
+        }
+      ],
+      "schemaVersion": 37,
+      "style": "dark",
+      "tags": [],
+      "templating": {
+        "list": [
+          {
+            "allValue": "(.*)",
+            "current": {
+              "selected": true,
+              "text": [
+                "All"
+              ],
+              "value": [
+                "$__all"
+              ]
+            },
+            "datasource": {
+              "type": "prometheus",
+              "uid": "PBFA97CFB590B2093"
+            },
+            "definition": "query_result(caretta_links_observed)",
+            "hide": 0,
+            "includeAll": true,
+            "multi": true,
+            "name": "namespace",
+            "options": [],
+            "query": {
+              "query": "query_result(caretta_links_observed)",
+              "refId": "StandardVariableQuery"
+            },
+            "refresh": 1,
+            "regex": "/.*_namespace=\"([^\"]*).*/",
+            "skipUrlSync": false,
+            "sort": 1,
+            "type": "query"
+          },
+          {
+            "allValue": "(.*)",
+            "current": {
+              "selected": true,
+              "text": [
+                "All"
+              ],
+              "value": [
+                "$__all"
+              ]
+            },
+            "datasource": {
+              "type": "prometheus",
+              "uid": "PBFA97CFB590B2093"
+            },
+            "definition": "query_result(caretta_links_observed)",
+            "hide": 0,
+            "includeAll": true,
+            "multi": true,
+            "name": "kind",
+            "options": [],
+            "query": {
+              "query": "query_result(caretta_links_observed)",
+              "refId": "StandardVariableQuery"
+            },
+            "refresh": 1,
+            "regex": "/.*_kind=\"([^\"]*).*/",
+            "skipUrlSync": false,
+            "sort": 0,
+            "type": "query"
+          },
+          {
+            "allValue": "(.*)",
+            "current": {
+              "selected": true,
+              "text": [
+                "All"
+              ],
+              "value": [
+                "$__all"
+              ]
+            },
+            "datasource": {
+              "type": "prometheus",
+              "uid": "PBFA97CFB590B2093"
+            },
+            "definition": "query_result(caretta_links_observed)",
+            "hide": 0,
+            "includeAll": true,
+            "label": "workload",
+            "multi": true,
+            "name": "workload",
+            "options": [],
+            "query": {
+              "query": "query_result(caretta_links_observed)",
+              "refId": "StandardVariableQuery"
+            },
+            "refresh": 2,
+            "regex": "/.*_name=\"([^\"]*).*/",
+            "skipUrlSync": false,
+            "sort": 1,
+            "type": "query"
+          },
+          {
+            "allValue": "(.*)",
+            "current": {
+              "selected": true,
+              "text": [
+                "All"
+              ],
+              "value": [
+                "$__all"
+              ]
+            },
+            "datasource": {
+              "type": "prometheus",
+              "uid": "PBFA97CFB590B2093"
+            },
+            "definition": "label_values(server_port)",
+            "hide": 0,
+            "includeAll": true,
+            "label": "server port",
+            "multi": true,
+            "name": "port",
+            "options": [],
+            "query": {
+              "query": "label_values(server_port)",
+              "refId": "StandardVariableQuery"
+            },
+            "refresh": 1,
+            "regex": "",
+            "skipUrlSync": false,
+            "sort": 0,
+            "type": "query"
+          }
+        ]
+      },
+      "time": {
+        "from": "now-5m",
+        "to": "now"
+      },
+      "timepicker": {},
+      "timezone": "",
+      "title": "Caretta Dashboard",
+      "uid": "k0Om62pVf",
+      "version": 1,
+      "weekStart": ""
+    }
+kind: ConfigMap
 metadata:
-  name: "caretta"
+  name: caretta-grafana-dashboards
+  namespace: monitoring
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: caretta
 rules:
-  - verbs:
-      - "get"
-      - "list"
-      - "watch"
-    apiGroups:
+  - apiGroups:
       - ""
     resources:
-      - "configmaps"
-      - "endpoints"
-      - "persistentvolumeclaims"
-      - "persistentvolumeclaims/status"
-      - "pods"
-      - "replicationcontrollers"
-      - "replicationcontrollers/scale"
-      - "serviceaccounts"
-      - "services"
-      - "services/status"
-  - verbs:
-      - "get"
-      - "list"
-      - "watch"
-    apiGroups:
+      - configmaps
+      - endpoints
+      - persistentvolumeclaims
+      - persistentvolumeclaims/status
+      - pods
+      - replicationcontrollers
+      - replicationcontrollers/scale
+      - serviceaccounts
+      - services
+      - services/status
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
       - ""
     resources:
-      - "bindings"
-      - "events"
-      - "limitranges"
-      - "namespaces/status"
-      - "pods/log"
-      - "pods/status"
-      - "nodes"
-      - "replicationcontrollers/status"
-      - "resourcequotas"
-      - "resourcequotas/status"
-  - verbs:
-      - "get"
-      - "list"
-      - "watch"
-    apiGroups:
+      - bindings
+      - events
+      - limitranges
+      - namespaces/status
+      - pods/log
+      - pods/status
+      - nodes
+      - replicationcontrollers/status
+      - resourcequotas
+      - resourcequotas/status
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
       - ""
     resources:
-      - "namespaces"
-  - verbs:
-      - "get"
-      - "list"
-      - "watch"
-    apiGroups:
-      - "apps"
+      - namespaces
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - apps
     resources:
-      - "controllerrevisions"
-      - "daemonsets"
-      - "daemonsets/status"
-      - "deployments"
-      - "deployments/scale"
-      - "deployments/status"
-      - "replicasets"
-      - "replicasets/scale"
-      - "replicasets/status"
-      - "statefulsets"
-      - "statefulsets/scale"
-      - "statefulsets/status"
-  - verbs:
-      - "get"
-      - "list"
-      - "watch"
-    apiGroups:
-      - "batch"
+      - controllerrevisions
+      - daemonsets
+      - daemonsets/status
+      - deployments
+      - deployments/scale
+      - deployments/status
+      - replicasets
+      - replicasets/scale
+      - replicasets/status
+      - statefulsets
+      - statefulsets/scale
+      - statefulsets/status
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - batch
     resources:
-      - "cronjobs"
-      - "cronjobs/status"
-      - "jobs"
-      - "jobs/status"
-  - verbs:
-      - "get"
-      - "list"
-      - "watch"
-    apiGroups:
-      - "extensions"
+      - cronjobs
+      - cronjobs/status
+      - jobs
+      - jobs/status
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - extensions
     resources:
-      - "daemonsets"
-      - "daemonsets/status"
-      - "deployments"
-      - "deployments/scale"
-      - "deployments/status"
-      - "ingresses"
-      - "ingresses/status"
-      - "networkpolicies"
-      - "replicasets"
-      - "replicasets/scale"
-      - "replicasets/status"
-      - "replicationcontrollers/scale"
-  - verbs:
-      - "get"
-      - "list"
-      - "watch"
-    apiGroups:
-      - "policy"
+      - daemonsets
+      - daemonsets/status
+      - deployments
+      - deployments/scale
+      - deployments/status
+      - ingresses
+      - ingresses/status
+      - networkpolicies
+      - replicasets
+      - replicasets/scale
+      - replicasets/status
+      - replicationcontrollers/scale
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - policy
     resources:
-      - "poddisruptionbudgets"
-      - "poddisruptionbudgets/status"
-  - verbs:
-      - "get"
-      - "list"
-      - "watch"
-    apiGroups:
-      - "networking.k8s.io"
+      - poddisruptionbudgets
+      - poddisruptionbudgets/status
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - networking.k8s.io
     resources:
-      - "ingresses"
-      - "ingresses/status"
-      - "networkpolicies"
-  - verbs:
-      - "get"
-    apiGroups:
-      - "discovery.k8s.io"
+      - ingresses
+      - ingresses/status
+      - networkpolicies
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - discovery.k8s.io
     resources:
-      - "endpointslices"
-  - verbs:
-      - "list"
-    apiGroups:
-      - "discovery.k8s.io"
+      - endpointslices
+    verbs:
+      - get
+  - apiGroups:
+      - discovery.k8s.io
     resources:
-      - "endpointslices"
-  - verbs:
-      - "watch"
-    apiGroups:
-      - "discovery.k8s.io"
+      - endpointslices
+    verbs:
+      - list
+  - apiGroups:
+      - discovery.k8s.io
     resources:
-      - "endpointslices"
-  - verbs:
-      - "get"
-      - "list"
-      - "watch"
-    apiGroups:
-      - "metrics.k8s.io"
+      - endpointslices
+    verbs:
+      - watch
+  - apiGroups:
+      - metrics.k8s.io
     resources:
-      - "pods"
-      - "nodes"
+      - pods
+      - nodes
+    verbs:
+      - get
+      - list
+      - watch
 ---
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "ClusterRoleBinding"
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
 metadata:
-  name: "caretta"
+  name: caretta
 roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "ClusterRole"
-  name: "caretta"
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: caretta
 subjects:
-  - kind: "ServiceAccount"
-    name: "caretta"
-    namespace: "monitoring"
+  - kind: ServiceAccount
+    name: caretta
+    namespace: monitoring
 ---
-apiVersion: "v1"
-kind: "ServiceAccount"
+apiVersion: v1
+kind: ServiceAccount
 metadata:
-  name: "caretta"
-  namespace: "monitoring"
+  name: caretta
+  namespace: monitoring
 ---
-apiVersion: "monitoring.coreos.com/v1"
-kind: "PodMonitor"
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
 metadata:
-  name: "caretta"
-  namespace: "monitoring"
   labels:
-    app: "caretta"
-    app.kubernetes.io/name: "caretta"
+    app: caretta
+    app.kubernetes.io/name: caretta
+  name: caretta
+  namespace: monitoring
 spec:
   podMetricsEndpoints:
-    - port: "prom-metrics"
+    - port: prom-metrics
   selector:
     matchLabels:
-      app: "caretta"
-      app.kubernetes.io/instance: "caretta"
-      app.kubernetes.io/name: "caretta"
+      app: caretta
+      app.kubernetes.io/instance: caretta
+      app.kubernetes.io/name: caretta

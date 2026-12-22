@@ -1,303 +1,306 @@
-apiVersion: "gateway.networking.k8s.io/v1alpha3"
-kind: "BackendTLSPolicy"
+apiVersion: gateway.networking.k8s.io/v1alpha3
+kind: BackendTLSPolicy
 metadata:
-  name: "kube-oidc-proxy"
-  namespace: "kube-oidc-proxy"
+  name: kube-oidc-proxy
+  namespace: kube-oidc-proxy
 spec:
   targetRefs:
-    - kind: "Service"
-      name: "kube-oidc-proxy"
-      group: ""
+    - group: ""
+      kind: Service
+      name: kube-oidc-proxy
   validation:
     caCertificateRefs:
-      - kind: "ConfigMap"
-        name: "local-ca-bundle"
-        group: ""
-    hostname: "kube-oidc-proxy.kube-oidc-proxy.svc.cluster.local"
+      - group: ""
+        kind: ConfigMap
+        name: local-ca-bundle
+    hostname: kube-oidc-proxy.kube-oidc-proxy.svc.cluster.local
 ---
-apiVersion: "cilium.io/v2"
-kind: "CiliumNetworkPolicy"
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
 metadata:
-  name: "kube-oidc-proxy-egress"
-  namespace: "kube-oidc-proxy"
+  name: kube-oidc-proxy-egress
+  namespace: kube-oidc-proxy
 spec:
   egress:
     - toEndpoints:
         - matchLabels:
-            k8s:io.kubernetes.pod.namespace: "kube-system"
-            k8s:k8s-app: "kube-dns"
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
       toPorts:
         - ports:
             - port: "53"
-              protocol: "ANY"
+              protocol: ANY
           rules:
             dns:
-              - matchPattern: "*"
+              - matchPattern: '*'
     - toEntities:
-        - "kube-apiserver"
+        - kube-apiserver
       toPorts:
         - ports:
             - port: "6443"
-              protocol: "TCP"
+              protocol: TCP
     - toFQDNs:
-        - matchName: "auth.walnuts.dev"
+        - matchName: auth.walnuts.dev
       toPorts:
         - ports:
             - port: "443"
-              protocol: "TCP"
+              protocol: TCP
   endpointSelector:
     matchLabels:
-      k8s:app.kubernetes.io/name: "kube-oidc-proxy"
+      k8s:app.kubernetes.io/name: kube-oidc-proxy
 ---
-apiVersion: "gateway.networking.k8s.io/v1"
-kind: "HTTPRoute"
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
 metadata:
-  name: "kube-oidc-proxy"
-  namespace: "kube-oidc-proxy"
+  name: kube-oidc-proxy
+  namespace: kube-oidc-proxy
 spec:
   hostnames:
-    - "kurumi-oidc-proxy.local.walnuts.dev"
+    - kurumi-oidc-proxy.local.walnuts.dev
   parentRefs:
-    - name: "envoy-gateway-internal"
-      namespace: "envoy-gateway-system"
+    - name: envoy-gateway-internal
+      namespace: envoy-gateway-system
   rules:
     - backendRefs:
-        - name: "kube-oidc-proxy"
+        - name: kube-oidc-proxy
           port: 443
       matches:
         - path:
-            type: "PathPrefix"
-            value: "/"
+            type: PathPrefix
+            value: /
 ---
-apiVersion: "networking.k8s.io/v1"
-kind: "NetworkPolicy"
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
 metadata:
-  name: "kube-oidc-proxy"
-  namespace: "kube-oidc-proxy"
+  name: kube-oidc-proxy
+  namespace: kube-oidc-proxy
 spec:
   ingress:
     - from:
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: "envoy-gateway-system"
+              kubernetes.io/metadata.name: envoy-gateway-system
           podSelector:
             matchLabels:
-              app.kubernetes.io/component: "proxy"
-              app.kubernetes.io/managed-by: "envoy-gateway"
-              app.kubernetes.io/name: "envoy"
-              gateway.envoyproxy.io/owning-gateway-name: "envoy-gateway-internal"
-              gateway.envoyproxy.io/owning-gateway-namespace: "envoy-gateway-system"
+              app.kubernetes.io/component: proxy
+              app.kubernetes.io/managed-by: envoy-gateway
+              app.kubernetes.io/name: envoy
+              gateway.envoyproxy.io/owning-gateway-name: envoy-gateway-internal
+              gateway.envoyproxy.io/owning-gateway-namespace: envoy-gateway-system
       ports:
         - port: 8443
-          protocol: "TCP"
+          protocol: TCP
   podSelector:
     matchLabels:
-      app.kubernetes.io/name: "kube-oidc-proxy"
+      app.kubernetes.io/name: kube-oidc-proxy
   policyTypes:
-    - "Ingress"
+    - Ingress
 ---
-apiVersion: "gateway.envoyproxy.io/v1alpha1"
-kind: "SecurityPolicy"
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
 metadata:
-  name: "kube-oidc-proxy"
-  namespace: "kube-oidc-proxy"
+  name: kube-oidc-proxy
+  namespace: kube-oidc-proxy
 spec:
   authorization:
-    defaultAction: "Deny"
+    defaultAction: Deny
     rules:
-      - action: "Allow"
+      - action: Allow
         principal:
           clientCIDRs:
-            - "192.168.0.0/16"
+            - 192.168.0.0/16
   targetRefs:
-    - kind: "HTTPRoute"
-      name: "kube-oidc-proxy"
-      group: "gateway.networking.k8s.io"
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: kube-oidc-proxy
 ---
-apiVersion: "v1"
-kind: "Service"
+apiVersion: v1
+kind: Service
 metadata:
-  name: "kube-oidc-proxy"
-  namespace: "kube-oidc-proxy"
+  name: kube-oidc-proxy
+  namespace: kube-oidc-proxy
 spec:
   ports:
-    - name: "https"
+    - name: https
       port: 443
-      protocol: "TCP"
-      targetPort: "https"
+      protocol: TCP
+      targetPort: https
   selector:
-    app.kubernetes.io/name: "kube-oidc-proxy"
-  type: "ClusterIP"
+    app.kubernetes.io/name: kube-oidc-proxy
+  type: ClusterIP
 ---
-apiVersion: "cert-manager.io/v1"
-kind: "Certificate"
+apiVersion: cert-manager.io/v1
+kind: Certificate
 metadata:
-  name: "kube-oidc-proxy"
-  namespace: "kube-oidc-proxy"
+  name: kube-oidc-proxy
+  namespace: kube-oidc-proxy
 spec:
   dnsNames:
-    - "kube-oidc-proxy"
-    - "kube-oidc-proxy.kube-oidc-proxy"
-    - "kube-oidc-proxy.kube-oidc-proxy.svc"
-    - "kube-oidc-proxy.kube-oidc-proxy.svc.cluster.local"
+    - kube-oidc-proxy
+    - kube-oidc-proxy.kube-oidc-proxy
+    - kube-oidc-proxy.kube-oidc-proxy.svc
+    - kube-oidc-proxy.kube-oidc-proxy.svc.cluster.local
   issuerRef:
-    kind: "ClusterIssuer"
-    name: "local"
-    group: "cert-manager.io"
-  secretName: "kube-oidc-proxy-tls"
+    group: cert-manager.io
+    kind: ClusterIssuer
+    name: local
+  secretName: kube-oidc-proxy-tls
   usages:
-    - "server auth"
+    - server auth
 ---
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "ClusterRole"
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
 metadata:
-  name: "kube-oidc-proxy"
+  name: kube-oidc-proxy
 rules:
   - apiGroups:
       - ""
     resources:
-      - "users"
-      - "groups"
+      - users
+      - groups
     verbs:
-      - "impersonate"
+      - impersonate
   - apiGroups:
-      - "authentication.k8s.io"
+      - authentication.k8s.io
     resources:
-      - "userextras/originaluser.jetstack.io-user"
-      - "userextras/originaluser.jetstack.io-groups"
-      - "userextras/originaluser.jetstack.io-extra"
+      - userextras/originaluser.jetstack.io-user
+      - userextras/originaluser.jetstack.io-groups
+      - userextras/originaluser.jetstack.io-extra
     verbs:
-      - "impersonate"
+      - impersonate
 ---
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "ClusterRoleBinding"
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
 metadata:
-  name: "kube-oidc-proxy"
+  name: kube-oidc-proxy
 roleRef:
-  kind: "ClusterRole"
-  name: "kube-oidc-proxy"
-  apiGroup: "rbac.authorization.k8s.io"
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: kube-oidc-proxy
 subjects:
-  - kind: "ServiceAccount"
-    name: "kube-oidc-proxy"
-    namespace: "kube-oidc-proxy"
+  - kind: ServiceAccount
+    name: kube-oidc-proxy
+    namespace: kube-oidc-proxy
 ---
-apiVersion: "v1"
-kind: "ServiceAccount"
+apiVersion: v1
+kind: ServiceAccount
 metadata:
-  name: "kube-oidc-proxy"
-  namespace: "kube-oidc-proxy"
+  name: kube-oidc-proxy
+  namespace: kube-oidc-proxy
 ---
-apiVersion: "apps/v1"
-kind: "Deployment"
+apiVersion: apps/v1
+kind: Deployment
 metadata:
-  name: "kube-oidc-proxy"
-  namespace: "kube-oidc-proxy"
+  name: kube-oidc-proxy
+  namespace: kube-oidc-proxy
 spec:
   replicas: 2
   selector:
     matchLabels:
-      app.kubernetes.io/name: "kube-oidc-proxy"
+      app.kubernetes.io/name: kube-oidc-proxy
   strategy:
     rollingUpdate:
       maxSurge: 0
       maxUnavailable: 1
-    type: "RollingUpdate"
+    type: RollingUpdate
   template:
     metadata:
       labels:
-        app.kubernetes.io/name: "kube-oidc-proxy"
+        app.kubernetes.io/name: kube-oidc-proxy
     spec:
       affinity:
         nodeAffinity:
           requiredDuringSchedulingIgnoredDuringExecution:
             nodeSelectorTerms:
               - matchExpressions:
-                  - key: "node-role.kubernetes.io/control-plane"
-                    operator: "DoesNotExist"
+                  - key: node-role.kubernetes.io/control-plane
+                    operator: DoesNotExist
       automountServiceAccountToken: true
       containers:
-        - name: "kube-oidc-proxy"
-          args:
-            - "--secure-port=8443"
-            - "--tls-cert-file=/etc/kube-oidc-proxy/tls.crt"
-            - "--tls-private-key-file=/etc/kube-oidc-proxy/tls.key"
-            - "--tls-min-version=VersionTLS12"
-            - "--oidc-client-id=385225927988084784"
-            - "--oidc-issuer-url=https://auth.walnuts.dev"
-            - "--oidc-username-claim=email"
-            - "--oidc-username-prefix=zitadel:"
-            - "--oidc-groups-claim=my:zitadel:grants"
-            - "--oidc-groups-prefix=zitadel:"
-            - "--oidc-signing-algs=RS256"
-            - "--oidc-ca-file=/etc/kube-oidc-proxy-ca/trust-bundle.pem"
-            - "--v=9"
+        - args:
+            - --secure-port=8443
+            - --tls-cert-file=/etc/kube-oidc-proxy/tls.crt
+            - --tls-private-key-file=/etc/kube-oidc-proxy/tls.key
+            - --tls-min-version=VersionTLS12
+            - --oidc-client-id=385225927988084784
+            - --oidc-issuer-url=https://auth.walnuts.dev
+            - --oidc-username-claim=email
+            - '--oidc-username-prefix=zitadel:'
+            - --oidc-groups-claim=my:zitadel:grants
+            - '--oidc-groups-prefix=zitadel:'
+            - --oidc-signing-algs=RS256
+            - --oidc-ca-file=/etc/kube-oidc-proxy-ca/trust-bundle.pem
+            - --v=9
           command:
-            - "kube-oidc-proxy"
-          image: "ghcr.io/tremolosecurity/kube-oidc-proxy:1.0.14@sha256:a5f41d3c3e40770394dd316c587d41a9f0d7a7ff781b23a961c3d71ac439e5e3"
-          imagePullPolicy: "IfNotPresent"
+            - kube-oidc-proxy
+          image: ghcr.io/tremolosecurity/kube-oidc-proxy:1.0.14@sha256:a5f41d3c3e40770394dd316c587d41a9f0d7a7ff781b23a961c3d71ac439e5e3
+          imagePullPolicy: IfNotPresent
           livenessProbe:
             httpGet:
-              path: "/ready"
-              port: "health"
+              path: /ready
+              port: health
             initialDelaySeconds: 15
             periodSeconds: 20
+          name: kube-oidc-proxy
           ports:
-            - name: "https"
-              containerPort: 8443
-              protocol: "TCP"
-            - name: "health"
-              containerPort: 8080
-              protocol: "TCP"
+            - containerPort: 8443
+              name: https
+              protocol: TCP
+            - containerPort: 8080
+              name: health
+              protocol: TCP
           readinessProbe:
             httpGet:
-              path: "/ready"
-              port: "health"
+              path: /ready
+              port: health
             initialDelaySeconds: 5
             periodSeconds: 10
           resources:
             limits:
-              memory: "256Mi"
+              memory: 256Mi
             requests:
-              cpu: "5m"
-              memory: "16Mi"
+              cpu: 5m
+              memory: 16Mi
           securityContext:
             allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: true
             capabilities:
               drop:
-                - "ALL"
+                - ALL
+            readOnlyRootFilesystem: true
             runAsGroup: 65532
             runAsNonRoot: true
             runAsUser: 65532
             seccompProfile:
-              type: "RuntimeDefault"
+              type: RuntimeDefault
           volumeMounts:
-            - name: "tls"
-              mountPath: "/etc/kube-oidc-proxy"
+            - mountPath: /etc/kube-oidc-proxy
+              name: tls
               readOnly: true
-            - name: "ca"
-              mountPath: "/etc/kube-oidc-proxy-ca"
+            - mountPath: /etc/kube-oidc-proxy-ca
+              name: ca
               readOnly: true
       dnsConfig:
         options:
-          - name: "ndots"
+          - name: ndots
             value: "1"
-      serviceAccountName: "kube-oidc-proxy"
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccountName: kube-oidc-proxy
       topologySpreadConstraints:
         - labelSelector:
             matchLabels:
-              app.kubernetes.io/name: "kube-oidc-proxy"
+              app.kubernetes.io/name: kube-oidc-proxy
           maxSkew: 1
-          topologyKey: "kubernetes.io/hostname"
-          whenUnsatisfiable: "ScheduleAnyway"
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
       volumes:
-        - name: "tls"
+        - name: tls
           secret:
-            secretName: "kube-oidc-proxy-tls"
-        - name: "ca"
-          configMap:
-            name: "local-ca-bundle"
+            secretName: kube-oidc-proxy-tls
+        - configMap:
             items:
-              - key: "trust-bundle.pem"
-                path: "trust-bundle.pem"
+              - key: trust-bundle.pem
+                path: trust-bundle.pem
+            name: local-ca-bundle
+          name: ca

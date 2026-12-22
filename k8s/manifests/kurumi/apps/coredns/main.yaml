@@ -1,225 +1,270 @@
-apiVersion: "externaldns.k8s.io/v1alpha1"
-kind: "DNSEndpoint"
+apiVersion: externaldns.k8s.io/v1alpha1
+kind: DNSEndpoint
 metadata:
-  name: "coredns-local-static"
-  namespace: "coredns"
+  name: coredns-local-static
+  namespace: coredns
 spec:
   endpoints:
-    - dnsName: "minio-biscuit.local.walnuts.dev"
+    - dnsName: minio-biscuit.local.walnuts.dev
       recordTTL: 60
-      recordType: "A"
+      recordType: A
       targets:
-        - "192.168.16.159"
-    - dnsName: "minio-biscuit-console.local.walnuts.dev"
+        - 192.168.16.159
+    - dnsName: minio-biscuit-console.local.walnuts.dev
       recordTTL: 60
-      recordType: "A"
+      recordType: A
       targets:
-        - "192.168.16.159"
-    - dnsName: "sts-minio.local.walnuts.dev"
+        - 192.168.16.159
+    - dnsName: sts-minio.local.walnuts.dev
       recordTTL: 60
-      recordType: "A"
+      recordType: A
       targets:
-        - "192.168.12.138"
-    - dnsName: "shutdown-manager.local.walnuts.dev"
+        - 192.168.12.138
+    - dnsName: shutdown-manager.local.walnuts.dev
       recordTTL: 60
-      recordType: "A"
+      recordType: A
       targets:
-        - "192.168.16.158"
-    - dnsName: "tart.local.walnuts.dev"
+        - 192.168.16.158
+    - dnsName: tart.local.walnuts.dev
       recordTTL: 60
-      recordType: "A"
+      recordType: A
       targets:
-        - "192.168.110.14"
+        - 192.168.110.14
 ---
-apiVersion: "v1"
-kind: "Service"
+apiVersion: v1
+kind: Service
 metadata:
   labels:
-    app: "coredns-etcd"
-    app.kubernetes.io/name: "coredns-etcd"
-  name: "coredns-etcd-headless"
-  namespace: "coredns"
+    app: coredns-etcd
+    app.kubernetes.io/name: coredns-etcd
+  name: coredns-etcd-headless
+  namespace: coredns
 spec:
-  clusterIP: "None"
+  clusterIP: None
   ports:
-    - name: "client"
+    - name: client
       port: 2379
-      targetPort: "client"
-    - name: "peer"
+      targetPort: client
+    - name: peer
       port: 2380
-      targetPort: "peer"
+      targetPort: peer
   publishNotReadyAddresses: true
   selector:
-    app: "coredns-etcd"
-    app.kubernetes.io/name: "coredns-etcd"
+    app: coredns-etcd
+    app.kubernetes.io/name: coredns-etcd
 ---
-apiVersion: "v1"
-kind: "Service"
+apiVersion: v1
+kind: Service
 metadata:
   labels:
-    app: "coredns-etcd"
-    app.kubernetes.io/name: "coredns-etcd"
-  name: "coredns-etcd"
-  namespace: "coredns"
+    app: coredns-etcd
+    app.kubernetes.io/name: coredns-etcd
+  name: coredns-etcd
+  namespace: coredns
 spec:
   ports:
-    - name: "client"
+    - name: client
       port: 2379
-      targetPort: "client"
+      targetPort: client
   selector:
-    app: "coredns-etcd"
-    app.kubernetes.io/name: "coredns-etcd"
+    app: coredns-etcd
+    app.kubernetes.io/name: coredns-etcd
 ---
-apiVersion: "networking.k8s.io/v1"
-kind: "NetworkPolicy"
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
 metadata:
-  name: "coredns-egress"
-  namespace: "coredns"
+  name: coredns-egress
+  namespace: coredns
 spec:
   egress:
     - ports:
         - port: 53
-          protocol: "UDP"
+          protocol: UDP
         - port: 53
-          protocol: "TCP"
+          protocol: TCP
       to:
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: "kube-system"
+              kubernetes.io/metadata.name: kube-system
           podSelector:
             matchLabels:
-              k8s-app: "kube-dns"
+              k8s-app: kube-dns
     - ports:
         - port: 2379
-          protocol: "TCP"
+          protocol: TCP
       to:
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: "coredns"
+              kubernetes.io/metadata.name: coredns
           podSelector:
             matchLabels:
-              app: "coredns-etcd"
-              app.kubernetes.io/name: "coredns-etcd"
+              app: coredns-etcd
+              app.kubernetes.io/name: coredns-etcd
     - ports:
         - port: 53
-          protocol: "TCP"
+          protocol: TCP
       to:
         - ipBlock:
-            cidr: "1.1.1.1/32"
+            cidr: 1.1.1.1/32
         - ipBlock:
-            cidr: "1.0.0.1/32"
+            cidr: 1.0.0.1/32
   podSelector:
     matchLabels:
-      app: "coredns"
-      app.kubernetes.io/name: "coredns"
+      app: coredns
+      app.kubernetes.io/name: coredns
   policyTypes:
-    - "Egress"
+    - Egress
 ---
-apiVersion: "cilium.io/v2"
-kind: "CiliumNetworkPolicy"
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
 metadata:
-  name: "coredns-etcd-ingress"
-  namespace: "coredns"
+  name: coredns-etcd-ingress
+  namespace: coredns
 spec:
   endpointSelector:
     matchLabels:
-      k8s:app: "coredns-etcd"
-      k8s:app.kubernetes.io/name: "coredns-etcd"
-      k8s:io.kubernetes.pod.namespace: "coredns"
+      k8s:app: coredns-etcd
+      k8s:app.kubernetes.io/name: coredns-etcd
+      k8s:io.kubernetes.pod.namespace: coredns
   ingress:
     - fromEndpoints:
         - matchLabels:
-            k8s:app: "coredns"
-            k8s:app.kubernetes.io/name: "coredns"
-            k8s:io.kubernetes.pod.namespace: "coredns"
+            k8s:app: coredns
+            k8s:app.kubernetes.io/name: coredns
+            k8s:io.kubernetes.pod.namespace: coredns
         - matchLabels:
-            k8s:app.kubernetes.io/instance: "external-dns-coredns"
-            k8s:app.kubernetes.io/name: "external-dns"
-            k8s:io.kubernetes.pod.namespace: "external-dns-coredns"
+            k8s:app.kubernetes.io/instance: external-dns-coredns
+            k8s:app.kubernetes.io/name: external-dns
+            k8s:io.kubernetes.pod.namespace: external-dns-coredns
       toPorts:
         - ports:
             - port: "2379"
-              protocol: "TCP"
+              protocol: TCP
     - fromEndpoints:
         - matchLabels:
-            k8s:app: "coredns-etcd"
-            k8s:app.kubernetes.io/name: "coredns-etcd"
-            k8s:io.kubernetes.pod.namespace: "coredns"
+            k8s:app: coredns-etcd
+            k8s:app.kubernetes.io/name: coredns-etcd
+            k8s:io.kubernetes.pod.namespace: coredns
       toPorts:
         - ports:
             - port: "2380"
-              protocol: "TCP"
+              protocol: TCP
     - fromEntities:
-        - "host"
+        - host
       toPorts:
         - ports:
             - port: "2379"
-              protocol: "TCP"
+              protocol: TCP
 ---
-apiVersion: "v1"
-kind: "Service"
+apiVersion: v1
+kind: Service
 metadata:
   annotations:
-    lbipam.cilium.io/ips: "192.168.12.135"
+    lbipam.cilium.io/ips: 192.168.12.135
   labels:
-    app: "coredns"
-    app.kubernetes.io/name: "coredns"
-  name: "coredns"
-  namespace: "coredns"
+    app: coredns
+    app.kubernetes.io/name: coredns
+  name: coredns
+  namespace: coredns
 spec:
   ports:
-    - name: "dns"
+    - name: dns
       port: 53
-      protocol: "UDP"
-      targetPort: "dns"
-    - name: "dns-tcp"
+      protocol: UDP
+      targetPort: dns
+    - name: dns-tcp
       port: 53
-      protocol: "TCP"
-      targetPort: "dns"
-    - name: "dns-over-tls"
+      protocol: TCP
+      targetPort: dns
+    - name: dns-over-tls
       port: 853
-      protocol: "TCP"
-      targetPort: "dns-over-tls"
-    - name: "dns-over-https"
+      protocol: TCP
+      targetPort: dns-over-tls
+    - name: dns-over-https
       port: 443
-      protocol: "TCP"
-      targetPort: "dns-over-https"
+      protocol: TCP
+      targetPort: dns-over-https
   selector:
-    app: "coredns"
-    app.kubernetes.io/name: "coredns"
-  type: "LoadBalancer"
+    app: coredns
+    app.kubernetes.io/name: coredns
+  type: LoadBalancer
 ---
-apiVersion: "v1"
-kind: "ConfigMap"
+apiVersion: v1
 data:
-  Corefile: "(base) {\n    errors\n    log\n    loop\n    loadbalance\n    reload\n    ready\n    cache\n}\n\n. {\n    import base\n    health {\n        lameduck 5s\n    }\n    prometheus :9153\n    forward . 1.1.1.1 1.0.0.1 {\n        tls_servername cloudflare-dns.com\n        force_tcp\n    }\n}\n\n# http://.:443 {\n#     tls /etc/coredns/tls/tls.crt /etc/coredns/tls/tls.key\n#     forward . 127.0.0.1:53\n# }\n\n# tls://.:853 {\n#     tls /etc/coredns/tls/tls.crt /etc/coredns/tls/tls.key\n#     forward . 127.0.0.1:53\n# }\n\n\nlocal.walnuts.dev {\n    import base\n    etcd {\n        path /skydns\n        endpoint http://coredns-etcd.coredns.svc.cluster.local:2379\n        fallthrough\n    }\n    forward . 1.1.1.1 1.0.0.1 {\n        tls_servername cloudflare-dns.com\n        force_tcp\n    }\n}\n"
+  Corefile: |
+    (base) {
+        errors
+        log
+        loop
+        loadbalance
+        reload
+        ready
+        cache
+    }
+
+    . {
+        import base
+        health {
+            lameduck 5s
+        }
+        prometheus :9153
+        forward . 1.1.1.1 1.0.0.1 {
+            tls_servername cloudflare-dns.com
+            force_tcp
+        }
+    }
+
+    # http://.:443 {
+    #     tls /etc/coredns/tls/tls.crt /etc/coredns/tls/tls.key
+    #     forward . 127.0.0.1:53
+    # }
+
+    # tls://.:853 {
+    #     tls /etc/coredns/tls/tls.crt /etc/coredns/tls/tls.key
+    #     forward . 127.0.0.1:53
+    # }
+
+
+    local.walnuts.dev {
+        import base
+        etcd {
+            path /skydns
+            endpoint http://coredns-etcd.coredns.svc.cluster.local:2379
+            fallthrough
+        }
+        forward . 1.1.1.1 1.0.0.1 {
+            tls_servername cloudflare-dns.com
+            force_tcp
+        }
+    }
 immutable: true
+kind: ConfigMap
 metadata:
   labels:
-    app: "coredns"
-    app.kubernetes.io/name: "coredns"
-  name: "coredns-config-5ffb83"
-  namespace: "coredns"
+    app: coredns
+    app.kubernetes.io/name: coredns
+  name: coredns-config-5ffb83
+  namespace: coredns
 ---
-apiVersion: "apps/v1"
-kind: "Deployment"
+apiVersion: apps/v1
+kind: Deployment
 metadata:
   labels:
-    app: "coredns"
-    app.kubernetes.io/name: "coredns"
-  name: "coredns"
-  namespace: "coredns"
+    app: coredns
+    app.kubernetes.io/name: coredns
+  name: coredns
+  namespace: coredns
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app: "coredns"
-      app.kubernetes.io/name: "coredns"
+      app: coredns
+      app.kubernetes.io/name: coredns
   template:
     metadata:
       labels:
-        app: "coredns"
-        app.kubernetes.io/name: "coredns"
+        app: coredns
+        app.kubernetes.io/name: coredns
     spec:
       affinity:
         podAntiAffinity:
@@ -227,243 +272,249 @@ spec:
             - podAffinityTerm:
                 labelSelector:
                   matchExpressions:
-                    - key: "app"
-                      operator: "In"
+                    - key: app
+                      operator: In
                       values:
-                        - "coredns"
-                topologyKey: "kubernetes.io/hostname"
+                        - coredns
+                topologyKey: kubernetes.io/hostname
               weight: 100
       containers:
         - args:
-            - "-conf"
-            - "/etc/coredns/Corefile"
-          image: "coredns/coredns:1.15.0@sha256:0a9d8c8ddf34347eb59aad9a8784f0710de88d6d112726d11d271f9bc6daca26"
+            - -conf
+            - /etc/coredns/Corefile
+          image: coredns/coredns:1.15.0@sha256:0a9d8c8ddf34347eb59aad9a8784f0710de88d6d112726d11d271f9bc6daca26
           livenessProbe:
             httpGet:
-              path: "/health"
-              port: "liveness-probe"
-          name: "coredns"
+              path: /health
+              port: liveness-probe
+          name: coredns
           ports:
             - containerPort: 53
-              name: "dns"
-              protocol: "UDP"
+              name: dns
+              protocol: UDP
             - containerPort: 53
-              name: "dns-tcp"
-              protocol: "TCP"
+              name: dns-tcp
+              protocol: TCP
             - containerPort: 853
-              name: "dns-over-tls"
-              protocol: "TCP"
+              name: dns-over-tls
+              protocol: TCP
             - containerPort: 443
-              name: "dns-over-https"
-              protocol: "TCP"
+              name: dns-over-https
+              protocol: TCP
             - containerPort: 8080
-              name: "liveness-probe"
-              protocol: "TCP"
+              name: liveness-probe
+              protocol: TCP
             - containerPort: 8181
-              name: "readiness-probe"
-              protocol: "TCP"
+              name: readiness-probe
+              protocol: TCP
           readinessProbe:
             httpGet:
-              path: "/ready"
-              port: "readiness-probe"
+              path: /ready
+              port: readiness-probe
           resizePolicy:
-            - resourceName: "cpu"
-              restartPolicy: "NotRequired"
-            - resourceName: "memory"
-              restartPolicy: "RestartContainer"
+            - resourceName: cpu
+              restartPolicy: NotRequired
+            - resourceName: memory
+              restartPolicy: RestartContainer
           resources:
             limits:
-              cpu: "500m"
-              memory: "256Mi"
+              cpu: 500m
+              memory: 256Mi
             requests:
-              cpu: "5m"
-              memory: "128Mi"
+              cpu: 5m
+              memory: 128Mi
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
               add:
-                - "NET_BIND_SERVICE"
+                - NET_BIND_SERVICE
               drop:
-                - "all"
+                - all
             readOnlyRootFilesystem: true
             seccompProfile:
-              type: "RuntimeDefault"
+              type: RuntimeDefault
           volumeMounts:
-            - mountPath: "/etc/coredns"
-              name: "corefile"
+            - mountPath: /etc/coredns
+              name: corefile
               readOnly: true
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
       volumes:
         - configMap:
-            name: "coredns-config-5ffb83"
-          name: "corefile"
+            name: coredns-config-5ffb83
+          name: corefile
 ---
-apiVersion: "apps/v1"
-kind: "StatefulSet"
+apiVersion: apps/v1
+kind: StatefulSet
 metadata:
-  labels:
-    app: "coredns-etcd"
-    app.kubernetes.io/name: "coredns-etcd"
-  name: "coredns-etcd"
-  namespace: "coredns"
   annotations:
-    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
+    argocd.argoproj.io/sync-options: Prune=confirm,Delete=confirm
+  labels:
+    app: coredns-etcd
+    app.kubernetes.io/name: coredns-etcd
+  name: coredns-etcd
+  namespace: coredns
 spec:
   replicas: 3
   selector:
     matchLabels:
-      app: "coredns-etcd"
-      app.kubernetes.io/name: "coredns-etcd"
-  serviceName: "coredns-etcd-headless"
+      app: coredns-etcd
+      app.kubernetes.io/name: coredns-etcd
+  serviceName: coredns-etcd-headless
   template:
     metadata:
       labels:
-        app: "coredns-etcd"
-        app.kubernetes.io/name: "coredns-etcd"
+        app: coredns-etcd
+        app.kubernetes.io/name: coredns-etcd
     spec:
       affinity:
         nodeAffinity:
           requiredDuringSchedulingIgnoredDuringExecution:
             nodeSelectorTerms:
               - matchExpressions:
-                  - key: "storage.walnuts.dev/slow"
-                    operator: "DoesNotExist"
+                  - key: storage.walnuts.dev/slow
+                    operator: DoesNotExist
         podAntiAffinity:
           preferredDuringSchedulingIgnoredDuringExecution:
             - podAffinityTerm:
                 labelSelector:
                   matchLabels:
-                    app: "coredns-etcd"
-                    app.kubernetes.io/name: "coredns-etcd"
-                topologyKey: "kubernetes.io/hostname"
+                    app: coredns-etcd
+                    app.kubernetes.io/name: coredns-etcd
+                topologyKey: kubernetes.io/hostname
               weight: 100
       containers:
         - args:
-            - "--name=$(POD_NAME)"
-            - "--data-dir=/var/lib/etcd"
-            - "--listen-client-urls=http://0.0.0.0:2379"
-            - "--advertise-client-urls=http://$(POD_NAME).coredns-etcd-headless.$(POD_NAMESPACE).svc.cluster.local:2379"
-            - "--listen-peer-urls=http://0.0.0.0:2380"
-            - "--initial-advertise-peer-urls=http://$(POD_NAME).coredns-etcd-headless.$(POD_NAMESPACE).svc.cluster.local:2380"
-            - "--initial-cluster=coredns-etcd-0=http://coredns-etcd-0.coredns-etcd-headless.coredns.svc.cluster.local:2380,coredns-etcd-1=http://coredns-etcd-1.coredns-etcd-headless.coredns.svc.cluster.local:2380,coredns-etcd-2=http://coredns-etcd-2.coredns-etcd-headless.coredns.svc.cluster.local:2380"
-            - "--initial-cluster-token=coredns-etcd"
-            - "--initial-cluster-state=new"
-            - "--auto-compaction-mode=periodic"
-            - "--auto-compaction-retention=1h"
+            - --name=$(POD_NAME)
+            - --data-dir=/var/lib/etcd
+            - --listen-client-urls=http://0.0.0.0:2379
+            - --advertise-client-urls=http://$(POD_NAME).coredns-etcd-headless.$(POD_NAMESPACE).svc.cluster.local:2379
+            - --listen-peer-urls=http://0.0.0.0:2380
+            - --initial-advertise-peer-urls=http://$(POD_NAME).coredns-etcd-headless.$(POD_NAMESPACE).svc.cluster.local:2380
+            - --initial-cluster=coredns-etcd-0=http://coredns-etcd-0.coredns-etcd-headless.coredns.svc.cluster.local:2380,coredns-etcd-1=http://coredns-etcd-1.coredns-etcd-headless.coredns.svc.cluster.local:2380,coredns-etcd-2=http://coredns-etcd-2.coredns-etcd-headless.coredns.svc.cluster.local:2380
+            - --initial-cluster-token=coredns-etcd
+            - --initial-cluster-state=new
+            - --auto-compaction-mode=periodic
+            - --auto-compaction-retention=1h
           command:
-            - "/usr/local/bin/etcd"
+            - /usr/local/bin/etcd
           env:
-            - name: "POD_NAME"
+            - name: POD_NAME
               valueFrom:
                 fieldRef:
-                  fieldPath: "metadata.name"
-            - name: "POD_NAMESPACE"
+                  fieldPath: metadata.name
+            - name: POD_NAMESPACE
               valueFrom:
                 fieldRef:
-                  fieldPath: "metadata.namespace"
-          image: "quay.io/coreos/etcd:v3.7.5@sha256:9d4c55d4ff7ba40f5571860249f505982eedbc35e8e652bc3e986d6e2cb09275"
+                  fieldPath: metadata.namespace
+          image: quay.io/coreos/etcd:v3.7.5@sha256:9d4c55d4ff7ba40f5571860249f505982eedbc35e8e652bc3e986d6e2cb09275
           livenessProbe:
             tcpSocket:
-              port: "client"
-          name: "etcd"
+              port: client
+          name: etcd
           ports:
             - containerPort: 2379
-              name: "client"
+              name: client
             - containerPort: 2380
-              name: "peer"
+              name: peer
           readinessProbe:
             tcpSocket:
-              port: "client"
+              port: client
           resources:
             limits:
               cpu: "1"
-              memory: "512Mi"
+              memory: 512Mi
             requests:
-              cpu: "10m"
-              memory: "128Mi"
+              cpu: 10m
+              memory: 128Mi
           securityContext:
             capabilities:
               add:
-                - "NET_BIND_SERVICE"
+                - NET_BIND_SERVICE
               drop:
-                - "all"
+                - all
             readOnlyRootFilesystem: true
             seccompProfile:
-              type: "RuntimeDefault"
+              type: RuntimeDefault
           volumeMounts:
-            - mountPath: "/var/lib/etcd"
-              name: "data"
+            - mountPath: /var/lib/etcd
+              name: data
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
   volumeClaimTemplates:
     - metadata:
-        name: "data"
+        name: data
       spec:
         accessModes:
-          - "ReadWriteOnce"
+          - ReadWriteOnce
         resources:
           requests:
-            storage: "1Gi"
-        storageClassName: "longhorn"
+            storage: 1Gi
+        storageClassName: longhorn
 ---
-apiVersion: "keda.sh/v1alpha1"
-kind: "ScaledObject"
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
 metadata:
   labels:
-    app: "coredns"
-    app.kubernetes.io/name: "coredns"
-  name: "coredns"
-  namespace: "coredns"
+    app: coredns
+    app.kubernetes.io/name: coredns
+  name: coredns
+  namespace: coredns
 spec:
   maxReplicaCount: 4
   minReplicaCount: 2
   scaleTargetRef:
-    apiVersion: "apps/v1"
-    kind: "Deployment"
-    name: "coredns"
+    apiVersion: apps/v1
+    kind: Deployment
+    name: coredns
   triggers:
     - metadata:
-        metricName: "coredns_dns_requests_total"
-        query: "sum(rate(coredns_dns_requests_total[2m]))"
-        serverAddress: "http://vm-query-victoria-metrics-cluster-vmselect.victoria-metrics.svc.cluster.local:8481/select/0/prometheus"
+        metricName: coredns_dns_requests_total
+        query: sum(rate(coredns_dns_requests_total[2m]))
+        serverAddress: http://vm-query-victoria-metrics-cluster-vmselect.victoria-metrics.svc.cluster.local:8481/select/0/prometheus
         threshold: "100"
-      type: "prometheus"
+      type: prometheus
 ---
-apiVersion: "policy/v1"
-kind: "PodDisruptionBudget"
+apiVersion: policy/v1
+kind: PodDisruptionBudget
 metadata:
   labels:
-    app: "coredns"
-    app.kubernetes.io/name: "coredns"
-  name: "coredns"
-  namespace: "coredns"
+    app: coredns
+    app.kubernetes.io/name: coredns
+  name: coredns
+  namespace: coredns
 spec:
   minAvailable: 1
   selector:
     matchLabels:
-      app: "coredns"
-      app.kubernetes.io/name: "coredns"
+      app: coredns
+      app.kubernetes.io/name: coredns
 ---
-apiVersion: "autoscaling.k8s.io/v1"
-kind: "VerticalPodAutoscaler"
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
 metadata:
   labels:
-    app: "coredns"
-    app.kubernetes.io/name: "coredns"
-  name: "coredns"
-  namespace: "coredns"
+    app: coredns
+    app.kubernetes.io/name: coredns
+  name: coredns
+  namespace: coredns
 spec:
   resourcePolicy:
     containerPolicies:
-      - containerName: "coredns"
+      - containerName: coredns
         controlledResources:
-          - "memory"
+          - memory
         maxAllowed:
-          cpu: "100m"
-          memory: "256Mi"
+          cpu: 100m
+          memory: 256Mi
         minAllowed:
-          cpu: "1m"
-          memory: "64Mi"
+          cpu: 1m
+          memory: 64Mi
   targetRef:
-    apiVersion: "apps/v1"
-    kind: "Deployment"
-    name: "coredns"
+    apiVersion: apps/v1
+    kind: Deployment
+    name: coredns
   updatePolicy:
-    updateMode: "Auto"
+    updateMode: Auto

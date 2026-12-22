@@ -1,747 +1,764 @@
-apiVersion: "apps/v1"
-kind: "Deployment"
+apiVersion: apps/v1
+kind: Deployment
 metadata:
-  name: "zitadel-login"
-  namespace: "zitadel"
   labels:
-    helm.sh/chart: "zitadel-10.5.0"
-    app.kubernetes.io/name: "zitadel-login"
-    app.kubernetes.io/instance: "zitadel"
-    app.kubernetes.io/version: "v4.22.1"
-    app.kubernetes.io/managed-by: "Helm"
-    app.kubernetes.io/component: "login"
+    app.kubernetes.io/component: login
+    app.kubernetes.io/instance: zitadel
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: zitadel-login
+    app.kubernetes.io/version: v4.22.1
+    helm.sh/chart: zitadel-10.5.0
+  name: zitadel-login
+  namespace: zitadel
 spec:
-  revisionHistoryLimit: 10
   replicas: 2
+  revisionHistoryLimit: 10
   selector:
     matchLabels:
-      app.kubernetes.io/name: "zitadel-login"
-      app.kubernetes.io/instance: "zitadel"
-      app.kubernetes.io/component: "login"
+      app.kubernetes.io/component: login
+      app.kubernetes.io/instance: zitadel
+      app.kubernetes.io/name: zitadel-login
   template:
     metadata:
       annotations:
-        checksum/configmap: "c7425d46372ba960154bd63887f7b6ef49371441ec8560cbb1aff1a9dc403d8a"
+        checksum/configmap: c7425d46372ba960154bd63887f7b6ef49371441ec8560cbb1aff1a9dc403d8a
       labels:
-        helm.sh/chart: "zitadel-10.5.0"
-        app.kubernetes.io/name: "zitadel-login"
-        app.kubernetes.io/instance: "zitadel"
-        app.kubernetes.io/version: "v4.22.1"
-        app.kubernetes.io/managed-by: "Helm"
-        app.kubernetes.io/component: "login"
+        app.kubernetes.io/component: login
+        app.kubernetes.io/instance: zitadel
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: zitadel-login
+        app.kubernetes.io/version: v4.22.1
+        helm.sh/chart: zitadel-10.5.0
     spec:
-      serviceAccountName: "zitadel-login"
+      containers:
+        - env:
+            - name: NEXT_PUBLIC_BASE_PATH
+              value: /ui/v2/login
+            - name: ZITADEL_EXTERNALDOMAIN
+              value: auth.walnuts.dev
+            - name: ZITADEL_SESSION_COOKIE_SECRET
+              valueFrom:
+                secretKeyRef:
+                  key: ZITADEL_SESSION_COOKIE_SECRET
+                  name: zitadel-login-session-cookie
+          image: ghcr.io/zitadel/zitadel-login:v4.22.1
+          imagePullPolicy: IfNotPresent
+          livenessProbe:
+            failureThreshold: 3
+            httpGet:
+              path: /ui/v2/login/healthy
+              port: http-server
+              scheme: HTTP
+            initialDelaySeconds: 0
+            periodSeconds: 5
+            timeoutSeconds: 1
+          name: zitadel-login
+          ports:
+            - containerPort: 3000
+              name: http-server
+              protocol: TCP
+          readinessProbe:
+            failureThreshold: 3
+            httpGet:
+              path: /ui/v2/login/ready
+              port: http-server
+              scheme: HTTP
+            initialDelaySeconds: 0
+            periodSeconds: 5
+            successThreshold: 1
+            timeoutSeconds: 1
+          resources:
+            limits:
+              memory: 512Mi
+            requests:
+              cpu: 50m
+              memory: 128Mi
+          securityContext:
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 1000
+          volumeMounts:
+            - mountPath: /.env-file/
+              name: login-config-dotenv
+              readOnly: true
+            - mountPath: /login-service-key
+              name: login-service-key
+              readOnly: true
+      enableServiceLinks: false
+      initContainers:
+        - command:
+            - wait4x
+            - http
+            - http://zitadel:8080/debug/ready
+            - --insecure-skip-tls-verify
+            - --h2c
+            - --no-redirect
+            - --expect-status-code
+            - "200"
+            - --timeout
+            - 5m
+            - --interval
+            - 5s
+          image: docker.io/wait4x/wait4x:3.6
+          imagePullPolicy: IfNotPresent
+          name: wait-for-zitadel
+          securityContext:
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 1000
       securityContext:
         fsGroup: 1000
         runAsNonRoot: true
         runAsUser: 1000
-      enableServiceLinks: false
-      containers:
-        - name: "zitadel-login"
-          securityContext:
-            privileged: false
-            readOnlyRootFilesystem: true
-            runAsNonRoot: true
-            runAsUser: 1000
-          image: "ghcr.io/zitadel/zitadel-login:v4.22.1"
-          imagePullPolicy: "IfNotPresent"
-          env:
-            - name: "NEXT_PUBLIC_BASE_PATH"
-              value: "/ui/v2/login"
-            - name: "ZITADEL_EXTERNALDOMAIN"
-              value: "auth.walnuts.dev"
-            - name: "ZITADEL_SESSION_COOKIE_SECRET"
-              valueFrom:
-                secretKeyRef:
-                  name: "zitadel-login-session-cookie"
-                  key: "ZITADEL_SESSION_COOKIE_SECRET"
-          ports:
-            - containerPort: 3000
-              name: "http-server"
-              protocol: "TCP"
-          livenessProbe:
-            httpGet:
-              path: "/ui/v2/login/healthy"
-              port: "http-server"
-              scheme: "HTTP"
-            initialDelaySeconds: 0
-            periodSeconds: 5
-            timeoutSeconds: 1
-            failureThreshold: 3
-          readinessProbe:
-            httpGet:
-              path: "/ui/v2/login/ready"
-              port: "http-server"
-              scheme: "HTTP"
-            initialDelaySeconds: 0
-            periodSeconds: 5
-            timeoutSeconds: 1
-            failureThreshold: 3
-            successThreshold: 1
-          volumeMounts:
-            - name: "login-config-dotenv"
-              mountPath: "/.env-file/"
-              readOnly: true
-            - name: "login-service-key"
-              mountPath: "/login-service-key"
-              readOnly: true
-          resources:
-            limits:
-              memory: "512Mi"
-            requests:
-              cpu: "50m"
-              memory: "128Mi"
-      initContainers:
-        - name: "wait-for-zitadel"
-          image: "docker.io/wait4x/wait4x:3.6"
-          imagePullPolicy: "IfNotPresent"
-          command:
-            - "wait4x"
-            - "http"
-            - "http://zitadel:8080/debug/ready"
-            - "--insecure-skip-tls-verify"
-            - "--h2c"
-            - "--no-redirect"
-            - "--expect-status-code"
-            - "200"
-            - "--timeout"
-            - "5m"
-            - "--interval"
-            - "5s"
-          securityContext:
-            privileged: false
-            readOnlyRootFilesystem: true
-            runAsNonRoot: true
-            runAsUser: 1000
-      volumes:
-        - name: "login-config-dotenv"
-          configMap:
-            name: "zitadel-login-config-dotenv"
-        - name: "login-service-key"
-          secret:
-            secretName: "zitadel-login-service-key"
-            defaultMode: 288
-            items:
-              - key: "tls.key"
-                path: "tls.key"
+      serviceAccountName: zitadel-login
       topologySpreadConstraints:
         - labelSelector:
             matchLabels:
-              app.kubernetes.io/name: "zitadel-login"
+              app.kubernetes.io/name: zitadel-login
           maxSkew: 1
-          topologyKey: "kubernetes.io/hostname"
-          whenUnsatisfiable: "ScheduleAnyway"
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+      volumes:
+        - configMap:
+            name: zitadel-login-config-dotenv
+          name: login-config-dotenv
+        - name: login-service-key
+          secret:
+            defaultMode: 288
+            items:
+              - key: tls.key
+                path: tls.key
+            secretName: zitadel-login-service-key
 ---
-apiVersion: "apps/v1"
-kind: "Deployment"
+apiVersion: apps/v1
+kind: Deployment
 metadata:
-  name: "zitadel"
-  namespace: "zitadel"
-  labels:
-    helm.sh/chart: "zitadel-10.5.0"
-    app.kubernetes.io/name: "zitadel"
-    app.kubernetes.io/instance: "zitadel"
-    app.kubernetes.io/version: "v4.22.1"
-    app.kubernetes.io/managed-by: "Helm"
-    app.kubernetes.io/component: "start"
   annotations:
-    secret.reloader.stakater.com/reload: "zitadel"
+    secret.reloader.stakater.com/reload: zitadel
+  labels:
+    app.kubernetes.io/component: start
+    app.kubernetes.io/instance: zitadel
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: zitadel
+    app.kubernetes.io/version: v4.22.1
+    helm.sh/chart: zitadel-10.5.0
+  name: zitadel
+  namespace: zitadel
 spec:
-  revisionHistoryLimit: 10
   replicas: 1
+  revisionHistoryLimit: 10
   selector:
     matchLabels:
-      app.kubernetes.io/name: "zitadel"
-      app.kubernetes.io/instance: "zitadel"
-      app.kubernetes.io/component: "start"
+      app.kubernetes.io/component: start
+      app.kubernetes.io/instance: zitadel
+      app.kubernetes.io/name: zitadel
   template:
     metadata:
       annotations:
-        checksum/configmap: "bc8ac8da77fa21c2b175614c4a73a41eb3292c8cc7d44122a9d8ecb8ee70ca43"
-        checksum/secret-db-ssl-ca-crt: "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
-        checksum/secret-zitadel-secrets: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-        prometheus.io/scrape: "true"
-        prometheus.io/path: "/debug/metrics"
+        checksum/configmap: bc8ac8da77fa21c2b175614c4a73a41eb3292c8cc7d44122a9d8ecb8ee70ca43
+        checksum/secret-db-ssl-ca-crt: 01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b
+        checksum/secret-zitadel-secrets: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+        prometheus.io/path: /debug/metrics
         prometheus.io/port: "8080"
+        prometheus.io/scrape: "true"
       labels:
-        helm.sh/chart: "zitadel-10.5.0"
-        app.kubernetes.io/name: "zitadel"
-        app.kubernetes.io/instance: "zitadel"
-        app.kubernetes.io/version: "v4.22.1"
-        app.kubernetes.io/managed-by: "Helm"
-        app.kubernetes.io/component: "start"
+        app.kubernetes.io/component: start
+        app.kubernetes.io/instance: zitadel
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: zitadel
+        app.kubernetes.io/version: v4.22.1
+        helm.sh/chart: zitadel-10.5.0
     spec:
-      serviceAccountName: "zitadel"
-      securityContext:
-        fsGroup: 1000
-        runAsNonRoot: true
-        runAsUser: 1000
-      enableServiceLinks: false
-      containers:
-        - name: "zitadel"
-          securityContext:
-            privileged: false
-            readOnlyRootFilesystem: true
-            runAsNonRoot: true
-            runAsUser: 1000
-          image: "ghcr.io/zitadel/zitadel:v4.22.1"
-          imagePullPolicy: "IfNotPresent"
-          args:
-            - "start"
-            - "--config"
-            - "/config/zitadel-config-yaml"
-            - "--config"
-            - "/zitadel-secret-config-yaml/config.yaml"
-            - "--masterkeyFromEnv"
-          env:
-            - name: "POD_IP"
-              valueFrom:
-                fieldRef:
-                  apiVersion: "v1"
-                  fieldPath: "status.podIP"
-            - name: "ZITADEL_MASTERKEY"
-              valueFrom:
-                secretKeyRef:
-                  name: "zitadel"
-                  key: "masterkey"
-            - name: "ZITADEL_DATABASE_POSTGRES_AWAITINITIALCONN"
-              value: "5m"
-          ports:
-            - containerPort: 8080
-              name: "http2-server"
-              protocol: "TCP"
-          livenessProbe:
-            httpGet:
-              path: "/debug/healthz"
-              port: "http2-server"
-              httpHeaders:
-                - name: "Host"
-                  value: "auth.walnuts.dev"
-              scheme: "HTTP"
-            initialDelaySeconds: 0
-            periodSeconds: 5
-            timeoutSeconds: 1
-            failureThreshold: 3
-          readinessProbe:
-            httpGet:
-              path: "/debug/ready"
-              port: "http2-server"
-              httpHeaders:
-                - name: "Host"
-                  value: "auth.walnuts.dev"
-              scheme: "HTTP"
-            initialDelaySeconds: 0
-            periodSeconds: 5
-            timeoutSeconds: 1
-            failureThreshold: 3
-            successThreshold: 1
-          startupProbe:
-            httpGet:
-              path: "/debug/ready"
-              port: "http2-server"
-              httpHeaders:
-                - name: "Host"
-                  value: "auth.walnuts.dev"
-              scheme: "HTTP"
-            periodSeconds: 1
-            timeoutSeconds: 1
-            failureThreshold: 30
-          volumeMounts:
-            - name: "zitadel-config-yaml"
-              mountPath: "/config"
-              readOnly: true
-            - name: "zitadel-secret-config-yaml"
-              mountPath: "/zitadel-secret-config-yaml"
-              readOnly: true
-            - name: "login-service-key"
-              mountPath: "/secrets/login-client"
-              readOnly: true
-          resources:
-            limits:
-              cpu: "1"
-              memory: "1Gi"
-            requests:
-              cpu: "30m"
-              memory: "350Mi"
-      volumes:
-        - name: "zitadel-config-yaml"
-          configMap:
-            name: "zitadel-config-yaml"
-        - name: "zitadel-secret-config-yaml"
-          secret:
-            secretName: "zitadel"
-            defaultMode: 288
-        - name: "login-service-key"
-          secret:
-            secretName: "zitadel-login-service-key"
-            defaultMode: 288
-            items:
-              - key: "tls.crt"
-                path: "tls.crt"
       affinity:
         nodeAffinity:
           preferredDuringSchedulingIgnoredDuringExecution:
             - preference:
                 matchExpressions:
-                  - key: "kubernetes.io/arch"
-                    operator: "In"
+                  - key: kubernetes.io/arch
+                    operator: In
                     values:
-                      - "amd64"
+                      - amd64
               weight: 100
             - preference:
                 matchExpressions:
-                  - key: "kubernetes.io/hostname"
-                    operator: "NotIn"
+                  - key: kubernetes.io/hostname
+                    operator: NotIn
                     values:
-                      - "donut"
+                      - donut
               weight: 10
+      containers:
+        - args:
+            - start
+            - --config
+            - /config/zitadel-config-yaml
+            - --config
+            - /zitadel-secret-config-yaml/config.yaml
+            - --masterkeyFromEnv
+          env:
+            - name: POD_IP
+              valueFrom:
+                fieldRef:
+                  apiVersion: v1
+                  fieldPath: status.podIP
+            - name: ZITADEL_MASTERKEY
+              valueFrom:
+                secretKeyRef:
+                  key: masterkey
+                  name: zitadel
+            - name: ZITADEL_DATABASE_POSTGRES_AWAITINITIALCONN
+              value: 5m
+          image: ghcr.io/zitadel/zitadel:v4.22.1
+          imagePullPolicy: IfNotPresent
+          livenessProbe:
+            failureThreshold: 3
+            httpGet:
+              httpHeaders:
+                - name: Host
+                  value: auth.walnuts.dev
+              path: /debug/healthz
+              port: http2-server
+              scheme: HTTP
+            initialDelaySeconds: 0
+            periodSeconds: 5
+            timeoutSeconds: 1
+          name: zitadel
+          ports:
+            - containerPort: 8080
+              name: http2-server
+              protocol: TCP
+          readinessProbe:
+            failureThreshold: 3
+            httpGet:
+              httpHeaders:
+                - name: Host
+                  value: auth.walnuts.dev
+              path: /debug/ready
+              port: http2-server
+              scheme: HTTP
+            initialDelaySeconds: 0
+            periodSeconds: 5
+            successThreshold: 1
+            timeoutSeconds: 1
+          resources:
+            limits:
+              cpu: "1"
+              memory: 1Gi
+            requests:
+              cpu: 30m
+              memory: 350Mi
+          securityContext:
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 1000
+          startupProbe:
+            failureThreshold: 30
+            httpGet:
+              httpHeaders:
+                - name: Host
+                  value: auth.walnuts.dev
+              path: /debug/ready
+              port: http2-server
+              scheme: HTTP
+            periodSeconds: 1
+            timeoutSeconds: 1
+          volumeMounts:
+            - mountPath: /config
+              name: zitadel-config-yaml
+              readOnly: true
+            - mountPath: /zitadel-secret-config-yaml
+              name: zitadel-secret-config-yaml
+              readOnly: true
+            - mountPath: /secrets/login-client
+              name: login-service-key
+              readOnly: true
+      enableServiceLinks: false
+      securityContext:
+        fsGroup: 1000
+        runAsNonRoot: true
+        runAsUser: 1000
+      serviceAccountName: zitadel
       topologySpreadConstraints:
         - labelSelector:
             matchLabels:
-              app.kubernetes.io/name: "zitadel"
+              app.kubernetes.io/name: zitadel
           maxSkew: 1
-          topologyKey: "kubernetes.io/hostname"
-          whenUnsatisfiable: "ScheduleAnyway"
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+      volumes:
+        - configMap:
+            name: zitadel-config-yaml
+          name: zitadel-config-yaml
+        - name: zitadel-secret-config-yaml
+          secret:
+            defaultMode: 288
+            secretName: zitadel
+        - name: login-service-key
+          secret:
+            defaultMode: 288
+            items:
+              - key: tls.crt
+                path: tls.crt
+            secretName: zitadel-login-service-key
 ---
-apiVersion: "gateway.networking.k8s.io/v1"
-kind: "GRPCRoute"
+apiVersion: gateway.networking.k8s.io/v1
+kind: GRPCRoute
 metadata:
-  name: "zitadel-grpc"
-  namespace: "zitadel"
   labels:
-    helm.sh/chart: "zitadel-10.5.0"
-    app.kubernetes.io/name: "zitadel"
-    app.kubernetes.io/instance: "zitadel"
-    app.kubernetes.io/version: "v4.22.1"
-    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/instance: zitadel
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: zitadel
+    app.kubernetes.io/version: v4.22.1
+    helm.sh/chart: zitadel-10.5.0
+  name: zitadel-grpc
+  namespace: zitadel
 spec:
-  parentRefs:
-    - group: "gateway.networking.k8s.io"
-      kind: "Gateway"
-      name: "envoy-gateway"
-      namespace: "envoy-gateway-system"
   hostnames:
-    - "auth.walnuts.dev"
+    - auth.walnuts.dev
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: envoy-gateway
+      namespace: envoy-gateway-system
   rules:
     - backendRefs:
-        - name: "zitadel"
+        - name: zitadel
           port: 8080
 ---
-apiVersion: "gateway.networking.k8s.io/v1"
-kind: "HTTPRoute"
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
 metadata:
-  name: "zitadel-login"
-  namespace: "zitadel"
   labels:
-    helm.sh/chart: "zitadel-10.5.0"
-    app.kubernetes.io/name: "zitadel-login"
-    app.kubernetes.io/instance: "zitadel"
-    app.kubernetes.io/version: "v4.22.1"
-    app.kubernetes.io/managed-by: "Helm"
-    app.kubernetes.io/component: "login"
+    app.kubernetes.io/component: login
+    app.kubernetes.io/instance: zitadel
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: zitadel-login
+    app.kubernetes.io/version: v4.22.1
+    helm.sh/chart: zitadel-10.5.0
+  name: zitadel-login
+  namespace: zitadel
 spec:
-  parentRefs:
-    - group: "gateway.networking.k8s.io"
-      kind: "Gateway"
-      name: "envoy-gateway"
-      namespace: "envoy-gateway-system"
   hostnames:
-    - "auth.walnuts.dev"
+    - auth.walnuts.dev
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: envoy-gateway
+      namespace: envoy-gateway-system
   rules:
-    - matches:
-        - path:
-            type: "PathPrefix"
-            value: "/ui/v2/login"
-      backendRefs:
-        - name: "zitadel-login"
+    - backendRefs:
+        - name: zitadel-login
           port: 3000
----
-apiVersion: "gateway.networking.k8s.io/v1"
-kind: "HTTPRoute"
-metadata:
-  name: "zitadel"
-  namespace: "zitadel"
-  labels:
-    helm.sh/chart: "zitadel-10.5.0"
-    app.kubernetes.io/name: "zitadel"
-    app.kubernetes.io/instance: "zitadel"
-    app.kubernetes.io/version: "v4.22.1"
-    app.kubernetes.io/managed-by: "Helm"
-spec:
-  parentRefs:
-    - group: "gateway.networking.k8s.io"
-      kind: "Gateway"
-      name: "envoy-gateway"
-      namespace: "envoy-gateway-system"
-  hostnames:
-    - "auth.walnuts.dev"
-  rules:
-    - matches:
+      matches:
         - path:
-            type: "PathPrefix"
-            value: "/"
-      backendRefs:
-        - name: "zitadel"
-          port: 8080
+            type: PathPrefix
+            value: /ui/v2/login
 ---
-apiVersion: "policy/v1"
-kind: "PodDisruptionBudget"
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
 metadata:
-  name: "zitadel-login"
-  namespace: "zitadel"
   labels:
-    helm.sh/chart: "zitadel-10.5.0"
-    app.kubernetes.io/name: "zitadel-login"
-    app.kubernetes.io/instance: "zitadel"
-    app.kubernetes.io/version: "v4.22.1"
-    app.kubernetes.io/managed-by: "Helm"
-    app.kubernetes.io/component: "login"
+    app.kubernetes.io/instance: zitadel
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: zitadel
+    app.kubernetes.io/version: v4.22.1
+    helm.sh/chart: zitadel-10.5.0
+  name: zitadel
+  namespace: zitadel
+spec:
+  hostnames:
+    - auth.walnuts.dev
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: envoy-gateway
+      namespace: envoy-gateway-system
+  rules:
+    - backendRefs:
+        - name: zitadel
+          port: 8080
+      matches:
+        - path:
+            type: PathPrefix
+            value: /
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  labels:
+    app.kubernetes.io/component: login
+    app.kubernetes.io/instance: zitadel
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: zitadel-login
+    app.kubernetes.io/version: v4.22.1
+    helm.sh/chart: zitadel-10.5.0
+  name: zitadel-login
+  namespace: zitadel
 spec:
   minAvailable: 1
   selector:
     matchLabels:
-      app.kubernetes.io/name: "zitadel-login"
-      app.kubernetes.io/instance: "zitadel"
-      app.kubernetes.io/component: "login"
+      app.kubernetes.io/component: login
+      app.kubernetes.io/instance: zitadel
+      app.kubernetes.io/name: zitadel-login
 ---
-apiVersion: "v1"
-kind: "Service"
+apiVersion: v1
+kind: Service
 metadata:
-  name: "zitadel-login"
-  namespace: "zitadel"
   annotations: null
   labels:
-    helm.sh/chart: "zitadel-10.5.0"
-    app.kubernetes.io/name: "zitadel-login"
-    app.kubernetes.io/instance: "zitadel"
-    app.kubernetes.io/version: "v4.22.1"
-    app.kubernetes.io/managed-by: "Helm"
-    app.kubernetes.io/component: "login"
+    app.kubernetes.io/component: login
+    app.kubernetes.io/instance: zitadel
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: zitadel-login
+    app.kubernetes.io/version: v4.22.1
+    helm.sh/chart: zitadel-10.5.0
+  name: zitadel-login
+  namespace: zitadel
 spec:
-  type: "ClusterIP"
   ports:
-    - port: 3000
+    - appProtocol: kubernetes.io/http
+      name: http-server
+      port: 3000
+      protocol: TCP
       targetPort: 3000
-      protocol: "TCP"
-      name: "http-server"
-      appProtocol: "kubernetes.io/http"
   selector:
-    app.kubernetes.io/name: "zitadel-login"
-    app.kubernetes.io/instance: "zitadel"
-    app.kubernetes.io/component: "login"
+    app.kubernetes.io/component: login
+    app.kubernetes.io/instance: zitadel
+    app.kubernetes.io/name: zitadel-login
+  type: ClusterIP
 ---
-apiVersion: "v1"
-kind: "Service"
+apiVersion: v1
+kind: Service
 metadata:
-  name: "zitadel"
-  namespace: "zitadel"
   annotations:
-    traefik.ingress.kubernetes.io/service.serversscheme: "h2c"
+    traefik.ingress.kubernetes.io/service.serversscheme: h2c
   labels:
-    helm.sh/chart: "zitadel-10.5.0"
-    app.kubernetes.io/name: "zitadel"
-    app.kubernetes.io/instance: "zitadel"
-    app.kubernetes.io/version: "v4.22.1"
-    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/instance: zitadel
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: zitadel
+    app.kubernetes.io/version: v4.22.1
+    helm.sh/chart: zitadel-10.5.0
+  name: zitadel
+  namespace: zitadel
 spec:
-  type: "ClusterIP"
   ports:
-    - port: 8080
+    - appProtocol: kubernetes.io/h2c
+      name: http2-server
+      port: 8080
+      protocol: TCP
       targetPort: 8080
-      protocol: "TCP"
-      name: "http2-server"
-      appProtocol: "kubernetes.io/h2c"
   selector:
-    app.kubernetes.io/name: "zitadel"
-    app.kubernetes.io/instance: "zitadel"
-    app.kubernetes.io/component: "start"
+    app.kubernetes.io/component: start
+    app.kubernetes.io/instance: zitadel
+    app.kubernetes.io/name: zitadel
+  type: ClusterIP
 ---
-apiVersion: "monitoring.coreos.com/v1"
-kind: "ServiceMonitor"
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
 metadata:
-  name: "zitadel"
-  namespace: "zitadel"
   labels:
-    helm.sh/chart: "zitadel-10.5.0"
-    app.kubernetes.io/name: "zitadel"
-    app.kubernetes.io/instance: "zitadel"
-    app.kubernetes.io/version: "v4.22.1"
-    app.kubernetes.io/managed-by: "Helm"
-    app.kubernetes.io/component: "start"
+    app.kubernetes.io/component: start
+    app.kubernetes.io/instance: zitadel
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: zitadel
+    app.kubernetes.io/version: v4.22.1
+    helm.sh/chart: zitadel-10.5.0
+  name: zitadel
+  namespace: zitadel
 spec:
   endpoints:
-    - port: "http2-server"
-      path: "/debug/metrics"
-      honorLabels: false
+    - honorLabels: false
       honorTimestamps: true
-  jobLabel: "zitadel"
+      path: /debug/metrics
+      port: http2-server
+  jobLabel: zitadel
   namespaceSelector:
     matchNames:
-      - "zitadel"
+      - zitadel
   selector:
     matchLabels:
-      app.kubernetes.io/name: "zitadel"
-      app.kubernetes.io/instance: "zitadel"
+      app.kubernetes.io/instance: zitadel
+      app.kubernetes.io/name: zitadel
 ---
-apiVersion: "cilium.io/v2"
-kind: "CiliumNetworkPolicy"
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
 metadata:
-  namespace: "zitadel"
-  name: "zitadel-ingress"
+  name: zitadel-ingress
+  namespace: zitadel
 spec:
   endpointSelector:
     matchLabels:
-      k8s:app.kubernetes.io/component: "start"
-      k8s:app.kubernetes.io/instance: "zitadel"
-      k8s:app.kubernetes.io/name: "zitadel"
+      k8s:app.kubernetes.io/component: start
+      k8s:app.kubernetes.io/instance: zitadel
+      k8s:app.kubernetes.io/name: zitadel
   ingress:
     - fromEndpoints:
         - matchLabels:
-            k8s:io.kubernetes.pod.namespace: "zitadel"
-            k8s:app.kubernetes.io/component: "login"
-            k8s:app.kubernetes.io/instance: "zitadel"
-            k8s:app.kubernetes.io/name: "zitadel-login"
+            k8s:app.kubernetes.io/component: login
+            k8s:app.kubernetes.io/instance: zitadel
+            k8s:app.kubernetes.io/name: zitadel-login
+            k8s:io.kubernetes.pod.namespace: zitadel
       toPorts:
         - ports:
             - port: "8080"
-              protocol: "TCP"
+              protocol: TCP
     - fromEndpoints:
         - matchLabels:
-            k8s:io.kubernetes.pod.namespace: "envoy-gateway-system"
-            k8s:app.kubernetes.io/component: "proxy"
-            k8s:app.kubernetes.io/managed-by: "envoy-gateway"
-            k8s:app.kubernetes.io/name: "envoy"
+            k8s:app.kubernetes.io/component: proxy
+            k8s:app.kubernetes.io/managed-by: envoy-gateway
+            k8s:app.kubernetes.io/name: envoy
+            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
       toPorts:
         - ports:
             - port: "8080"
-              protocol: "TCP"
+              protocol: TCP
     - fromEndpoints:
         - matchLabels:
-            k8s:io.kubernetes.pod.namespace: "opentelemetry-collector"
-            k8s:app.kubernetes.io/component: "opentelemetry-collector"
-            k8s:app.kubernetes.io/instance: "opentelemetry-collector.prometheus"
+            k8s:app.kubernetes.io/component: opentelemetry-collector
+            k8s:app.kubernetes.io/instance: opentelemetry-collector.prometheus
+            k8s:io.kubernetes.pod.namespace: opentelemetry-collector
       toPorts:
         - ports:
             - port: "8080"
-              protocol: "TCP"
+              protocol: TCP
     - fromEntities:
-        - "host"
+        - host
       toPorts:
         - ports:
             - port: "8080"
-              protocol: "TCP"
+              protocol: TCP
 ---
-apiVersion: "cilium.io/v2"
-kind: "CiliumNetworkPolicy"
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
 metadata:
-  namespace: "zitadel"
-  name: "zitadel-bootstrap-egress"
+  name: zitadel-bootstrap-egress
+  namespace: zitadel
 spec:
-  endpointSelector:
-    matchLabels:
-      k8s:app.kubernetes.io/component: "setup"
-      k8s:app.kubernetes.io/instance: "zitadel"
-      k8s:app.kubernetes.io/name: "zitadel"
   egress:
     - toEntities:
-        - "kube-apiserver"
+        - kube-apiserver
       toPorts:
         - ports:
             - port: "6443"
-              protocol: "TCP"
----
-apiVersion: "cilium.io/v2"
-kind: "CiliumNetworkPolicy"
-metadata:
-  namespace: "zitadel"
-  name: "zitadel-login"
-spec:
+              protocol: TCP
   endpointSelector:
     matchLabels:
-      k8s:app.kubernetes.io/component: "login"
-      k8s:app.kubernetes.io/instance: "zitadel"
-      k8s:app.kubernetes.io/name: "zitadel-login"
-  ingress:
-    - fromEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: "envoy-gateway-system"
-            k8s:app.kubernetes.io/component: "proxy"
-            k8s:app.kubernetes.io/managed-by: "envoy-gateway"
-            k8s:app.kubernetes.io/name: "envoy"
-      toPorts:
-        - ports:
-            - port: "3000"
-              protocol: "TCP"
+      k8s:app.kubernetes.io/component: setup
+      k8s:app.kubernetes.io/instance: zitadel
+      k8s:app.kubernetes.io/name: zitadel
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: zitadel-login
+  namespace: zitadel
+spec:
   egress:
     - toEndpoints:
         - matchLabels:
-            k8s:io.kubernetes.pod.namespace: "zitadel"
-            k8s:app.kubernetes.io/component: "start"
-            k8s:app.kubernetes.io/instance: "zitadel"
-            k8s:app.kubernetes.io/name: "zitadel"
+            k8s:app.kubernetes.io/component: start
+            k8s:app.kubernetes.io/instance: zitadel
+            k8s:app.kubernetes.io/name: zitadel
+            k8s:io.kubernetes.pod.namespace: zitadel
       toPorts:
         - ports:
             - port: "8080"
-              protocol: "TCP"
+              protocol: TCP
     - toEndpoints:
         - matchLabels:
-            k8s:io.kubernetes.pod.namespace: "kube-system"
-            k8s:k8s-app: "kube-dns"
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
       toPorts:
         - ports:
             - port: "53"
-              protocol: "UDP"
+              protocol: UDP
             - port: "53"
-              protocol: "TCP"
+              protocol: TCP
+  endpointSelector:
+    matchLabels:
+      k8s:app.kubernetes.io/component: login
+      k8s:app.kubernetes.io/instance: zitadel
+      k8s:app.kubernetes.io/name: zitadel-login
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:app.kubernetes.io/component: proxy
+            k8s:app.kubernetes.io/managed-by: envoy-gateway
+            k8s:app.kubernetes.io/name: envoy
+            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+      toPorts:
+        - ports:
+            - port: "3000"
+              protocol: TCP
 ---
-apiVersion: "cert-manager.io/v1"
-kind: "Certificate"
+apiVersion: cert-manager.io/v1
+kind: Certificate
 metadata:
-  name: "zitadel-login-service-key"
-  namespace: "zitadel"
+  name: zitadel-login-service-key
+  namespace: zitadel
 spec:
-  commonName: "login-service"
-  duration: "87600h"
+  commonName: login-service
+  duration: 87600h
   issuerRef:
-    kind: "ClusterIssuer"
-    name: "selfsigned"
-    group: "cert-manager.io"
+    group: cert-manager.io
+    kind: ClusterIssuer
+    name: selfsigned
   privateKey:
-    algorithm: "RSA"
-    rotationPolicy: "Never"
+    algorithm: RSA
+    rotationPolicy: Never
     size: 2048
-  secretName: "zitadel-login-service-key"
+  secretName: zitadel-login-service-key
 ---
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
 metadata:
-  name: "zitadel"
-  namespace: "zitadel"
   labels:
-    app: "zitadel"
-    app.kubernetes.io/name: "zitadel"
+    app: zitadel
+    app.kubernetes.io/name: zitadel
+  name: zitadel
+  namespace: zitadel
 spec:
-  refreshInterval: "1m"
+  data:
+    - remoteRef:
+        key: zitadel
+        property: masterkey
+      secretKey: masterkey
+    - remoteRef:
+        key: postgres_passwords
+        property: zitadel
+      secretKey: zitadeldbpassword
+  refreshInterval: 1m
   secretStoreRef:
-    kind: "ClusterSecretStore"
-    name: "onepassword"
+    kind: ClusterSecretStore
+    name: onepassword
   target:
-    name: "zitadel"
+    name: zitadel
     template:
-      engineVersion: "v2"
+      data:
+        masterkey: '{{ .masterkey }}'
+      engineVersion: v2
       templateFrom:
         - configMap:
-            name: "zitadel-config"
             items:
-              - key: "config.yaml"
-                templateAs: "Values"
-          target: "Data"
-      type: "Opaque"
-      data:
-        masterkey: "{{ .masterkey }}"
-  data:
-    - remoteRef:
-        key: "zitadel"
-        property: "masterkey"
-      secretKey: "masterkey"
-    - remoteRef:
-        key: "postgres_passwords"
-        property: "zitadel"
-      secretKey: "zitadeldbpassword"
+              - key: config.yaml
+                templateAs: Values
+            name: zitadel-config
+          target: Data
+      type: Opaque
 ---
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
 metadata:
-  name: "zitadel-login-session-cookie"
-  namespace: "zitadel"
+  name: zitadel-login-session-cookie
+  namespace: zitadel
 spec:
-  refreshInterval: "1m"
-  secretStoreRef:
-    kind: "ClusterSecretStore"
-    name: "onepassword"
-  target:
-    name: "zitadel-login-session-cookie"
-    template:
-      engineVersion: "v2"
-      type: "Opaque"
   data:
     - remoteRef:
-        key: "zitadel-login-session-cookie"
-        property: "ZITADEL_SESSION_COOKIE_SECRET"
-      secretKey: "ZITADEL_SESSION_COOKIE_SECRET"
+        key: zitadel-login-session-cookie
+        property: ZITADEL_SESSION_COOKIE_SECRET
+      secretKey: ZITADEL_SESSION_COOKIE_SECRET
+  refreshInterval: 1m
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: onepassword
+  target:
+    name: zitadel-login-session-cookie
+    template:
+      engineVersion: v2
+      type: Opaque
 ---
-apiVersion: "v1"
-kind: "ConfigMap"
-metadata:
-  name: "zitadel-config"
-  namespace: "zitadel"
-  labels:
-    app: "zitadel"
-    app.kubernetes.io/name: "zitadel"
+apiVersion: v1
 data:
-  config.yaml: "Database:\n  postgres:\n    Host: \"postgresql-default-rw.databases.svc.cluster.local\"\n    Port: 5432\n    Database: zitadel\n    MaxOpenConns: 25\n    MaxConnLifetime: 1h\n    MaxConnIdleTime: 5m\n    Options:\n    User:\n      Username: zitadel\n      Password: \"{{ .zitadeldbpassword }}\"\n      SSL:\n        Mode: disable\n        RootCert:\n        Cert:\n        Key:\n"
----
-apiVersion: "keda.sh/v1alpha1"
-kind: "ScaledObject"
+  config.yaml: |
+    Database:
+      postgres:
+        Host: "postgresql-default-rw.databases.svc.cluster.local"
+        Port: 5432
+        Database: zitadel
+        MaxOpenConns: 25
+        MaxConnLifetime: 1h
+        MaxConnIdleTime: 5m
+        Options:
+        User:
+          Username: zitadel
+          Password: "{{ .zitadeldbpassword }}"
+          SSL:
+            Mode: disable
+            RootCert:
+            Cert:
+            Key:
+kind: ConfigMap
 metadata:
-  name: "zitadel"
-  namespace: "zitadel"
   labels:
-    app: "zitadel"
-    app.kubernetes.io/name: "zitadel"
+    app: zitadel
+    app.kubernetes.io/name: zitadel
+  name: zitadel-config
+  namespace: zitadel
+---
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  labels:
+    app: zitadel
+    app.kubernetes.io/name: zitadel
+  name: zitadel
+  namespace: zitadel
 spec:
   maxReplicaCount: 4
   minReplicaCount: 2
   scaleTargetRef:
-    apiVersion: "apps/v1"
-    kind: "Deployment"
-    name: "zitadel"
+    apiVersion: apps/v1
+    kind: Deployment
+    name: zitadel
   triggers:
     - metadata:
-        metricName: "http_server_request_count_total_zitadel"
-        query: "sum(rate(http_server_request_count_total{namespace=\"zitadel\", service_name=\"zitadel\"}[2m]))"
-        serverAddress: "http://vm-query-victoria-metrics-cluster-vmselect.victoria-metrics.svc.cluster.local:8481/select/0/prometheus"
+        metricName: http_server_request_count_total_zitadel
+        query: sum(rate(http_server_request_count_total{namespace="zitadel", service_name="zitadel"}[2m]))
+        serverAddress: http://vm-query-victoria-metrics-cluster-vmselect.victoria-metrics.svc.cluster.local:8481/select/0/prometheus
         threshold: "10"
-      type: "prometheus"
+      type: prometheus
 ---
-apiVersion: "policy/v1"
-kind: "PodDisruptionBudget"
+apiVersion: policy/v1
+kind: PodDisruptionBudget
 metadata:
-  name: "zitadel"
-  namespace: "zitadel"
   labels:
-    app: "zitadel"
-    app.kubernetes.io/name: "zitadel"
+    app: zitadel
+    app.kubernetes.io/name: zitadel
+  name: zitadel
+  namespace: zitadel
 spec:
   minAvailable: 1
   selector:
     matchLabels:
-      app: "zitadel"
-      app.kubernetes.io/name: "zitadel"
+      app: zitadel
+      app.kubernetes.io/name: zitadel
 ---
-apiVersion: "autoscaling.k8s.io/v1"
-kind: "VerticalPodAutoscaler"
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
 metadata:
-  name: "zitadel"
-  namespace: "zitadel"
   labels:
-    app: "zitadel"
-    app.kubernetes.io/name: "zitadel"
+    app: zitadel
+    app.kubernetes.io/name: zitadel
+  name: zitadel
+  namespace: zitadel
 spec:
   resourcePolicy:
     containerPolicies:
-      - containerName: "zitadel"
+      - containerName: zitadel
         controlledResources:
-          - "memory"
+          - memory
         maxAllowed:
-          cpu: "500m"
-          memory: "1Gi"
+          cpu: 500m
+          memory: 1Gi
         minAllowed:
-          cpu: "100m"
-          memory: "128Mi"
+          cpu: 100m
+          memory: 128Mi
   targetRef:
-    apiVersion: "apps/v1"
-    kind: "Deployment"
-    name: "zitadel"
+    apiVersion: apps/v1
+    kind: Deployment
+    name: zitadel
   updatePolicy:
-    updateMode: "Auto"
+    updateMode: Auto

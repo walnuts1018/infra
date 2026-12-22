@@ -1,223 +1,233 @@
-apiVersion: "v1"
-kind: "ConfigMap"
-metadata:
-  name: "qdrant"
-  labels:
-    helm.sh/chart: "qdrant-1.20.3"
-    app: "qdrant"
-    app.kubernetes.io/name: "qdrant"
-    app.kubernetes.io/instance: "qdrant"
-    app.kubernetes.io/version: "v1.20.3"
-    app.kubernetes.io/managed-by: "Helm"
+apiVersion: v1
 data:
-  initialize.sh: "#!/bin/sh\necho \"Soft limits\"\nulimit -a -S\necho \"Hard limits\"\nulimit -a -H\nulimit -n $(ulimit -Hn)\nSET_INDEX=${HOSTNAME##*-}\necho \"Starting initializing for pod $SET_INDEX\"\nif [ \"$SET_INDEX\" = \"0\" ]; then\n  exec ./entrypoint.sh --uri 'http://qdrant-0.qdrant-headless:6335'\nelse\n  exec ./entrypoint.sh --bootstrap 'http://qdrant-0.qdrant-headless:6335' --uri 'http://qdrant-'\"$SET_INDEX\"'.qdrant-headless:6335'\nfi\n"
-  production.yaml: "cluster:\n  consensus:\n    tick_period_ms: 100\n  enabled: true\n  p2p:\n    enable_tls: false\n    port: 6335\nservice:\n  enable_tls: false\n"
----
-apiVersion: "v1"
-kind: "Service"
+  initialize.sh: |
+    #!/bin/sh
+    echo "Soft limits"
+    ulimit -a -S
+    echo "Hard limits"
+    ulimit -a -H
+    ulimit -n $(ulimit -Hn)
+    SET_INDEX=${HOSTNAME##*-}
+    echo "Starting initializing for pod $SET_INDEX"
+    if [ "$SET_INDEX" = "0" ]; then
+      exec ./entrypoint.sh --uri 'http://qdrant-0.qdrant-headless:6335'
+    else
+      exec ./entrypoint.sh --bootstrap 'http://qdrant-0.qdrant-headless:6335' --uri 'http://qdrant-'"$SET_INDEX"'.qdrant-headless:6335'
+    fi
+  production.yaml: |
+    cluster:
+      consensus:
+        tick_period_ms: 100
+      enabled: true
+      p2p:
+        enable_tls: false
+        port: 6335
+    service:
+      enable_tls: false
+kind: ConfigMap
 metadata:
-  name: "qdrant-headless"
   labels:
-    helm.sh/chart: "qdrant-1.20.3"
-    app: "qdrant"
-    app.kubernetes.io/name: "qdrant"
-    app.kubernetes.io/instance: "qdrant"
-    app.kubernetes.io/version: "v1.20.3"
-    app.kubernetes.io/managed-by: "Helm"
-    app.kubernetes.io/component: "cluster-discovery"
+    app: qdrant
+    app.kubernetes.io/instance: qdrant
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: qdrant
+    app.kubernetes.io/version: v1.20.3
+    helm.sh/chart: qdrant-1.20.3
+  name: qdrant
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app: qdrant
+    app.kubernetes.io/component: cluster-discovery
+    app.kubernetes.io/instance: qdrant
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: qdrant
+    app.kubernetes.io/version: v1.20.3
+    helm.sh/chart: qdrant-1.20.3
+  name: qdrant-headless
 spec:
-  clusterIP: "None"
+  clusterIP: None
+  ports:
+    - name: http
+      port: 6333
+      protocol: TCP
+      targetPort: 6333
+    - name: grpc
+      port: 6334
+      protocol: TCP
+      targetPort: 6334
+    - name: p2p
+      port: 6335
+      protocol: TCP
+      targetPort: 6335
   publishNotReadyAddresses: true
-  ports:
-    - name: "http"
-      port: 6333
-      targetPort: 6333
-      protocol: "TCP"
-    - name: "grpc"
-      port: 6334
-      targetPort: 6334
-      protocol: "TCP"
-    - name: "p2p"
-      port: 6335
-      targetPort: 6335
-      protocol: "TCP"
   selector:
-    app: "qdrant"
-    app.kubernetes.io/name: "qdrant"
-    app.kubernetes.io/instance: "qdrant"
+    app: qdrant
+    app.kubernetes.io/instance: qdrant
+    app.kubernetes.io/name: qdrant
 ---
-apiVersion: "v1"
-kind: "Service"
+apiVersion: v1
+kind: Service
 metadata:
-  name: "qdrant"
   labels:
-    helm.sh/chart: "qdrant-1.20.3"
-    app: "qdrant"
-    app.kubernetes.io/name: "qdrant"
-    app.kubernetes.io/instance: "qdrant"
-    app.kubernetes.io/version: "v1.20.3"
-    app.kubernetes.io/managed-by: "Helm"
+    app: qdrant
+    app.kubernetes.io/instance: qdrant
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: qdrant
+    app.kubernetes.io/version: v1.20.3
+    helm.sh/chart: qdrant-1.20.3
+  name: qdrant
 spec:
-  type: "ClusterIP"
   ports:
-    - name: "http"
+    - name: http
       port: 6333
+      protocol: TCP
       targetPort: 6333
-      protocol: "TCP"
-    - name: "grpc"
+    - name: grpc
       port: 6334
+      protocol: TCP
       targetPort: 6334
-      protocol: "TCP"
-    - name: "p2p"
+    - name: p2p
       port: 6335
+      protocol: TCP
       targetPort: 6335
-      protocol: "TCP"
   selector:
-    app: "qdrant"
-    app.kubernetes.io/name: "qdrant"
-    app.kubernetes.io/instance: "qdrant"
+    app: qdrant
+    app.kubernetes.io/instance: qdrant
+    app.kubernetes.io/name: qdrant
+  type: ClusterIP
 ---
-apiVersion: "v1"
-kind: "ServiceAccount"
-metadata:
-  name: "qdrant"
-  labels:
-    helm.sh/chart: "qdrant-1.20.3"
-    app: "qdrant"
-    app.kubernetes.io/name: "qdrant"
-    app.kubernetes.io/instance: "qdrant"
-    app.kubernetes.io/version: "v1.20.3"
-    app.kubernetes.io/managed-by: "Helm"
----
-kind: "ServiceMonitor"
-apiVersion: "monitoring.coreos.com/v1"
+apiVersion: v1
+kind: ServiceAccount
 metadata:
   labels:
-    helm.sh/chart: "qdrant-1.20.3"
-    app: "qdrant"
-    app.kubernetes.io/name: "qdrant"
-    app.kubernetes.io/instance: "qdrant"
-    app.kubernetes.io/version: "v1.20.3"
-    app.kubernetes.io/managed-by: "Helm"
-  name: "qdrant"
+    app: qdrant
+    app.kubernetes.io/instance: qdrant
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: qdrant
+    app.kubernetes.io/version: v1.20.3
+    helm.sh/chart: qdrant-1.20.3
+  name: qdrant
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  labels:
+    app: qdrant
+    app.kubernetes.io/instance: qdrant
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: qdrant
+    app.kubernetes.io/version: v1.20.3
+    helm.sh/chart: qdrant-1.20.3
+  name: qdrant
 spec:
   endpoints:
     - honorLabels: true
-      interval: "30s"
-      path: "/metrics"
-      port: "http"
-      scheme: "http"
-      scrapeTimeout: "10s"
+      interval: 30s
+      path: /metrics
+      port: http
+      scheme: http
+      scrapeTimeout: 10s
   selector:
     matchLabels:
-      helm.sh/chart: "qdrant-1.20.3"
-      app: "qdrant"
-      app.kubernetes.io/name: "qdrant"
-      app.kubernetes.io/instance: "qdrant"
-      app.kubernetes.io/version: "v1.20.3"
-      app.kubernetes.io/managed-by: "Helm"
-      app.kubernetes.io/component: "cluster-discovery"
+      app: qdrant
+      app.kubernetes.io/component: cluster-discovery
+      app.kubernetes.io/instance: qdrant
+      app.kubernetes.io/managed-by: Helm
+      app.kubernetes.io/name: qdrant
+      app.kubernetes.io/version: v1.20.3
+      helm.sh/chart: qdrant-1.20.3
 ---
-apiVersion: "apps/v1"
-kind: "StatefulSet"
+apiVersion: apps/v1
+kind: StatefulSet
 metadata:
-  name: "qdrant"
-  labels:
-    helm.sh/chart: "qdrant-1.20.3"
-    app: "qdrant"
-    app.kubernetes.io/name: "qdrant"
-    app.kubernetes.io/instance: "qdrant"
-    app.kubernetes.io/version: "v1.20.3"
-    app.kubernetes.io/managed-by: "Helm"
   annotations:
-    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
+    argocd.argoproj.io/sync-options: Prune=confirm,Delete=confirm
+  labels:
+    app: qdrant
+    app.kubernetes.io/instance: qdrant
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: qdrant
+    app.kubernetes.io/version: v1.20.3
+    helm.sh/chart: qdrant-1.20.3
+  name: qdrant
 spec:
+  podManagementPolicy: Parallel
   replicas: 1
-  podManagementPolicy: "Parallel"
-  updateStrategy:
-    type: "RollingUpdate"
-    rollingUpdate:
-      partition: 0
   selector:
     matchLabels:
-      app: "qdrant"
-      app.kubernetes.io/name: "qdrant"
-      app.kubernetes.io/instance: "qdrant"
-  serviceName: "qdrant-headless"
+      app: qdrant
+      app.kubernetes.io/instance: qdrant
+      app.kubernetes.io/name: qdrant
+  serviceName: qdrant-headless
   template:
     metadata:
       annotations:
-        checksum/config: "589eb68476447a336347e001754971e4f43acd6cc7a7030c8884179a32cc367a"
+        checksum/config: 589eb68476447a336347e001754971e4f43acd6cc7a7030c8884179a32cc367a
       labels:
-        app: "qdrant"
-        app.kubernetes.io/name: "qdrant"
-        app.kubernetes.io/instance: "qdrant"
+        app: qdrant
+        app.kubernetes.io/instance: qdrant
+        app.kubernetes.io/name: qdrant
     spec:
-      initContainers:
-        - name: "ensure-dir-ownership"
-          image: "docker.io/qdrant/qdrant:v1.20.3"
-          command:
-            - "chown"
-            - "-R"
-            - "1000:3000"
-            - "/qdrant/storage"
-            - "/qdrant/snapshots"
-          volumeMounts:
-            - name: "qdrant-storage"
-              mountPath: "/qdrant/storage"
-            - name: "qdrant-snapshots"
-              mountPath: "/qdrant/snapshots"
       containers:
-        - name: "qdrant"
-          image: "docker.io/qdrant/qdrant:v1.20.3"
-          imagePullPolicy: "IfNotPresent"
-          env:
-            - name: "QDRANT_INIT_FILE_PATH"
-              value: "/qdrant/init/.qdrant-initialized"
-            - name: "QDRANT__STORAGE__PERFORMANCE__IO_URING"
-              value: "auto"
-            - name: "QDRANT__STORAGE__OPTIMIZERS__MAX_OPTIMIZATION_THREADS"
-              value: "1"
+        - args:
+            - ./config/initialize.sh
           command:
-            - "/bin/bash"
-            - "-c"
-          args:
-            - "./config/initialize.sh"
-          ports:
-            - name: "http"
-              containerPort: 6333
-              protocol: "TCP"
-            - name: "grpc"
-              containerPort: 6334
-              protocol: "TCP"
-            - name: "p2p"
-              containerPort: 6335
-              protocol: "TCP"
+            - /bin/bash
+            - -c
+          env:
+            - name: QDRANT_INIT_FILE_PATH
+              value: /qdrant/init/.qdrant-initialized
+            - name: QDRANT__STORAGE__PERFORMANCE__IO_URING
+              value: auto
+            - name: QDRANT__STORAGE__OPTIMIZERS__MAX_OPTIMIZATION_THREADS
+              value: "1"
+          image: docker.io/qdrant/qdrant:v1.20.3
+          imagePullPolicy: IfNotPresent
+          lifecycle:
+            preStop:
+              exec:
+                command:
+                  - sleep
+                  - "3"
           livenessProbe:
+            failureThreshold: 6
             httpGet:
-              path: "/"
+              path: /
               port: 6333
             initialDelaySeconds: 5
-            timeoutSeconds: 1
             periodSeconds: 5
             successThreshold: 1
-            failureThreshold: 6
+            timeoutSeconds: 1
+          name: qdrant
+          ports:
+            - containerPort: 6333
+              name: http
+              protocol: TCP
+            - containerPort: 6334
+              name: grpc
+              protocol: TCP
+            - containerPort: 6335
+              name: p2p
+              protocol: TCP
           readinessProbe:
+            failureThreshold: 6
             httpGet:
-              path: "/readyz"
+              path: /readyz
               port: 6333
             initialDelaySeconds: 5
-            timeoutSeconds: 1
             periodSeconds: 5
             successThreshold: 1
-            failureThreshold: 6
+            timeoutSeconds: 1
           resources:
             limits:
               cpu: "2"
-              memory: "8Gi"
+              memory: 8Gi
             requests:
-              cpu: "500m"
-              memory: "2Gi"
+              cpu: 500m
+              memory: 2Gi
           securityContext:
             allowPrivilegeEscalation: false
             privileged: false
@@ -225,112 +235,124 @@ spec:
             runAsGroup: 2000
             runAsNonRoot: true
             runAsUser: 1000
-          lifecycle:
-            preStop:
-              exec:
-                command:
-                  - "sleep"
-                  - "3"
           volumeMounts:
-            - name: "qdrant-storage"
-              mountPath: "/qdrant/storage"
-            - name: "qdrant-config"
-              mountPath: "/qdrant/config/initialize.sh"
-              subPath: "initialize.sh"
-            - name: "qdrant-config"
-              mountPath: "/qdrant/config/production.yaml"
-              subPath: "production.yaml"
-            - name: "qdrant-snapshots"
-              mountPath: "/qdrant/snapshots"
-            - name: "qdrant-init"
-              mountPath: "/qdrant/init"
+            - mountPath: /qdrant/storage
+              name: qdrant-storage
+            - mountPath: /qdrant/config/initialize.sh
+              name: qdrant-config
+              subPath: initialize.sh
+            - mountPath: /qdrant/config/production.yaml
+              name: qdrant-config
+              subPath: production.yaml
+            - mountPath: /qdrant/snapshots
+              name: qdrant-snapshots
+            - mountPath: /qdrant/init
+              name: qdrant-init
+      initContainers:
+        - command:
+            - chown
+            - -R
+            - 1000:3000
+            - /qdrant/storage
+            - /qdrant/snapshots
+          image: docker.io/qdrant/qdrant:v1.20.3
+          name: ensure-dir-ownership
+          volumeMounts:
+            - mountPath: /qdrant/storage
+              name: qdrant-storage
+            - mountPath: /qdrant/snapshots
+              name: qdrant-snapshots
       securityContext:
         fsGroup: 3000
-        fsGroupChangePolicy: "Always"
-      serviceAccountName: "qdrant"
+        fsGroupChangePolicy: Always
+      serviceAccountName: qdrant
       volumes:
-        - name: "qdrant-config"
-          configMap:
-            name: "qdrant"
+        - configMap:
             defaultMode: 493
-        - name: "qdrant-init"
-          emptyDir: {}
+            name: qdrant
+          name: qdrant-config
+        - emptyDir: {}
+          name: qdrant-init
+  updateStrategy:
+    rollingUpdate:
+      partition: 0
+    type: RollingUpdate
   volumeClaimTemplates:
-    - apiVersion: "v1"
-      kind: "PersistentVolumeClaim"
+    - apiVersion: v1
+      kind: PersistentVolumeClaim
       metadata:
-        name: "qdrant-storage"
         labels:
-          app: "qdrant"
+          app: qdrant
+        name: qdrant-storage
       spec:
-        storageClassName: "longhorn"
         accessModes:
-          - "ReadWriteOnce"
+          - ReadWriteOnce
         resources:
           requests:
-            storage: "10Gi"
-    - apiVersion: "v1"
-      kind: "PersistentVolumeClaim"
+            storage: 10Gi
+        storageClassName: longhorn
+    - apiVersion: v1
+      kind: PersistentVolumeClaim
       metadata:
-        name: "qdrant-snapshots"
         labels:
-          app: "qdrant"
+          app: qdrant
+        name: qdrant-snapshots
       spec:
-        storageClassName: "longhorn"
         accessModes:
-          - "ReadWriteOnce"
+          - ReadWriteOnce
         resources:
           requests:
-            storage: "10Gi"
+            storage: 10Gi
+        storageClassName: longhorn
 ---
-apiVersion: "networking.k8s.io/v1"
-kind: "NetworkPolicy"
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
 metadata:
-  name: "qdrant-ingress"
-  namespace: "qdrant"
+  name: qdrant-ingress
+  namespace: qdrant
 spec:
   ingress:
     - from:
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: "picca"
+              kubernetes.io/metadata.name: picca
           podSelector:
             matchExpressions:
-              - key: "app.kubernetes.io/name"
-                operator: "In"
+              - key: app.kubernetes.io/name
+                operator: In
                 values:
-                  - "picca-apiserver"
-                  - "picca-embedding-worker"
-                  - "picca-index-commit-worker"
+                  - picca-apiserver
+                  - picca-embedding-worker
+                  - picca-index-commit-worker
       ports:
         - port: 6334
-          protocol: "TCP"
+          protocol: TCP
     - from:
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: "opentelemetry-collector"
+              kubernetes.io/metadata.name: opentelemetry-collector
           podSelector:
             matchLabels:
-              app.kubernetes.io/component: "opentelemetry-collector"
-              app.kubernetes.io/instance: "opentelemetry-collector.prometheus"
+              app.kubernetes.io/component: opentelemetry-collector
+              app.kubernetes.io/instance: opentelemetry-collector.prometheus
       ports:
         - port: 6333
-          protocol: "TCP"
+          protocol: TCP
     - from:
         - podSelector:
             matchLabels:
-              app.kubernetes.io/instance: "qdrant"
-              app.kubernetes.io/name: "qdrant"
+              app.kubernetes.io/instance: qdrant
+              app.kubernetes.io/name: qdrant
       ports:
         - port: 6333
-          protocol: "TCP"
+          protocol: TCP
         - port: 6334
-          protocol: "TCP"
+          protocol: TCP
         - port: 6335
-          protocol: "TCP"
+          protocol: TCP
   podSelector:
     matchLabels:
-      app.kubernetes.io/instance: "qdrant"
-      app.kubernetes.io/name: "qdrant"
+      app.kubernetes.io/instance: qdrant
+      app.kubernetes.io/name: qdrant
   policyTypes:
-    - "Ingress"
+    - Ingress

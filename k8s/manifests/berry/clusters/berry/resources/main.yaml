@@ -1,544 +1,702 @@
-apiVersion: "cert-manager.io/v1"
-kind: "Issuer"
+apiVersion: cert-manager.io/v1
+kind: Issuer
 metadata:
-  name: "berry-agent"
-  namespace: "argocd"
+  name: berry-agent
+  namespace: argocd
 spec:
   ca:
-    secretName: "berry-agent-issuer"
+    secretName: berry-agent-issuer
 ---
-apiVersion: "cert-manager.io/v1"
-kind: "Issuer"
+apiVersion: cert-manager.io/v1
+kind: Issuer
 metadata:
-  name: "berry-ui"
-  namespace: "argocd"
+  name: berry-ui
+  namespace: argocd
 spec:
   ca:
-    secretName: "berry-ui-issuer"
+    secretName: berry-ui-issuer
 ---
-apiVersion: "cert-manager.io/v1"
-kind: "Certificate"
+apiVersion: cert-manager.io/v1
+kind: Certificate
 metadata:
-  name: "argocd-agent-principal-tls"
-  namespace: "argocd"
+  name: argocd-agent-principal-tls
+  namespace: argocd
 spec:
-  secretName: "argocd-agent-principal-tls"
-  duration: "720h"
-  renewBefore: "240h"
-  privateKey:
-    algorithm: "ECDSA"
-    size: 256
-    rotationPolicy: "Always"
-  commonName: "argocd-agent-principal"
-  usages:
-    - "digital signature"
-    - "server auth"
+  commonName: argocd-agent-principal
   dnsNames:
-    - "argocd-agent-principal"
+    - argocd-agent-principal
+  duration: 720h
   ipAddresses:
-    - "192.168.110.14"
+    - 192.168.110.14
   issuerRef:
-    name: "berry-agent"
-    kind: "Issuer"
-    group: "cert-manager.io"
+    group: cert-manager.io
+    kind: Issuer
+    name: berry-agent
+  privateKey:
+    algorithm: ECDSA
+    rotationPolicy: Always
+    size: 256
+  renewBefore: 240h
+  secretName: argocd-agent-principal-tls
   secretTemplate:
     labels:
       walnuts.dev/argocd-tls: "true"
----
-apiVersion: "cert-manager.io/v1"
-kind: "Certificate"
-metadata:
-  name: "argocd-agent-resource-proxy-tls"
-  namespace: "argocd"
-spec:
-  secretName: "argocd-agent-resource-proxy-tls"
-  duration: "720h"
-  renewBefore: "240h"
-  privateKey:
-    algorithm: "ECDSA"
-    size: 256
-    rotationPolicy: "Always"
-  commonName: "argocd-agent-resource-proxy"
   usages:
-    - "digital signature"
-    - "server auth"
+    - digital signature
+    - server auth
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: argocd-agent-resource-proxy-tls
+  namespace: argocd
+spec:
+  commonName: argocd-agent-resource-proxy
   dnsNames:
-    - "argocd-agent-resource-proxy"
-    - "argocd-agent-resource-proxy.argocd.svc"
-    - "argocd-agent-resource-proxy.argocd.svc.cluster.local"
+    - argocd-agent-resource-proxy
+    - argocd-agent-resource-proxy.argocd.svc
+    - argocd-agent-resource-proxy.argocd.svc.cluster.local
+  duration: 720h
   issuerRef:
-    name: "berry-agent"
-    kind: "Issuer"
-    group: "cert-manager.io"
+    group: cert-manager.io
+    kind: Issuer
+    name: berry-agent
+  privateKey:
+    algorithm: ECDSA
+    rotationPolicy: Always
+    size: 256
+  renewBefore: 240h
+  secretName: argocd-agent-resource-proxy-tls
   secretTemplate:
     labels:
       walnuts.dev/argocd-tls: "true"
----
-apiVersion: "cert-manager.io/v1"
-kind: "Certificate"
-metadata:
-  name: "argocd-redis-proxy-tls"
-  namespace: "argocd"
-spec:
-  secretName: "argocd-redis-proxy-tls"
-  duration: "720h"
-  renewBefore: "240h"
-  privateKey:
-    algorithm: "ECDSA"
-    size: 256
-    rotationPolicy: "Always"
-  commonName: "argocd-agent-redis-proxy"
   usages:
-    - "digital signature"
-    - "server auth"
+    - digital signature
+    - server auth
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: argocd-redis-proxy-tls
+  namespace: argocd
+spec:
+  commonName: argocd-agent-redis-proxy
   dnsNames:
-    - "argocd-agent-redis-proxy"
-    - "argocd-agent-redis-proxy.argocd.svc"
-    - "argocd-agent-redis-proxy.argocd.svc.cluster.local"
+    - argocd-agent-redis-proxy
+    - argocd-agent-redis-proxy.argocd.svc
+    - argocd-agent-redis-proxy.argocd.svc.cluster.local
+  duration: 720h
   issuerRef:
-    name: "berry-agent"
-    kind: "Issuer"
-    group: "cert-manager.io"
+    group: cert-manager.io
+    kind: Issuer
+    name: berry-agent
+  privateKey:
+    algorithm: ECDSA
+    rotationPolicy: Always
+    size: 256
+  renewBefore: 240h
+  secretName: argocd-redis-proxy-tls
   secretTemplate:
     labels:
       walnuts.dev/argocd-tls: "true"
----
-apiVersion: "cert-manager.io/v1"
-kind: "Certificate"
-metadata:
-  name: "argocd-server-tls"
-  namespace: "argocd"
-spec:
-  secretName: "argocd-server-tls"
-  duration: "8760h"
-  renewBefore: "2880h"
-  privateKey:
-    algorithm: "ECDSA"
-    size: 256
-    rotationPolicy: "Always"
-  commonName: "argocd.local.walnuts.dev"
   usages:
-    - "digital signature"
-    - "server auth"
+    - digital signature
+    - server auth
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: argocd-server-tls
+  namespace: argocd
+spec:
+  commonName: argocd.local.walnuts.dev
   dnsNames:
-    - "argocd.local.walnuts.dev"
-    - "argocd.walnuts.dev"
-    - "argocd-server"
-    - "argocd-server.argocd.svc"
+    - argocd.local.walnuts.dev
+    - argocd.walnuts.dev
+    - argocd-server
+    - argocd-server.argocd.svc
+  duration: 8760h
   ipAddresses:
-    - "192.168.110.14"
+    - 192.168.110.14
   issuerRef:
-    name: "berry-ui"
-    kind: "Issuer"
-    group: "cert-manager.io"
+    group: cert-manager.io
+    kind: Issuer
+    name: berry-ui
+  privateKey:
+    algorithm: ECDSA
+    rotationPolicy: Always
+    size: 256
+  renewBefore: 2880h
+  secretName: argocd-server-tls
   secretTemplate:
     labels:
       walnuts.dev/argocd-tls: "true"
----
-apiVersion: "cert-manager.io/v1"
-kind: "Certificate"
-metadata:
-  name: "argocd-redis-tls"
-  namespace: "argocd"
-spec:
-  secretName: "argocd-redis-tls"
-  duration: "720h"
-  renewBefore: "240h"
-  privateKey:
-    algorithm: "ECDSA"
-    size: 256
-    rotationPolicy: "Always"
-  commonName: "argocd-redis"
   usages:
-    - "digital signature"
-    - "server auth"
+    - digital signature
+    - server auth
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: argocd-redis-tls
+  namespace: argocd
+spec:
+  commonName: argocd-redis
   dnsNames:
-    - "argocd-redis"
-    - "argocd-redis.argocd.svc"
-    - "argocd-redis.argocd.svc.cluster.local"
+    - argocd-redis
+    - argocd-redis.argocd.svc
+    - argocd-redis.argocd.svc.cluster.local
+  duration: 720h
   issuerRef:
-    name: "berry-agent"
-    kind: "Issuer"
-    group: "cert-manager.io"
+    group: cert-manager.io
+    kind: Issuer
+    name: berry-agent
+  privateKey:
+    algorithm: ECDSA
+    rotationPolicy: Always
+    size: 256
+  renewBefore: 240h
+  secretName: argocd-redis-tls
   secretTemplate:
     labels:
       walnuts.dev/argocd-tls: "true"
----
-apiVersion: "cert-manager.io/v1"
-kind: "Certificate"
-metadata:
-  name: "biscuit-redis-tls"
-  namespace: "argocd"
-spec:
-  secretName: "biscuit-redis-tls"
-  duration: "8760h"
-  renewBefore: "2880h"
-  privateKey:
-    algorithm: "ECDSA"
-    size: 256
-    rotationPolicy: "Always"
-  commonName: "biscuit.redis.berry"
   usages:
-    - "digital signature"
-    - "server auth"
+    - digital signature
+    - server auth
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: biscuit-redis-tls
+  namespace: argocd
+spec:
+  commonName: biscuit.redis.berry
   dnsNames:
-    - "argocd-redis"
-    - "argocd-redis.argocd.svc"
-    - "argocd-redis.argocd.svc.cluster.local"
+    - argocd-redis
+    - argocd-redis.argocd.svc
+    - argocd-redis.argocd.svc.cluster.local
+  duration: 8760h
   issuerRef:
-    name: "berry-agent"
-    kind: "Issuer"
-    group: "cert-manager.io"
+    group: cert-manager.io
+    kind: Issuer
+    name: berry-agent
+  privateKey:
+    algorithm: ECDSA
+    rotationPolicy: Always
+    size: 256
+  renewBefore: 2880h
+  secretName: biscuit-redis-tls
   secretTemplate:
     labels:
       walnuts.dev/argocd-tls: "true"
----
-apiVersion: "cert-manager.io/v1"
-kind: "Certificate"
-metadata:
-  name: "biscuit-client-tls"
-  namespace: "argocd"
-spec:
-  secretName: "biscuit-client-tls"
-  duration: "8760h"
-  renewBefore: "2880h"
-  privateKey:
-    algorithm: "ECDSA"
-    size: 256
-    rotationPolicy: "Always"
-  commonName: "biscuit"
   usages:
-    - "digital signature"
-    - "client auth"
+    - digital signature
+    - server auth
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: biscuit-client-tls
+  namespace: argocd
+spec:
+  commonName: biscuit
+  duration: 8760h
   issuerRef:
-    name: "berry-agent"
-    kind: "Issuer"
-    group: "cert-manager.io"
+    group: cert-manager.io
+    kind: Issuer
+    name: berry-agent
+  privateKey:
+    algorithm: ECDSA
+    rotationPolicy: Always
+    size: 256
+  renewBefore: 2880h
+  secretName: biscuit-client-tls
   secretTemplate:
     labels:
       walnuts.dev/argocd-tls: "true"
----
-apiVersion: "cert-manager.io/v1"
-kind: "Certificate"
-metadata:
-  name: "biscuit-resource-tls"
-  namespace: "argocd"
-spec:
-  secretName: "biscuit-resource-tls"
-  duration: "8760h"
-  renewBefore: "2880h"
-  privateKey:
-    algorithm: "ECDSA"
-    size: 256
-    rotationPolicy: "Always"
-  commonName: "biscuit.resource.berry"
   usages:
-    - "digital signature"
-    - "client auth"
+    - digital signature
+    - client auth
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: biscuit-resource-tls
+  namespace: argocd
+spec:
+  commonName: biscuit.resource.berry
+  duration: 8760h
   issuerRef:
-    name: "berry-agent"
-    kind: "Issuer"
-    group: "cert-manager.io"
+    group: cert-manager.io
+    kind: Issuer
+    name: berry-agent
+  privateKey:
+    algorithm: ECDSA
+    rotationPolicy: Always
+    size: 256
+  renewBefore: 2880h
+  secretName: biscuit-resource-tls
   secretTemplate:
     labels:
       walnuts.dev/argocd-tls: "true"
----
-apiVersion: "cert-manager.io/v1"
-kind: "Certificate"
-metadata:
-  name: "kurumi-redis-tls"
-  namespace: "argocd"
-spec:
-  secretName: "kurumi-redis-tls"
-  duration: "8760h"
-  renewBefore: "2880h"
-  privateKey:
-    algorithm: "ECDSA"
-    size: 256
-    rotationPolicy: "Always"
-  commonName: "kurumi.redis.berry"
   usages:
-    - "digital signature"
-    - "server auth"
+    - digital signature
+    - client auth
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: kurumi-redis-tls
+  namespace: argocd
+spec:
+  commonName: kurumi.redis.berry
   dnsNames:
-    - "argocd-redis"
-    - "argocd-redis.argocd.svc"
-    - "argocd-redis.argocd.svc.cluster.local"
+    - argocd-redis
+    - argocd-redis.argocd.svc
+    - argocd-redis.argocd.svc.cluster.local
+  duration: 8760h
   issuerRef:
-    name: "berry-agent"
-    kind: "Issuer"
-    group: "cert-manager.io"
-  secretTemplate:
-    labels:
-      walnuts.dev/argocd-tls: "true"
----
-apiVersion: "cert-manager.io/v1"
-kind: "Certificate"
-metadata:
-  name: "kurumi-client-tls"
-  namespace: "argocd"
-spec:
-  secretName: "kurumi-client-tls"
-  duration: "8760h"
-  renewBefore: "2880h"
+    group: cert-manager.io
+    kind: Issuer
+    name: berry-agent
   privateKey:
-    algorithm: "ECDSA"
+    algorithm: ECDSA
+    rotationPolicy: Always
     size: 256
-    rotationPolicy: "Always"
-  commonName: "kurumi"
-  usages:
-    - "digital signature"
-    - "client auth"
-  issuerRef:
-    name: "berry-agent"
-    kind: "Issuer"
-    group: "cert-manager.io"
+  renewBefore: 2880h
+  secretName: kurumi-redis-tls
   secretTemplate:
     labels:
       walnuts.dev/argocd-tls: "true"
+  usages:
+    - digital signature
+    - server auth
 ---
-apiVersion: "cert-manager.io/v1"
-kind: "Certificate"
+apiVersion: cert-manager.io/v1
+kind: Certificate
 metadata:
-  name: "kurumi-resource-tls"
-  namespace: "argocd"
+  name: kurumi-client-tls
+  namespace: argocd
 spec:
-  secretName: "kurumi-resource-tls"
-  duration: "8760h"
-  renewBefore: "2880h"
+  commonName: kurumi
+  duration: 8760h
+  issuerRef:
+    group: cert-manager.io
+    kind: Issuer
+    name: berry-agent
   privateKey:
-    algorithm: "ECDSA"
+    algorithm: ECDSA
+    rotationPolicy: Always
     size: 256
-    rotationPolicy: "Always"
-  commonName: "kurumi.resource.berry"
-  usages:
-    - "digital signature"
-    - "client auth"
-  issuerRef:
-    name: "berry-agent"
-    kind: "Issuer"
-    group: "cert-manager.io"
+  renewBefore: 2880h
+  secretName: kurumi-client-tls
   secretTemplate:
     labels:
       walnuts.dev/argocd-tls: "true"
+  usages:
+    - digital signature
+    - client auth
 ---
-apiVersion: "v1"
-kind: "Service"
+apiVersion: cert-manager.io/v1
+kind: Certificate
 metadata:
-  name: "berry-cert-manager-metrics"
-  namespace: "cert-manager"
+  name: kurumi-resource-tls
+  namespace: argocd
 spec:
-  type: "NodePort"
-  externalTrafficPolicy: "Local"
-  ipFamilyPolicy: "PreferDualStack"
-  selector:
-    app.kubernetes.io/name: "cert-manager"
-    app.kubernetes.io/component: "controller"
+  commonName: kurumi.resource.berry
+  duration: 8760h
+  issuerRef:
+    group: cert-manager.io
+    kind: Issuer
+    name: berry-agent
+  privateKey:
+    algorithm: ECDSA
+    rotationPolicy: Always
+    size: 256
+  renewBefore: 2880h
+  secretName: kurumi-resource-tls
+  secretTemplate:
+    labels:
+      walnuts.dev/argocd-tls: "true"
+  usages:
+    - digital signature
+    - client auth
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: berry-cert-manager-metrics
+  namespace: cert-manager
+spec:
+  externalTrafficPolicy: Local
+  ipFamilyPolicy: PreferDualStack
   ports:
-    - name: "metrics"
-      protocol: "TCP"
-      port: 9402
-      targetPort: 9402
+    - name: metrics
       nodePort: 30445
----
-apiVersion: "v1"
-kind: "Service"
-metadata:
-  name: "argocd-agent-principal-lan"
-  namespace: "argocd"
-spec:
-  type: "NodePort"
-  externalTrafficPolicy: "Local"
+      port: 9402
+      protocol: TCP
+      targetPort: 9402
   selector:
-    app.kubernetes.io/name: "argocd-agent-principal"
-    app.kubernetes.io/part-of: "argocd-agent"
-    app.kubernetes.io/component: "principal"
-    app.kubernetes.io/instance: "argocd-agent-principal"
+    app.kubernetes.io/component: controller
+    app.kubernetes.io/name: cert-manager
+  type: NodePort
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: argocd-agent-principal-lan
+  namespace: argocd
+spec:
+  externalTrafficPolicy: Local
   ports:
-    - name: "grpc"
-      protocol: "TCP"
-      port: 443
-      targetPort: 8443
+    - name: grpc
       nodePort: 30443
----
-apiVersion: "v1"
-kind: "Service"
-metadata:
-  name: "argocd-server-lan"
-  namespace: "argocd"
-spec:
-  type: "NodePort"
-  externalTrafficPolicy: "Local"
-  selector:
-    app.kubernetes.io/name: "argocd-server"
-    app.kubernetes.io/instance: "argocd"
-  ports:
-    - name: "https"
-      protocol: "TCP"
       port: 443
-      targetPort: 8080
+      protocol: TCP
+      targetPort: 8443
+  selector:
+    app.kubernetes.io/component: principal
+    app.kubernetes.io/instance: argocd-agent-principal
+    app.kubernetes.io/name: argocd-agent-principal
+    app.kubernetes.io/part-of: argocd-agent
+  type: NodePort
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: argocd-server-lan
+  namespace: argocd
+spec:
+  externalTrafficPolicy: Local
+  ports:
+    - name: https
       nodePort: 30444
+      port: 443
+      protocol: TCP
+      targetPort: 8080
+  selector:
+    app.kubernetes.io/instance: argocd
+    app.kubernetes.io/name: argocd-server
+  type: NodePort
 ---
-apiVersion: "argoproj.io/v1alpha1"
-kind: "AppProject"
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
 metadata:
-  name: "biscuit"
-  namespace: "argocd"
   labels:
     argocd-agent: "true"
+  name: biscuit
+  namespace: argocd
 spec:
-  sourceRepos:
-    - "https://github.com/walnuts1018/infra"
-  sourceNamespaces:
-    - "argocd"
-  destinations:
-    - name: "biscuit"
-      namespace: "*"
   clusterResourceWhitelist:
-    - group: "*"
-      kind: "*"
+    - group: '*'
+      kind: '*'
+  destinations:
+    - name: biscuit
+      namespace: '*'
   orphanedResources:
     warn: true
+  sourceNamespaces:
+    - argocd
+  sourceRepos:
+    - https://github.com/walnuts1018/infra
 ---
-apiVersion: "argoproj.io/v1alpha1"
-kind: "AppProject"
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
 metadata:
-  name: "kurumi"
-  namespace: "argocd"
   labels:
     argocd-agent: "true"
+  name: kurumi
+  namespace: argocd
 spec:
-  sourceRepos:
-    - "https://github.com/walnuts1018/infra"
-  sourceNamespaces:
-    - "argocd"
-  destinations:
-    - name: "kurumi"
-      namespace: "*"
   clusterResourceWhitelist:
-    - group: "*"
-      kind: "*"
+    - group: '*'
+      kind: '*'
+  destinations:
+    - name: kurumi
+      namespace: '*'
   orphanedResources:
     warn: true
+  sourceNamespaces:
+    - argocd
+  sourceRepos:
+    - https://github.com/walnuts1018/infra
 ---
-apiVersion: "networking.k8s.io/v1"
-kind: "NetworkPolicy"
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
 metadata:
-  name: "argocd-redis-ingress"
-  namespace: "argocd"
+  name: argocd-redis-ingress
+  namespace: argocd
 spec:
-  podSelector:
-    matchLabels:
-      app.kubernetes.io/name: "argocd-redis"
-  policyTypes:
-    - "Ingress"
   ingress:
     - from:
         - podSelector:
             matchExpressions:
-              - key: "app.kubernetes.io/name"
-                operator: "In"
+              - key: app.kubernetes.io/name
+                operator: In
                 values:
-                  - "argocd-server"
-                  - "argocd-application-controller"
-                  - "argocd-repo-server"
-                  - "argocd-agent-principal"
-                  - "argocd-applicationset-controller"
+                  - argocd-server
+                  - argocd-application-controller
+                  - argocd-repo-server
+                  - argocd-agent-principal
+                  - argocd-applicationset-controller
       ports:
-        - protocol: "TCP"
-          port: 6379
----
-apiVersion: "networking.k8s.io/v1"
-kind: "NetworkPolicy"
-metadata:
-  name: "argocd-agent-resource-proxy-ingress"
-  namespace: "argocd"
-spec:
+        - port: 6379
+          protocol: TCP
   podSelector:
     matchLabels:
-      app.kubernetes.io/name: "argocd-agent-principal"
+      app.kubernetes.io/name: argocd-redis
   policyTypes:
-    - "Ingress"
+    - Ingress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: argocd-agent-resource-proxy-ingress
+  namespace: argocd
+spec:
   ingress:
     - from:
         - podSelector:
             matchExpressions:
-              - key: "app.kubernetes.io/name"
-                operator: "In"
+              - key: app.kubernetes.io/name
+                operator: In
                 values:
-                  - "argocd-application-controller"
-                  - "argocd-server"
+                  - argocd-application-controller
+                  - argocd-server
       ports:
-        - protocol: "TCP"
-          port: 9090
-        - protocol: "TCP"
-          port: 6379
+        - port: 9090
+          protocol: TCP
+        - port: 6379
+          protocol: TCP
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: argocd-agent-principal
+  policyTypes:
+    - Ingress
 ---
-apiVersion: "v1"
-kind: "ServiceAccount"
+apiVersion: v1
+kind: ServiceAccount
 metadata:
-  name: "argocd-agent-cert-sync"
-  namespace: "argocd"
+  name: argocd-agent-cert-sync
+  namespace: argocd
 ---
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "Role"
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
 metadata:
-  name: "argocd-agent-cert-sync"
-  namespace: "argocd"
+  name: argocd-agent-cert-sync
+  namespace: argocd
 rules:
   - apiGroups:
       - ""
-    resources:
-      - "secrets"
     resourceNames:
-      - "argocd-agent-ca"
-      - "berry-ui-issuer"
-      - "kurumi-client-tls"
-      - "kurumi-redis-tls"
-      - "kurumi-resource-tls"
+      - argocd-agent-ca
+      - berry-ui-issuer
+      - kurumi-client-tls
+      - kurumi-redis-tls
+      - kurumi-resource-tls
+    resources:
+      - secrets
     verbs:
-      - "get"
+      - get
   - apiGroups:
       - ""
-    resources:
-      - "secrets"
     resourceNames:
-      - "cluster-kurumi"
+      - cluster-kurumi
+    resources:
+      - secrets
     verbs:
-      - "get"
-      - "patch"
+      - get
+      - patch
 ---
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "RoleBinding"
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
 metadata:
-  name: "argocd-agent-cert-sync"
-  namespace: "argocd"
+  name: argocd-agent-cert-sync
+  namespace: argocd
 roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "Role"
-  name: "argocd-agent-cert-sync"
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: argocd-agent-cert-sync
 subjects:
-  - kind: "ServiceAccount"
-    name: "argocd-agent-cert-sync"
-    namespace: "argocd"
+  - kind: ServiceAccount
+    name: argocd-agent-cert-sync
+    namespace: argocd
 ---
-apiVersion: "v1"
-kind: "ConfigMap"
-metadata:
-  name: "argocd-agent-cert-sync-script"
-  namespace: "argocd"
+apiVersion: v1
 data:
-  sync.py: "import base64\nimport datetime\nimport json\nimport os\nimport ssl\nimport urllib.error\nimport urllib.request\n\nNAMESPACE = \"argocd\"\nHUB_URL = \"https://kubernetes.default.svc\"\nHUB_SA_DIR = \"/var/run/secrets/kubernetes.io/serviceaccount\"\nSPOKE_DIR = \"/etc/kurumi\"\nSPOKE_URL = os.environ.get(\"KURUMI_API_URL\", \"https://192.168.0.26:6443\").rstrip(\"/\")\n\n\ndef make_ctx(ca_path: str) -> ssl.SSLContext:\n    return ssl.create_default_context(cafile=ca_path)\n\n\ndef k8s_req(base: str, token: str, ctx: ssl.SSLContext, method: str, path: str, body=None, content_type: str = \"application/json\"):\n    headers = {\"Authorization\": f\"Bearer {token}\", \"Accept\": \"application/json\"}\n    data = None\n    if body is not None:\n        data = json.dumps(body).encode(\"utf-8\")\n        headers[\"Content-Type\"] = content_type\n    req = urllib.request.Request(f\"{base}{path}\", data=data, headers=headers, method=method)\n    with urllib.request.urlopen(req, context=ctx, timeout=30) as resp:\n        return json.loads(resp.read().decode(\"utf-8\"))\n\n\ndef get_or_none(base: str, token: str, ctx: ssl.SSLContext, path: str):\n    try:\n        return k8s_req(base, token, ctx, \"GET\", path)\n    except urllib.error.HTTPError as e:\n        if e.code == 404:\n            return None\n        raise\n\n\ndef sync_secret(hub_token, hub_ctx, spoke_token, spoke_ctx, src_name, dst_name, keys):\n    src = k8s_req(hub_url := HUB_URL, hub_token, hub_ctx, \"GET\", f\"/api/v1/namespaces/{NAMESPACE}/secrets/{src_name}\")\n    src_data = {k: src[\"data\"][k] for k in keys}\n    dst = k8s_req(SPOKE_URL, spoke_token, spoke_ctx, \"GET\", f\"/api/v1/namespaces/{NAMESPACE}/secrets/{dst_name}\")\n    dst_data = dst.get(\"data\", {})\n    if all(dst_data.get(k) == src_data[k] for k in keys):\n        print(f\"unchanged secret {dst_name}\")\n        return False\n    patch = {\"data\": src_data}\n    k8s_req(\n        SPOKE_URL,\n        spoke_token,\n        spoke_ctx,\n        \"PATCH\",\n        f\"/api/v1/namespaces/{NAMESPACE}/secrets/{dst_name}\",\n        body=patch,\n        content_type=\"application/merge-patch+json\",\n    )\n    print(f\"updated secret {dst_name}\")\n    return True\n\n\ndef sync_berry_ui_ca(hub_token, hub_ctx, spoke_token, spoke_ctx):\n    src = k8s_req(HUB_URL, hub_token, hub_ctx, \"GET\", f\"/api/v1/namespaces/{NAMESPACE}/secrets/berry-ui-issuer\")\n    pem = base64.b64decode(src[\"data\"][\"tls.crt\"]).decode(\"utf-8\")\n    dst = k8s_req(SPOKE_URL, spoke_token, spoke_ctx, \"GET\", f\"/api/v1/namespaces/{NAMESPACE}/configmaps/berry-argocd-ca\")\n    if dst.get(\"data\", {}).get(\"ca.crt\") == pem:\n        print(\"unchanged configmap berry-argocd-ca\")\n        return False\n    k8s_req(\n        SPOKE_URL,\n        spoke_token,\n        spoke_ctx,\n        \"PATCH\",\n        f\"/api/v1/namespaces/{NAMESPACE}/configmaps/berry-argocd-ca\",\n        body={\"data\": {\"ca.crt\": pem}},\n        content_type=\"application/merge-patch+json\",\n    )\n    print(\"updated configmap berry-argocd-ca\")\n    return True\n\n\ndef sync_cluster_registration(hub_token, hub_ctx):\n    tls = k8s_req(HUB_URL, hub_token, hub_ctx, \"GET\", f\"/api/v1/namespaces/{NAMESPACE}/secrets/kurumi-resource-tls\")\n    ca_sec = k8s_req(HUB_URL, hub_token, hub_ctx, \"GET\", f\"/api/v1/namespaces/{NAMESPACE}/secrets/argocd-agent-ca\")\n    expected_ca = ca_sec[\"data\"][\"ca.crt\"]\n    if tls[\"data\"][\"ca.crt\"] != expected_ca:\n        raise RuntimeError(\"kurumi-resource-tls ca.crt does not match argocd-agent-ca\")\n\n    cluster = k8s_req(HUB_URL, hub_token, hub_ctx, \"GET\", f\"/api/v1/namespaces/{NAMESPACE}/secrets/cluster-kurumi\")\n    cfg = json.loads(base64.b64decode(cluster[\"data\"][\"config\"]).decode(\"utf-8\"))\n    tc = cfg.get(\"tlsClientConfig\", {})\n    if tc.get(\"caData\") != expected_ca:\n        raise RuntimeError(\"cluster-kurumi caData does not match argocd-agent-ca\")\n    if tc.get(\"certData\") == tls[\"data\"][\"tls.crt\"] and tc.get(\"keyData\") == tls[\"data\"][\"tls.key\"]:\n        print(\"unchanged secret cluster-kurumi\")\n        return False\n    tc[\"certData\"] = tls[\"data\"][\"tls.crt\"]\n    tc[\"keyData\"] = tls[\"data\"][\"tls.key\"]\n    cfg[\"tlsClientConfig\"] = tc\n    encoded = base64.b64encode(json.dumps(cfg).encode(\"utf-8\")).decode(\"utf-8\")\n    k8s_req(\n        HUB_URL,\n        hub_token,\n        hub_ctx,\n        \"PATCH\",\n        f\"/api/v1/namespaces/{NAMESPACE}/secrets/cluster-kurumi\",\n        body={\"data\": {\"config\": encoded}},\n        content_type=\"application/merge-patch+json\",\n    )\n    print(\"updated secret cluster-kurumi\")\n    return True\n\n\ndef restart_deployment(spoke_token, spoke_ctx, name):\n    dep = get_or_none(SPOKE_URL, spoke_token, spoke_ctx, f\"/apis/apps/v1/namespaces/{NAMESPACE}/deployments/{name}\")\n    if dep is None:\n        print(f\"skip restart deployment {name}: not found\")\n        return\n    now = datetime.datetime.now(datetime.timezone.utc).strftime(\"%Y-%m-%dT%H:%M:%SZ\")\n    patch = {\"spec\": {\"template\": {\"metadata\": {\"annotations\": {\"kubectl.kubernetes.io/restartedAt\": now}}}}}\n    k8s_req(\n        SPOKE_URL,\n        spoke_token,\n        spoke_ctx,\n        \"PATCH\",\n        f\"/apis/apps/v1/namespaces/{NAMESPACE}/deployments/{name}\",\n        body=patch,\n        content_type=\"application/merge-patch+json\",\n    )\n    print(f\"restarted deployment {name}\")\n\n\ndef main():\n    with open(f\"{HUB_SA_DIR}/token\", \"r\", encoding=\"utf-8\") as f:\n        hub_token = f.read().strip()\n    hub_ctx = make_ctx(f\"{HUB_SA_DIR}/ca.crt\")\n\n    with open(f\"{SPOKE_DIR}/token\", \"r\", encoding=\"utf-8\") as f:\n        spoke_token = f.read().strip()\n    spoke_ctx = make_ctx(f\"{SPOKE_DIR}/ca.crt\")\n\n    ca_changed = sync_secret(hub_token, hub_ctx, spoke_token, spoke_ctx, \"argocd-agent-ca\", \"argocd-agent-ca\", [\"ca.crt\"])\n    client_changed = sync_secret(\n        hub_token, hub_ctx, spoke_token, spoke_ctx, \"kurumi-client-tls\", \"argocd-agent-client-tls\", [\"tls.crt\", \"tls.key\", \"ca.crt\"]\n    )\n    redis_changed = sync_secret(\n        hub_token, hub_ctx, spoke_token, spoke_ctx, \"kurumi-redis-tls\", \"argocd-redis-tls\", [\"tls.crt\", \"tls.key\", \"ca.crt\"]\n    )\n    sync_berry_ui_ca(hub_token, hub_ctx, spoke_token, spoke_ctx)\n    sync_cluster_registration(hub_token, hub_ctx)\n\n    if ca_changed or client_changed:\n        restart_deployment(spoke_token, spoke_ctx, \"argocd-agent-agent\")\n    if redis_changed:\n        restart_deployment(spoke_token, spoke_ctx, \"argocd-redis\")\n    print(\"certificate sync complete\")\n\n\nif __name__ == \"__main__\":\n    main()\n"
----
-apiVersion: "batch/v1"
-kind: "CronJob"
+  sync.py: |
+    import base64
+    import datetime
+    import json
+    import os
+    import ssl
+    import urllib.error
+    import urllib.request
+
+    NAMESPACE = "argocd"
+    HUB_URL = "https://kubernetes.default.svc"
+    HUB_SA_DIR = "/var/run/secrets/kubernetes.io/serviceaccount"
+    SPOKE_DIR = "/etc/kurumi"
+    SPOKE_URL = os.environ.get("KURUMI_API_URL", "https://192.168.0.26:6443").rstrip("/")
+
+
+    def make_ctx(ca_path: str) -> ssl.SSLContext:
+        return ssl.create_default_context(cafile=ca_path)
+
+
+    def k8s_req(base: str, token: str, ctx: ssl.SSLContext, method: str, path: str, body=None, content_type: str = "application/json"):
+        headers = {"Authorization": f"Bearer {token}", "Accept": "application/json"}
+        data = None
+        if body is not None:
+            data = json.dumps(body).encode("utf-8")
+            headers["Content-Type"] = content_type
+        req = urllib.request.Request(f"{base}{path}", data=data, headers=headers, method=method)
+        with urllib.request.urlopen(req, context=ctx, timeout=30) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+
+
+    def get_or_none(base: str, token: str, ctx: ssl.SSLContext, path: str):
+        try:
+            return k8s_req(base, token, ctx, "GET", path)
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                return None
+            raise
+
+
+    def sync_secret(hub_token, hub_ctx, spoke_token, spoke_ctx, src_name, dst_name, keys):
+        src = k8s_req(hub_url := HUB_URL, hub_token, hub_ctx, "GET", f"/api/v1/namespaces/{NAMESPACE}/secrets/{src_name}")
+        src_data = {k: src["data"][k] for k in keys}
+        dst = k8s_req(SPOKE_URL, spoke_token, spoke_ctx, "GET", f"/api/v1/namespaces/{NAMESPACE}/secrets/{dst_name}")
+        dst_data = dst.get("data", {})
+        if all(dst_data.get(k) == src_data[k] for k in keys):
+            print(f"unchanged secret {dst_name}")
+            return False
+        patch = {"data": src_data}
+        k8s_req(
+            SPOKE_URL,
+            spoke_token,
+            spoke_ctx,
+            "PATCH",
+            f"/api/v1/namespaces/{NAMESPACE}/secrets/{dst_name}",
+            body=patch,
+            content_type="application/merge-patch+json",
+        )
+        print(f"updated secret {dst_name}")
+        return True
+
+
+    def sync_berry_ui_ca(hub_token, hub_ctx, spoke_token, spoke_ctx):
+        src = k8s_req(HUB_URL, hub_token, hub_ctx, "GET", f"/api/v1/namespaces/{NAMESPACE}/secrets/berry-ui-issuer")
+        pem = base64.b64decode(src["data"]["tls.crt"]).decode("utf-8")
+        dst = k8s_req(SPOKE_URL, spoke_token, spoke_ctx, "GET", f"/api/v1/namespaces/{NAMESPACE}/configmaps/berry-argocd-ca")
+        if dst.get("data", {}).get("ca.crt") == pem:
+            print("unchanged configmap berry-argocd-ca")
+            return False
+        k8s_req(
+            SPOKE_URL,
+            spoke_token,
+            spoke_ctx,
+            "PATCH",
+            f"/api/v1/namespaces/{NAMESPACE}/configmaps/berry-argocd-ca",
+            body={"data": {"ca.crt": pem}},
+            content_type="application/merge-patch+json",
+        )
+        print("updated configmap berry-argocd-ca")
+        return True
+
+
+    def sync_cluster_registration(hub_token, hub_ctx):
+        tls = k8s_req(HUB_URL, hub_token, hub_ctx, "GET", f"/api/v1/namespaces/{NAMESPACE}/secrets/kurumi-resource-tls")
+        ca_sec = k8s_req(HUB_URL, hub_token, hub_ctx, "GET", f"/api/v1/namespaces/{NAMESPACE}/secrets/argocd-agent-ca")
+        expected_ca = ca_sec["data"]["ca.crt"]
+        if tls["data"]["ca.crt"] != expected_ca:
+            raise RuntimeError("kurumi-resource-tls ca.crt does not match argocd-agent-ca")
+
+        cluster = k8s_req(HUB_URL, hub_token, hub_ctx, "GET", f"/api/v1/namespaces/{NAMESPACE}/secrets/cluster-kurumi")
+        cfg = json.loads(base64.b64decode(cluster["data"]["config"]).decode("utf-8"))
+        tc = cfg.get("tlsClientConfig", {})
+        if tc.get("caData") != expected_ca:
+            raise RuntimeError("cluster-kurumi caData does not match argocd-agent-ca")
+        if tc.get("certData") == tls["data"]["tls.crt"] and tc.get("keyData") == tls["data"]["tls.key"]:
+            print("unchanged secret cluster-kurumi")
+            return False
+        tc["certData"] = tls["data"]["tls.crt"]
+        tc["keyData"] = tls["data"]["tls.key"]
+        cfg["tlsClientConfig"] = tc
+        encoded = base64.b64encode(json.dumps(cfg).encode("utf-8")).decode("utf-8")
+        k8s_req(
+            HUB_URL,
+            hub_token,
+            hub_ctx,
+            "PATCH",
+            f"/api/v1/namespaces/{NAMESPACE}/secrets/cluster-kurumi",
+            body={"data": {"config": encoded}},
+            content_type="application/merge-patch+json",
+        )
+        print("updated secret cluster-kurumi")
+        return True
+
+
+    def restart_deployment(spoke_token, spoke_ctx, name):
+        dep = get_or_none(SPOKE_URL, spoke_token, spoke_ctx, f"/apis/apps/v1/namespaces/{NAMESPACE}/deployments/{name}")
+        if dep is None:
+            print(f"skip restart deployment {name}: not found")
+            return
+        now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        patch = {"spec": {"template": {"metadata": {"annotations": {"kubectl.kubernetes.io/restartedAt": now}}}}}
+        k8s_req(
+            SPOKE_URL,
+            spoke_token,
+            spoke_ctx,
+            "PATCH",
+            f"/apis/apps/v1/namespaces/{NAMESPACE}/deployments/{name}",
+            body=patch,
+            content_type="application/merge-patch+json",
+        )
+        print(f"restarted deployment {name}")
+
+
+    def main():
+        with open(f"{HUB_SA_DIR}/token", "r", encoding="utf-8") as f:
+            hub_token = f.read().strip()
+        hub_ctx = make_ctx(f"{HUB_SA_DIR}/ca.crt")
+
+        with open(f"{SPOKE_DIR}/token", "r", encoding="utf-8") as f:
+            spoke_token = f.read().strip()
+        spoke_ctx = make_ctx(f"{SPOKE_DIR}/ca.crt")
+
+        ca_changed = sync_secret(hub_token, hub_ctx, spoke_token, spoke_ctx, "argocd-agent-ca", "argocd-agent-ca", ["ca.crt"])
+        client_changed = sync_secret(
+            hub_token, hub_ctx, spoke_token, spoke_ctx, "kurumi-client-tls", "argocd-agent-client-tls", ["tls.crt", "tls.key", "ca.crt"]
+        )
+        redis_changed = sync_secret(
+            hub_token, hub_ctx, spoke_token, spoke_ctx, "kurumi-redis-tls", "argocd-redis-tls", ["tls.crt", "tls.key", "ca.crt"]
+        )
+        sync_berry_ui_ca(hub_token, hub_ctx, spoke_token, spoke_ctx)
+        sync_cluster_registration(hub_token, hub_ctx)
+
+        if ca_changed or client_changed:
+            restart_deployment(spoke_token, spoke_ctx, "argocd-agent-agent")
+        if redis_changed:
+            restart_deployment(spoke_token, spoke_ctx, "argocd-redis")
+        print("certificate sync complete")
+
+
+    if __name__ == "__main__":
+        main()
+kind: ConfigMap
 metadata:
-  name: "argocd-agent-cert-sync"
-  namespace: "argocd"
+  name: argocd-agent-cert-sync-script
+  namespace: argocd
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: argocd-agent-cert-sync
+  namespace: argocd
 spec:
-  schedule: "15 */6 * * *"
-  concurrencyPolicy: "Forbid"
-  successfulJobsHistoryLimit: 2
+  concurrencyPolicy: Forbid
   failedJobsHistoryLimit: 3
   jobTemplate:
     spec:
@@ -546,50 +704,52 @@ spec:
       template:
         metadata:
           labels:
-            app.kubernetes.io/name: "argocd-agent-cert-sync"
+            app.kubernetes.io/name: argocd-agent-cert-sync
         spec:
-          serviceAccountName: "argocd-agent-cert-sync"
-          restartPolicy: "Never"
-          securityContext:
-            runAsNonRoot: true
-            runAsUser: 65532
-            runAsGroup: 65532
-            fsGroup: 65532
-            seccompProfile:
-              type: "RuntimeDefault"
           containers:
-            - name: "sync"
-              image: "python:3.14-alpine"
-              command:
-                - "python3"
-                - "/scripts/sync.py"
+            - command:
+                - python3
+                - /scripts/sync.py
               env:
-                - name: "KURUMI_API_URL"
-                  value: "https://192.168.0.26:6443"
+                - name: KURUMI_API_URL
+                  value: https://192.168.0.26:6443
+              image: python:3.14-alpine
+              name: sync
+              resources:
+                limits:
+                  memory: 128Mi
+                requests:
+                  cpu: 10m
+                  memory: 32Mi
               securityContext:
                 allowPrivilegeEscalation: false
-                readOnlyRootFilesystem: true
                 capabilities:
                   drop:
-                    - "ALL"
-              resources:
-                requests:
-                  cpu: "10m"
-                  memory: "32Mi"
-                limits:
-                  memory: "128Mi"
+                    - ALL
+                readOnlyRootFilesystem: true
               volumeMounts:
-                - name: "script"
-                  mountPath: "/scripts"
+                - mountPath: /scripts
+                  name: script
                   readOnly: true
-                - name: "kurumi-creds"
-                  mountPath: "/etc/kurumi"
+                - mountPath: /etc/kurumi
+                  name: kurumi-creds
                   readOnly: true
+          restartPolicy: Never
+          securityContext:
+            fsGroup: 65532
+            runAsGroup: 65532
+            runAsNonRoot: true
+            runAsUser: 65532
+            seccompProfile:
+              type: RuntimeDefault
+          serviceAccountName: argocd-agent-cert-sync
           volumes:
-            - name: "script"
-              configMap:
-                name: "argocd-agent-cert-sync-script"
-            - name: "kurumi-creds"
+            - configMap:
+                name: argocd-agent-cert-sync-script
+              name: script
+            - name: kurumi-creds
               secret:
-                secretName: "kurumi-cert-sync-kubeconfig"
                 defaultMode: 292
+                secretName: kurumi-cert-sync-kubeconfig
+  schedule: 15 */6 * * *
+  successfulJobsHistoryLimit: 2

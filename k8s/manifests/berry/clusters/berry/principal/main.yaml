@@ -1,884 +1,884 @@
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "ClusterRole"
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
 metadata:
-  name: "argocd-agent-principal"
   labels:
-    helm.sh/chart: "argocd-agent-principal-0.3.9"
-    app.kubernetes.io/name: "argocd-agent-principal"
-    app.kubernetes.io/part-of: "argocd-agent"
-    app.kubernetes.io/component: "principal"
-    app.kubernetes.io/instance: "argocd-agent-principal"
-    app.kubernetes.io/version: "v0.10.0"
-    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/component: principal
+    app.kubernetes.io/instance: argocd-agent-principal
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: argocd-agent-principal
+    app.kubernetes.io/part-of: argocd-agent
+    app.kubernetes.io/version: v0.10.0
+    helm.sh/chart: argocd-agent-principal-0.3.9
+  name: argocd-agent-principal
 rules:
   - apiGroups:
-      - "argoproj.io"
+      - argoproj.io
     resources:
-      - "applications"
-      - "appprojects"
-      - "applicationsets"
+      - applications
+      - appprojects
+      - applicationsets
     verbs:
-      - "create"
-      - "get"
-      - "list"
-      - "watch"
-      - "update"
-      - "delete"
-      - "patch"
+      - create
+      - get
+      - list
+      - watch
+      - update
+      - delete
+      - patch
   - apiGroups:
       - ""
     resources:
-      - "namespaces"
+      - namespaces
     verbs:
-      - "create"
-      - "get"
-      - "list"
-      - "watch"
+      - create
+      - get
+      - list
+      - watch
 ---
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "ClusterRoleBinding"
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
 metadata:
-  name: "argocd-agent-principal"
   labels:
-    helm.sh/chart: "argocd-agent-principal-0.3.9"
-    app.kubernetes.io/name: "argocd-agent-principal"
-    app.kubernetes.io/part-of: "argocd-agent"
-    app.kubernetes.io/component: "principal"
-    app.kubernetes.io/instance: "argocd-agent-principal"
-    app.kubernetes.io/version: "v0.10.0"
-    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/component: principal
+    app.kubernetes.io/instance: argocd-agent-principal
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: argocd-agent-principal
+    app.kubernetes.io/part-of: argocd-agent
+    app.kubernetes.io/version: v0.10.0
+    helm.sh/chart: argocd-agent-principal-0.3.9
+  name: argocd-agent-principal
 roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "ClusterRole"
-  name: "argocd-agent-principal"
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: argocd-agent-principal
 subjects:
-  - kind: "ServiceAccount"
-    name: "argocd-agent-principal"
-    namespace: "argocd"
+  - kind: ServiceAccount
+    name: argocd-agent-principal
+    namespace: argocd
 ---
-apiVersion: "apps/v1"
-kind: "Deployment"
+apiVersion: apps/v1
+kind: Deployment
 metadata:
-  namespace: "argocd"
-  name: "argocd-agent-principal"
   labels:
-    helm.sh/chart: "argocd-agent-principal-0.3.9"
-    app.kubernetes.io/name: "argocd-agent-principal"
-    app.kubernetes.io/part-of: "argocd-agent"
-    app.kubernetes.io/component: "principal"
-    app.kubernetes.io/instance: "argocd-agent-principal"
-    app.kubernetes.io/version: "v0.10.0"
-    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/component: principal
+    app.kubernetes.io/instance: argocd-agent-principal
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: argocd-agent-principal
+    app.kubernetes.io/part-of: argocd-agent
+    app.kubernetes.io/version: v0.10.0
+    helm.sh/chart: argocd-agent-principal-0.3.9
+  name: argocd-agent-principal
+  namespace: argocd
 spec:
+  progressDeadlineSeconds: 600
   replicas: 1
   revisionHistoryLimit: 10
-  progressDeadlineSeconds: 600
-  strategy:
-    rollingUpdate:
-      maxSurge: "25%"
-      maxUnavailable: "25%"
-    type: "RollingUpdate"
   selector:
     matchLabels:
-      app.kubernetes.io/name: "argocd-agent-principal"
-      app.kubernetes.io/part-of: "argocd-agent"
-      app.kubernetes.io/component: "principal"
-      app.kubernetes.io/instance: "argocd-agent-principal"
+      app.kubernetes.io/component: principal
+      app.kubernetes.io/instance: argocd-agent-principal
+      app.kubernetes.io/name: argocd-agent-principal
+      app.kubernetes.io/part-of: argocd-agent
+  strategy:
+    rollingUpdate:
+      maxSurge: 25%
+      maxUnavailable: 25%
+    type: RollingUpdate
   template:
     metadata:
-      labels:
-        app.kubernetes.io/name: "argocd-agent-principal"
-        app.kubernetes.io/part-of: "argocd-agent"
-        app.kubernetes.io/component: "principal"
-        app.kubernetes.io/instance: "argocd-agent-principal"
       annotations:
-        secret.reloader.stakater.com/reload: "argocd-agent-principal-tls,argocd-agent-resource-proxy-tls,argocd-redis-proxy-tls,argocd-redis-tls"
+        secret.reloader.stakater.com/reload: argocd-agent-principal-tls,argocd-agent-resource-proxy-tls,argocd-redis-proxy-tls,argocd-redis-tls
+      labels:
+        app.kubernetes.io/component: principal
+        app.kubernetes.io/instance: argocd-agent-principal
+        app.kubernetes.io/name: argocd-agent-principal
+        app.kubernetes.io/part-of: argocd-agent
     spec:
-      serviceAccountName: "argocd-agent-principal"
       automountServiceAccountToken: true
-      securityContext:
-        fsGroup: 999
-        fsGroupChangePolicy: "OnRootMismatch"
-        runAsGroup: 999
-        runAsNonRoot: true
-        runAsUser: 999
-        seccompProfile:
-          type: "RuntimeDefault"
-      terminationGracePeriodSeconds: 30
       containers:
-        - name: "argocd-agent-principal"
-          image: "quay.io/argoprojlabs/argocd-agent:v0.11.1"
-          imagePullPolicy: "IfNotPresent"
-          args:
-            - "principal"
+        - args:
+            - principal
           env:
-            - name: "ARGOCD_PRINCIPAL_PARAMS_CONFIGMAP"
-              value: "argocd-agent-principal-params"
-            - name: "ARGOCD_PRINCIPAL_LISTEN_HOST"
+            - name: ARGOCD_PRINCIPAL_PARAMS_CONFIGMAP
+              value: argocd-agent-principal-params
+            - name: ARGOCD_PRINCIPAL_LISTEN_HOST
               valueFrom:
                 configMapKeyRef:
-                  name: "argocd-agent-principal-params"
-                  key: "principal.listen.host"
+                  key: principal.listen.host
+                  name: argocd-agent-principal-params
                   optional: true
-            - name: "ARGOCD_PRINCIPAL_LISTEN_PORT"
+            - name: ARGOCD_PRINCIPAL_LISTEN_PORT
               valueFrom:
                 configMapKeyRef:
-                  name: "argocd-agent-principal-params"
-                  key: "principal.listen.port"
+                  key: principal.listen.port
+                  name: argocd-agent-principal-params
                   optional: true
-            - name: "ARGOCD_PRINCIPAL_LOG_LEVEL"
+            - name: ARGOCD_PRINCIPAL_LOG_LEVEL
               valueFrom:
                 configMapKeyRef:
-                  name: "argocd-agent-principal-params"
-                  key: "principal.log.level"
+                  key: principal.log.level
+                  name: argocd-agent-principal-params
                   optional: true
-            - name: "ARGOCD_PRINCIPAL_FULL_DETAIL"
+            - name: ARGOCD_PRINCIPAL_FULL_DETAIL
               valueFrom:
                 configMapKeyRef:
-                  name: "argocd-agent-principal-params"
-                  key: "principal.log.full-detail"
+                  key: principal.log.full-detail
+                  name: argocd-agent-principal-params
                   optional: true
-            - name: "ARGOCD_PRINCIPAL_LOG_FORMAT"
+            - name: ARGOCD_PRINCIPAL_LOG_FORMAT
               valueFrom:
                 configMapKeyRef:
-                  name: "argocd-agent-principal-params"
-                  key: "principal.log.format"
+                  key: principal.log.format
+                  name: argocd-agent-principal-params
                   optional: true
-            - name: "ARGOCD_PRINCIPAL_METRICS_PORT"
+            - name: ARGOCD_PRINCIPAL_METRICS_PORT
               valueFrom:
                 configMapKeyRef:
-                  name: "argocd-agent-principal-params"
-                  key: "principal.metrics.port"
+                  key: principal.metrics.port
+                  name: argocd-agent-principal-params
                   optional: true
-            - name: "ARGOCD_PRINCIPAL_HEALTH_CHECK_PORT"
+            - name: ARGOCD_PRINCIPAL_HEALTH_CHECK_PORT
               valueFrom:
                 configMapKeyRef:
-                  name: "argocd-agent-principal-params"
-                  key: "principal.healthz.port"
+                  key: principal.healthz.port
+                  name: argocd-agent-principal-params
                   optional: true
-            - name: "ARGOCD_PRINCIPAL_NAMESPACE"
+            - name: ARGOCD_PRINCIPAL_NAMESPACE
               valueFrom:
                 configMapKeyRef:
-                  name: "argocd-agent-principal-params"
-                  key: "principal.namespace"
+                  key: principal.namespace
+                  name: argocd-agent-principal-params
                   optional: true
-            - name: "ARGOCD_PRINCIPAL_ALLOWED_NAMESPACES"
+            - name: ARGOCD_PRINCIPAL_ALLOWED_NAMESPACES
               valueFrom:
                 configMapKeyRef:
-                  name: "argocd-agent-principal-params"
-                  key: "principal.allowed-namespaces"
+                  key: principal.allowed-namespaces
+                  name: argocd-agent-principal-params
                   optional: true
-            - name: "ARGOCD_PRINCIPAL_NAMESPACE_CREATE_ENABLE"
+            - name: ARGOCD_PRINCIPAL_NAMESPACE_CREATE_ENABLE
               valueFrom:
                 configMapKeyRef:
-                  name: "argocd-agent-principal-params"
-                  key: "principal.namespace-create.enable"
+                  key: principal.namespace-create.enable
+                  name: argocd-agent-principal-params
                   optional: true
-            - name: "ARGOCD_PRINCIPAL_NAMESPACE_CREATE_PATTERN"
+            - name: ARGOCD_PRINCIPAL_NAMESPACE_CREATE_PATTERN
               valueFrom:
                 configMapKeyRef:
-                  name: "argocd-agent-principal-params"
-                  key: "principal.namespace-create.pattern"
+                  key: principal.namespace-create.pattern
+                  name: argocd-agent-principal-params
                   optional: true
-            - name: "ARGOCD_PRINCIPAL_NAMESPACE_CREATE_LABELS"
+            - name: ARGOCD_PRINCIPAL_NAMESPACE_CREATE_LABELS
               valueFrom:
                 configMapKeyRef:
-                  name: "argocd-agent-principal-params"
-                  key: "principal.namespace-create.labels"
+                  key: principal.namespace-create.labels
+                  name: argocd-agent-principal-params
                   optional: true
-            - name: "ARGOCD_PRINCIPAL_TLS_SECRET_NAME"
+            - name: ARGOCD_PRINCIPAL_TLS_SECRET_NAME
               valueFrom:
                 configMapKeyRef:
-                  name: "argocd-agent-principal-params"
-                  key: "principal.tls.secret-name"
+                  key: principal.tls.secret-name
+                  name: argocd-agent-principal-params
                   optional: true
-            - name: "ARGOCD_PRINCIPAL_TLS_SERVER_CERT_PATH"
+            - name: ARGOCD_PRINCIPAL_TLS_SERVER_CERT_PATH
               valueFrom:
                 configMapKeyRef:
-                  name: "argocd-agent-principal-params"
-                  key: "principal.tls.server.cert-path"
+                  key: principal.tls.server.cert-path
+                  name: argocd-agent-principal-params
                   optional: true
-            - name: "ARGOCD_PRINCIPAL_TLS_SERVER_KEY_PATH"
+            - name: ARGOCD_PRINCIPAL_TLS_SERVER_KEY_PATH
               valueFrom:
                 configMapKeyRef:
-                  name: "argocd-agent-principal-params"
-                  key: "principal.tls.server.key-path"
+                  key: principal.tls.server.key-path
+                  name: argocd-agent-principal-params
                   optional: true
-            - name: "ARGOCD_PRINCIPAL_TLS_SERVER_ALLOW_GENERATE"
+            - name: ARGOCD_PRINCIPAL_TLS_SERVER_ALLOW_GENERATE
               valueFrom:
                 configMapKeyRef:
-                  name: "argocd-agent-principal-params"
-                  key: "principal.tls.server.allow-generate"
+                  key: principal.tls.server.allow-generate
+                  name: argocd-agent-principal-params
                   optional: true
-            - name: "ARGOCD_PRINCIPAL_TLS_CLIENT_CERT_REQUIRE"
+            - name: ARGOCD_PRINCIPAL_TLS_CLIENT_CERT_REQUIRE
               valueFrom:
                 configMapKeyRef:
-                  name: "argocd-agent-principal-params"
-                  key: "principal.tls.client-cert.require"
+                  key: principal.tls.client-cert.require
+                  name: argocd-agent-principal-params
                   optional: true
-            - name: "ARGOCD_PRINCIPAL_TLS_SERVER_ROOT_CA_SECRET_NAME"
+            - name: ARGOCD_PRINCIPAL_TLS_SERVER_ROOT_CA_SECRET_NAME
               valueFrom:
                 configMapKeyRef:
-                  name: "argocd-agent-principal-params"
-                  key: "principal.tls.server.root-ca-secret-name"
+                  key: principal.tls.server.root-ca-secret-name
+                  name: argocd-agent-principal-params
                   optional: true
-            - name: "ARGOCD_PRINCIPAL_TLS_SERVER_ROOT_CA_PATH"
+            - name: ARGOCD_PRINCIPAL_TLS_SERVER_ROOT_CA_PATH
               valueFrom:
                 configMapKeyRef:
-                  name: "argocd-agent-principal-params"
-                  key: "principal.tls.server.root-ca-path"
+                  key: principal.tls.server.root-ca-path
+                  name: argocd-agent-principal-params
                   optional: true
-            - name: "ARGOCD_PRINCIPAL_TLS_CLIENT_CERT_MATCH_SUBJECT"
+            - name: ARGOCD_PRINCIPAL_TLS_CLIENT_CERT_MATCH_SUBJECT
               valueFrom:
                 configMapKeyRef:
-                  name: "argocd-agent-principal-params"
-                  key: "principal.tls.client-cert.match-subject"
+                  key: principal.tls.client-cert.match-subject
+                  name: argocd-agent-principal-params
                   optional: true
-            - name: "ARGOCD_PRINCIPAL_TLS_MIN_VERSION"
+            - name: ARGOCD_PRINCIPAL_TLS_MIN_VERSION
               valueFrom:
                 configMapKeyRef:
-                  name: "argocd-agent-principal-params"
-                  key: "principal.tls.min-version"
+                  key: principal.tls.min-version
+                  name: argocd-agent-principal-params
                   optional: true
-            - name: "ARGOCD_PRINCIPAL_TLS_MAX_VERSION"
+            - name: ARGOCD_PRINCIPAL_TLS_MAX_VERSION
               valueFrom:
                 configMapKeyRef:
-                  name: "argocd-agent-principal-params"
-                  key: "principal.tls.max-version"
+                  key: principal.tls.max-version
+                  name: argocd-agent-principal-params
                   optional: true
-            - name: "ARGOCD_PRINCIPAL_TLS_CIPHERSUITES"
+            - name: ARGOCD_PRINCIPAL_TLS_CIPHERSUITES
               valueFrom:
                 configMapKeyRef:
-                  name: "argocd-agent-principal-params"
-                  key: "principal.tls.ciphersuites"
+                  key: principal.tls.ciphersuites
+                  name: argocd-agent-principal-params
                   optional: true
-            - name: "ARGOCD_PRINCIPAL_TLS_CURVE_PREFERENCES"
+            - name: ARGOCD_PRINCIPAL_TLS_CURVE_PREFERENCES
               valueFrom:
                 configMapKeyRef:
-                  name: "argocd-agent-principal-params"
-                  key: "principal.tls.curve-preferences"
+                  key: principal.tls.curve-preferences
+                  name: argocd-agent-principal-params
                   optional: true
-            - name: "ARGOCD_PRINCIPAL_INSECURE_PLAINTEXT"
+            - name: ARGOCD_PRINCIPAL_INSECURE_PLAINTEXT
               valueFrom:
                 configMapKeyRef:
-                  name: "argocd-agent-principal-params"
-                  key: "principal.tls.insecure-plaintext"
+                  key: principal.tls.insecure-plaintext
+                  name: argocd-agent-principal-params
                   optional: true
-            - name: "ARGOCD_PRINCIPAL_RESOURCE_PROXY_SECRET_NAME"
+            - name: ARGOCD_PRINCIPAL_RESOURCE_PROXY_SECRET_NAME
               valueFrom:
                 configMapKeyRef:
-                  name: "argocd-agent-principal-params"
-                  key: "principal.resource-proxy.secret-name"
+                  key: principal.resource-proxy.secret-name
+                  name: argocd-agent-principal-params
                   optional: true
-            - name: "ARGOCD_PRINCIPAL_RESOURCE_PROXY_TLS_CERT_PATH"
+            - name: ARGOCD_PRINCIPAL_RESOURCE_PROXY_TLS_CERT_PATH
               valueFrom:
                 configMapKeyRef:
-                  name: "argocd-agent-principal-params"
-                  key: "principal.resource-proxy.tls.cert-path"
+                  key: principal.resource-proxy.tls.cert-path
+                  name: argocd-agent-principal-params
                   optional: true
-            - name: "ARGOCD_PRINCIPAL_RESOURCE_PROXY_TLS_KEY_PATH"
+            - name: ARGOCD_PRINCIPAL_RESOURCE_PROXY_TLS_KEY_PATH
               valueFrom:
                 configMapKeyRef:
-                  name: "argocd-agent-principal-params"
-                  key: "principal.resource-proxy.tls.key-path"
+                  key: principal.resource-proxy.tls.key-path
+                  name: argocd-agent-principal-params
                   optional: true
-            - name: "ARGOCD_PRINCIPAL_RESOURCE_PROXY_CA_SECRET_NAME"
+            - name: ARGOCD_PRINCIPAL_RESOURCE_PROXY_CA_SECRET_NAME
               valueFrom:
                 configMapKeyRef:
-                  name: "argocd-agent-principal-params"
-                  key: "principal.resource-proxy.ca.secret-name"
+                  key: principal.resource-proxy.ca.secret-name
+                  name: argocd-agent-principal-params
                   optional: true
-            - name: "ARGOCD_PRINCIPAL_RESOURCE_PROXY_TLS_CA_PATH"
+            - name: ARGOCD_PRINCIPAL_RESOURCE_PROXY_TLS_CA_PATH
               valueFrom:
                 configMapKeyRef:
-                  name: "argocd-agent-principal-params"
-                  key: "principal.resource-proxy.ca.path"
+                  key: principal.resource-proxy.ca.path
+                  name: argocd-agent-principal-params
                   optional: true
-            - name: "ARGOCD_PRINCIPAL_JWT_ALLOW_GENERATE"
+            - name: ARGOCD_PRINCIPAL_JWT_ALLOW_GENERATE
               valueFrom:
                 configMapKeyRef:
-                  name: "argocd-agent-principal-params"
-                  key: "principal.jwt.allow-generate"
+                  key: principal.jwt.allow-generate
+                  name: argocd-agent-principal-params
                   optional: true
-            - name: "ARGOCD_PRINCIPAL_JWT_SECRET_NAME"
+            - name: ARGOCD_PRINCIPAL_JWT_SECRET_NAME
               valueFrom:
                 configMapKeyRef:
-                  name: "argocd-agent-principal-params"
-                  key: "principal.jwt.secret-name"
+                  key: principal.jwt.secret-name
+                  name: argocd-agent-principal-params
                   optional: true
-            - name: "ARGOCD_PRINCIPAL_JWT_KEY_PATH"
+            - name: ARGOCD_PRINCIPAL_JWT_KEY_PATH
               valueFrom:
                 configMapKeyRef:
-                  name: "argocd-agent-principal-params"
-                  key: "principal.jwt.key-path"
+                  key: principal.jwt.key-path
+                  name: argocd-agent-principal-params
                   optional: true
-            - name: "ARGOCD_PRINCIPAL_AUTH"
+            - name: ARGOCD_PRINCIPAL_AUTH
               valueFrom:
                 configMapKeyRef:
-                  name: "argocd-agent-principal-params"
-                  key: "principal.auth"
+                  key: principal.auth
+                  name: argocd-agent-principal-params
                   optional: true
-            - name: "ARGOCD_PRINCIPAL_ENABLE_WEBSOCKET"
+            - name: ARGOCD_PRINCIPAL_ENABLE_WEBSOCKET
               valueFrom:
                 configMapKeyRef:
-                  name: "argocd-agent-principal-params"
-                  key: "principal.websocket.enable"
+                  key: principal.websocket.enable
+                  name: argocd-agent-principal-params
                   optional: true
-            - name: "ARGOCD_PRINCIPAL_REDIS_COMPRESSION_TYPE"
+            - name: ARGOCD_PRINCIPAL_REDIS_COMPRESSION_TYPE
               valueFrom:
                 configMapKeyRef:
-                  name: "argocd-agent-principal-params"
-                  key: "principal.redis.compression.type"
+                  key: principal.redis.compression.type
+                  name: argocd-agent-principal-params
                   optional: true
-            - name: "ARGOCD_PRINCIPAL_REDIS_SERVER_ADDRESS"
+            - name: ARGOCD_PRINCIPAL_REDIS_SERVER_ADDRESS
               valueFrom:
                 configMapKeyRef:
-                  name: "argocd-agent-principal-params"
-                  key: "principal.redis.server.address"
+                  key: principal.redis.server.address
+                  name: argocd-agent-principal-params
                   optional: true
-            - name: "ARGOCD_PRINCIPAL_REDIS_TLS_ENABLED"
+            - name: ARGOCD_PRINCIPAL_REDIS_TLS_ENABLED
               valueFrom:
                 configMapKeyRef:
-                  name: "argocd-agent-principal-params"
-                  key: "principal.redis.tls.enabled"
+                  key: principal.redis.tls.enabled
+                  name: argocd-agent-principal-params
                   optional: true
-            - name: "ARGOCD_PRINCIPAL_REDIS_TLS_INSECURE"
+            - name: ARGOCD_PRINCIPAL_REDIS_TLS_INSECURE
               valueFrom:
                 configMapKeyRef:
-                  name: "argocd-agent-principal-params"
-                  key: "principal.redis.tls.insecure"
+                  key: principal.redis.tls.insecure
+                  name: argocd-agent-principal-params
                   optional: true
-            - name: "ARGOCD_PRINCIPAL_REDIS_CA_PATH"
+            - name: ARGOCD_PRINCIPAL_REDIS_CA_PATH
               valueFrom:
                 configMapKeyRef:
-                  name: "argocd-agent-principal-params"
-                  key: "principal.redis.ca-path"
+                  key: principal.redis.ca-path
+                  name: argocd-agent-principal-params
                   optional: true
-            - name: "ARGOCD_PRINCIPAL_REDIS_CA_SECRET_NAME"
+            - name: ARGOCD_PRINCIPAL_REDIS_CA_SECRET_NAME
               valueFrom:
                 configMapKeyRef:
-                  name: "argocd-agent-principal-params"
-                  key: "principal.redis.ca-secret-name"
+                  key: principal.redis.ca-secret-name
+                  name: argocd-agent-principal-params
                   optional: true
-            - name: "ARGOCD_PRINCIPAL_REDIS_PROXY_SERVER_TLS_CERT_PATH"
+            - name: ARGOCD_PRINCIPAL_REDIS_PROXY_SERVER_TLS_CERT_PATH
               valueFrom:
                 configMapKeyRef:
-                  name: "argocd-agent-principal-params"
-                  key: "principal.redis.proxy.server.tls.cert-path"
+                  key: principal.redis.proxy.server.tls.cert-path
+                  name: argocd-agent-principal-params
                   optional: true
-            - name: "ARGOCD_PRINCIPAL_REDIS_PROXY_SERVER_TLS_KEY_PATH"
+            - name: ARGOCD_PRINCIPAL_REDIS_PROXY_SERVER_TLS_KEY_PATH
               valueFrom:
                 configMapKeyRef:
-                  name: "argocd-agent-principal-params"
-                  key: "principal.redis.proxy.server.tls.key-path"
+                  key: principal.redis.proxy.server.tls.key-path
+                  name: argocd-agent-principal-params
                   optional: true
-            - name: "ARGOCD_PRINCIPAL_REDIS_PROXY_SERVER_TLS_SECRET_NAME"
+            - name: ARGOCD_PRINCIPAL_REDIS_PROXY_SERVER_TLS_SECRET_NAME
               valueFrom:
                 configMapKeyRef:
-                  name: "argocd-agent-principal-params"
-                  key: "principal.redis.proxy.server.tls.secret-name"
+                  key: principal.redis.proxy.server.tls.secret-name
+                  name: argocd-agent-principal-params
                   optional: true
-            - name: "ARGOCD_PRINCIPAL_ENABLE_RESOURCE_PROXY"
+            - name: ARGOCD_PRINCIPAL_ENABLE_RESOURCE_PROXY
               valueFrom:
                 configMapKeyRef:
-                  name: "argocd-agent-principal-params"
-                  key: "principal.resource-proxy.enable"
+                  key: principal.resource-proxy.enable
+                  name: argocd-agent-principal-params
                   optional: true
-            - name: "ARGOCD_PRINCIPAL_KEEP_ALIVE_MIN_INTERVAL"
+            - name: ARGOCD_PRINCIPAL_KEEP_ALIVE_MIN_INTERVAL
               valueFrom:
                 configMapKeyRef:
-                  name: "argocd-agent-principal-params"
-                  key: "principal.keep-alive.min-interval"
+                  key: principal.keep-alive.min-interval
+                  name: argocd-agent-principal-params
                   optional: true
-            - name: "ARGOCD_PRINCIPAL_PPROF_PORT"
+            - name: ARGOCD_PRINCIPAL_PPROF_PORT
               valueFrom:
                 configMapKeyRef:
-                  name: "argocd-agent-principal-params"
-                  key: "principal.pprof.port"
+                  key: principal.pprof.port
+                  name: argocd-agent-principal-params
                   optional: true
-            - name: "ARGOCD_PRINCIPAL_PPROF_ENABLED"
+            - name: ARGOCD_PRINCIPAL_PPROF_ENABLED
               valueFrom:
                 configMapKeyRef:
-                  name: "argocd-agent-principal-params"
-                  key: "principal.pprof.enabled"
+                  key: principal.pprof.enabled
+                  name: argocd-agent-principal-params
                   optional: true
-            - name: "ARGOCD_PRINCIPAL_DESTINATION_BASED_MAPPING"
+            - name: ARGOCD_PRINCIPAL_DESTINATION_BASED_MAPPING
               valueFrom:
                 configMapKeyRef:
-                  name: "argocd-agent-principal-params"
-                  key: "principal.destination-based-mapping"
+                  key: principal.destination-based-mapping
+                  name: argocd-agent-principal-params
                   optional: true
-            - name: "ARGOCD_PRINCIPAL_LABEL_SELECTOR"
+            - name: ARGOCD_PRINCIPAL_LABEL_SELECTOR
               valueFrom:
                 configMapKeyRef:
-                  name: "argocd-agent-principal-params"
-                  key: "principal.label-selector"
+                  key: principal.label-selector
+                  name: argocd-agent-principal-params
                   optional: true
-            - name: "ARGOCD_PRINCIPAL_EVENT_PROCESSORS"
+            - name: ARGOCD_PRINCIPAL_EVENT_PROCESSORS
               valueFrom:
                 configMapKeyRef:
-                  name: "argocd-agent-principal-params"
-                  key: "principal.event-processors"
+                  key: principal.event-processors
+                  name: argocd-agent-principal-params
                   optional: true
-            - name: "ARGOCD_PRINCIPAL_ENABLE_SELF_CLUSTER_REGISTRATION"
+            - name: ARGOCD_PRINCIPAL_ENABLE_SELF_CLUSTER_REGISTRATION
               valueFrom:
                 configMapKeyRef:
-                  name: "argocd-agent-principal-params"
-                  key: "principal.self-registration.enabled"
+                  key: principal.self-registration.enabled
+                  name: argocd-agent-principal-params
                   optional: true
-            - name: "ARGOCD_PRINCIPAL_SELF_REGISTRATION_CLIENT_CERT_SECRET"
+            - name: ARGOCD_PRINCIPAL_SELF_REGISTRATION_CLIENT_CERT_SECRET
               valueFrom:
                 configMapKeyRef:
-                  name: "argocd-agent-principal-params"
-                  key: "principal.self-registration.client-cert-secret"
+                  key: principal.self-registration.client-cert-secret
+                  name: argocd-agent-principal-params
                   optional: true
-            - name: "ARGOCD_PRINCIPAL_SELF_REGISTRATION_SECRET_LABELS"
+            - name: ARGOCD_PRINCIPAL_SELF_REGISTRATION_SECRET_LABELS
               valueFrom:
                 configMapKeyRef:
-                  name: "argocd-agent-principal-params"
-                  key: "principal.self-registration.secret-labels"
+                  key: principal.self-registration.secret-labels
+                  name: argocd-agent-principal-params
                   optional: true
-            - name: "ARGOCD_PRINCIPAL_RESOURCE_PROXY_ADDRESS"
+            - name: ARGOCD_PRINCIPAL_RESOURCE_PROXY_ADDRESS
               valueFrom:
                 configMapKeyRef:
-                  name: "argocd-agent-principal-params"
-                  key: "principal.resource-proxy.address"
+                  key: principal.resource-proxy.address
+                  name: argocd-agent-principal-params
                   optional: true
-            - name: "ARGOCD_PRINCIPAL_SPIRE_AGENT_SOCKET"
+            - name: ARGOCD_PRINCIPAL_SPIRE_AGENT_SOCKET
               valueFrom:
                 configMapKeyRef:
-                  name: "argocd-agent-principal-params"
-                  key: "principal.spire.socket-path"
+                  key: principal.spire.socket-path
+                  name: argocd-agent-principal-params
                   optional: true
-            - name: "ARGOCD_PRINCIPAL_SPIRE_AUTH_METHOD"
+            - name: ARGOCD_PRINCIPAL_SPIRE_AUTH_METHOD
               valueFrom:
                 configMapKeyRef:
-                  name: "argocd-agent-principal-params"
-                  key: "principal.spire.auth-method"
+                  key: principal.spire.auth-method
+                  name: argocd-agent-principal-params
                   optional: true
-            - name: "REDIS_PASSWORD"
+            - name: REDIS_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: "argocd-redis"
-                  key: "auth"
-          ports:
-            - containerPort: 8443
-              name: "principal"
-              protocol: "TCP"
-            - containerPort: 6379
-              name: "redis-proxy"
-              protocol: "TCP"
-            - containerPort: 8000
-              name: "metrics"
-              protocol: "TCP"
-            - containerPort: 8003
-              name: "healthz"
-              protocol: "TCP"
+                  key: auth
+                  name: argocd-redis
+          image: quay.io/argoprojlabs/argocd-agent:v0.11.1
+          imagePullPolicy: IfNotPresent
           livenessProbe:
+            failureThreshold: 3
             httpGet:
-              path: "/healthz"
-              port: "healthz"
+              path: /healthz
+              port: healthz
             initialDelaySeconds: 10
             periodSeconds: 10
             timeoutSeconds: 2
-            failureThreshold: 3
+          name: argocd-agent-principal
+          ports:
+            - containerPort: 8443
+              name: principal
+              protocol: TCP
+            - containerPort: 6379
+              name: redis-proxy
+              protocol: TCP
+            - containerPort: 8000
+              name: metrics
+              protocol: TCP
+            - containerPort: 8003
+              name: healthz
+              protocol: TCP
           readinessProbe:
+            failureThreshold: 3
             httpGet:
-              path: "/healthz"
-              port: "healthz"
+              path: /healthz
+              port: healthz
             initialDelaySeconds: 5
             periodSeconds: 10
             timeoutSeconds: 2
-            failureThreshold: 3
+          resources:
+            limits:
+              cpu: "2"
+              memory: 512Mi
+            requests:
+              cpu: 50m
+              memory: 128Mi
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
               drop:
-                - "ALL"
+                - ALL
             privileged: false
             readOnlyRootFilesystem: true
             runAsGroup: 999
             runAsNonRoot: true
             runAsUser: 999
             seccompProfile:
-              type: "RuntimeDefault"
-          resources:
-            limits:
-              cpu: "2"
-              memory: "512Mi"
-            requests:
-              cpu: "50m"
-              memory: "128Mi"
+              type: RuntimeDefault
           volumeMounts:
-            - name: "jwt-secret"
-              mountPath: "/app/config/jwt"
+            - mountPath: /app/config/jwt
+              name: jwt-secret
               readOnly: true
-            - name: "userpass-passwd"
-              mountPath: "/app/config/userpass"
+            - mountPath: /app/config/userpass
+              name: userpass-passwd
               readOnly: true
-            - name: "redis-proxy-server-tls"
-              mountPath: "/app/config/redis-proxy-server-tls"
+            - mountPath: /app/config/redis-proxy-server-tls
+              name: redis-proxy-server-tls
               readOnly: true
-            - name: "redis-tls-ca"
-              mountPath: "/app/config/redis-tls"
+            - mountPath: /app/config/redis-tls
+              name: redis-tls-ca
               readOnly: true
+      securityContext:
+        fsGroup: 999
+        fsGroupChangePolicy: OnRootMismatch
+        runAsGroup: 999
+        runAsNonRoot: true
+        runAsUser: 999
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccountName: argocd-agent-principal
+      terminationGracePeriodSeconds: 30
       volumes:
-        - name: "userpass-passwd"
+        - name: userpass-passwd
           secret:
-            secretName: "argocd-agent-principal-userpass"
             items:
-              - key: "passwd"
-                path: "passwd"
+              - key: passwd
+                path: passwd
             optional: true
-        - name: "jwt-secret"
+            secretName: argocd-agent-principal-userpass
+        - name: jwt-secret
           secret:
-            secretName: "argocd-agent-jwt"
             items:
-              - key: "jwt.key"
-                path: "jwt.key"
+              - key: jwt.key
+                path: jwt.key
             optional: true
-        - name: "redis-proxy-server-tls"
+            secretName: argocd-agent-jwt
+        - name: redis-proxy-server-tls
           secret:
-            secretName: "argocd-redis-proxy-tls"
             items:
-              - key: "tls.crt"
-                path: "tls.crt"
-              - key: "tls.key"
-                path: "tls.key"
+              - key: tls.crt
+                path: tls.crt
+              - key: tls.key
+                path: tls.key
             optional: true
-        - name: "redis-tls-ca"
+            secretName: argocd-redis-proxy-tls
+        - name: redis-tls-ca
           secret:
-            secretName: "argocd-redis-tls"
             items:
-              - key: "ca.crt"
-                path: "ca.crt"
+              - key: ca.crt
+                path: ca.crt
             optional: true
+            secretName: argocd-redis-tls
 ---
-apiVersion: "v1"
-kind: "Service"
+apiVersion: v1
+kind: Service
 metadata:
-  namespace: "argocd"
-  name: "argocd-agent-principal"
   labels:
-    helm.sh/chart: "argocd-agent-principal-0.3.9"
-    app.kubernetes.io/name: "argocd-agent-principal"
-    app.kubernetes.io/part-of: "argocd-agent"
-    app.kubernetes.io/component: "principal"
-    app.kubernetes.io/instance: "argocd-agent-principal"
-    app.kubernetes.io/version: "v0.10.0"
-    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/component: principal
+    app.kubernetes.io/instance: argocd-agent-principal
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: argocd-agent-principal
+    app.kubernetes.io/part-of: argocd-agent
+    app.kubernetes.io/version: v0.10.0
+    helm.sh/chart: argocd-agent-principal-0.3.9
+  name: argocd-agent-principal
+  namespace: argocd
 spec:
-  type: "ClusterIP"
   ports:
-    - name: "https"
-      protocol: "TCP"
+    - name: https
       port: 443
+      protocol: TCP
       targetPort: 8443
   selector:
-    app.kubernetes.io/name: "argocd-agent-principal"
-    app.kubernetes.io/part-of: "argocd-agent"
-    app.kubernetes.io/component: "principal"
-    app.kubernetes.io/instance: "argocd-agent-principal"
+    app.kubernetes.io/component: principal
+    app.kubernetes.io/instance: argocd-agent-principal
+    app.kubernetes.io/name: argocd-agent-principal
+    app.kubernetes.io/part-of: argocd-agent
+  type: ClusterIP
 ---
-apiVersion: "v1"
-kind: "Service"
+apiVersion: v1
+kind: Service
 metadata:
-  namespace: "argocd"
-  name: "argocd-agent-principal-healthz"
   labels:
-    helm.sh/chart: "argocd-agent-principal-0.3.9"
-    app.kubernetes.io/name: "argocd-agent-principal"
-    app.kubernetes.io/part-of: "argocd-agent"
-    app.kubernetes.io/component: "principal"
-    app.kubernetes.io/instance: "argocd-agent-principal"
-    app.kubernetes.io/version: "v0.10.0"
-    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/component: principal
+    app.kubernetes.io/instance: argocd-agent-principal
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: argocd-agent-principal
+    app.kubernetes.io/part-of: argocd-agent
+    app.kubernetes.io/version: v0.10.0
+    helm.sh/chart: argocd-agent-principal-0.3.9
+  name: argocd-agent-principal-healthz
+  namespace: argocd
 spec:
-  type: "ClusterIP"
   ports:
-    - name: "healthz"
-      protocol: "TCP"
+    - name: healthz
       port: 8003
+      protocol: TCP
       targetPort: 8003
   selector:
-    app.kubernetes.io/name: "argocd-agent-principal"
-    app.kubernetes.io/part-of: "argocd-agent"
-    app.kubernetes.io/component: "principal"
-    app.kubernetes.io/instance: "argocd-agent-principal"
+    app.kubernetes.io/component: principal
+    app.kubernetes.io/instance: argocd-agent-principal
+    app.kubernetes.io/name: argocd-agent-principal
+    app.kubernetes.io/part-of: argocd-agent
+  type: ClusterIP
 ---
-apiVersion: "v1"
-kind: "Service"
+apiVersion: v1
+kind: Service
 metadata:
-  namespace: "argocd"
-  name: "argocd-agent-principal-metrics"
   labels:
-    helm.sh/chart: "argocd-agent-principal-0.3.9"
-    app.kubernetes.io/name: "argocd-agent-principal"
-    app.kubernetes.io/part-of: "argocd-agent"
-    app.kubernetes.io/component: "principal"
-    app.kubernetes.io/instance: "argocd-agent-principal"
-    app.kubernetes.io/version: "v0.10.0"
-    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/component: principal
+    app.kubernetes.io/instance: argocd-agent-principal
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: argocd-agent-principal
+    app.kubernetes.io/part-of: argocd-agent
+    app.kubernetes.io/version: v0.10.0
+    helm.sh/chart: argocd-agent-principal-0.3.9
+  name: argocd-agent-principal-metrics
+  namespace: argocd
 spec:
-  type: "ClusterIP"
   ports:
-    - name: "metrics"
-      protocol: "TCP"
+    - name: metrics
       port: 8000
+      protocol: TCP
       targetPort: 8000
   selector:
-    app.kubernetes.io/name: "argocd-agent-principal"
-    app.kubernetes.io/part-of: "argocd-agent"
-    app.kubernetes.io/component: "principal"
-    app.kubernetes.io/instance: "argocd-agent-principal"
+    app.kubernetes.io/component: principal
+    app.kubernetes.io/instance: argocd-agent-principal
+    app.kubernetes.io/name: argocd-agent-principal
+    app.kubernetes.io/part-of: argocd-agent
+  type: ClusterIP
 ---
-apiVersion: "networking.k8s.io/v1"
-kind: "NetworkPolicy"
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
 metadata:
-  name: "argocd-agent-principal"
-  namespace: "argocd"
   labels:
-    helm.sh/chart: "argocd-agent-principal-0.3.9"
-    app.kubernetes.io/name: "argocd-agent-principal"
-    app.kubernetes.io/part-of: "argocd-agent"
-    app.kubernetes.io/component: "principal"
-    app.kubernetes.io/instance: "argocd-agent-principal"
-    app.kubernetes.io/version: "v0.10.0"
-    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/component: principal
+    app.kubernetes.io/instance: argocd-agent-principal
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: argocd-agent-principal
+    app.kubernetes.io/part-of: argocd-agent
+    app.kubernetes.io/version: v0.10.0
+    helm.sh/chart: argocd-agent-principal-0.3.9
+  name: argocd-agent-principal
+  namespace: argocd
 spec:
-  podSelector:
-    matchLabels:
-      app.kubernetes.io/name: "argocd-agent-principal"
-      app.kubernetes.io/part-of: "argocd-agent"
-      app.kubernetes.io/component: "principal"
-      app.kubernetes.io/instance: "argocd-agent-principal"
-  policyTypes:
-    - "Ingress"
   ingress:
     - from:
         - podSelector:
             matchLabels:
-              app.kubernetes.io/name: "argocd-server"
+              app.kubernetes.io/name: argocd-server
         - podSelector:
             matchLabels:
-              app.kubernetes.io/name: "argocd-repo-server"
+              app.kubernetes.io/name: argocd-repo-server
         - podSelector:
             matchLabels:
-              app.kubernetes.io/name: "argocd-application-controller"
+              app.kubernetes.io/name: argocd-application-controller
       ports:
-        - protocol: "TCP"
-          port: 6379
+        - port: 6379
+          protocol: TCP
     - from:
         - podSelector:
             matchLabels:
-              app.kubernetes.io/name: "argocd-server"
+              app.kubernetes.io/name: argocd-server
       ports:
-        - protocol: "TCP"
-          port: 9090
+        - port: 9090
+          protocol: TCP
     - from:
         - ipBlock:
-            cidr: "192.168.120.15/32"
+            cidr: 192.168.120.15/32
         - ipBlock:
-            cidr: "192.168.0.19/32"
+            cidr: 192.168.0.19/32
         - ipBlock:
-            cidr: "192.168.0.25/32"
+            cidr: 192.168.0.25/32
         - ipBlock:
-            cidr: "192.168.0.26/32"
+            cidr: 192.168.0.26/32
         - ipBlock:
-            cidr: "192.168.0.101/32"
+            cidr: 192.168.0.101/32
       ports:
         - port: 8443
-          protocol: "TCP"
+          protocol: TCP
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/component: principal
+      app.kubernetes.io/instance: argocd-agent-principal
+      app.kubernetes.io/name: argocd-agent-principal
+      app.kubernetes.io/part-of: argocd-agent
+  policyTypes:
+    - Ingress
 ---
-apiVersion: "v1"
-kind: "ConfigMap"
-metadata:
-  namespace: "argocd"
-  name: "argocd-agent-principal-params"
-  labels:
-    helm.sh/chart: "argocd-agent-principal-0.3.9"
-    app.kubernetes.io/name: "argocd-agent-principal"
-    app.kubernetes.io/part-of: "argocd-agent"
-    app.kubernetes.io/component: "principal"
-    app.kubernetes.io/instance: "argocd-agent-principal"
-    app.kubernetes.io/version: "v0.10.0"
-    app.kubernetes.io/managed-by: "Helm"
+apiVersion: v1
 data:
+  principal.allowed-namespaces: argocd
+  principal.auth: mtls:CN=([^.,]+)$
+  principal.destination-based-mapping: "true"
+  principal.event-processors: "2"
+  principal.healthz.port: "8003"
+  principal.jwt.allow-generate: "false"
+  principal.jwt.key-path: ""
+  principal.jwt.secret-name: argocd-agent-jwt
+  principal.keep-alive.min-interval: "0"
+  principal.label-selector: argocd-agent=true
   principal.listen.host: ""
   principal.listen.port: "8443"
-  principal.log.level: "info"
-  principal.log.format: "json"
+  principal.log.format: json
+  principal.log.level: info
   principal.metrics.port: "8000"
-  principal.healthz.port: "8003"
-  principal.namespace: "argocd"
-  principal.allowed-namespaces: "argocd"
+  principal.namespace: argocd
   principal.namespace-create.enable: "false"
-  principal.namespace-create.pattern: ""
   principal.namespace-create.labels: ""
-  principal.tls.secret-name: "argocd-agent-principal-tls"
-  principal.tls.server.cert-path: ""
-  principal.tls.server.key-path: ""
-  principal.tls.server.allow-generate: "false"
-  principal.tls.client-cert.require: "true"
-  principal.tls.server.root-ca-secret-name: "argocd-agent-ca"
-  principal.tls.server.root-ca-path: ""
-  principal.tls.client-cert.match-subject: "true"
-  principal.resource-proxy.secret-name: "argocd-agent-resource-proxy-tls"
-  principal.resource-proxy.tls.cert-path: ""
-  principal.resource-proxy.tls.key-path: ""
-  principal.resource-proxy.ca.secret-name: "argocd-agent-ca"
-  principal.resource-proxy.ca.path: ""
-  principal.jwt.allow-generate: "false"
-  principal.jwt.secret-name: "argocd-agent-jwt"
-  principal.jwt.key-path: ""
-  principal.auth: "mtls:CN=([^.,]+)$"
-  principal.websocket.enable: "false"
-  principal.redis.compression.type: "gzip"
-  principal.resource-proxy.enable: "true"
-  principal.keep-alive.min-interval: "0"
-  principal.pprof.port: "6060"
+  principal.namespace-create.pattern: ""
   principal.pprof.enabled: "false"
-  principal.redis.server.address: "argocd-redis:6379"
-  principal.tls.min-version: "tls1.3"
-  principal.tls.max-version: ""
-  principal.tls.ciphersuites: ""
-  principal.tls.curve-preferences: ""
-  principal.tls.insecure-plaintext: "false"
-  principal.destination-based-mapping: "true"
-  principal.label-selector: "argocd-agent=true"
-  principal.event-processors: "2"
+  principal.pprof.port: "6060"
+  principal.redis.ca-path: /app/config/redis-tls/ca.crt
+  principal.redis.ca-secret-name: argocd-redis-tls
+  principal.redis.compression.type: gzip
+  principal.redis.proxy.server.tls.cert-path: /app/config/redis-proxy-server-tls/tls.crt
+  principal.redis.proxy.server.tls.key-path: /app/config/redis-proxy-server-tls/tls.key
+  principal.redis.proxy.server.tls.secret-name: argocd-redis-proxy-tls
+  principal.redis.server.address: argocd-redis:6379
   principal.redis.tls.enabled: "true"
   principal.redis.tls.insecure: "false"
-  principal.redis.ca-path: "/app/config/redis-tls/ca.crt"
-  principal.redis.ca-secret-name: "argocd-redis-tls"
-  principal.redis.proxy.server.tls.cert-path: "/app/config/redis-proxy-server-tls/tls.crt"
-  principal.redis.proxy.server.tls.key-path: "/app/config/redis-proxy-server-tls/tls.key"
-  principal.redis.proxy.server.tls.secret-name: "argocd-redis-proxy-tls"
-  principal.spire.socket-path: ""
-  principal.spire.auth-method: ""
-  principal.self-registration.enabled: "false"
+  principal.resource-proxy.address: argocd-agent-resource-proxy:9090
+  principal.resource-proxy.ca.path: ""
+  principal.resource-proxy.ca.secret-name: argocd-agent-ca
+  principal.resource-proxy.enable: "true"
+  principal.resource-proxy.secret-name: argocd-agent-resource-proxy-tls
+  principal.resource-proxy.tls.cert-path: ""
+  principal.resource-proxy.tls.key-path: ""
   principal.self-registration.client-cert-secret: ""
+  principal.self-registration.enabled: "false"
   principal.self-registration.secret-labels: ""
-  principal.resource-proxy.address: "argocd-agent-resource-proxy:9090"
----
-apiVersion: "v1"
-kind: "Service"
+  principal.spire.auth-method: ""
+  principal.spire.socket-path: ""
+  principal.tls.ciphersuites: ""
+  principal.tls.client-cert.match-subject: "true"
+  principal.tls.client-cert.require: "true"
+  principal.tls.curve-preferences: ""
+  principal.tls.insecure-plaintext: "false"
+  principal.tls.max-version: ""
+  principal.tls.min-version: tls1.3
+  principal.tls.secret-name: argocd-agent-principal-tls
+  principal.tls.server.allow-generate: "false"
+  principal.tls.server.cert-path: ""
+  principal.tls.server.key-path: ""
+  principal.tls.server.root-ca-path: ""
+  principal.tls.server.root-ca-secret-name: argocd-agent-ca
+  principal.websocket.enable: "false"
+kind: ConfigMap
 metadata:
-  namespace: "argocd"
-  name: "argocd-agent-redis-proxy"
   labels:
-    helm.sh/chart: "argocd-agent-principal-0.3.9"
-    app.kubernetes.io/name: "argocd-agent-principal"
-    app.kubernetes.io/part-of: "argocd-agent"
-    app.kubernetes.io/component: "principal"
-    app.kubernetes.io/instance: "argocd-agent-principal"
-    app.kubernetes.io/version: "v0.10.0"
-    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/component: principal
+    app.kubernetes.io/instance: argocd-agent-principal
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: argocd-agent-principal
+    app.kubernetes.io/part-of: argocd-agent
+    app.kubernetes.io/version: v0.10.0
+    helm.sh/chart: argocd-agent-principal-0.3.9
+  name: argocd-agent-principal-params
+  namespace: argocd
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app.kubernetes.io/component: principal
+    app.kubernetes.io/instance: argocd-agent-principal
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: argocd-agent-principal
+    app.kubernetes.io/part-of: argocd-agent
+    app.kubernetes.io/version: v0.10.0
+    helm.sh/chart: argocd-agent-principal-0.3.9
+  name: argocd-agent-redis-proxy
+  namespace: argocd
 spec:
   ports:
-    - name: "redis-proxy"
-      protocol: "TCP"
+    - name: redis-proxy
       port: 6379
+      protocol: TCP
       targetPort: 6379
   selector:
-    app.kubernetes.io/name: "argocd-agent-principal"
-    app.kubernetes.io/part-of: "argocd-agent"
-    app.kubernetes.io/component: "principal"
-    app.kubernetes.io/instance: "argocd-agent-principal"
+    app.kubernetes.io/component: principal
+    app.kubernetes.io/instance: argocd-agent-principal
+    app.kubernetes.io/name: argocd-agent-principal
+    app.kubernetes.io/part-of: argocd-agent
 ---
-apiVersion: "v1"
-kind: "Service"
+apiVersion: v1
+kind: Service
 metadata:
-  namespace: "argocd"
-  name: "argocd-agent-resource-proxy"
   labels:
-    helm.sh/chart: "argocd-agent-principal-0.3.9"
-    app.kubernetes.io/name: "argocd-agent-principal"
-    app.kubernetes.io/part-of: "argocd-agent"
-    app.kubernetes.io/component: "principal"
-    app.kubernetes.io/instance: "argocd-agent-principal"
-    app.kubernetes.io/version: "v0.10.0"
-    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/component: principal
+    app.kubernetes.io/instance: argocd-agent-principal
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: argocd-agent-principal
+    app.kubernetes.io/part-of: argocd-agent
+    app.kubernetes.io/version: v0.10.0
+    helm.sh/chart: argocd-agent-principal-0.3.9
+  name: argocd-agent-resource-proxy
+  namespace: argocd
 spec:
   ports:
-    - name: "resource-proxy"
-      protocol: "TCP"
+    - name: resource-proxy
       port: 9090
+      protocol: TCP
       targetPort: 9090
   selector:
-    app.kubernetes.io/name: "argocd-agent-principal"
-    app.kubernetes.io/part-of: "argocd-agent"
-    app.kubernetes.io/component: "principal"
-    app.kubernetes.io/instance: "argocd-agent-principal"
+    app.kubernetes.io/component: principal
+    app.kubernetes.io/instance: argocd-agent-principal
+    app.kubernetes.io/name: argocd-agent-principal
+    app.kubernetes.io/part-of: argocd-agent
 ---
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "Role"
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
 metadata:
-  namespace: "argocd"
-  name: "argocd-agent-principal"
   labels:
-    helm.sh/chart: "argocd-agent-principal-0.3.9"
-    app.kubernetes.io/name: "argocd-agent-principal"
-    app.kubernetes.io/part-of: "argocd-agent"
-    app.kubernetes.io/component: "principal"
-    app.kubernetes.io/instance: "argocd-agent-principal"
-    app.kubernetes.io/version: "v0.10.0"
-    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/component: principal
+    app.kubernetes.io/instance: argocd-agent-principal
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: argocd-agent-principal
+    app.kubernetes.io/part-of: argocd-agent
+    app.kubernetes.io/version: v0.10.0
+    helm.sh/chart: argocd-agent-principal-0.3.9
+  name: argocd-agent-principal
+  namespace: argocd
 rules:
   - apiGroups:
       - ""
     resources:
-      - "secrets"
-      - "configmaps"
+      - secrets
+      - configmaps
     verbs:
-      - "create"
-      - "get"
-      - "list"
-      - "watch"
-      - "update"
-      - "patch"
-      - "delete"
+      - create
+      - get
+      - list
+      - watch
+      - update
+      - patch
+      - delete
   - apiGroups:
       - ""
     resources:
-      - "events"
+      - events
     verbs:
-      - "create"
-      - "list"
+      - create
+      - list
 ---
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "RoleBinding"
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
 metadata:
-  namespace: "argocd"
-  name: "argocd-agent-principal"
   labels:
-    helm.sh/chart: "argocd-agent-principal-0.3.9"
-    app.kubernetes.io/name: "argocd-agent-principal"
-    app.kubernetes.io/part-of: "argocd-agent"
-    app.kubernetes.io/component: "principal"
-    app.kubernetes.io/instance: "argocd-agent-principal"
-    app.kubernetes.io/version: "v0.10.0"
-    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/component: principal
+    app.kubernetes.io/instance: argocd-agent-principal
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: argocd-agent-principal
+    app.kubernetes.io/part-of: argocd-agent
+    app.kubernetes.io/version: v0.10.0
+    helm.sh/chart: argocd-agent-principal-0.3.9
+  name: argocd-agent-principal
+  namespace: argocd
 roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "Role"
-  name: "argocd-agent-principal"
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: argocd-agent-principal
 subjects:
-  - kind: "ServiceAccount"
-    name: "argocd-agent-principal"
-    namespace: "argocd"
+  - kind: ServiceAccount
+    name: argocd-agent-principal
+    namespace: argocd
 ---
-apiVersion: "v1"
-kind: "ServiceAccount"
-metadata:
-  namespace: "argocd"
-  name: "argocd-agent-principal"
-  labels:
-    helm.sh/chart: "argocd-agent-principal-0.3.9"
-    app.kubernetes.io/name: "argocd-agent-principal"
-    app.kubernetes.io/part-of: "argocd-agent"
-    app.kubernetes.io/component: "principal"
-    app.kubernetes.io/instance: "argocd-agent-principal"
-    app.kubernetes.io/version: "v0.10.0"
-    app.kubernetes.io/managed-by: "Helm"
+apiVersion: v1
 automountServiceAccountToken: true
+kind: ServiceAccount
+metadata:
+  labels:
+    app.kubernetes.io/component: principal
+    app.kubernetes.io/instance: argocd-agent-principal
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: argocd-agent-principal
+    app.kubernetes.io/part-of: argocd-agent
+    app.kubernetes.io/version: v0.10.0
+    helm.sh/chart: argocd-agent-principal-0.3.9
+  name: argocd-agent-principal
+  namespace: argocd

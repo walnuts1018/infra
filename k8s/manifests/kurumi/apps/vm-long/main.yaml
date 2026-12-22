@@ -1,508 +1,508 @@
-apiVersion: "monitoring.coreos.com/v1"
-kind: "ServiceMonitor"
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
 metadata:
   labels:
-    app.kubernetes.io/component: "vminsert"
-    app.kubernetes.io/instance: "vm-long"
-    app.kubernetes.io/managed-by: "Helm"
-    app.kubernetes.io/name: "victoria-metrics-cluster"
-    app.kubernetes.io/version: "v1.158.0-cluster"
-    helm.sh/chart: "victoria-metrics-cluster-0.57.0"
-  name: "vm-long-victoria-metrics-cluster-vminsert"
+    app.kubernetes.io/component: vminsert
+    app.kubernetes.io/instance: vm-long
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: victoria-metrics-cluster
+    app.kubernetes.io/version: v1.158.0-cluster
+    helm.sh/chart: victoria-metrics-cluster-0.57.0
+  name: vm-long-victoria-metrics-cluster-vminsert
 spec:
+  endpoints:
+    - port: http
   namespaceSelector:
     matchNames:
-      - "victoria-metrics"
+      - victoria-metrics
   selector:
     matchLabels:
-      app.kubernetes.io/component: "vminsert"
-      app.kubernetes.io/instance: "vm-long"
-      app.kubernetes.io/name: "victoria-metrics-cluster"
-  endpoints:
-    - port: "http"
+      app.kubernetes.io/component: vminsert
+      app.kubernetes.io/instance: vm-long
+      app.kubernetes.io/name: victoria-metrics-cluster
 ---
-apiVersion: "monitoring.coreos.com/v1"
-kind: "ServiceMonitor"
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
 metadata:
   labels:
-    app.kubernetes.io/component: "vmselect"
-    app.kubernetes.io/instance: "vm-long"
-    app.kubernetes.io/managed-by: "Helm"
-    app.kubernetes.io/name: "victoria-metrics-cluster"
-    app.kubernetes.io/version: "v1.158.0-cluster"
-    helm.sh/chart: "victoria-metrics-cluster-0.57.0"
-  name: "vm-long-victoria-metrics-cluster-vmselect"
+    app.kubernetes.io/component: vmselect
+    app.kubernetes.io/instance: vm-long
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: victoria-metrics-cluster
+    app.kubernetes.io/version: v1.158.0-cluster
+    helm.sh/chart: victoria-metrics-cluster-0.57.0
+  name: vm-long-victoria-metrics-cluster-vmselect
 spec:
+  endpoints:
+    - port: http
   namespaceSelector:
     matchNames:
-      - "victoria-metrics"
+      - victoria-metrics
   selector:
     matchLabels:
-      app.kubernetes.io/component: "vmselect"
-      app.kubernetes.io/instance: "vm-long"
-      app.kubernetes.io/name: "victoria-metrics-cluster"
-  endpoints:
-    - port: "http"
+      app.kubernetes.io/component: vmselect
+      app.kubernetes.io/instance: vm-long
+      app.kubernetes.io/name: victoria-metrics-cluster
 ---
-apiVersion: "monitoring.coreos.com/v1"
-kind: "ServiceMonitor"
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
 metadata:
   labels:
-    app.kubernetes.io/component: "vmstorage"
-    app.kubernetes.io/instance: "vm-long"
-    app.kubernetes.io/managed-by: "Helm"
-    app.kubernetes.io/name: "victoria-metrics-cluster"
-    app.kubernetes.io/version: "v1.158.0-cluster"
-    helm.sh/chart: "victoria-metrics-cluster-0.57.0"
-  name: "vm-long-victoria-metrics-cluster-vmstorage"
+    app.kubernetes.io/component: vmstorage
+    app.kubernetes.io/instance: vm-long
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: victoria-metrics-cluster
+    app.kubernetes.io/version: v1.158.0-cluster
+    helm.sh/chart: victoria-metrics-cluster-0.57.0
+  name: vm-long-victoria-metrics-cluster-vmstorage
 spec:
+  endpoints:
+    - port: http
   namespaceSelector:
     matchNames:
-      - "victoria-metrics"
+      - victoria-metrics
   selector:
     matchLabels:
-      app.kubernetes.io/component: "vmstorage"
-      app.kubernetes.io/instance: "vm-long"
-      app.kubernetes.io/name: "victoria-metrics-cluster"
-  endpoints:
-    - port: "http"
+      app.kubernetes.io/component: vmstorage
+      app.kubernetes.io/instance: vm-long
+      app.kubernetes.io/name: victoria-metrics-cluster
 ---
-apiVersion: "networking.k8s.io/v1"
-kind: "NetworkPolicy"
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
 metadata:
-  name: "vm-long-victoria-metrics-cluster-vminsert"
-  namespace: "victoria-metrics"
   labels:
-    app.kubernetes.io/managed-by: "Helm"
-    helm.sh/chart: "victoria-metrics-cluster-0.57.0"
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: victoria-metrics-cluster-0.57.0
+  name: vm-long-victoria-metrics-cluster-vminsert
+  namespace: victoria-metrics
 spec:
-  podSelector:
-    matchLabels:
-      app: "vminsert"
-      app.kubernetes.io/instance: "vm-long"
-      app.kubernetes.io/name: "victoria-metrics-cluster"
-  ingress:
-    - from:
-        - podSelector:
-            matchLabels:
-              app.kubernetes.io/instance: "vmagent"
-              app.kubernetes.io/name: "victoria-metrics-agent"
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: "opentelemetry-collector"
-          podSelector:
-            matchLabels:
-              app.kubernetes.io/component: "opentelemetry-collector"
-      ports:
-        - port: 8480
-          protocol: "TCP"
   egress:
     - ports:
         - port: 53
-          protocol: "UDP"
+          protocol: UDP
         - port: 53
-          protocol: "TCP"
+          protocol: TCP
       to:
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: "kube-system"
+              kubernetes.io/metadata.name: kube-system
           podSelector:
             matchLabels:
-              k8s-app: "kube-dns"
+              k8s-app: kube-dns
     - ports:
         - port: 8400
-          protocol: "TCP"
+          protocol: TCP
       to:
         - podSelector:
             matchLabels:
-              app: "vmstorage"
-              app.kubernetes.io/instance: "vm-long"
-              app.kubernetes.io/name: "victoria-metrics-cluster"
----
-apiVersion: "networking.k8s.io/v1"
-kind: "NetworkPolicy"
-metadata:
-  name: "vm-long-victoria-metrics-cluster-vmselect"
-  namespace: "victoria-metrics"
-  labels:
-    app.kubernetes.io/managed-by: "Helm"
-    helm.sh/chart: "victoria-metrics-cluster-0.57.0"
-spec:
-  podSelector:
-    matchLabels:
-      app: "vmselect"
-      app.kubernetes.io/instance: "vm-long"
-      app.kubernetes.io/name: "victoria-metrics-cluster"
+              app: vmstorage
+              app.kubernetes.io/instance: vm-long
+              app.kubernetes.io/name: victoria-metrics-cluster
   ingress:
     - from:
         - podSelector:
             matchLabels:
-              app: "vmselect"
-              app.kubernetes.io/instance: "vm-query"
-              app.kubernetes.io/name: "victoria-metrics-cluster"
-      ports:
-        - port: 8401
-          protocol: "TCP"
-    - from:
+              app.kubernetes.io/instance: vmagent
+              app.kubernetes.io/name: victoria-metrics-agent
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: "opentelemetry-collector"
+              kubernetes.io/metadata.name: opentelemetry-collector
           podSelector:
             matchLabels:
-              app.kubernetes.io/component: "opentelemetry-collector"
+              app.kubernetes.io/component: opentelemetry-collector
       ports:
-        - port: 8481
-          protocol: "TCP"
+        - port: 8480
+          protocol: TCP
+  podSelector:
+    matchLabels:
+      app: vminsert
+      app.kubernetes.io/instance: vm-long
+      app.kubernetes.io/name: victoria-metrics-cluster
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  labels:
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: victoria-metrics-cluster-0.57.0
+  name: vm-long-victoria-metrics-cluster-vmselect
+  namespace: victoria-metrics
+spec:
   egress:
     - ports:
         - port: 53
-          protocol: "UDP"
+          protocol: UDP
         - port: 53
-          protocol: "TCP"
+          protocol: TCP
       to:
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: "kube-system"
+              kubernetes.io/metadata.name: kube-system
           podSelector:
             matchLabels:
-              k8s-app: "kube-dns"
+              k8s-app: kube-dns
     - ports:
         - port: 8401
-          protocol: "TCP"
+          protocol: TCP
       to:
         - podSelector:
             matchLabels:
-              app: "vmstorage"
-              app.kubernetes.io/instance: "vm-long"
-              app.kubernetes.io/name: "victoria-metrics-cluster"
+              app: vmstorage
+              app.kubernetes.io/instance: vm-long
+              app.kubernetes.io/name: victoria-metrics-cluster
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: vmselect
+              app.kubernetes.io/instance: vm-query
+              app.kubernetes.io/name: victoria-metrics-cluster
+      ports:
+        - port: 8401
+          protocol: TCP
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: opentelemetry-collector
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: opentelemetry-collector
+      ports:
+        - port: 8481
+          protocol: TCP
+  podSelector:
+    matchLabels:
+      app: vmselect
+      app.kubernetes.io/instance: vm-long
+      app.kubernetes.io/name: victoria-metrics-cluster
 ---
-apiVersion: "v1"
-kind: "Service"
+apiVersion: v1
+kind: Service
 metadata:
   labels:
-    app.kubernetes.io/component: "vminsert"
-    app.kubernetes.io/instance: "vm-long"
-    app.kubernetes.io/managed-by: "Helm"
-    app.kubernetes.io/name: "victoria-metrics-cluster"
-    app.kubernetes.io/version: "v1.158.0-cluster"
-    helm.sh/chart: "victoria-metrics-cluster-0.57.0"
-  name: "vm-long-victoria-metrics-cluster-vminsert"
-  namespace: "victoria-metrics"
+    app.kubernetes.io/component: vminsert
+    app.kubernetes.io/instance: vm-long
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: victoria-metrics-cluster
+    app.kubernetes.io/version: v1.158.0-cluster
+    helm.sh/chart: victoria-metrics-cluster-0.57.0
+  name: vm-long-victoria-metrics-cluster-vminsert
+  namespace: victoria-metrics
 spec:
-  type: "ClusterIP"
   ports:
-    - name: "http"
+    - name: http
       port: 8480
-      protocol: "TCP"
-      targetPort: "http"
+      protocol: TCP
+      targetPort: http
   selector:
-    app: "vminsert"
-    app.kubernetes.io/instance: "vm-long"
-    app.kubernetes.io/name: "victoria-metrics-cluster"
+    app: vminsert
+    app.kubernetes.io/instance: vm-long
+    app.kubernetes.io/name: victoria-metrics-cluster
+  type: ClusterIP
 ---
-apiVersion: "v1"
-kind: "Service"
+apiVersion: v1
+kind: Service
 metadata:
   labels:
-    app.kubernetes.io/component: "vmselect"
-    app.kubernetes.io/instance: "vm-long"
-    app.kubernetes.io/managed-by: "Helm"
-    app.kubernetes.io/name: "victoria-metrics-cluster"
-    app.kubernetes.io/version: "v1.158.0-cluster"
-    helm.sh/chart: "victoria-metrics-cluster-0.57.0"
-  name: "vm-long-victoria-metrics-cluster-vmselect"
-  namespace: "victoria-metrics"
+    app.kubernetes.io/component: vmselect
+    app.kubernetes.io/instance: vm-long
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: victoria-metrics-cluster
+    app.kubernetes.io/version: v1.158.0-cluster
+    helm.sh/chart: victoria-metrics-cluster-0.57.0
+  name: vm-long-victoria-metrics-cluster-vmselect
+  namespace: victoria-metrics
 spec:
-  type: "ClusterIP"
   ports:
-    - name: "http"
+    - name: http
       port: 8481
-      protocol: "TCP"
-      targetPort: "http"
-    - name: "clusternative"
-      protocol: "TCP"
+      protocol: TCP
+      targetPort: http
+    - name: clusternative
       port: 8401
-      targetPort: "clusternative"
+      protocol: TCP
+      targetPort: clusternative
   selector:
-    app: "vmselect"
-    app.kubernetes.io/instance: "vm-long"
-    app.kubernetes.io/name: "victoria-metrics-cluster"
+    app: vmselect
+    app.kubernetes.io/instance: vm-long
+    app.kubernetes.io/name: victoria-metrics-cluster
+  type: ClusterIP
 ---
-apiVersion: "v1"
-kind: "Service"
+apiVersion: v1
+kind: Service
 metadata:
   labels:
-    app.kubernetes.io/component: "vmstorage"
-    app.kubernetes.io/instance: "vm-long"
-    app.kubernetes.io/managed-by: "Helm"
-    app.kubernetes.io/name: "victoria-metrics-cluster"
-    app.kubernetes.io/version: "v1.158.0-cluster"
-    helm.sh/chart: "victoria-metrics-cluster-0.57.0"
-  name: "vm-long-victoria-metrics-cluster-vmstorage"
-  namespace: "victoria-metrics"
+    app.kubernetes.io/component: vmstorage
+    app.kubernetes.io/instance: vm-long
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: victoria-metrics-cluster
+    app.kubernetes.io/version: v1.158.0-cluster
+    helm.sh/chart: victoria-metrics-cluster-0.57.0
+  name: vm-long-victoria-metrics-cluster-vmstorage
+  namespace: victoria-metrics
 spec:
-  type: "ClusterIP"
-  clusterIP: "None"
-  publishNotReadyAddresses: true
+  clusterIP: None
   ports:
-    - name: "http"
+    - name: http
       port: 8482
-      targetPort: "http"
-      protocol: "TCP"
-    - port: 8401
-      targetPort: "vmselect"
-      protocol: "TCP"
-      name: "vmselect"
-    - port: 8400
-      targetPort: "vminsert"
-      protocol: "TCP"
-      name: "vminsert"
+      protocol: TCP
+      targetPort: http
+    - name: vmselect
+      port: 8401
+      protocol: TCP
+      targetPort: vmselect
+    - name: vminsert
+      port: 8400
+      protocol: TCP
+      targetPort: vminsert
+  publishNotReadyAddresses: true
   selector:
-    app: "vmstorage"
-    app.kubernetes.io/instance: "vm-long"
-    app.kubernetes.io/name: "victoria-metrics-cluster"
+    app: vmstorage
+    app.kubernetes.io/instance: vm-long
+    app.kubernetes.io/name: victoria-metrics-cluster
+  type: ClusterIP
 ---
-apiVersion: "v1"
-kind: "ServiceAccount"
+apiVersion: v1
+kind: ServiceAccount
 metadata:
   labels:
-    app.kubernetes.io/instance: "vm-long"
-    app.kubernetes.io/managed-by: "Helm"
-    app.kubernetes.io/name: "victoria-metrics-cluster"
-    app.kubernetes.io/version: "v1.158.0"
-    helm.sh/chart: "victoria-metrics-cluster-0.57.0"
-  name: "vm-long-victoria-metrics-cluster"
-  namespace: "victoria-metrics"
+    app.kubernetes.io/instance: vm-long
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: victoria-metrics-cluster
+    app.kubernetes.io/version: v1.158.0
+    helm.sh/chart: victoria-metrics-cluster-0.57.0
+  name: vm-long-victoria-metrics-cluster
+  namespace: victoria-metrics
 ---
-apiVersion: "apps/v1"
-kind: "Deployment"
+apiVersion: apps/v1
+kind: Deployment
 metadata:
   labels:
-    app.kubernetes.io/component: "vminsert"
-    app.kubernetes.io/instance: "vm-long"
-    app.kubernetes.io/managed-by: "Helm"
-    app.kubernetes.io/name: "victoria-metrics-cluster"
-    app.kubernetes.io/version: "v1.158.0-cluster"
-    helm.sh/chart: "victoria-metrics-cluster-0.57.0"
-  name: "vm-long-victoria-metrics-cluster-vminsert"
-  namespace: "victoria-metrics"
+    app.kubernetes.io/component: vminsert
+    app.kubernetes.io/instance: vm-long
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: victoria-metrics-cluster
+    app.kubernetes.io/version: v1.158.0-cluster
+    helm.sh/chart: victoria-metrics-cluster-0.57.0
+  name: vm-long-victoria-metrics-cluster-vminsert
+  namespace: victoria-metrics
 spec:
+  replicas: 1
   selector:
     matchLabels:
-      app: "vminsert"
-      app.kubernetes.io/instance: "vm-long"
-      app.kubernetes.io/name: "victoria-metrics-cluster"
-  replicas: 1
+      app: vminsert
+      app.kubernetes.io/instance: vm-long
+      app.kubernetes.io/name: victoria-metrics-cluster
   template:
     metadata:
       labels:
-        app: "vminsert"
-        app.kubernetes.io/component: "vminsert"
-        app.kubernetes.io/instance: "vm-long"
-        app.kubernetes.io/managed-by: "Helm"
-        app.kubernetes.io/name: "victoria-metrics-cluster"
+        app: vminsert
+        app.kubernetes.io/component: vminsert
+        app.kubernetes.io/instance: vm-long
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: victoria-metrics-cluster
     spec:
+      automountServiceAccountToken: true
       containers:
-        - name: "vminsert"
-          image: "victoriametrics/vminsert:v1.158.0-cluster"
-          imagePullPolicy: "IfNotPresent"
-          args:
-            - "--envflag.enable"
-            - "--envflag.prefix=VM_"
-            - "--httpListenAddr=:8480"
-            - "--loggerFormat=json"
-            - "--storageNode=vm-long-victoria-metrics-cluster-vmstorage-0.vm-long-victoria-metrics-cluster-vmstorage.victoria-metrics.svc.cluster.local.:8400"
-          ports:
-            - name: "http"
-              containerPort: 8480
-          readinessProbe:
-            failureThreshold: 10
-            httpGet:
-              path: "/health"
-              port: "http"
-              scheme: "HTTP"
-            initialDelaySeconds: 5
-            periodSeconds: 5
-            timeoutSeconds: 5
+        - args:
+            - --envflag.enable
+            - --envflag.prefix=VM_
+            - --httpListenAddr=:8480
+            - --loggerFormat=json
+            - --storageNode=vm-long-victoria-metrics-cluster-vmstorage-0.vm-long-victoria-metrics-cluster-vmstorage.victoria-metrics.svc.cluster.local.:8400
+          image: victoriametrics/vminsert:v1.158.0-cluster
+          imagePullPolicy: IfNotPresent
           livenessProbe:
             failureThreshold: 3
             initialDelaySeconds: 5
             periodSeconds: 15
             tcpSocket:
-              port: "http"
+              port: http
+            timeoutSeconds: 5
+          name: vminsert
+          ports:
+            - containerPort: 8480
+              name: http
+          readinessProbe:
+            failureThreshold: 10
+            httpGet:
+              path: /health
+              port: http
+              scheme: HTTP
+            initialDelaySeconds: 5
+            periodSeconds: 5
             timeoutSeconds: 5
           resources:
             limits:
-              memory: "512Mi"
+              memory: 512Mi
             requests:
-              cpu: "40m"
-              memory: "128Mi"
-      serviceAccountName: "vm-long-victoria-metrics-cluster"
-      automountServiceAccountToken: true
+              cpu: 40m
+              memory: 128Mi
+      serviceAccountName: vm-long-victoria-metrics-cluster
       terminationGracePeriodSeconds: 30
 ---
-apiVersion: "apps/v1"
-kind: "Deployment"
+apiVersion: apps/v1
+kind: Deployment
 metadata:
-  name: "vm-long-victoria-metrics-cluster-vmselect"
-  namespace: "victoria-metrics"
   labels:
-    app.kubernetes.io/component: "vmselect"
-    app.kubernetes.io/instance: "vm-long"
-    app.kubernetes.io/managed-by: "Helm"
-    app.kubernetes.io/name: "victoria-metrics-cluster"
-    app.kubernetes.io/version: "v1.158.0-cluster"
-    helm.sh/chart: "victoria-metrics-cluster-0.57.0"
+    app.kubernetes.io/component: vmselect
+    app.kubernetes.io/instance: vm-long
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: victoria-metrics-cluster
+    app.kubernetes.io/version: v1.158.0-cluster
+    helm.sh/chart: victoria-metrics-cluster-0.57.0
+  name: vm-long-victoria-metrics-cluster-vmselect
+  namespace: victoria-metrics
 spec:
-  strategy: {}
   replicas: 1
   selector:
     matchLabels:
-      app: "vmselect"
-      app.kubernetes.io/instance: "vm-long"
-      app.kubernetes.io/name: "victoria-metrics-cluster"
+      app: vmselect
+      app.kubernetes.io/instance: vm-long
+      app.kubernetes.io/name: victoria-metrics-cluster
+  strategy: {}
   template:
     metadata:
       labels:
-        app: "vmselect"
-        app.kubernetes.io/component: "vmselect"
-        app.kubernetes.io/instance: "vm-long"
-        app.kubernetes.io/managed-by: "Helm"
-        app.kubernetes.io/name: "victoria-metrics-cluster"
+        app: vmselect
+        app.kubernetes.io/component: vmselect
+        app.kubernetes.io/instance: vm-long
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: victoria-metrics-cluster
     spec:
-      serviceAccountName: "vm-long-victoria-metrics-cluster"
       automountServiceAccountToken: true
-      securityContext: {}
       containers:
-        - name: "vmselect"
-          securityContext: {}
-          image: "victoriametrics/vmselect:v1.158.0-cluster"
-          imagePullPolicy: "IfNotPresent"
-          args:
-            - "--cacheDataPath=/cache"
-            - "--clusternativeListenAddr=:8401"
-            - "--envflag.enable"
-            - "--envflag.prefix=VM_"
-            - "--httpListenAddr=:8481"
-            - "--loggerFormat=json"
-            - "--storageNode=vm-long-victoria-metrics-cluster-vmstorage-0.vm-long-victoria-metrics-cluster-vmstorage.victoria-metrics.svc.cluster.local.:8401"
-          ports:
-            - name: "http"
-              containerPort: 8481
-            - name: "clusternative"
-              protocol: "TCP"
-              containerPort: 8401
-          readinessProbe:
-            failureThreshold: 10
-            httpGet:
-              path: "/health"
-              port: "http"
-              scheme: "HTTP"
-            initialDelaySeconds: 5
-            periodSeconds: 5
-            timeoutSeconds: 5
+        - args:
+            - --cacheDataPath=/cache
+            - --clusternativeListenAddr=:8401
+            - --envflag.enable
+            - --envflag.prefix=VM_
+            - --httpListenAddr=:8481
+            - --loggerFormat=json
+            - --storageNode=vm-long-victoria-metrics-cluster-vmstorage-0.vm-long-victoria-metrics-cluster-vmstorage.victoria-metrics.svc.cluster.local.:8401
+          image: victoriametrics/vmselect:v1.158.0-cluster
+          imagePullPolicy: IfNotPresent
           livenessProbe:
             failureThreshold: 3
             initialDelaySeconds: 5
             periodSeconds: 15
             tcpSocket:
-              port: "http"
+              port: http
             timeoutSeconds: 5
-          resources:
-            limits:
-              memory: "1Gi"
-            requests:
-              cpu: "100m"
-              memory: "256Mi"
-          volumeMounts:
-            - mountPath: "/cache"
-              name: "cache-volume"
-      terminationGracePeriodSeconds: 60
-      volumes:
-        - name: "cache-volume"
-          emptyDir: {}
----
-apiVersion: "apps/v1"
-kind: "StatefulSet"
-metadata:
-  labels:
-    app.kubernetes.io/component: "vmstorage"
-    app.kubernetes.io/instance: "vm-long"
-    app.kubernetes.io/managed-by: "Helm"
-    app.kubernetes.io/name: "victoria-metrics-cluster"
-    app.kubernetes.io/version: "v1.158.0-cluster"
-    helm.sh/chart: "victoria-metrics-cluster-0.57.0"
-  name: "vm-long-victoria-metrics-cluster-vmstorage"
-  namespace: "victoria-metrics"
-  annotations:
-    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
-spec:
-  serviceName: "vm-long-victoria-metrics-cluster-vmstorage"
-  selector:
-    matchLabels:
-      app: "vmstorage"
-      app.kubernetes.io/instance: "vm-long"
-      app.kubernetes.io/name: "victoria-metrics-cluster"
-  replicas: 1
-  podManagementPolicy: "OrderedReady"
-  template:
-    metadata:
-      labels:
-        app: "vmstorage"
-        app.kubernetes.io/component: "vmstorage"
-        app.kubernetes.io/instance: "vm-long"
-        app.kubernetes.io/managed-by: "Helm"
-        app.kubernetes.io/name: "victoria-metrics-cluster"
-    spec:
-      containers:
-        - name: "vmstorage"
-          image: "victoriametrics/vmstorage:v1.158.0-cluster"
-          imagePullPolicy: "IfNotPresent"
-          args:
-            - "--envflag.enable"
-            - "--envflag.prefix=VM_"
-            - "--httpListenAddr=:8482"
-            - "--loggerFormat=json"
-            - "--retentionPeriod=100y"
-            - "--storageDataPath=/storage"
+          name: vmselect
           ports:
-            - name: "http"
-              containerPort: 8482
-            - name: "vminsert"
-              containerPort: 8400
-            - name: "vmselect"
-              containerPort: 8401
+            - containerPort: 8481
+              name: http
+            - containerPort: 8401
+              name: clusternative
+              protocol: TCP
           readinessProbe:
             failureThreshold: 10
             httpGet:
-              path: "/health"
-              port: "http"
-              scheme: "HTTP"
+              path: /health
+              port: http
+              scheme: HTTP
             initialDelaySeconds: 5
             periodSeconds: 5
             timeoutSeconds: 5
           resources:
             limits:
-              memory: "2Gi"
+              memory: 1Gi
             requests:
-              cpu: "50m"
-              memory: "512Mi"
+              cpu: 100m
+              memory: 256Mi
+          securityContext: {}
           volumeMounts:
-            - name: "vmstorage-volume"
-              mountPath: "/storage"
-      serviceAccountName: "vm-long-victoria-metrics-cluster"
-      automountServiceAccountToken: true
+            - mountPath: /cache
+              name: cache-volume
+      securityContext: {}
+      serviceAccountName: vm-long-victoria-metrics-cluster
       terminationGracePeriodSeconds: 60
+      volumes:
+        - emptyDir: {}
+          name: cache-volume
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=confirm,Delete=confirm
+  labels:
+    app.kubernetes.io/component: vmstorage
+    app.kubernetes.io/instance: vm-long
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: victoria-metrics-cluster
+    app.kubernetes.io/version: v1.158.0-cluster
+    helm.sh/chart: victoria-metrics-cluster-0.57.0
+  name: vm-long-victoria-metrics-cluster-vmstorage
+  namespace: victoria-metrics
+spec:
   minReadySeconds: 5
+  podManagementPolicy: OrderedReady
+  replicas: 1
+  selector:
+    matchLabels:
+      app: vmstorage
+      app.kubernetes.io/instance: vm-long
+      app.kubernetes.io/name: victoria-metrics-cluster
+  serviceName: vm-long-victoria-metrics-cluster-vmstorage
+  template:
+    metadata:
+      labels:
+        app: vmstorage
+        app.kubernetes.io/component: vmstorage
+        app.kubernetes.io/instance: vm-long
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: victoria-metrics-cluster
+    spec:
+      automountServiceAccountToken: true
+      containers:
+        - args:
+            - --envflag.enable
+            - --envflag.prefix=VM_
+            - --httpListenAddr=:8482
+            - --loggerFormat=json
+            - --retentionPeriod=100y
+            - --storageDataPath=/storage
+          image: victoriametrics/vmstorage:v1.158.0-cluster
+          imagePullPolicy: IfNotPresent
+          name: vmstorage
+          ports:
+            - containerPort: 8482
+              name: http
+            - containerPort: 8400
+              name: vminsert
+            - containerPort: 8401
+              name: vmselect
+          readinessProbe:
+            failureThreshold: 10
+            httpGet:
+              path: /health
+              port: http
+              scheme: HTTP
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            timeoutSeconds: 5
+          resources:
+            limits:
+              memory: 2Gi
+            requests:
+              cpu: 50m
+              memory: 512Mi
+          volumeMounts:
+            - mountPath: /storage
+              name: vmstorage-volume
+      serviceAccountName: vm-long-victoria-metrics-cluster
+      terminationGracePeriodSeconds: 60
   volumeClaimTemplates:
-    - apiVersion: "v1"
-      kind: "PersistentVolumeClaim"
+    - apiVersion: v1
+      kind: PersistentVolumeClaim
       metadata:
-        name: "vmstorage-volume"
+        name: vmstorage-volume
       spec:
         accessModes:
-          - "ReadWriteOnce"
+          - ReadWriteOnce
         resources:
           requests:
-            storage: "64Gi"
-        storageClassName: "topolvm-hdd"
+            storage: 64Gi
+        storageClassName: topolvm-hdd

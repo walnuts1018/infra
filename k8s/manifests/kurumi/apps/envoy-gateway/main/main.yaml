@@ -1,595 +1,642 @@
-apiVersion: "admissionregistration.k8s.io/v1"
-kind: "ValidatingAdmissionPolicy"
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
 metadata:
   annotations:
-    gateway.networking.k8s.io/bundle-version: "v1.6.1"
-    gateway.networking.k8s.io/channel: "standard"
-  name: "safe-upgrades.gateway.networking.k8s.io"
+    gateway.networking.k8s.io/bundle-version: v1.6.1
+    gateway.networking.k8s.io/channel: standard
+  name: safe-upgrades.gateway.networking.k8s.io
 spec:
-  failurePolicy: "Fail"
+  failurePolicy: Fail
   matchConstraints:
     resourceRules:
       - apiGroups:
-          - "apiextensions.k8s.io"
+          - apiextensions.k8s.io
         apiVersions:
-          - "v1"
+          - v1
         operations:
-          - "CREATE"
-          - "UPDATE"
+          - CREATE
+          - UPDATE
         resources:
-          - "*"
+          - '*'
   validations:
-    - expression: "object.spec.group != 'gateway.networking.k8s.io' || oldObject == null || ( has(object.metadata.annotations) && object.metadata.annotations.exists(k, k == 'gateway.networking.k8s.io/channel') && object.metadata.annotations['gateway.networking.k8s.io/channel'] == 'standard' ) || ( oldObject != null && has(oldObject.metadata.annotations) && oldObject.metadata.annotations.exists(k, k == 'gateway.networking.k8s.io/channel') && oldObject.metadata.annotations['gateway.networking.k8s.io/channel'] == 'experimental' )"
-      message: "Installing experimental CRDs on top of standard channel CRDs is prohibited by default. Uninstall ValidatingAdmissionPolicy safe-upgrades.gateway.networking.k8s.io to install experimental CRDs on top of standard channel CRDs."
-      reason: "Invalid"
-    - expression: "object.spec.group != 'gateway.networking.k8s.io' ||\n(has(object.metadata.annotations) && object.metadata.annotations.exists(k, k == 'gateway.networking.k8s.io/bundle-version') &&\n(object.metadata.annotations['gateway.networking.k8s.io/bundle-version'] == 'v0.0.0-dev' ||\n(object.metadata.annotations['gateway.networking.k8s.io/bundle-version'].startsWith('v1.') &&\n !matches(object.metadata.annotations['gateway.networking.k8s.io/bundle-version'], '^v1\\\\.[0-4](\\\\.|$)'))))\n"
-      message: "Installing CRDs with version other than v0.0.0-dev or v1.5+ is prohibited by default. Uninstall ValidatingAdmissionPolicy safe-upgrades.gateway.networking.k8s.io to install other versions."
-      reason: "Invalid"
+    - expression: object.spec.group != 'gateway.networking.k8s.io' || oldObject == null || ( has(object.metadata.annotations) && object.metadata.annotations.exists(k, k == 'gateway.networking.k8s.io/channel') && object.metadata.annotations['gateway.networking.k8s.io/channel'] == 'standard' ) || ( oldObject != null && has(oldObject.metadata.annotations) && oldObject.metadata.annotations.exists(k, k == 'gateway.networking.k8s.io/channel') && oldObject.metadata.annotations['gateway.networking.k8s.io/channel'] == 'experimental' )
+      message: Installing experimental CRDs on top of standard channel CRDs is prohibited by default. Uninstall ValidatingAdmissionPolicy safe-upgrades.gateway.networking.k8s.io to install experimental CRDs on top of standard channel CRDs.
+      reason: Invalid
+    - expression: |
+        object.spec.group != 'gateway.networking.k8s.io' ||
+        (has(object.metadata.annotations) && object.metadata.annotations.exists(k, k == 'gateway.networking.k8s.io/bundle-version') &&
+        (object.metadata.annotations['gateway.networking.k8s.io/bundle-version'] == 'v0.0.0-dev' ||
+        (object.metadata.annotations['gateway.networking.k8s.io/bundle-version'].startsWith('v1.') &&
+         !matches(object.metadata.annotations['gateway.networking.k8s.io/bundle-version'], '^v1\\.[0-4](\\.|$)'))))
+      message: Installing CRDs with version other than v0.0.0-dev or v1.5+ is prohibited by default. Uninstall ValidatingAdmissionPolicy safe-upgrades.gateway.networking.k8s.io to install other versions.
+      reason: Invalid
 ---
-apiVersion: "admissionregistration.k8s.io/v1"
-kind: "ValidatingAdmissionPolicyBinding"
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
 metadata:
   annotations:
-    gateway.networking.k8s.io/bundle-version: "v1.6.1"
-    gateway.networking.k8s.io/channel: "standard"
-  name: "safe-upgrades.gateway.networking.k8s.io"
+    gateway.networking.k8s.io/bundle-version: v1.6.1
+    gateway.networking.k8s.io/channel: standard
+  name: safe-upgrades.gateway.networking.k8s.io
 spec:
-  policyName: "safe-upgrades.gateway.networking.k8s.io"
-  validationActions:
-    - "Deny"
   matchResources:
     resourceRules:
       - apiGroups:
-          - "apiextensions.k8s.io"
+          - apiextensions.k8s.io
         apiVersions:
-          - "v1"
-        resources:
-          - "customresourcedefinitions"
+          - v1
         operations:
-          - "CREATE"
-          - "UPDATE"
+          - CREATE
+          - UPDATE
+        resources:
+          - customresourcedefinitions
+  policyName: safe-upgrades.gateway.networking.k8s.io
+  validationActions:
+    - Deny
 ---
-apiVersion: "v1"
-kind: "ConfigMap"
-metadata:
-  name: "envoy-gateway-config"
-  namespace: "envoy-gateway-system"
-  labels:
-    helm.sh/chart: "gateway-helm-1.10.1"
-    app.kubernetes.io/name: "gateway-helm"
-    app.kubernetes.io/instance: "envoy-gateway"
-    app.kubernetes.io/version: "v1.10.1"
-    app.kubernetes.io/managed-by: "Helm"
+apiVersion: v1
 data:
-  envoy-gateway.yaml: "apiVersion: gateway.envoyproxy.io/v1alpha1\nkind: EnvoyGateway\nextensionApis:\n  enableBackend: true\n  enableEnvoyPatchPolicy: true\ngateway:\n  controllerName: gateway.envoyproxy.io/gatewayclass-controller\nlogging:\n  level:\n    default: info\nprovider:\n  kubernetes:\n    rateLimitDeployment:\n      container:\n        env:\n        - name: REDIS_TLS\n          value: \"false\"\n        image: docker.io/envoyproxy/ratelimit:a7a61514\n        resources:\n          limits:\n            cpu: 500m\n            memory: 512Mi\n          requests:\n            cpu: 2m\n            memory: 20Mi\n      patch:\n        type: StrategicMerge\n        value:\n          spec:\n            template:\n              spec:\n                containers:\n                - imagePullPolicy: IfNotPresent\n                  name: envoy-ratelimit\n    shutdownManager:\n      image: docker.io/envoyproxy/gateway:v1.10.1\n  type: Kubernetes\nrateLimit:\n  backend:\n    redis:\n      url: valkey-envoy-gateway-valkey.envoy-gateway-system.svc.cluster.local:6379\n    type: Redis\n"
----
-apiVersion: "apps/v1"
-kind: "Deployment"
+  envoy-gateway.yaml: |
+    apiVersion: gateway.envoyproxy.io/v1alpha1
+    kind: EnvoyGateway
+    extensionApis:
+      enableBackend: true
+      enableEnvoyPatchPolicy: true
+    gateway:
+      controllerName: gateway.envoyproxy.io/gatewayclass-controller
+    logging:
+      level:
+        default: info
+    provider:
+      kubernetes:
+        rateLimitDeployment:
+          container:
+            env:
+            - name: REDIS_TLS
+              value: "false"
+            image: docker.io/envoyproxy/ratelimit:a7a61514
+            resources:
+              limits:
+                cpu: 500m
+                memory: 512Mi
+              requests:
+                cpu: 2m
+                memory: 20Mi
+          patch:
+            type: StrategicMerge
+            value:
+              spec:
+                template:
+                  spec:
+                    containers:
+                    - imagePullPolicy: IfNotPresent
+                      name: envoy-ratelimit
+        shutdownManager:
+          image: docker.io/envoyproxy/gateway:v1.10.1
+      type: Kubernetes
+    rateLimit:
+      backend:
+        redis:
+          url: valkey-envoy-gateway-valkey.envoy-gateway-system.svc.cluster.local:6379
+        type: Redis
+kind: ConfigMap
 metadata:
-  name: "envoy-gateway"
-  namespace: "envoy-gateway-system"
   labels:
-    control-plane: "envoy-gateway"
-    helm.sh/chart: "gateway-helm-1.10.1"
-    app.kubernetes.io/name: "gateway-helm"
-    app.kubernetes.io/instance: "envoy-gateway"
-    app.kubernetes.io/version: "v1.10.1"
-    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/instance: envoy-gateway
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: gateway-helm
+    app.kubernetes.io/version: v1.10.1
+    helm.sh/chart: gateway-helm-1.10.1
+  name: envoy-gateway-config
+  namespace: envoy-gateway-system
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app.kubernetes.io/instance: envoy-gateway
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: gateway-helm
+    app.kubernetes.io/version: v1.10.1
+    control-plane: envoy-gateway
+    helm.sh/chart: gateway-helm-1.10.1
+  name: envoy-gateway
+  namespace: envoy-gateway-system
 spec:
   replicas: 1
   selector:
     matchLabels:
-      control-plane: "envoy-gateway"
-      app.kubernetes.io/name: "gateway-helm"
-      app.kubernetes.io/instance: "envoy-gateway"
+      app.kubernetes.io/instance: envoy-gateway
+      app.kubernetes.io/name: gateway-helm
+      control-plane: envoy-gateway
   template:
     metadata:
       annotations:
         prometheus.io/port: "19001"
         prometheus.io/scrape: "true"
       labels:
-        control-plane: "envoy-gateway"
-        app.kubernetes.io/name: "gateway-helm"
-        app.kubernetes.io/instance: "envoy-gateway"
+        app.kubernetes.io/instance: envoy-gateway
+        app.kubernetes.io/name: gateway-helm
+        control-plane: envoy-gateway
     spec:
       automountServiceAccountToken: true
-      securityContext:
-        fsGroup: 65532
-        runAsGroup: 65532
-        runAsNonRoot: true
-        runAsUser: 65532
-        seccompProfile:
-          type: "RuntimeDefault"
       containers:
         - args:
-            - "server"
-            - "--config-path=/config/envoy-gateway.yaml"
+            - server
+            - --config-path=/config/envoy-gateway.yaml
           env:
-            - name: "ENVOY_GATEWAY_NAMESPACE"
+            - name: ENVOY_GATEWAY_NAMESPACE
               valueFrom:
                 fieldRef:
-                  apiVersion: "v1"
-                  fieldPath: "metadata.namespace"
-            - name: "ENVOY_GATEWAY_SERVICE_ACCOUNT"
+                  apiVersion: v1
+                  fieldPath: metadata.namespace
+            - name: ENVOY_GATEWAY_SERVICE_ACCOUNT
               valueFrom:
                 fieldRef:
-                  apiVersion: "v1"
-                  fieldPath: "spec.serviceAccountName"
-            - name: "ENVOY_GATEWAY_FULLNAME"
-              value: "envoy-gateway-gateway-helm"
-            - name: "KUBERNETES_CLUSTER_DOMAIN"
-              value: "cluster.local"
-          image: "docker.io/envoyproxy/gateway:v1.10.1"
-          imagePullPolicy: "IfNotPresent"
-          startupProbe:
-            failureThreshold: 30
-            httpGet:
-              path: "/healthz"
-              port: 8081
-            periodSeconds: 1
-            successThreshold: 1
-            timeoutSeconds: 1
+                  apiVersion: v1
+                  fieldPath: spec.serviceAccountName
+            - name: ENVOY_GATEWAY_FULLNAME
+              value: envoy-gateway-gateway-helm
+            - name: KUBERNETES_CLUSTER_DOMAIN
+              value: cluster.local
+          image: docker.io/envoyproxy/gateway:v1.10.1
+          imagePullPolicy: IfNotPresent
           livenessProbe:
             httpGet:
-              path: "/healthz"
+              path: /healthz
               port: 8081
             periodSeconds: 20
             successThreshold: 1
             timeoutSeconds: 1
-          name: "envoy-gateway"
+          name: envoy-gateway
           ports:
             - containerPort: 18000
-              name: "grpc"
+              name: grpc
             - containerPort: 18001
-              name: "ratelimit"
+              name: ratelimit
             - containerPort: 18002
-              name: "wasm"
+              name: wasm
             - containerPort: 19001
-              name: "metrics"
-            - name: "webhook"
-              containerPort: 9443
+              name: metrics
+            - containerPort: 9443
+              name: webhook
           readinessProbe:
             httpGet:
-              path: "/readyz"
+              path: /readyz
               port: 8081
             periodSeconds: 10
             successThreshold: 1
             timeoutSeconds: 1
           resources:
             limits:
-              memory: "1Gi"
+              memory: 1Gi
             requests:
-              cpu: "2m"
-              memory: "115Mi"
+              cpu: 2m
+              memory: 115Mi
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
               drop:
-                - "ALL"
+                - ALL
             privileged: false
             readOnlyRootFilesystem: true
             runAsGroup: 65532
             runAsNonRoot: true
             runAsUser: 65532
             seccompProfile:
-              type: "RuntimeDefault"
+              type: RuntimeDefault
+          startupProbe:
+            failureThreshold: 30
+            httpGet:
+              path: /healthz
+              port: 8081
+            periodSeconds: 1
+            successThreshold: 1
+            timeoutSeconds: 1
           volumeMounts:
-            - mountPath: "/config"
-              name: "envoy-gateway-config"
+            - mountPath: /config
+              name: envoy-gateway-config
               readOnly: true
-            - mountPath: "/certs"
-              name: "certs"
+            - mountPath: /certs
+              name: certs
               readOnly: true
-            - mountPath: "/var/lib/eg/wasm"
-              name: "wasm-cache"
+            - mountPath: /var/lib/eg/wasm
+              name: wasm-cache
       imagePullSecrets: []
-      serviceAccountName: "envoy-gateway"
+      securityContext:
+        fsGroup: 65532
+        runAsGroup: 65532
+        runAsNonRoot: true
+        runAsUser: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccountName: envoy-gateway
       terminationGracePeriodSeconds: 10
       volumes:
         - configMap:
             defaultMode: 420
-            name: "envoy-gateway-config"
-          name: "envoy-gateway-config"
-        - name: "certs"
+            name: envoy-gateway-config
+          name: envoy-gateway-config
+        - name: certs
           secret:
-            secretName: "envoy-gateway"
-        - name: "wasm-cache"
-          emptyDir: {}
+            secretName: envoy-gateway
+        - emptyDir: {}
+          name: wasm-cache
 ---
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "ClusterRole"
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
 metadata:
   creationTimestamp: null
-  name: "envoy-gateway-gateway-helm-envoy-gateway-role"
   labels:
-    helm.sh/chart: "gateway-helm-1.10.1"
-    app.kubernetes.io/name: "gateway-helm"
-    app.kubernetes.io/instance: "envoy-gateway"
-    app.kubernetes.io/version: "v1.10.1"
-    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/instance: envoy-gateway
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: gateway-helm
+    app.kubernetes.io/version: v1.10.1
+    helm.sh/chart: gateway-helm-1.10.1
+  name: envoy-gateway-gateway-helm-envoy-gateway-role
 rules:
   - apiGroups:
       - ""
     resources:
-      - "nodes"
-      - "namespaces"
+      - nodes
+      - namespaces
     verbs:
-      - "get"
-      - "list"
-      - "watch"
+      - get
+      - list
+      - watch
   - apiGroups:
-      - "gateway.networking.k8s.io"
+      - gateway.networking.k8s.io
     resources:
-      - "gatewayclasses"
+      - gatewayclasses
     verbs:
-      - "get"
-      - "list"
-      - "patch"
-      - "update"
-      - "watch"
+      - get
+      - list
+      - patch
+      - update
+      - watch
   - apiGroups:
-      - "gateway.networking.k8s.io"
+      - gateway.networking.k8s.io
     resources:
-      - "gatewayclasses/status"
+      - gatewayclasses/status
     verbs:
-      - "update"
+      - update
   - apiGroups:
-      - "multicluster.x-k8s.io"
+      - multicluster.x-k8s.io
     resources:
-      - "serviceimports"
+      - serviceimports
     verbs:
-      - "get"
-      - "list"
-      - "watch"
-  - apiGroups:
-      - ""
-    resources:
-      - "configmaps"
-      - "secrets"
-      - "services"
-    verbs:
-      - "get"
-      - "list"
-      - "watch"
-  - apiGroups:
-      - "apps"
-    resources:
-      - "deployments"
-      - "daemonsets"
-    verbs:
-      - "get"
-      - "list"
-      - "watch"
-  - apiGroups:
-      - "discovery.k8s.io"
-    resources:
-      - "endpointslices"
-    verbs:
-      - "get"
-      - "list"
-      - "watch"
-  - apiGroups:
-      - "gateway.envoyproxy.io"
-    resources:
-      - "envoyproxies"
-      - "envoypatchpolicies"
-      - "clienttrafficpolicies"
-      - "backendtrafficpolicies"
-      - "securitypolicies"
-      - "envoyextensionpolicies"
-      - "backends"
-      - "httproutefilters"
-    verbs:
-      - "get"
-      - "list"
-      - "watch"
-  - apiGroups:
-      - "gateway.envoyproxy.io"
-    resources:
-      - "envoyproxies/status"
-      - "envoypatchpolicies/status"
-      - "clienttrafficpolicies/status"
-      - "backendtrafficpolicies/status"
-      - "securitypolicies/status"
-      - "envoyextensionpolicies/status"
-      - "backends/status"
-    verbs:
-      - "update"
-  - apiGroups:
-      - "gateway.networking.k8s.io"
-    resources:
-      - "gateways"
-      - "listenersets"
-      - "grpcroutes"
-      - "httproutes"
-      - "referencegrants"
-      - "tcproutes"
-      - "tlsroutes"
-      - "udproutes"
-      - "backendtlspolicies"
-    verbs:
-      - "get"
-      - "list"
-      - "watch"
-  - apiGroups:
-      - "gateway.networking.k8s.io"
-    resources:
-      - "gateways/status"
-      - "listenersets/status"
-      - "grpcroutes/status"
-      - "httproutes/status"
-      - "tcproutes/status"
-      - "tlsroutes/status"
-      - "udproutes/status"
-      - "backendtlspolicies/status"
-    verbs:
-      - "update"
+      - get
+      - list
+      - watch
   - apiGroups:
       - ""
     resources:
-      - "pods"
-      - "pods/binding"
+      - configmaps
+      - secrets
+      - services
     verbs:
-      - "get"
-      - "list"
-      - "patch"
-      - "update"
-      - "watch"
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - apps
+    resources:
+      - deployments
+      - daemonsets
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - discovery.k8s.io
+    resources:
+      - endpointslices
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - gateway.envoyproxy.io
+    resources:
+      - envoyproxies
+      - envoypatchpolicies
+      - clienttrafficpolicies
+      - backendtrafficpolicies
+      - securitypolicies
+      - envoyextensionpolicies
+      - backends
+      - httproutefilters
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - gateway.envoyproxy.io
+    resources:
+      - envoyproxies/status
+      - envoypatchpolicies/status
+      - clienttrafficpolicies/status
+      - backendtrafficpolicies/status
+      - securitypolicies/status
+      - envoyextensionpolicies/status
+      - backends/status
+    verbs:
+      - update
+  - apiGroups:
+      - gateway.networking.k8s.io
+    resources:
+      - gateways
+      - listenersets
+      - grpcroutes
+      - httproutes
+      - referencegrants
+      - tcproutes
+      - tlsroutes
+      - udproutes
+      - backendtlspolicies
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - gateway.networking.k8s.io
+    resources:
+      - gateways/status
+      - listenersets/status
+      - grpcroutes/status
+      - httproutes/status
+      - tcproutes/status
+      - tlsroutes/status
+      - udproutes/status
+      - backendtlspolicies/status
+    verbs:
+      - update
+  - apiGroups:
+      - ""
+    resources:
+      - pods
+      - pods/binding
+    verbs:
+      - get
+      - list
+      - patch
+      - update
+      - watch
 ---
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "ClusterRoleBinding"
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
 metadata:
-  name: "envoy-gateway-gateway-helm-envoy-gateway-rolebinding"
   labels:
-    helm.sh/chart: "gateway-helm-1.10.1"
-    app.kubernetes.io/name: "gateway-helm"
-    app.kubernetes.io/instance: "envoy-gateway"
-    app.kubernetes.io/version: "v1.10.1"
-    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/instance: envoy-gateway
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: gateway-helm
+    app.kubernetes.io/version: v1.10.1
+    helm.sh/chart: gateway-helm-1.10.1
+  name: envoy-gateway-gateway-helm-envoy-gateway-rolebinding
 roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "ClusterRole"
-  name: "envoy-gateway-gateway-helm-envoy-gateway-role"
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: envoy-gateway-gateway-helm-envoy-gateway-role
 subjects:
-  - kind: "ServiceAccount"
-    name: "envoy-gateway"
-    namespace: "envoy-gateway-system"
+  - kind: ServiceAccount
+    name: envoy-gateway
+    namespace: envoy-gateway-system
 ---
-apiVersion: "v1"
-kind: "Service"
+apiVersion: v1
+kind: Service
 metadata:
-  name: "envoy-gateway"
-  namespace: "envoy-gateway-system"
   labels:
-    control-plane: "envoy-gateway"
-    helm.sh/chart: "gateway-helm-1.10.1"
-    app.kubernetes.io/name: "gateway-helm"
-    app.kubernetes.io/instance: "envoy-gateway"
-    app.kubernetes.io/version: "v1.10.1"
-    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/instance: envoy-gateway
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: gateway-helm
+    app.kubernetes.io/version: v1.10.1
+    control-plane: envoy-gateway
+    helm.sh/chart: gateway-helm-1.10.1
+  name: envoy-gateway
+  namespace: envoy-gateway-system
 spec:
-  type: "ClusterIP"
-  selector:
-    control-plane: "envoy-gateway"
-    app.kubernetes.io/name: "gateway-helm"
-    app.kubernetes.io/instance: "envoy-gateway"
   ports:
-    - name: "grpc"
+    - name: grpc
       port: 18000
       targetPort: 18000
-    - name: "ratelimit"
+    - name: ratelimit
       port: 18001
       targetPort: 18001
-    - name: "wasm"
+    - name: wasm
       port: 18002
       targetPort: 18002
-    - name: "metrics"
+    - name: metrics
       port: 19001
       targetPort: 19001
-    - name: "webhook"
+    - name: webhook
       port: 9443
       targetPort: 9443
+  selector:
+    app.kubernetes.io/instance: envoy-gateway
+    app.kubernetes.io/name: gateway-helm
+    control-plane: envoy-gateway
+  type: ClusterIP
 ---
-apiVersion: "v1"
-kind: "ServiceAccount"
+apiVersion: v1
 automountServiceAccountToken: false
+kind: ServiceAccount
 metadata:
-  name: "envoy-gateway"
-  namespace: "envoy-gateway-system"
   labels:
-    helm.sh/chart: "gateway-helm-1.10.1"
-    app.kubernetes.io/name: "gateway-helm"
-    app.kubernetes.io/instance: "envoy-gateway"
-    app.kubernetes.io/version: "v1.10.1"
-    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/instance: envoy-gateway
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: gateway-helm
+    app.kubernetes.io/version: v1.10.1
+    helm.sh/chart: gateway-helm-1.10.1
+  name: envoy-gateway
+  namespace: envoy-gateway-system
 ---
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "Role"
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
 metadata:
-  name: "envoy-gateway-gateway-helm-infra-manager"
-  namespace: "envoy-gateway-system"
   labels:
-    helm.sh/chart: "gateway-helm-1.10.1"
-    app.kubernetes.io/name: "gateway-helm"
-    app.kubernetes.io/instance: "envoy-gateway"
-    app.kubernetes.io/version: "v1.10.1"
-    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/instance: envoy-gateway
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: gateway-helm
+    app.kubernetes.io/version: v1.10.1
+    helm.sh/chart: gateway-helm-1.10.1
+  name: envoy-gateway-gateway-helm-infra-manager
+  namespace: envoy-gateway-system
 rules:
   - apiGroups:
       - ""
     resources:
-      - "serviceaccounts"
-      - "services"
-      - "configmaps"
+      - serviceaccounts
+      - services
+      - configmaps
     verbs:
-      - "create"
-      - "get"
-      - "list"
-      - "delete"
-      - "deletecollection"
-      - "patch"
-      - "watch"
+      - create
+      - get
+      - list
+      - delete
+      - deletecollection
+      - patch
+      - watch
   - apiGroups:
-      - "apps"
+      - apps
     resources:
-      - "deployments"
-      - "daemonsets"
+      - deployments
+      - daemonsets
     verbs:
-      - "create"
-      - "get"
-      - "list"
-      - "delete"
-      - "deletecollection"
-      - "patch"
-      - "watch"
+      - create
+      - get
+      - list
+      - delete
+      - deletecollection
+      - patch
+      - watch
   - apiGroups:
-      - "autoscaling"
+      - autoscaling
     resources:
-      - "horizontalpodautoscalers"
+      - horizontalpodautoscalers
     verbs:
-      - "create"
-      - "get"
-      - "list"
-      - "delete"
-      - "deletecollection"
-      - "patch"
-      - "watch"
+      - create
+      - get
+      - list
+      - delete
+      - deletecollection
+      - patch
+      - watch
   - apiGroups:
-      - "policy"
+      - policy
     resources:
-      - "poddisruptionbudgets"
+      - poddisruptionbudgets
     verbs:
-      - "create"
-      - "get"
-      - "list"
-      - "delete"
-      - "deletecollection"
-      - "patch"
-      - "watch"
+      - create
+      - get
+      - list
+      - delete
+      - deletecollection
+      - patch
+      - watch
   - apiGroups:
-      - "certificates.k8s.io"
+      - certificates.k8s.io
     resources:
-      - "clustertrustbundles"
+      - clustertrustbundles
     verbs:
-      - "list"
-      - "get"
-      - "watch"
+      - list
+      - get
+      - watch
 ---
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "RoleBinding"
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
 metadata:
-  name: "envoy-gateway-gateway-helm-infra-manager"
-  namespace: "envoy-gateway-system"
   labels:
-    helm.sh/chart: "gateway-helm-1.10.1"
-    app.kubernetes.io/name: "gateway-helm"
-    app.kubernetes.io/instance: "envoy-gateway"
-    app.kubernetes.io/version: "v1.10.1"
-    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/instance: envoy-gateway
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: gateway-helm
+    app.kubernetes.io/version: v1.10.1
+    helm.sh/chart: gateway-helm-1.10.1
+  name: envoy-gateway-gateway-helm-infra-manager
+  namespace: envoy-gateway-system
 roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "Role"
-  name: "envoy-gateway-gateway-helm-infra-manager"
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: envoy-gateway-gateway-helm-infra-manager
 subjects:
-  - kind: "ServiceAccount"
-    name: "envoy-gateway"
-    namespace: "envoy-gateway-system"
+  - kind: ServiceAccount
+    name: envoy-gateway
+    namespace: envoy-gateway-system
 ---
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "Role"
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
 metadata:
-  name: "envoy-gateway-gateway-helm-leader-election-role"
-  namespace: "envoy-gateway-system"
   labels:
-    helm.sh/chart: "gateway-helm-1.10.1"
-    app.kubernetes.io/name: "gateway-helm"
-    app.kubernetes.io/instance: "envoy-gateway"
-    app.kubernetes.io/version: "v1.10.1"
-    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/instance: envoy-gateway
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: gateway-helm
+    app.kubernetes.io/version: v1.10.1
+    helm.sh/chart: gateway-helm-1.10.1
+  name: envoy-gateway-gateway-helm-leader-election-role
+  namespace: envoy-gateway-system
 rules:
   - apiGroups:
       - ""
     resources:
-      - "configmaps"
+      - configmaps
     verbs:
-      - "get"
-      - "list"
-      - "watch"
-      - "create"
-      - "update"
-      - "patch"
-      - "delete"
+      - get
+      - list
+      - watch
+      - create
+      - update
+      - patch
+      - delete
   - apiGroups:
-      - "coordination.k8s.io"
+      - coordination.k8s.io
     resources:
-      - "leases"
+      - leases
     verbs:
-      - "get"
-      - "list"
-      - "watch"
-      - "create"
-      - "update"
-      - "patch"
-      - "delete"
+      - get
+      - list
+      - watch
+      - create
+      - update
+      - patch
+      - delete
   - apiGroups:
       - ""
     resources:
-      - "events"
+      - events
     verbs:
-      - "create"
-      - "patch"
+      - create
+      - patch
 ---
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "RoleBinding"
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
 metadata:
-  name: "envoy-gateway-gateway-helm-leader-election-rolebinding"
-  namespace: "envoy-gateway-system"
   labels:
-    helm.sh/chart: "gateway-helm-1.10.1"
-    app.kubernetes.io/name: "gateway-helm"
-    app.kubernetes.io/instance: "envoy-gateway"
-    app.kubernetes.io/version: "v1.10.1"
-    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/instance: envoy-gateway
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: gateway-helm
+    app.kubernetes.io/version: v1.10.1
+    helm.sh/chart: gateway-helm-1.10.1
+  name: envoy-gateway-gateway-helm-leader-election-rolebinding
+  namespace: envoy-gateway-system
 roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "Role"
-  name: "envoy-gateway-gateway-helm-leader-election-role"
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: envoy-gateway-gateway-helm-leader-election-role
 subjects:
-  - kind: "ServiceAccount"
-    name: "envoy-gateway"
-    namespace: "envoy-gateway-system"
+  - kind: ServiceAccount
+    name: envoy-gateway
+    namespace: envoy-gateway-system
 ---
-apiVersion: "valkey.io/v1alpha1"
-kind: "ValkeyCluster"
+apiVersion: valkey.io/v1alpha1
+kind: ValkeyCluster
 metadata:
-  name: "envoy-gateway-valkey"
-  namespace: "envoy-gateway-system"
   annotations:
-    argocd.argoproj.io/sync-options: "SkipDryRunOnMissingResource=true"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
   labels:
-    app: "envoy-gateway-valkey"
-    app.kubernetes.io/name: "envoy-gateway-valkey"
+    app: envoy-gateway-valkey
+    app.kubernetes.io/name: envoy-gateway-valkey
+  name: envoy-gateway-valkey
+  namespace: envoy-gateway-system
 spec:
   acl:
     users:
-      - name: "default"
+      - name: default
         password:
-          type: "Any"
-        permissions: "+@all ~* &*"
+          type: Any
+        permissions: +@all ~* &*
   replicasPerShard: 0
   resources:
     limits:
       cpu: "1"
-      memory: "1Gi"
+      memory: 1Gi
     requests:
-      cpu: "5m"
-      memory: "5Mi"
+      cpu: 5m
+      memory: 5Mi
   scheduling:
     affinity:
       nodeAffinity:
         requiredDuringSchedulingIgnoredDuringExecution:
           nodeSelectorTerms:
             - matchExpressions:
-                - key: "storage.walnuts.dev/slow"
-                  operator: "DoesNotExist"
+                - key: storage.walnuts.dev/slow
+                  operator: DoesNotExist
   shards: 1

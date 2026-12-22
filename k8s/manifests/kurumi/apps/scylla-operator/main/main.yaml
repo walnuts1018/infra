@@ -1,839 +1,839 @@
-apiVersion: "cert-manager.io/v1"
-kind: "Certificate"
+apiVersion: cert-manager.io/v1
+kind: Certificate
 metadata:
-  name: "scylla-operator-serving-cert"
-  namespace: "scylla-operator"
+  name: scylla-operator-serving-cert
+  namespace: scylla-operator
 spec:
   dnsNames:
-    - "scylla-operator-webhook.scylla-operator.svc"
+    - scylla-operator-webhook.scylla-operator.svc
   issuerRef:
-    kind: "Issuer"
-    name: "scylla-operator-selfsigned-issuer"
-  secretName: "scylla-operator-serving-cert"
+    kind: Issuer
+    name: scylla-operator-selfsigned-issuer
+  secretName: scylla-operator-serving-cert
 ---
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "ClusterRoleBinding"
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
 metadata:
-  name: "scylladb:controller:operator"
+  name: scylladb:controller:operator
 roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "ClusterRole"
-  name: "scylladb:controller:operator"
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: scylladb:controller:operator
 subjects:
-  - kind: "ServiceAccount"
-    name: "scylla-operator"
-    namespace: "scylla-operator"
+  - kind: ServiceAccount
+    name: scylla-operator
+    namespace: scylla-operator
 ---
-kind: "ClusterRole"
-apiVersion: "rbac.authorization.k8s.io/v1"
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
 metadata:
-  name: "scyllacluster-edit"
   labels:
     rbac.authorization.k8s.io/aggregate-to-admin: "true"
     rbac.authorization.k8s.io/aggregate-to-edit: "true"
+  name: scyllacluster-edit
 rules:
   - apiGroups:
-      - "scylla.scylladb.com"
+      - scylla.scylladb.com
     resources:
-      - "scyllaclusters"
-      - "scylladbmonitorings"
-      - "scylladbdatacenters"
-      - "scylladbmanagerclusterregistrations"
-      - "scylladbmanagertasks"
+      - scyllaclusters
+      - scylladbmonitorings
+      - scylladbdatacenters
+      - scylladbmanagerclusterregistrations
+      - scylladbmanagertasks
     verbs:
-      - "create"
-      - "patch"
-      - "update"
-      - "delete"
-      - "deletecollection"
+      - create
+      - patch
+      - update
+      - delete
+      - deletecollection
 ---
-apiVersion: "cert-manager.io/v1"
-kind: "Issuer"
+apiVersion: cert-manager.io/v1
+kind: Issuer
 metadata:
-  name: "scylla-operator-selfsigned-issuer"
-  namespace: "scylla-operator"
+  name: scylla-operator-selfsigned-issuer
+  namespace: scylla-operator
 spec:
   selfSigned: {}
 ---
-apiVersion: "admissionregistration.k8s.io/v1"
-kind: "MutatingWebhookConfiguration"
+apiVersion: admissionregistration.k8s.io/v1
+kind: MutatingWebhookConfiguration
 metadata:
   annotations:
-    cert-manager.io/inject-ca-from: "scylla-operator/scylla-operator-serving-cert"
-  name: "scylla-operator"
+    cert-manager.io/inject-ca-from: scylla-operator/scylla-operator-serving-cert
+  name: scylla-operator
 webhooks:
-  - name: "mutating.webhook.scylla.scylladb.com"
+  - admissionReviewVersions:
+      - v1
     clientConfig:
       service:
-        name: "scylla-operator-webhook"
-        namespace: "scylla-operator"
-        path: "/mutate"
-    admissionReviewVersions:
-      - "v1"
-    sideEffects: "None"
-    failurePolicy: "Fail"
+        name: scylla-operator-webhook
+        namespace: scylla-operator
+        path: /mutate
+    failurePolicy: Fail
+    name: mutating.webhook.scylla.scylladb.com
     rules:
       - apiGroups:
-          - "scylla.scylladb.com"
+          - scylla.scylladb.com
         apiVersions:
-          - "v1"
+          - v1
         operations:
-          - "CREATE"
+          - CREATE
         resources:
-          - "scyllaclusters"
+          - scyllaclusters
       - apiGroups:
-          - "scylla.scylladb.com"
+          - scylla.scylladb.com
         apiVersions:
-          - "v1alpha1"
+          - v1alpha1
         operations:
-          - "CREATE"
+          - CREATE
         resources:
-          - "scylladbdatacenters"
+          - scylladbdatacenters
+    sideEffects: None
 ---
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "ClusterRole"
-metadata:
-  name: "scylladb:controller:operator"
 aggregationRule:
   clusterRoleSelectors:
     - matchLabels:
         rbac.operator.scylladb.com/aggregate-to-scylla-operator: "true"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "ClusterRole"
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
 metadata:
-  name: "scylladb:controller:aggregate-to-operator"
+  name: scylladb:controller:operator
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
   labels:
     rbac.operator.scylladb.com/aggregate-to-scylla-operator: "true"
+  name: scylladb:controller:aggregate-to-operator
 rules:
   - apiGroups:
       - ""
     resources:
-      - "events"
+      - events
     verbs:
-      - "create"
-      - "patch"
-      - "update"
+      - create
+      - patch
+      - update
   - apiGroups:
       - ""
     resources:
-      - "nodes"
-      - "endpoints"
+      - nodes
+      - endpoints
     verbs:
-      - "get"
-      - "list"
-      - "watch"
+      - get
+      - list
+      - watch
   - apiGroups:
       - ""
     resources:
-      - "persistentvolumeclaims"
+      - persistentvolumeclaims
     verbs:
-      - "delete"
-      - "get"
-      - "list"
-      - "patch"
-      - "update"
-      - "watch"
-      - "patch"
+      - delete
+      - get
+      - list
+      - patch
+      - update
+      - watch
+      - patch
   - apiGroups:
       - ""
     resources:
-      - "persistentvolumes"
+      - persistentvolumes
     verbs:
-      - "get"
-      - "list"
-      - "watch"
+      - get
+      - list
+      - watch
   - apiGroups:
       - ""
     resources:
-      - "pods"
+      - pods
     verbs:
-      - "delete"
-      - "get"
-      - "list"
-      - "watch"
-      - "patch"
-      - "update"
+      - delete
+      - get
+      - list
+      - watch
+      - patch
+      - update
   - apiGroups:
       - ""
     resources:
-      - "pods/eviction"
+      - pods/eviction
     verbs:
-      - "create"
+      - create
   - apiGroups:
       - ""
     resources:
-      - "configmaps"
-      - "endpoints"
-      - "endpoints/restricted"
-      - "namespaces"
-      - "secrets"
-      - "serviceaccounts"
-      - "services"
+      - configmaps
+      - endpoints
+      - endpoints/restricted
+      - namespaces
+      - secrets
+      - serviceaccounts
+      - services
     verbs:
-      - "create"
-      - "delete"
-      - "get"
-      - "list"
-      - "patch"
-      - "update"
-      - "watch"
+      - create
+      - delete
+      - get
+      - list
+      - patch
+      - update
+      - watch
   - apiGroups:
-      - "apps"
+      - apps
     resources:
-      - "statefulsets"
-      - "daemonsets"
-      - "deployments"
+      - statefulsets
+      - daemonsets
+      - deployments
     verbs:
-      - "create"
-      - "get"
-      - "list"
-      - "watch"
-      - "update"
-      - "patch"
-      - "delete"
+      - create
+      - get
+      - list
+      - watch
+      - update
+      - patch
+      - delete
   - apiGroups:
-      - "apps"
+      - apps
     resources:
-      - "statefulsets/scale"
+      - statefulsets/scale
     verbs:
-      - "update"
+      - update
   - apiGroups:
-      - "scylla.scylladb.com"
+      - scylla.scylladb.com
     resources:
-      - "scyllaclusters"
-      - "scylladbmonitorings"
-      - "scylladbdatacenters"
-      - "scylladbmanagerclusterregistrations"
-      - "scylladbmanagertasks"
-      - "scylladbdatacenternodesstatusreports"
+      - scyllaclusters
+      - scylladbmonitorings
+      - scylladbdatacenters
+      - scylladbmanagerclusterregistrations
+      - scylladbmanagertasks
+      - scylladbdatacenternodesstatusreports
     verbs:
-      - "create"
-      - "delete"
-      - "get"
-      - "list"
-      - "patch"
-      - "update"
-      - "watch"
+      - create
+      - delete
+      - get
+      - list
+      - patch
+      - update
+      - watch
   - apiGroups:
-      - "scylla.scylladb.com"
+      - scylla.scylladb.com
     resources:
-      - "scyllaclusters/status"
-      - "scylladbmonitorings/status"
-      - "scylladbdatacenters/status"
-      - "scylladbmanagerclusterregistrations/status"
-      - "scylladbmanagertasks/status"
+      - scyllaclusters/status
+      - scylladbmonitorings/status
+      - scylladbdatacenters/status
+      - scylladbmanagerclusterregistrations/status
+      - scylladbmanagertasks/status
     verbs:
-      - "get"
-      - "list"
-      - "patch"
-      - "update"
-      - "watch"
+      - get
+      - list
+      - patch
+      - update
+      - watch
   - apiGroups:
-      - "coordination.k8s.io"
+      - coordination.k8s.io
     resources:
-      - "leases"
+      - leases
     verbs:
-      - "create"
-      - "delete"
-      - "get"
-      - "list"
-      - "patch"
-      - "update"
-      - "watch"
+      - create
+      - delete
+      - get
+      - list
+      - patch
+      - update
+      - watch
   - apiGroups:
-      - "policy"
+      - policy
     resources:
-      - "poddisruptionbudgets"
+      - poddisruptionbudgets
     verbs:
-      - "create"
-      - "delete"
-      - "get"
-      - "list"
-      - "patch"
-      - "update"
-      - "watch"
+      - create
+      - delete
+      - get
+      - list
+      - patch
+      - update
+      - watch
   - apiGroups:
-      - "scylla.scylladb.com"
+      - scylla.scylladb.com
     resources:
-      - "nodeconfigs"
+      - nodeconfigs
     verbs:
-      - "create"
-      - "delete"
-      - "get"
-      - "list"
-      - "patch"
-      - "update"
-      - "watch"
+      - create
+      - delete
+      - get
+      - list
+      - patch
+      - update
+      - watch
   - apiGroups:
-      - "rbac.authorization.k8s.io"
+      - rbac.authorization.k8s.io
     resources:
-      - "clusterroles"
-      - "clusterrolebindings"
-      - "roles"
-      - "rolebindings"
+      - clusterroles
+      - clusterrolebindings
+      - roles
+      - rolebindings
     verbs:
-      - "create"
-      - "delete"
-      - "get"
-      - "list"
-      - "patch"
-      - "update"
-      - "watch"
+      - create
+      - delete
+      - get
+      - list
+      - patch
+      - update
+      - watch
   - apiGroups:
-      - "scylla.scylladb.com"
+      - scylla.scylladb.com
     resources:
-      - "nodeconfigs/status"
+      - nodeconfigs/status
     verbs:
-      - "create"
-      - "delete"
-      - "get"
-      - "list"
-      - "patch"
-      - "update"
-      - "watch"
+      - create
+      - delete
+      - get
+      - list
+      - patch
+      - update
+      - watch
   - apiGroups:
-      - "batch"
+      - batch
     resources:
-      - "jobs"
+      - jobs
     verbs:
-      - "create"
-      - "delete"
-      - "get"
-      - "list"
-      - "patch"
-      - "update"
-      - "watch"
+      - create
+      - delete
+      - get
+      - list
+      - patch
+      - update
+      - watch
   - apiGroups:
-      - "scylla.scylladb.com"
+      - scylla.scylladb.com
     resources:
-      - "scyllaoperatorconfigs"
-      - "scyllaoperatorconfigs/status"
+      - scyllaoperatorconfigs
+      - scyllaoperatorconfigs/status
     verbs:
-      - "create"
-      - "delete"
-      - "get"
-      - "list"
-      - "patch"
-      - "update"
-      - "watch"
+      - create
+      - delete
+      - get
+      - list
+      - patch
+      - update
+      - watch
   - apiGroups:
-      - "networking.k8s.io"
+      - networking.k8s.io
     resources:
-      - "ingresses"
+      - ingresses
     verbs:
-      - "create"
-      - "delete"
-      - "get"
-      - "list"
-      - "patch"
-      - "update"
-      - "watch"
+      - create
+      - delete
+      - get
+      - list
+      - patch
+      - update
+      - watch
   - apiGroups:
-      - "monitoring.coreos.com"
+      - monitoring.coreos.com
     resources:
-      - "prometheuses"
-      - "prometheusrules"
-      - "servicemonitors"
+      - prometheuses
+      - prometheusrules
+      - servicemonitors
     verbs:
-      - "get"
-      - "list"
-      - "watch"
-      - "create"
-      - "patch"
-      - "update"
-      - "delete"
-  - apiGroups:
-      - ""
-    resources:
-      - "configmaps/finalizers"
-      - "secrets/finalizers"
-      - "pods/finalizers"
-    verbs:
-      - "update"
-  - apiGroups:
-      - "apps"
-    resources:
-      - "daemonsets/finalizers"
-    verbs:
-      - "update"
-  - apiGroups:
-      - "scylla.scylladb.com"
-    resources:
-      - "scyllaclusters/finalizers"
-      - "scylladbdatacenters/finalizers"
-      - "scylladbmonitorings/finalizers"
-      - "scylladbmanagerclusterregistrations/finalizers"
-      - "scylladbmanagertasks/finalizers"
-      - "scylladbdatacenternodesstatusreports/finalizers"
-    verbs:
-      - "update"
-  - apiGroups:
-      - "policy"
-    resources:
-      - "poddisruptionbudgets/finalizers"
-    verbs:
-      - "update"
-  - apiGroups:
-      - "scylla.scylladb.com"
-    resources:
-      - "nodeconfigs/finalizers"
-    verbs:
-      - "update"
+      - get
+      - list
+      - watch
+      - create
+      - patch
+      - update
+      - delete
   - apiGroups:
       - ""
     resources:
-      - "configmaps/finalizers"
-      - "secrets/finalizers"
-      - "pods/finalizers"
+      - configmaps/finalizers
+      - secrets/finalizers
+      - pods/finalizers
     verbs:
-      - "update"
+      - update
   - apiGroups:
-      - "apps"
+      - apps
     resources:
-      - "daemonsets/finalizers"
+      - daemonsets/finalizers
     verbs:
-      - "update"
+      - update
   - apiGroups:
-      - "policy"
+      - scylla.scylladb.com
     resources:
-      - "poddisruptionbudgets/finalizers"
+      - scyllaclusters/finalizers
+      - scylladbdatacenters/finalizers
+      - scylladbmonitorings/finalizers
+      - scylladbmanagerclusterregistrations/finalizers
+      - scylladbmanagertasks/finalizers
+      - scylladbdatacenternodesstatusreports/finalizers
     verbs:
-      - "update"
+      - update
   - apiGroups:
-      - "discovery.k8s.io"
+      - policy
     resources:
-      - "endpointslices"
-      - "endpointslices/restricted"
+      - poddisruptionbudgets/finalizers
     verbs:
-      - "create"
-      - "delete"
-      - "get"
-      - "list"
-      - "patch"
-      - "update"
-      - "watch"
+      - update
+  - apiGroups:
+      - scylla.scylladb.com
+    resources:
+      - nodeconfigs/finalizers
+    verbs:
+      - update
+  - apiGroups:
+      - ""
+    resources:
+      - configmaps/finalizers
+      - secrets/finalizers
+      - pods/finalizers
+    verbs:
+      - update
+  - apiGroups:
+      - apps
+    resources:
+      - daemonsets/finalizers
+    verbs:
+      - update
+  - apiGroups:
+      - policy
+    resources:
+      - poddisruptionbudgets/finalizers
+    verbs:
+      - update
+  - apiGroups:
+      - discovery.k8s.io
+    resources:
+      - endpointslices
+      - endpointslices/restricted
+    verbs:
+      - create
+      - delete
+      - get
+      - list
+      - patch
+      - update
+      - watch
 ---
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "ClusterRole"
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
 metadata:
-  name: "scylladb:controller:aggregate-to-operator-openshift"
   labels:
     rbac.operator.scylladb.com/aggregate-to-scylla-operator: "true"
+  name: scylladb:controller:aggregate-to-operator-openshift
 rules:
   - apiGroups:
-      - "security.openshift.io"
+      - security.openshift.io
     resourceNames:
-      - "privileged"
+      - privileged
     resources:
-      - "securitycontextconstraints"
+      - securitycontextconstraints
     verbs:
-      - "use"
+      - use
 ---
-apiVersion: "apps/v1"
-kind: "Deployment"
+apiVersion: apps/v1
+kind: Deployment
 metadata:
-  name: "scylla-operator"
-  namespace: "scylla-operator"
   labels:
-    app.kubernetes.io/name: "scylla-operator"
-    app.kubernetes.io/instance: "scylla-operator"
+    app.kubernetes.io/instance: scylla-operator
+    app.kubernetes.io/name: scylla-operator
+  name: scylla-operator
+  namespace: scylla-operator
 spec:
   replicas: 1
-  strategy:
-    type: "RollingUpdate"
   selector:
     matchLabels:
-      app.kubernetes.io/name: "scylla-operator"
-      app.kubernetes.io/instance: "scylla-operator"
+      app.kubernetes.io/instance: scylla-operator
+      app.kubernetes.io/name: scylla-operator
+  strategy:
+    type: RollingUpdate
   template:
     metadata:
       labels:
-        app.kubernetes.io/name: "scylla-operator"
-        app.kubernetes.io/instance: "scylla-operator"
+        app.kubernetes.io/instance: scylla-operator
+        app.kubernetes.io/name: scylla-operator
     spec:
-      serviceAccountName: "scylla-operator"
-      containers:
-        - name: "scylla-operator"
-          image: "scylladb/scylla-operator:1.24.0"
-          imagePullPolicy: "IfNotPresent"
-          env:
-            - name: "SCYLLA_OPERATOR_IMAGE"
-              value: "scylladb/scylla-operator:1.24.0"
-          args:
-            - "operator"
-            - "--loglevel=2"
-          resources:
-            limits:
-              cpu: "300m"
-              memory: "256Mi"
-            requests:
-              cpu: "2m"
-              memory: "70Mi"
-      terminationGracePeriodSeconds: 10
       affinity:
         podAntiAffinity:
           preferredDuringSchedulingIgnoredDuringExecution:
             - podAffinityTerm:
                 labelSelector:
                   matchLabels:
-                    app.kubernetes.io/instance: "scylla-operator"
-                    app.kubernetes.io/name: "scylla-operator"
-                topologyKey: "kubernetes.io/hostname"
+                    app.kubernetes.io/instance: scylla-operator
+                    app.kubernetes.io/name: scylla-operator
+                topologyKey: kubernetes.io/hostname
               weight: 1
+      containers:
+        - args:
+            - operator
+            - --loglevel=2
+          env:
+            - name: SCYLLA_OPERATOR_IMAGE
+              value: scylladb/scylla-operator:1.24.0
+          image: scylladb/scylla-operator:1.24.0
+          imagePullPolicy: IfNotPresent
+          name: scylla-operator
+          resources:
+            limits:
+              cpu: 300m
+              memory: 256Mi
+            requests:
+              cpu: 2m
+              memory: 70Mi
+      serviceAccountName: scylla-operator
+      terminationGracePeriodSeconds: 10
       tolerations:
-        - key: "node.walnuts.dev/low-performance"
-          operator: "Exists"
+        - key: node.walnuts.dev/low-performance
+          operator: Exists
 ---
-apiVersion: "v1"
-kind: "ServiceAccount"
+apiVersion: v1
+kind: ServiceAccount
 metadata:
-  name: "scylla-operator"
-  namespace: "scylla-operator"
   labels:
-    app.kubernetes.io/name: "scylla-operator"
-    app.kubernetes.io/instance: "scylla-operator"
+    app.kubernetes.io/instance: scylla-operator
+    app.kubernetes.io/name: scylla-operator
+  name: scylla-operator
+  namespace: scylla-operator
 ---
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "ClusterRole"
-metadata:
-  name: "scyllacluster-member"
 aggregationRule:
   clusterRoleSelectors:
     - matchLabels:
         rbac.operator.scylladb.com/aggregate-to-scylla-member: "true"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "ClusterRole"
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
 metadata:
-  name: "scylladb:aggregate-to-scyllacluster-member"
+  name: scyllacluster-member
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
   labels:
     rbac.operator.scylladb.com/aggregate-to-scylla-member: "true"
+  name: scylladb:aggregate-to-scyllacluster-member
 rules:
   - apiGroups:
       - ""
     resources:
-      - "pods"
+      - pods
     verbs:
-      - "get"
-      - "list"
-      - "patch"
-      - "update"
-      - "watch"
+      - get
+      - list
+      - patch
+      - update
+      - watch
   - apiGroups:
       - ""
     resources:
-      - "secrets"
+      - secrets
     verbs:
-      - "get"
-      - "list"
-      - "watch"
+      - get
+      - list
+      - watch
   - apiGroups:
       - ""
     resources:
-      - "configmaps"
+      - configmaps
     verbs:
-      - "get"
-      - "list"
-      - "watch"
+      - get
+      - list
+      - watch
   - apiGroups:
       - ""
     resources:
-      - "services"
+      - services
     verbs:
-      - "get"
-      - "list"
-      - "patch"
-      - "update"
-      - "watch"
+      - get
+      - list
+      - patch
+      - update
+      - watch
   - apiGroups:
-      - "apps"
+      - apps
     resources:
-      - "statefulsets"
+      - statefulsets
     verbs:
-      - "get"
-      - "list"
-      - "patch"
-      - "watch"
+      - get
+      - list
+      - patch
+      - watch
   - apiGroups:
       - ""
     resources:
-      - "configmaps/finalizers"
-      - "secrets/finalizers"
+      - configmaps/finalizers
+      - secrets/finalizers
     verbs:
-      - "update"
+      - update
   - apiGroups:
-      - "scylla.scylladb.com"
+      - scylla.scylladb.com
     resources:
-      - "scylladbdatacenternodesstatusreports"
+      - scylladbdatacenternodesstatusreports
     verbs:
-      - "get"
-      - "list"
-      - "watch"
+      - get
+      - list
+      - watch
 ---
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "ClusterRole"
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
 metadata:
-  name: "scylladb:aggregate-to-scyllacluster-member-openshift"
   labels:
     rbac.operator.scylladb.com/aggregate-to-scylla-member: "true"
+  name: scylladb:aggregate-to-scyllacluster-member-openshift
 rules:
   - apiGroups:
-      - "security.openshift.io"
+      - security.openshift.io
     resourceNames:
-      - "privileged"
+      - privileged
     resources:
-      - "securitycontextconstraints"
+      - securitycontextconstraints
     verbs:
-      - "use"
+      - use
 ---
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "ClusterRole"
-metadata:
-  name: "scylladb:monitoring:grafana"
 aggregationRule:
   clusterRoleSelectors:
     - matchLabels:
         rbac.operator.scylladb.com/aggregate-to-scylladb-monitoring-grafana: "true"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "ClusterRole"
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
 metadata:
-  name: "scylladb:aggregate-to-scylladb-monitoring-grafana-openshift"
+  name: scylladb:monitoring:grafana
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
   labels:
     rbac.operator.scylladb.com/aggregate-to-scylladb-monitoring-grafana: "true"
+  name: scylladb:aggregate-to-scylladb-monitoring-grafana-openshift
 rules:
   - apiGroups:
-      - "security.openshift.io"
+      - security.openshift.io
     resourceNames:
-      - "privileged"
+      - privileged
     resources:
-      - "securitycontextconstraints"
+      - securitycontextconstraints
     verbs:
-      - "use"
+      - use
 ---
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "ClusterRole"
-metadata:
-  name: "scylladb:monitoring:prometheus"
 aggregationRule:
   clusterRoleSelectors:
     - matchLabels:
         rbac.operator.scylladb.com/aggregate-to-scylladb-monitoring-prometheus: "true"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "ClusterRole"
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
 metadata:
-  name: "scylladb:aggregate-to-scylladb-monitoring-prometheus"
+  name: scylladb:monitoring:prometheus
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
   labels:
     rbac.operator.scylladb.com/aggregate-to-scylladb-monitoring-prometheus: "true"
+  name: scylladb:aggregate-to-scylladb-monitoring-prometheus
 rules:
   - apiGroups:
       - ""
     resources:
-      - "services"
-      - "endpoints"
-      - "pods"
+      - services
+      - endpoints
+      - pods
     verbs:
-      - "get"
-      - "list"
-      - "watch"
+      - get
+      - list
+      - watch
   - apiGroups:
       - ""
     resources:
-      - "configmaps"
+      - configmaps
     verbs:
-      - "get"
+      - get
 ---
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "ClusterRole"
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
 metadata:
-  name: "scylladb:aggregate-to-scylladb-monitoring-prometheus-openshift"
   labels:
     rbac.operator.scylladb.com/aggregate-to-scylladb-monitoring-prometheus: "true"
+  name: scylladb:aggregate-to-scylladb-monitoring-prometheus-openshift
 rules:
   - apiGroups:
-      - "security.openshift.io"
+      - security.openshift.io
     resourceNames:
-      - "privileged"
+      - privileged
     resources:
-      - "securitycontextconstraints"
+      - securitycontextconstraints
     verbs:
-      - "use"
+      - use
 ---
-apiVersion: "admissionregistration.k8s.io/v1"
-kind: "ValidatingWebhookConfiguration"
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingWebhookConfiguration
 metadata:
   annotations:
-    cert-manager.io/inject-ca-from: "scylla-operator/scylla-operator-serving-cert"
-  name: "scylla-operator"
+    cert-manager.io/inject-ca-from: scylla-operator/scylla-operator-serving-cert
+  name: scylla-operator
 webhooks:
-  - name: "webhook.scylla.scylladb.com"
+  - admissionReviewVersions:
+      - v1
     clientConfig:
       service:
-        name: "scylla-operator-webhook"
-        namespace: "scylla-operator"
-        path: "/validate"
-    admissionReviewVersions:
-      - "v1"
-    sideEffects: "None"
-    failurePolicy: "Fail"
+        name: scylla-operator-webhook
+        namespace: scylla-operator
+        path: /validate
+    failurePolicy: Fail
+    name: webhook.scylla.scylladb.com
     rules:
       - apiGroups:
-          - "scylla.scylladb.com"
+          - scylla.scylladb.com
         apiVersions:
-          - "v1"
+          - v1
         operations:
-          - "CREATE"
-          - "UPDATE"
+          - CREATE
+          - UPDATE
         resources:
-          - "scyllaclusters"
+          - scyllaclusters
       - apiGroups:
-          - "scylla.scylladb.com"
+          - scylla.scylladb.com
         apiVersions:
-          - "v1alpha1"
+          - v1alpha1
         operations:
-          - "CREATE"
-          - "UPDATE"
+          - CREATE
+          - UPDATE
         resources:
-          - "nodeconfigs"
-          - "scyllaoperatorconfigs"
-          - "scylladbdatacenters"
-          - "scylladbmanagerclusterregistrations"
-          - "scylladbmanagertasks"
-          - "scylladbmonitorings"
+          - nodeconfigs
+          - scyllaoperatorconfigs
+          - scylladbdatacenters
+          - scylladbmanagerclusterregistrations
+          - scylladbmanagertasks
+          - scylladbmonitorings
+    sideEffects: None
 ---
-kind: "ClusterRole"
-apiVersion: "rbac.authorization.k8s.io/v1"
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
 metadata:
-  name: "scyllacluster-view"
   labels:
     rbac.authorization.k8s.io/aggregate-to-admin: "true"
     rbac.authorization.k8s.io/aggregate-to-edit: "true"
     rbac.authorization.k8s.io/aggregate-to-view: "true"
+  name: scyllacluster-view
 rules:
   - apiGroups:
-      - "scylla.scylladb.com"
+      - scylla.scylladb.com
     resources:
-      - "scyllaclusters"
-      - "scylladbmonitorings"
-      - "scylladbdatacenters"
-      - "scylladbmanagerclusterregistrations"
-      - "scylladbmanagertasks"
-      - "scylladbmonitorings"
+      - scyllaclusters
+      - scylladbmonitorings
+      - scylladbdatacenters
+      - scylladbmanagerclusterregistrations
+      - scylladbmanagertasks
+      - scylladbmonitorings
     verbs:
-      - "get"
-      - "list"
-      - "watch"
+      - get
+      - list
+      - watch
 ---
-apiVersion: "apps/v1"
-kind: "Deployment"
+apiVersion: apps/v1
+kind: Deployment
 metadata:
-  namespace: "scylla-operator"
-  name: "webhook-server"
   labels:
-    app.kubernetes.io/name: "webhook-server"
-    app.kubernetes.io/instance: "webhook-server"
+    app.kubernetes.io/instance: webhook-server
+    app.kubernetes.io/name: webhook-server
+  name: webhook-server
+  namespace: scylla-operator
 spec:
   replicas: 1
-  strategy:
-    type: "RollingUpdate"
   selector:
     matchLabels:
-      app.kubernetes.io/name: "webhook-server"
-      app.kubernetes.io/instance: "webhook-server"
+      app.kubernetes.io/instance: webhook-server
+      app.kubernetes.io/name: webhook-server
+  strategy:
+    type: RollingUpdate
   template:
     metadata:
       labels:
-        app.kubernetes.io/name: "webhook-server"
-        app.kubernetes.io/instance: "webhook-server"
+        app.kubernetes.io/instance: webhook-server
+        app.kubernetes.io/name: webhook-server
     spec:
-      serviceAccountName: "webhook-server"
-      containers:
-        - name: "webhook-server"
-          image: "scylladb/scylla-operator:1.24.0"
-          imagePullPolicy: "IfNotPresent"
-          args:
-            - "run-webhook-server"
-            - "--loglevel=2"
-            - "--tls-cert-file=/tmp/k8s-webhook-server/serving-certs/tls.crt"
-            - "--tls-private-key-file=/tmp/k8s-webhook-server/serving-certs/tls.key"
-            - "--port=5000"
-          livenessProbe:
-            httpGet:
-              path: "/readyz"
-              port: 5000
-              scheme: "HTTPS"
-          readinessProbe:
-            httpGet:
-              path: "/readyz"
-              port: 5000
-              scheme: "HTTPS"
-            initialDelaySeconds: 5
-            periodSeconds: 10
-          lifecycle:
-            preStop:
-              exec:
-                command:
-                  - "/usr/bin/sleep"
-                  - "15s"
-          ports:
-            - containerPort: 5000
-              name: "webhook-server"
-              protocol: "TCP"
-          resources:
-            limits:
-              cpu: "100m"
-              memory: "256Mi"
-            requests:
-              cpu: "2m"
-              memory: "12Mi"
-          volumeMounts:
-            - mountPath: "/tmp/k8s-webhook-server/serving-certs/"
-              name: "cert"
-              readOnly: true
-      terminationGracePeriodSeconds: 75
-      volumes:
-        - name: "cert"
-          secret:
-            defaultMode: 420
-            secretName: "scylla-operator-serving-cert"
       affinity:
         podAntiAffinity:
           preferredDuringSchedulingIgnoredDuringExecution:
             - podAffinityTerm:
                 labelSelector:
                   matchLabels:
-                    app.kubernetes.io/instance: "webhook-server"
-                    app.kubernetes.io/name: "webhook-server"
-                topologyKey: "kubernetes.io/hostname"
+                    app.kubernetes.io/instance: webhook-server
+                    app.kubernetes.io/name: webhook-server
+                topologyKey: kubernetes.io/hostname
               weight: 1
+      containers:
+        - args:
+            - run-webhook-server
+            - --loglevel=2
+            - --tls-cert-file=/tmp/k8s-webhook-server/serving-certs/tls.crt
+            - --tls-private-key-file=/tmp/k8s-webhook-server/serving-certs/tls.key
+            - --port=5000
+          image: scylladb/scylla-operator:1.24.0
+          imagePullPolicy: IfNotPresent
+          lifecycle:
+            preStop:
+              exec:
+                command:
+                  - /usr/bin/sleep
+                  - 15s
+          livenessProbe:
+            httpGet:
+              path: /readyz
+              port: 5000
+              scheme: HTTPS
+          name: webhook-server
+          ports:
+            - containerPort: 5000
+              name: webhook-server
+              protocol: TCP
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 5000
+              scheme: HTTPS
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            limits:
+              cpu: 100m
+              memory: 256Mi
+            requests:
+              cpu: 2m
+              memory: 12Mi
+          volumeMounts:
+            - mountPath: /tmp/k8s-webhook-server/serving-certs/
+              name: cert
+              readOnly: true
+      serviceAccountName: webhook-server
+      terminationGracePeriodSeconds: 75
       tolerations:
-        - key: "node.walnuts.dev/low-performance"
-          operator: "Exists"
+        - key: node.walnuts.dev/low-performance
+          operator: Exists
+      volumes:
+        - name: cert
+          secret:
+            defaultMode: 420
+            secretName: scylla-operator-serving-cert
 ---
-apiVersion: "v1"
-kind: "Service"
+apiVersion: v1
+kind: Service
 metadata:
-  namespace: "scylla-operator"
-  name: "scylla-operator-webhook"
   labels:
-    app.kubernetes.io/name: "webhook-server"
-    app.kubernetes.io/instance: "webhook-server"
+    app.kubernetes.io/instance: webhook-server
+    app.kubernetes.io/name: webhook-server
+  name: scylla-operator-webhook
+  namespace: scylla-operator
 spec:
   ports:
-    - port: 443
+    - name: webhook
+      port: 443
       targetPort: 5000
-      name: "webhook"
   selector:
-    app.kubernetes.io/name: "webhook-server"
-    app.kubernetes.io/instance: "webhook-server"
+    app.kubernetes.io/instance: webhook-server
+    app.kubernetes.io/name: webhook-server
 ---
-apiVersion: "v1"
-kind: "ServiceAccount"
+apiVersion: v1
+kind: ServiceAccount
 metadata:
-  namespace: "scylla-operator"
-  name: "webhook-server"
   labels:
-    app.kubernetes.io/name: "webhook-server"
-    app.kubernetes.io/instance: "webhook-server"
+    app.kubernetes.io/instance: webhook-server
+    app.kubernetes.io/name: webhook-server
+  name: webhook-server
+  namespace: scylla-operator
