@@ -1854,6 +1854,7 @@ protocols {
                 }
             }
             description "Cilium LoadBalancer IP + kurumi Talos fabric BGP"
+            password "{{ op://Network/vanilla/bgp_biscuit_password }}"
             remote-as "65010"
         }
         system-as "65001"
