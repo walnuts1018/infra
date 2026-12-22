@@ -43,7 +43,10 @@ func run(input []byte, name string, args ...string) ([]byte, error) {
 	cmd.Stderr = os.Stderr
 	out, err := cmd.Output()
 	if err != nil {
-		return nil, fmt.Errorf("%s: %w", name, err)
+		if name != "kubectl" {
+			return nil, fmt.Errorf("%s: %w", name, err)
+		}
+		return nil, fmt.Errorf("%s: %w", cmd, err)
 	}
 	return out, nil
 }
@@ -247,7 +250,24 @@ func check(names []string) error {
 	if err := apply(crds, "apply", "--server-side", "-f", "-"); err != nil {
 		return err
 	}
-	if _, err := run(nil, "kubectl", "wait", "--for=condition=Established", "--timeout=120s", "crd/applications.argoproj.io", "crd/applicationsets.argoproj.io", "crd/appprojects.argoproj.io"); err != nil {
+	// The API server stores status.conditions as an explicit null until the naming controller first writes
+	// status, and kubectl wait's condition accessor fails on that null. The naming controller writes
+	// acceptedNames and the conditions in one status update, so waiting for the accepted kind first
+	// guarantees the Established condition wait finds an array.
+	crdNames := []string{"crd/applications.argoproj.io", "crd/applicationsets.argoproj.io", "crd/appprojects.argoproj.io"}
+	for _, crd := range []struct {
+		name string
+		kind string
+	}{
+		{"crd/applications.argoproj.io", "Application"},
+		{"crd/applicationsets.argoproj.io", "ApplicationSet"},
+		{"crd/appprojects.argoproj.io", "AppProject"},
+	} {
+		if _, err := run(nil, "kubectl", "wait", "--for=jsonpath={.status.acceptedNames.kind}="+crd.kind, "--timeout=120s", crd.name); err != nil {
+			return err
+		}
+	}
+	if _, err := run(nil, "kubectl", append([]string{"wait", "--for=condition=Established", "--timeout=120s"}, crdNames...)...); err != nil {
 		return err
 	}
 	project := object{"apiVersion": "argoproj.io/v1alpha1", "kind": "AppProject", "metadata": object{"name": "default"}, "spec": object{}}
@@ -293,7 +313,13 @@ func check(names []string) error {
 	if err := apply(appsets, "apply", "--server-side", "-f", "-"); err != nil {
 		return err
 	}
-	if _, err := run(nil, "kubectl", "wait", "--for=jsonpath={.status.conditions[?(@.type==\"ResourcesUpToDate\")].status}=True", "applicationsets", "--all", "--timeout=120s"); err != nil {
+	// kubectl rejects a JSONPath that matches more than one value, and an ApplicationSet can carry several
+	// conditions. Indexing the first entry only checks that the API has materialized the array; kubectl wait
+	// then watches the ResourcesUpToDate condition without hitting the null-array accessor error.
+	if _, err := run(nil, "kubectl", "wait", "--for=jsonpath={.status.conditions[0].type}", "applicationsets", "--all", "--timeout=120s"); err != nil {
+		return err
+	}
+	if _, err := run(nil, "kubectl", "wait", "--for=condition=ResourcesUpToDate", "applicationsets", "--all", "--timeout=120s"); err != nil {
 		return err
 	}
 	data, err := run(nil, "kubectl", "get", "applications", "-o", "json")
