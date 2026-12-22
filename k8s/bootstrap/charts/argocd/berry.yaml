@@ -17,6 +17,32 @@ argo-cd:
       application.resourceTrackingMethod: annotation
       kustomize.buildOptions: --enable-helm
       timeout.reconciliation: "300s"
+      # Envoy Gateway reports acceptance under status.ancestors, which the
+      # generic health check does not read, so SecurityPolicies showed as Degraded.
+      resource.customizations.health.gateway.envoyproxy.io_SecurityPolicy: |
+        hs = {}
+        if obj.status == nil or obj.status.ancestors == nil then
+          hs.status = "Progressing"
+          hs.message = "Waiting for the policy status"
+          return hs
+        end
+        for _, ancestor in ipairs(obj.status.ancestors) do
+          for _, condition in ipairs(ancestor.conditions or {}) do
+            if condition.type == "Accepted" then
+              if condition.status == "True" then
+                hs.status = "Healthy"
+                hs.message = condition.message or "Policy accepted"
+              else
+                hs.status = "Degraded"
+                hs.message = condition.message or "Policy rejected"
+              end
+              return hs
+            end
+          end
+        end
+        hs.status = "Progressing"
+        hs.message = "Waiting for the Accepted condition"
+        return hs
     params:
       controller.repo.server.timeout.seconds: "660"
       controller.status.processors: "1"
