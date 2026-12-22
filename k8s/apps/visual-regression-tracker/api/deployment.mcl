@@ -20,6 +20,10 @@ emit resource "apps/v1/Deployment":
           "app.kubernetes.io/name": "visual-regression-tracker-api"
       spec:
         automountServiceAccountToken: false
+        securityContext:
+          runAsNonRoot: true
+          seccompProfile:
+            type: "RuntimeDefault"
         containers:
           - name: "api"
             env:
@@ -88,6 +92,12 @@ emit resource "apps/v1/Deployment":
                   - "NET_BIND_SERVICE"
                 drop:
                   - "ALL"
-              readOnlyRootFilesystem: false
+              readOnlyRootFilesystem: true
               seccompProfile:
                 type: "RuntimeDefault"
+            volumeMounts:
+              - name: "tmp"
+                mountPath: "/tmp"
+        volumes:
+          - name: "tmp"
+            emptyDir: {}
