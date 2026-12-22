@@ -113,7 +113,7 @@ emit resource "apps/v1/Deployment":
                   - "NET_BIND_SERVICE"
                 drop:
                   - "ALL"
-              readOnlyRootFilesystem: false
+              readOnlyRootFilesystem: true
               seccompProfile:
                 type: "RuntimeDefault"
             volumeMounts:
@@ -121,6 +121,8 @@ emit resource "apps/v1/Deployment":
                 name: "config"
                 readOnly: true
                 subPath: "config.yaml"
+              - mountPath: "/tmp"
+                name: "tmp"
               - mountPath: "/var/lib/netbird"
                 name: "data"
         volumes:
@@ -130,3 +132,5 @@ emit resource "apps/v1/Deployment":
           - name: "data"
             persistentVolumeClaim:
               claimName: "netbird-server"
+          - name: "tmp"
+            emptyDir: {}
