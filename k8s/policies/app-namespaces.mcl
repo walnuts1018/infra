@@ -1,0 +1,29 @@
+import "std:list" as lists
+import "std:map" as maps
+import "../clusters/berry/namespaces/namespaces.mcl" as berry
+import "../clusters/biscuit/namespaces/namespaces.mcl" as biscuit
+import "../clusters/kurumi/namespaces/namespaces.mcl" as kurumi
+
+param apps: List<Map<String, String>>
+
+fn missing(app: Map<String, String>) -> Bool:
+  if app.cluster == "berry":
+    not (app.namespace in maps.keys(berry.namespaces))
+  else:
+    if app.cluster == "biscuit":
+      not (app.namespace in maps.keys(biscuit.namespaces))
+    else:
+      if app.cluster == "kurumi":
+        not (app.namespace in maps.keys(
+          kurumi.namespaces,
+        ) or app.namespace in kurumi.systemNamespaces)
+      else:
+        true
+
+rule declared(apps: List<Map<String, String>>):
+  require len(
+    lists.filter(apps, missing),
+  ) == 0 message "Application namespace must exist in the cluster namespace inventory"
+
+emit each []
+validate value apps using declared

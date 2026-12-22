@@ -7,26 +7,29 @@ permissions:
   contents: read
 
 concurrency:
-  group: mcl-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-mcl-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   lint-check:
     runs-on: ubuntu-26.04
     timeout-minutes: 25
+    outputs:
+      cmp-image: ${{ steps.cmp.outputs.image }}
     env:
       MCL_CACHE_MAX_BYTES: "4294967296"
       GOMEMLIMIT: 5GiB
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - uses: jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
           install_args: --locked github:manifest-configuration-language/mcl yq jq
 
       - name: Verify CLI and Argo CD plugin compatibility
+        id: cmp
         run: |
           set -euo pipefail
           version=$(mcl version | awk '{print $2}')
@@ -34,67 +37,68 @@ jobs:
           [[ "$image" =~ ^ghcr\.io/manifest-configuration-language/argocd-plugin:v[0-9]+\.[0-9]+\.[0-9]+@sha256:[a-f0-9]{64}$ ]]
           docker run --rm --network none --read-only --cap-drop ALL --entrypoint /usr/local/bin/mcl-argocd "$image" version --json |
             jq -e --arg version "${version#v}" '(.sdkVersion | ltrimstr("v")) == $version and .lockFormat == 5'
+          echo "image=$image" >> "$GITHUB_OUTPUT"
 
       - name: Validate cluster versions
         run: |
           set -euo pipefail
-          for site in berry biscuit; do
-            version=$(yq -p=toml -er ".project.kubernetes_versions.$site" k8s/mcl.toml)
-            actual=$(sed -n "/^  $site:$/,/^  [a-z]*:$/s/^    kubernetesVersion: \"\(.*\)\"$/\1/p" k8s/cluster.mcl)
-            test "$version" = "$actual"
-            if [[ "$site" != berry ]]; then
-              grep -Eq "^[[:space:]]*kubernetes_version[[:space:]]*=[[:space:]]*\"$version\"$" "terraform/stacks/talos-$site/main.tf"
-            fi
-          done
+          versions=$(yq -p=toml -o=json '.project.kubernetes_versions' k8s/mcl.toml)
+          actual=$(cd k8s && mcl render ci/cluster-versions.mcl --format json | jq -ce '.[0].data')
+          jq -en --argjson expected "$versions" --argjson actual "$actual" '$expected == $actual'
+          jq -e --argjson versions "$versions" \
+            'length > 0 and all(to_entries[]; .value == $versions[.key])' k8s/cluster-versions.json
 
       - run: mise run fetch:k8s
       - run: mise run fmt:mcl:check
+      - run: bash .github/check-app-namespaces.sh
       - run: mcl check --all --jobs 2
         working-directory: k8s
       - run: mcl lint --all --jobs 2
         working-directory: k8s
 
   render-scan:
+    needs: lint-check
     runs-on: ubuntu-26.04
     timeout-minutes: 30
     env:
       MCL_CACHE_MAX_BYTES: "4294967296"
       GOMEMLIMIT: 5GiB
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - uses: jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
-          install_args: --locked github:manifest-configuration-language/mcl trivy yq jq
-
-      - name: Resolve pinned CMP image
-        id: cmp
-        run: |
-          set -euo pipefail
-          image=$(yq -er '."argo-cd".repoServer.extraContainers[] | select(.name == "mcl").image' k8s/bootstrap/charts/argocd/values.yaml)
-          [[ "$image" =~ ^ghcr\.io/manifest-configuration-language/argocd-plugin:v[0-9]+\.[0-9]+\.[0-9]+@sha256:[a-f0-9]{64}$ ]]
-          echo "image=$image" >> "$GITHUB_OUTPUT"
+          install_args: --locked github:manifest-configuration-language/mcl trivy yq jq kubectl go
 
       - run: mise run fetch:k8s
       - run: mcl render --all --output-dir snapshots/ --jobs 2
         working-directory: k8s
 
+      - uses: helm/kind-action@a1b0e391336a6ee6713a0583f8c6240d70863de3 # v1.12.0
+        with:
+          cluster_name: mcl
+          wait: 120s
+
       - name: Expand fleet ApplicationSets and generate critical applications with the pinned CMP
         env:
-          MCL_IMAGE: ${{ steps.cmp.outputs.image }}
+          MCL_IMAGE: ${{ needs.lint-check.outputs.cmp-image }}
         run: >-
-          bash .github/check-mcl-applications.sh
+          mise exec go kubectl -- go -C scripts/infrautil run ./cmd/check-mcl-applications
           berry-argocd
           biscuit-agent biscuit-cilium biscuit-network biscuit-seaweedfs
 
-      - name: Scan rendered resources
-        run: trivy config --exit-code 0 --format table --quiet k8s/snapshots
+      - name: Scan rendered resource misconfigurations
+        run: |
+          trivy config --ignorefile .trivyignore.yaml --severity HIGH,CRITICAL --exit-code 1 --format table --quiet k8s/snapshots
+
+      - name: Test snapshot redaction
+        run: go -C scripts/infrautil test ./cmd/prepare-mcl-snapshot
 
       - name: Prepare YAML for the snapshot branch
         if: github.ref == 'refs/heads/main'
-        run: bash .github/prepare-mcl-snapshot.sh k8s/snapshots "$RUNNER_TEMP/manifests"
+        run: go -C scripts/infrautil run ./cmd/prepare-mcl-snapshot "$GITHUB_WORKSPACE/k8s/snapshots" "$RUNNER_TEMP/manifests"
 
       - name: Upload publishable manifests
         if: github.ref == 'refs/heads/main'
@@ -114,18 +118,18 @@ jobs:
       MCL_CACHE_MAX_BYTES: "4294967296"
       GOMEMLIMIT: 5GiB
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - uses: jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
           install_args: --locked github:manifest-configuration-language/mcl
 
       - run: mise run fetch:k8s
 
       - name: Check out comparison base
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.base.sha }}
           path: comparison-base
@@ -136,6 +140,27 @@ jobs:
           set -euo pipefail
           if [[ -f comparison-base/k8s/mcl.toml ]] && grep -q '^\[project\]' comparison-base/k8s/mcl.toml; then
             mcl diff --all --from comparison-base/k8s --to k8s --jobs 2 > "$RUNNER_TEMP/changes.txt"
-            printf '### Kubernetes changes\n\n' >> "$GITHUB_STEP_SUMMARY"
-            head -c 800000 "$RUNNER_TEMP/changes.txt" | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY"
+            python3 -c '
+          import os
+          import re
+          from pathlib import Path
+          header = "### Kubernetes changes\n\n~~~~diff\n"
+          footer = "\n~~~~\n"
+          marker = "\nDiff truncated to fit the job summary.\n"
+          remaining = 900000 - len((header + footer + marker).encode())
+          lines = []
+          truncated = False
+          with Path(os.environ["RUNNER_TEMP"], "changes.txt").open(encoding="utf-8", errors="replace") as diff:
+              for line in diff:
+                  if re.match(r"^ {0,3}~{4,}\s*$", line):
+                      line = "    " + line
+                  size = len(line.encode("utf-8"))
+                  if size > remaining:
+                      truncated = True
+                      break
+                  lines.append(line)
+                  remaining -= size
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as output:
+              output.write(header + "".join(lines) + footer + (marker if truncated else ""))
+          '
           fi

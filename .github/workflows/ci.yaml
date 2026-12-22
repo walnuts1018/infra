@@ -11,13 +11,43 @@ permissions:
 
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
+  berry-changes:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    outputs:
+      run-berry: ${{ github.event_name != 'pull_request' || steps.changed.outputs.any_modified == 'true' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.event_name == 'pull_request'
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: step-security/changed-files@4f22382816c0c1e409ad3ef837abbb6e44e4da99 # v47.0.6
+        id: changed
+        if: github.event_name == 'pull_request'
+        with:
+          files: |
+            nix/berry/**
+            k8s/mcl.toml
+            .github/workflows/berry-nix.yaml
+            .github/workflows/ci.yaml
+          output_renamed_files_as_deleted_and_added: true
+          fail_on_initial_diff_error: true
+          fail_on_submodule_diff_error: true
+      - if: github.event_name == 'pull_request'
+        env:
+          CHANGED: ${{ steps.changed.outputs.any_modified }}
+        run: '[[ "$CHANGED" == true || "$CHANGED" == false ]]'
+
   mcl:
     uses: ./.github/workflows/mcl.yaml
 
   berry-nix:
+    needs: berry-changes
+    if: needs.berry-changes.outputs.run-berry == 'true'
     uses: ./.github/workflows/berry-nix.yaml
 
   quality:
@@ -41,7 +71,7 @@ jobs:
         run: |
           set -euo pipefail
           # shellcheck disable=SC2016
-          printf '%s\0' terraform/stacks/* | xargs -0 -n 1 -P 4 bash -eu -c '
+          printf '%s\0' terraform/stacks/*/ | xargs -0 -n 1 -P 4 bash -eu -c '
             tofu -chdir="$1" init -backend=false -input=false -lockfile=readonly
             tofu -chdir="$1" validate
           ' _
@@ -75,45 +105,51 @@ jobs:
           ref: snapshot
           token: ${{ steps.token.outputs.token }}
 
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: mcl-snapshot
-          path: ${{ runner.temp }}/manifests
-
-      - name: Update the snapshot branch
+      - name: Check main tip
+        id: tip
         run: |
           set -euo pipefail
-          if [[ "$(git ls-remote origin refs/heads/main | cut -f1)" != "$GITHUB_SHA" ]]; then
+          main_sha="$(git ls-remote origin refs/heads/main | cut -f1)"
+          [[ -n "$main_sha" ]]
+          if [[ "$main_sha" == "$GITHUB_SHA" ]]; then
+            echo 'publish=true' >> "$GITHUB_OUTPUT"
+          else
             echo 'A newer main commit will publish its own snapshot.'
-            exit 0
           fi
-          mkdir -p k8s/manifests
-          rsync -a --delete "$RUNNER_TEMP/manifests/" k8s/manifests/
-          git add -- k8s/manifests
-          if git diff --cached --quiet; then exit 0; fi
-          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-            commit -m "snapshot: render Kubernetes manifests from ${GITHUB_SHA:0:12}"
-          git push origin HEAD:refs/heads/snapshot
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: steps.tip.outputs.publish == 'true'
+        with:
+          name: mcl-snapshot
+          path: snapshot-rendered
+
+      - uses: cpina/github-action-push-to-another-repository@55306faa4ed53b815ae49e564af8cfb359d32ae2 # v1.7.3
+        if: steps.tip.outputs.publish == 'true'
+        env:
+          API_TOKEN_GITHUB: ${{ steps.token.outputs.token }}
+        with:
+          source-directory: snapshot-rendered
+          destination-github-username: ${{ github.repository_owner }}
+          destination-repository-name: ${{ github.event.repository.name }}
+          user-email: 41898282+github-actions[bot]@users.noreply.github.com
+          user-name: github-actions[bot]
+          target-branch: snapshot
+          target-directory: k8s/manifests
+          commit-message: "snapshot: render Kubernetes manifests from ${{ github.sha }}"
 
   status-check:
-    runs-on: ubuntu-slim
+    runs-on: ubuntu-26.04
     timeout-minutes: 1
     if: always()
     needs:
       - quality
       - mcl
+      - berry-changes
       - berry-nix
       - publish-snapshot
     permissions: {}
     steps:
-      - env:
-          QUALITY: ${{ needs.quality.result }}
-          MCL: ${{ needs.mcl.result }}
-          BERRY_NIX: ${{ needs.berry-nix.result }}
-          PUBLISH: ${{ needs.publish-snapshot.result }}
-          EXPECTED_PUBLISH: ${{ github.ref == 'refs/heads/main' && 'success' || 'skipped' }}
-        run: |
-          printf 'quality=%s mcl=%s berry-nix=%s publish=%s (expected %s)\n' \
-            "$QUALITY" "$MCL" "$BERRY_NIX" "$PUBLISH" "$EXPECTED_PUBLISH"
-          [[ "$QUALITY" == success && "$MCL" == success && "$BERRY_NIX" == success && \
-             "$PUBLISH" == "$EXPECTED_PUBLISH" ]]
+      - uses: re-actors/alls-green@b5b5b37504aa4183270bd3d855c52a67f212be35 # v1.3.0
+        with:
+          jobs: ${{ toJSON(needs) }}
+          allowed-skips: ${{ format('{0},{1}', github.ref != 'refs/heads/main' && 'publish-snapshot' || '', github.event_name == 'pull_request' && needs.berry-changes.result == 'success' && needs.berry-changes.outputs.run-berry == 'false' && 'berry-nix' || '') }}
