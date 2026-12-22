@@ -244,6 +244,8 @@ fn deployment(namespace: String, config: Map<String, Any>, worker: Worker) -> Ma
           imagePullSecrets:
             - name: "ghcr-login-secret"
           securityContext:
+            seccompProfile:
+              type: "RuntimeDefault"
             runAsGroup: 65532
             runAsNonRoot: true
             runAsUser: 65532
@@ -424,6 +426,8 @@ emit resource "apps/v1/Deployment":
                 mountPath: "/etc/certs/scylla-db-client"
                 readOnly: true
         securityContext:
+          seccompProfile:
+            type: "RuntimeDefault"
           runAsGroup: 65532
           runAsNonRoot: true
           runAsUser: 65532
@@ -550,6 +554,8 @@ emit resource "apps/v1/Deployment":
         imagePullSecrets:
           - name: "ghcr-login-secret"
         securityContext:
+          seccompProfile:
+            type: "RuntimeDefault"
           runAsNonRoot: true
           fsGroup: 65534
           runAsGroup: 65534
@@ -597,6 +603,9 @@ emit resource "apps/v1/Deployment":
           "app.kubernetes.io/name": "picca-imgproxy"
       spec:
         automountServiceAccountToken: false
+        securityContext:
+          seccompProfile:
+            type: "RuntimeDefault"
         containers:
           - name: "imgproxy"
             env:

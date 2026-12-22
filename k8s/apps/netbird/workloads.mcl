@@ -17,6 +17,9 @@ emit resource "apps/v1/Deployment":
           app: "netbird-dashboard"
           "app.kubernetes.io/name": "netbird-dashboard"
       spec:
+        securityContext:
+          seccompProfile:
+            type: "RuntimeDefault"
         containers:
           - env:
               - name: "NETBIRD_MGMT_API_ENDPOINT"
@@ -72,6 +75,9 @@ emit resource "apps/v1/Deployment":
           "app.kubernetes.io/name": "netbird-server"
       spec:
         automountServiceAccountToken: false
+        securityContext:
+          seccompProfile:
+            type: "RuntimeDefault"
         containers:
           - args:
               - "--config"

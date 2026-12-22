@@ -40,6 +40,9 @@ emit resource "apps/v1/Deployment":
                           - "coredns"
                   topologyKey: "kubernetes.io/hostname"
                 weight: 100
+        securityContext:
+          seccompProfile:
+            type: "RuntimeDefault"
         containers:
           - args:
               - "-conf"
@@ -142,6 +145,9 @@ emit resource "apps/v1/StatefulSet":
                       "app.kubernetes.io/name": "coredns-etcd"
                   topologyKey: "kubernetes.io/hostname"
                 weight: 100
+        securityContext:
+          seccompProfile:
+            type: "RuntimeDefault"
         containers:
           - args:
               - "--name=$(POD_NAME)"
