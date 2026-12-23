@@ -352,6 +352,13 @@ APIサーバーのメモリ使用量を抑えるため、`/etc/kubernetes/manife
 
 `kubeadm upgrade`は静的Podのマニフェストを`kubeadm-config` ConfigMapから再生成する。このConfigMapには`extraEnvs`が入っていないので、アップグレード後は各ノードの`env`を再設定し、特にlemonが2GiBであることを確認する。
 
+## ノードのIPv6アドレス
+
+`fd7e:bc2d:5f4a:100::/64`の安定アドレスを各ノードに付与している(lemon `::19`、cake `::25`、hotate `::26`、rusk `::101`)。CiliumのIPv6 BGPピアは`fd7e:bc2d:5f4a:100::1`で、ルーターのneighbor定義と送信元アドレスが一致する必要がある。SLAACのランダムなアドレスのままだとセッションが確立しない。
+
+- lemon: NetworkManagerで`ipv6.method manual`、`ipv6.addresses fd7e:bc2d:5f4a:100::19/64`を設定。
+- cake/hotate/rusk: netplanの既存設定にアドレスを追記し、`accept-ra: false`・`dhcp6: false`にしている。hotateのnetplanはcloud-initが生成するため、`/etc/cloud/cloud.cfg.d/99-disable-network-config.cfg`で再生成を止めている。
+
 ## kubeconfig
 
 ```bash
