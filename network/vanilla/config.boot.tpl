@@ -1530,11 +1530,17 @@ policy {
             prefix "fd7e:bc2d:5f4a:1300::/112"
         }
     }
-    prefix-list6 PUBLIC-IPV6 {
-        rule 100 {
+    prefix-list6 K8S-VIP-V6-IN {
+        rule 10 {
             action "deny"
             le "128"
-            prefix "::/0"
+            prefix "2001:db8::/32"
+        }
+        rule 100 {
+            action "permit"
+            ge "128"
+            le "128"
+            prefix "2000::/3"
         }
     }
     prefix-list CILIUM-LOADBALANCER {
@@ -1664,7 +1670,7 @@ policy {
             match {
                 ipv6 {
                     address {
-                        prefix-list "PUBLIC-IPV6"
+                        prefix-list "K8S-VIP-V6-IN"
                     }
                 }
             }
@@ -2142,13 +2148,6 @@ system {
         }
     }
     task-scheduler {
-        task ipv6-pd-sync {
-            executable {
-                path "/config/scripts/ipv6-pd-sync"
-                arguments "router"
-            }
-            interval "1m"
-        }
         task v6plus-prefix-watch {
             executable {
                 path "/config/scripts/v6plus-prefix-watch.sh"

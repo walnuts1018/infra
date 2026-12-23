@@ -1,0 +1,68 @@
+import "std:helm" as helm
+import "std:kustomize" as kustomize
+import "std:manifest" as manifest
+import "../../cluster.mcl" as fleet
+import "../../components/storage.mcl" as retention
+
+param cluster: String
+
+let namespace = manifest.loadOne("./app.json").namespace
+
+# Pin the operator source so the CRDs and the chart come from the same revision.
+let operatorRepository = "git+https://github.com/walnuts1018/ipv6-prefix-operator"
+
+let operatorRevision = "147238b624107cec1f7beda4c9c00554482ead77"
+
+let chart = "oci://ghcr.io/walnuts1018/charts/ipv6-prefix-operator"
+
+let chartVersion = "0.1.1"
+
+let options = fleet.helmOptions(fleet.clusters[cluster]) with:
+  version: chartVersion
+  releaseName: "ipv6-prefix-operator"
+  namespace: namespace
+  values: manifest.loadOne("./values.yaml")
+
+let crds = kustomize.build(operatorRepository, operatorRevision, "config/crd")
+
+emit each retention.protect(crds)
+
+emit each retention.protect(helm.render(chart, options))
+
+# The operator pod is pinned to cake, whose uplink is enp0s31f6. vanilla assigns
+# subnet 0xf0 of the delegated /56 to the dummy interface dum90, so deriving the
+# same /64 keeps the existing public service addresses valid.
+emit resource "prefix.walnuts.dev/v1alpha1/DynamicPrefix":
+  metadata:
+    name: "isp-ipv6"
+    annotations:
+      "argocd.argoproj.io/sync-wave": "1"
+  spec:
+    source:
+      type: "Netlink"
+      interface: "enp0s31f6"
+      parentPrefixLength: 56
+    transition:
+      drainDuration: "10m"
+      maxDrainingPrefixes: 2
+
+emit resource "prefix.walnuts.dev/v1alpha1/DynamicIPPool":
+  metadata:
+    name: "public-ipv6"
+    annotations:
+      "argocd.argoproj.io/sync-wave": "1"
+  spec:
+    prefixRef:
+      name: "isp-ipv6"
+    derivation:
+      subnet:
+        subnetID: 240
+        prefixLength: 64
+    target:
+      provider: "CiliumLoadBalancerIPPool"
+      name: "public-ipv6"
+      ciliumLoadBalancerIPPool:
+        allowFirstLastIPs: "No"
+        serviceSelector:
+          matchLabels:
+            "walnuts.dev/public-ipv6": "true"
