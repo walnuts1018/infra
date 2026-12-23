@@ -24,3 +24,35 @@ fn notTestPod(item: Map<String, Any>) -> Bool:
 emit each lists.filter(retention.protect(helm.render(chart, options)), notTestPod)
 
 include "./network.mcl"
+
+# qdrantはクラスタ内のクライアントだけを受け付け、外向きはDNSのみ必要とする。
+emit resource "cilium.io/v2/CiliumNetworkPolicy":
+  metadata:
+    name: "default-deny"
+    namespace: namespace
+  spec:
+    endpointSelector: {}
+    ingress:
+      - fromEntities:
+          - "health"
+      - fromCIDR:
+          - "10.0.0.0/8"
+        toPorts:
+          - ports:
+              - port: "6333"
+                protocol: "TCP"
+              - port: "6334"
+                protocol: "TCP"
+              - port: "6335"
+                protocol: "TCP"
+    egress:
+      - toEndpoints:
+          - matchLabels:
+              "k8s:io.kubernetes.pod.namespace": "kube-system"
+              "k8s:k8s-app": "kube-dns"
+        toPorts:
+          - ports:
+              - port: "53"
+                protocol: "UDP"
+              - port: "53"
+                protocol: "TCP"
