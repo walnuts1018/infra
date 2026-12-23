@@ -1,5 +1,4 @@
 import "std:helm" as helm
-import "std:kustomize" as kustomize
 import "std:manifest" as manifest
 import "../../cluster.mcl" as fleet
 import "../../components/storage.mcl" as retention
@@ -7,11 +6,6 @@ import "../../components/storage.mcl" as retention
 param cluster: String
 
 let namespace = manifest.loadOne("./app.json").namespace
-
-# Pin the operator source so the CRDs and the chart come from the same revision.
-let operatorRepository = "git+https://github.com/walnuts1018/ipv6-prefix-operator"
-
-let operatorRevision = "147238b624107cec1f7beda4c9c00554482ead77"
 
 let chart = "oci://ghcr.io/walnuts1018/charts/ipv6-prefix-operator"
 
@@ -22,10 +16,6 @@ let options = fleet.helmOptions(fleet.clusters[cluster]) with:
   releaseName: "ipv6-prefix-operator"
   namespace: namespace
   values: manifest.loadOne("./values.yaml")
-
-let crds = kustomize.build(operatorRepository, operatorRevision, "config/crd")
-
-emit each retention.protect(crds)
 
 emit each retention.protect(helm.render(chart, options))
 
