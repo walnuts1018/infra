@@ -136,6 +136,17 @@ emit resource "cilium.io/v2/CiliumNetworkPolicy":
           - "health"
       - fromEndpoints:
           - matchLabels:
+              "k8s:app.kubernetes.io/component": "proxy"
+              "k8s:app.kubernetes.io/managed-by": "envoy-gateway"
+              "k8s:app.kubernetes.io/name": "envoy"
+              "k8s:gateway.networking.k8s.io/gateway-name": "envoy-gateway"
+              "k8s:io.kubernetes.pod.namespace": "envoy-gateway-system"
+        toPorts:
+          - ports:
+              - port: "9090"
+                protocol: "TCP"
+      - fromEndpoints:
+          - matchLabels:
               "k8s:io.kubernetes.pod.namespace": "opentelemetry-collector"
         toPorts:
           - ports:

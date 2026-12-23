@@ -135,6 +135,15 @@ emit resource "cilium.io/v2/CiliumNetworkPolicy":
                 protocol: "TCP"
       - toEndpoints:
           - matchLabels:
+              "k8s:app.kubernetes.io/instance": "penpot"
+              "k8s:app.kubernetes.io/name": "penpot-admin-console"
+              "k8s:io.kubernetes.pod.namespace": "penpot"
+        toPorts:
+          - ports:
+              - port: "3000"
+                protocol: "TCP"
+      - toEndpoints:
+          - matchLabels:
               "k8s:app.kubernetes.io/component": "s3"
               "k8s:app.kubernetes.io/instance": "seaweedfs-default"
               "k8s:app.kubernetes.io/name": "seaweedfs"

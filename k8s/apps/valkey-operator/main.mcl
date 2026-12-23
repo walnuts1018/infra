@@ -29,6 +29,14 @@ emit resource "cilium.io/v2/CiliumNetworkPolicy":
     ingress:
       - fromEntities:
           - "health"
+      - fromEndpoints:
+          - matchLabels:
+              "k8s:io.kubernetes.pod.namespace": "opentelemetry-collector"
+              "k8s:app.kubernetes.io/instance": "opentelemetry-collector.prometheus"
+        toPorts:
+          - ports:
+              - port: "8443"
+                protocol: "TCP"
     egress:
       - toEndpoints:
           - matchLabels:
@@ -47,4 +55,38 @@ emit resource "cilium.io/v2/CiliumNetworkPolicy":
               - port: "443"
                 protocol: "TCP"
               - port: "6443"
+                protocol: "TCP"
+      - toEndpoints:
+          - matchLabels:
+              "k8s:app.kubernetes.io/name": "valkey"
+              "k8s:io.kubernetes.pod.namespace": "agr"
+          - matchLabels:
+              "k8s:app.kubernetes.io/name": "valkey"
+              "k8s:io.kubernetes.pod.namespace": "envoy-gateway-system"
+          - matchLabels:
+              "k8s:app.kubernetes.io/name": "valkey"
+              "k8s:io.kubernetes.pod.namespace": "mcl-website"
+          - matchLabels:
+              "k8s:app.kubernetes.io/name": "valkey"
+              "k8s:io.kubernetes.pod.namespace": "misskey"
+          - matchLabels:
+              "k8s:app.kubernetes.io/name": "valkey"
+              "k8s:io.kubernetes.pod.namespace": "netbox"
+          - matchLabels:
+              "k8s:app.kubernetes.io/name": "valkey"
+              "k8s:io.kubernetes.pod.namespace": "picca"
+          - matchLabels:
+              "k8s:app.kubernetes.io/name": "valkey"
+              "k8s:io.kubernetes.pod.namespace": "picca-dev"
+          - matchLabels:
+              "k8s:app.kubernetes.io/name": "valkey"
+              "k8s:io.kubernetes.pod.namespace": "stalwart"
+          - matchLabels:
+              "k8s:app.kubernetes.io/name": "valkey"
+              "k8s:io.kubernetes.pod.namespace": "tempo"
+        toPorts:
+          - ports:
+              - port: "6379"
+                protocol: "TCP"
+              - port: "16379"
                 protocol: "TCP"

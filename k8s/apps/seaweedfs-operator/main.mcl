@@ -29,6 +29,27 @@ emit resource "cilium.io/v2/CiliumNetworkPolicy":
     ingress:
       - fromEntities:
           - "health"
+      - fromEntities:
+          - "kube-apiserver"
+        toPorts:
+          - ports:
+              - port: "9443"
+                protocol: "TCP"
+      - fromEndpoints:
+          - matchLabels:
+              "k8s:io.kubernetes.pod.namespace": "seaweedfs-operator"
+        toPorts:
+          - ports:
+              - port: "9443"
+                protocol: "TCP"
+      - fromEndpoints:
+          - matchLabels:
+              "k8s:io.kubernetes.pod.namespace": "opentelemetry-collector"
+              "k8s:app.kubernetes.io/instance": "opentelemetry-collector.prometheus"
+        toPorts:
+          - ports:
+              - port: "8080"
+                protocol: "TCP"
     egress:
       - toEndpoints:
           - matchLabels:
@@ -47,4 +68,11 @@ emit resource "cilium.io/v2/CiliumNetworkPolicy":
               - port: "443"
                 protocol: "TCP"
               - port: "6443"
+                protocol: "TCP"
+      - toEndpoints:
+          - matchLabels:
+              "k8s:io.kubernetes.pod.namespace": "seaweedfs-operator"
+        toPorts:
+          - ports:
+              - port: "9443"
                 protocol: "TCP"

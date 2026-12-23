@@ -73,7 +73,7 @@ emit resource "networking.k8s.io/v1/NetworkPolicy":
     policyTypes:
       - "Egress"
 
-# CoreDNS向けexternal-dnsはAPIサーバーだけを参照するため、既定で全通信を拒否する。
+# CoreDNS向けexternal-dnsはAPIサーバーを参照し、DNSレコードをetcdに書き込む。
 emit resource "cilium.io/v2/CiliumNetworkPolicy":
   metadata:
     name: "default-deny"
@@ -83,6 +83,14 @@ emit resource "cilium.io/v2/CiliumNetworkPolicy":
     ingress:
       - fromEntities:
           - "health"
+      - fromEndpoints:
+          - matchLabels:
+              "k8s:io.kubernetes.pod.namespace": "opentelemetry-collector"
+              "k8s:app.kubernetes.io/instance": "opentelemetry-collector.prometheus"
+        toPorts:
+          - ports:
+              - port: "7979"
+                protocol: "TCP"
     egress:
       - toEndpoints:
           - matchLabels:
@@ -101,4 +109,13 @@ emit resource "cilium.io/v2/CiliumNetworkPolicy":
               - port: "443"
                 protocol: "TCP"
               - port: "6443"
+                protocol: "TCP"
+      - toEndpoints:
+          - matchLabels:
+              "k8s:io.kubernetes.pod.namespace": "coredns"
+              "k8s:app": "coredns-etcd"
+              "k8s:app.kubernetes.io/name": "coredns-etcd"
+        toPorts:
+          - ports:
+              - port: "2379"
                 protocol: "TCP"
