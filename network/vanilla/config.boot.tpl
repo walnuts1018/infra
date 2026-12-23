@@ -1518,18 +1518,6 @@ policy {
             prefix "fd7e:bc2d:5f4a:2300::10/128"
         }
     }
-    prefix-list6 KURUMI-V6 {
-        rule 5 {
-            action "deny"
-            ge "128"
-            prefix "fd7e:bc2d:5f4a:1300::/120"
-        }
-        rule 10 {
-            action "permit"
-            ge "128"
-            prefix "fd7e:bc2d:5f4a:1300::/112"
-        }
-    }
     prefix-list6 K8S-VIP-V6-IN {
         rule 10 {
             action "deny"
@@ -1646,31 +1634,6 @@ policy {
                 ipv6 {
                     address {
                         prefix-list "BISCUIT-V6"
-                    }
-                }
-            }
-        }
-        rule 100 {
-            action "deny"
-        }
-    }
-    route-map KURUMI-V6-IN {
-        rule 10 {
-            action "permit"
-            match {
-                ipv6 {
-                    address {
-                        prefix-list "KURUMI-V6"
-                    }
-                }
-            }
-        }
-        rule 20 {
-            action "permit"
-            match {
-                ipv6 {
-                    address {
-                        prefix-list "K8S-VIP-V6-IN"
                     }
                 }
             }
@@ -1808,9 +1771,11 @@ protocols {
             address-family {
                 ipv6-unicast {
                     maximum-prefix "64"
+                    prefix-list {
+                        import "K8S-VIP-V6-IN"
+                    }
                     route-map {
                         export "CILIUM-OUT"
-                        import "KURUMI-V6-IN"
                     }
                 }
             }
