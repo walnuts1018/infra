@@ -123,3 +123,49 @@ emit resource "gateway.envoyproxy.io/v1alpha1/SecurityPolicy":
       - kind: "HTTPRoute"
         name: "opencost-ui"
         group: "gateway.networking.k8s.io"
+
+# opencostはAPIサーバーとVictoriaMetricsを参照し、メトリクスはcollectorが取得する。それ以外は既定で拒否する。
+emit resource "cilium.io/v2/CiliumNetworkPolicy":
+  metadata:
+    name: "default-deny"
+    namespace: namespace
+  spec:
+    endpointSelector: {}
+    ingress:
+      - fromEntities:
+          - "health"
+      - fromEndpoints:
+          - matchLabels:
+              "k8s:io.kubernetes.pod.namespace": "opentelemetry-collector"
+        toPorts:
+          - ports:
+              - port: "9003"
+                protocol: "TCP"
+              - port: "9090"
+                protocol: "TCP"
+    egress:
+      - toEndpoints:
+          - matchLabels:
+              "k8s:io.kubernetes.pod.namespace": "kube-system"
+              "k8s:k8s-app": "kube-dns"
+        toPorts:
+          - ports:
+              - port: "53"
+                protocol: "UDP"
+              - port: "53"
+                protocol: "TCP"
+      - toEntities:
+          - "kube-apiserver"
+        toPorts:
+          - ports:
+              - port: "443"
+                protocol: "TCP"
+              - port: "6443"
+                protocol: "TCP"
+      - toEndpoints:
+          - matchLabels:
+              "k8s:io.kubernetes.pod.namespace": "victoria-metrics"
+        toPorts:
+          - ports:
+              - port: "8481"
+                protocol: "TCP"
