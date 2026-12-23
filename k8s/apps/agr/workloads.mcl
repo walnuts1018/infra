@@ -573,6 +573,8 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
           value: "20"
         - name: "teacher-policy"
           value: "heuristic-v1"
+        - name: "behavior-policy"
+          value: ""
         - name: "baseline-model-key"
           value: "heuristic-v1"
     entrypoint: "learning"
@@ -926,6 +928,8 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
               value: "{{inputs.parameters.generation-id}}"
             - name: "AGR_PIPELINE_BASELINE_MODEL_KEY"
               value: "{{inputs.parameters.baseline-model-key}}"
+            - name: "AGR_BEHAVIOR_POLICY"
+              value: "{{workflow.parameters.behavior-policy}}"
           image: "ghcr.io/walnuts1018/agr-training:0.1.160@sha256:44247b1edd5922f74d5e23de5ec2918927c908c1716b0e2e92231412161e41bc"
           resources:
             limits:
@@ -989,6 +993,9 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
             - name: "learner-sha256"
               valueFrom:
                 path: "/tmp/plan-output/learner-sha256"
+            - name: "behavior-policy"
+              valueFrom:
+                path: "/tmp/plan-output/behavior-policy"
         podSpecPatch: "{\"imagePullSecrets\":[{\"name\":\"ghcr-login-secret\"}],\"nodeSelector\":{\"feature.node.kubernetes.io/cpu-cpuid.AVX2\":\"true\",\"feature.node.kubernetes.io/cpu-cpuid.FMA3\":\"true\"},\"priorityClassName\":\"default\",\"securityContext\":{\"runAsGroup\":10001,\"runAsNonRoot\":true,\"runAsUser\":10001,\"seccompProfile\":{\"type\":\"RuntimeDefault\"}},\"topologySpreadConstraints\":[{\"labelSelector\":{\"matchLabels\":{\"app.kubernetes.io/name\":\"agr-workflow\"}},\"maxSkew\":1,\"topologyKey\":\"kubernetes.io/hostname\",\"whenUnsatisfiable\":\"ScheduleAnyway\"}]}"
         serviceAccountName: "agr-planner"
         volumes:
