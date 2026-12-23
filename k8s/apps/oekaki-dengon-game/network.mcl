@@ -1,0 +1,23 @@
+param namespace: String
+
+# namespace全体の既定拒否。各アプリのNetworkPolicyが必要な通信を個別に許可している。
+emit resource "cilium.io/v2/CiliumNetworkPolicy":
+  metadata:
+    name: "default-deny"
+    namespace: namespace
+  spec:
+    endpointSelector: {}
+    ingress:
+      - fromEntities:
+          - "health"
+    egress:
+      - toEndpoints:
+          - matchLabels:
+              "k8s:io.kubernetes.pod.namespace": "kube-system"
+              "k8s:k8s-app": "kube-dns"
+        toPorts:
+          - ports:
+              - port: "53"
+                protocol: "UDP"
+              - port: "53"
+                protocol: "TCP"
