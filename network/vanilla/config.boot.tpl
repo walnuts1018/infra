@@ -395,25 +395,7 @@ firewall {
                         address "192.168.110.14/32"
                     }
                 }
-                rule 259 {
-                    action "accept"
-                    description "berry to kurumi API probe"
-                    destination {
-                        address "192.168.0.17/32"
-                        port "16443"
-                    }
-                    inbound-interface {
-                        name "eth0.110"
-                    }
-                    outbound-interface {
-                        name "eth0.100"
-                    }
-                    protocol "tcp"
-                    source {
-                        address "192.168.110.14/32"
-                    }
-                }
-                rule 300 {
+                                rule 300 {
                     action "accept"
                     description "fixed IPv4 WEB to ingress"
                     destination {
