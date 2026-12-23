@@ -132,3 +132,13 @@ tls:
   secretsNamespace:
     create: false
     name: cilium-secrets
+
+# Dual-stack Service/LoadBalancer support. The IPv6 pod CIDR matches the ULA
+# range declared for kurumi in cluster.mcl; nodes receive a /64 each.
+ipv6:
+  enabled: true
+ipam:
+  operator:
+    clusterPoolIPv6PodCIDRList:
+      - fd7e:bc2d:5f4a:1100::/56
+    clusterPoolIPv6MaskSize: 64
