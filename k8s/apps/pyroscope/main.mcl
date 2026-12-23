@@ -56,3 +56,39 @@ emit resource "networking.k8s.io/v1/NetworkPolicy":
         "app.kubernetes.io/name": "pyroscope"
     policyTypes:
       - "Ingress"
+
+# pyroscopeはプロファイルの保存先S3と、プロファイルを送るクラスタ内クライアントだけと通信する。
+emit resource "cilium.io/v2/CiliumNetworkPolicy":
+  metadata:
+    name: "default-deny"
+    namespace: namespace
+  spec:
+    endpointSelector: {}
+    ingress:
+      - fromEntities:
+          - "health"
+      - fromCIDR:
+          - "10.0.0.0/8"
+        toPorts:
+          - ports:
+              - port: "4040"
+                protocol: "TCP"
+    egress:
+      - toEndpoints:
+          - matchLabels:
+              "k8s:io.kubernetes.pod.namespace": "kube-system"
+              "k8s:k8s-app": "kube-dns"
+        toPorts:
+          - ports:
+              - port: "53"
+                protocol: "UDP"
+              - port: "53"
+                protocol: "TCP"
+      # seaweedfs.walnuts.dev(S3)は公開IP経由でLBへ接続する。
+      - toCIDR:
+          - "111.100.165.117/32"
+          - "192.168.12.0/24"
+        toPorts:
+          - ports:
+              - port: "443"
+                protocol: "TCP"
