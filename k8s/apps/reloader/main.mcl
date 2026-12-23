@@ -14,3 +14,33 @@ let options = fleet.helmOptions(fleet.clusters[cluster]) with:
   values: {}
 
 emit each retention.protect(helm.render(reloader.chart, options))
+
+# reloaderはKubernetes APIを参照するだけなので、既定で全通信を拒否してAPIサーバーとDNSだけを許可する。
+emit resource "cilium.io/v2/CiliumNetworkPolicy":
+  metadata:
+    name: "default-deny"
+    namespace: namespace
+  spec:
+    endpointSelector: {}
+    ingress:
+      - fromEntities:
+          - "health"
+    egress:
+      - toEntities:
+          - "kube-apiserver"
+        toPorts:
+          - ports:
+              - port: "443"
+                protocol: "TCP"
+              - port: "6443"
+                protocol: "TCP"
+      - toEndpoints:
+          - matchLabels:
+              "k8s:io.kubernetes.pod.namespace": "kube-system"
+              "k8s:k8s-app": "kube-dns"
+        toPorts:
+          - ports:
+              - port: "53"
+                protocol: "UDP"
+              - port: "53"
+                protocol: "TCP"
