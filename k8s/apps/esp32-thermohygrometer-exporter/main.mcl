@@ -122,3 +122,46 @@ emit resource "external-secrets.io/v1/ExternalSecret":
         secretKey: "private_key_json"
 
 validate value cluster using fleet.target
+
+# 温湿度exporterはデバイス、Zitadel、OTLP collectorだけへ接続するため、既定で全通信を拒否する。
+emit resource "cilium.io/v2/CiliumNetworkPolicy":
+  metadata:
+    name: "default-deny"
+    namespace: namespace
+  spec:
+    endpointSelector: {}
+    ingress:
+      - fromEntities:
+          - "health"
+    egress:
+      - toEndpoints:
+          - matchLabels:
+              "k8s:io.kubernetes.pod.namespace": "kube-system"
+              "k8s:k8s-app": "kube-dns"
+        toPorts:
+          - ports:
+              - port: "53"
+                protocol: "UDP"
+              - port: "53"
+                protocol: "TCP"
+      - toEndpoints:
+          - matchLabels:
+              "k8s:io.kubernetes.pod.namespace": "opentelemetry-collector"
+        toPorts:
+          - ports:
+              - port: "4317"
+                protocol: "TCP"
+      - toCIDR:
+          - "192.168.100.11/32"
+        toPorts:
+          - ports:
+              - port: "80"
+                protocol: "TCP"
+      # auth.walnuts.dev(OIDC issuer)とそのLB
+      - toCIDR:
+          - "111.100.165.117/32"
+          - "192.168.12.0/24"
+        toPorts:
+          - ports:
+              - port: "443"
+                protocol: "TCP"
