@@ -1,3 +1,16 @@
+emit resource "policy/v1/PodDisruptionBudget":
+  metadata:
+    name: "seaweedfs-default-master"
+    namespace: "seaweedfs"
+  spec:
+    minAvailable: 2
+    selector:
+      matchLabels:
+        "app.kubernetes.io/component": "master"
+        "app.kubernetes.io/instance": "seaweedfs-default"
+        "app.kubernetes.io/managed-by": "seaweedfs-operator"
+        "app.kubernetes.io/name": "seaweedfs"
+
 emit resource "seaweed.seaweedfs.com/v1/AdminScript":
   metadata:
     name: "system-storage-policy"
