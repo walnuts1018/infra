@@ -1,3 +1,9 @@
+locals {
+  # eclairのシステムディスク。ノード定義とマシン設定パッチで同じ値を参照する。
+  eclair_disk_wwid       = "t10.ATA     ADATA SU650                             38F8079715D100008282"
+  eclair_disk_size_bytes = 240057409536
+}
+
 module "talos" {
   source = "../../modules/talos"
 
@@ -19,9 +25,12 @@ module "talos" {
       link            = "eno1"
       ula             = "fd7e:bc2d:5f4a:120::15"
       role            = "controlplane"
-      disk_size_bytes = 240057409536
-      disk_wwid       = "t10.ATA     ADATA SU650                             38F8079715D100008282"
-      config_patches  = [file("${path.module}/patches/eclair.yaml")]
+      disk_size_bytes = local.eclair_disk_size_bytes
+      disk_wwid       = local.eclair_disk_wwid
+      config_patches = [templatefile("${path.module}/patches/eclair.yaml", {
+        disk_wwid       = local.eclair_disk_wwid
+        disk_size_bytes = local.eclair_disk_size_bytes
+      })]
     }
   }
 }
