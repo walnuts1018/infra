@@ -58,5 +58,10 @@ vlan 251
    exit
 spanning-tree
 spanning-tree Trk1 priority 4
+spanning-tree 5-22 admin-edge-port
+spanning-tree 5-22 bpdu-protection
+ip authorized-managers 192.168.4.0 255.255.255.0
+ip authorized-managers 192.168.100.0 255.255.255.0
+ip authorized-managers 192.168.20.0 255.255.255.0
 allow-unsupported-transceiver
 password {{ op://Network/almond/manager_password }}
