@@ -58,6 +58,38 @@ emit resource "cilium.io/v2/CiliumClusterwideNetworkPolicy":
           - matchLabels:
               "k8s:app.kubernetes.io/name": "stalwart"
               "k8s:io.kubernetes.pod.namespace": "stalwart"
+          - matchLabels:
+              "k8s:app.kubernetes.io/name": "mcl-playground-api"
+              "k8s:io.kubernetes.pod.namespace": "mcl-website"
+          - matchLabels:
+              "k8s:app.kubernetes.io/component": "ratelimit"
+              "k8s:app.kubernetes.io/name": "envoy-ratelimit"
+              "k8s:io.kubernetes.pod.namespace": "envoy-gateway-system"
+          - matchLabels:
+              "k8s:app.kubernetes.io/instance": "netbox"
+              "k8s:app.kubernetes.io/name": "netbox"
+              "k8s:io.kubernetes.pod.namespace": "netbox"
+          - matchExpressions:
+              - key: "k8s:app.kubernetes.io/name"
+                operator: "In"
+                values:
+                  - "picca-apiserver"
+                  - "picca-download-worker"
+                  - "picca-embedding-worker"
+                  - "picca-empty-trash-worker"
+                  - "picca-image-processing-worker"
+                  - "picca-index-commit-worker"
+                  - "picca-library-notify-worker"
+                  - "picca-outbox-worker"
+                  - "picca-processing-reconciler"
+                  - "picca-stack-timeline-worker"
+                  - "picca-storage-reconciler"
+                  - "picca-video-processing-worker"
+                  - "picca-video-transcode-worker"
+              - key: "k8s:io.kubernetes.pod.namespace"
+                operator: "In"
+                values:
+                  - "picca"
         toPorts:
           - ports:
               - port: "6379"
