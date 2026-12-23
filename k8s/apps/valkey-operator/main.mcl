@@ -20,6 +20,43 @@ let options = fleet.helmOptions(fleet.clusters[cluster]) with:
 emit each retention.protect(helm.render(chart, options))
 
 # valkey-operatorはKubernetes APIだけを参照するため、既定で全通信を拒否する。
+emit resource "cilium.io/v2/CiliumClusterwideNetworkPolicy":
+  metadata:
+    name: "valkey-operator-to-managed-clusters"
+  spec:
+    endpointSelector:
+      matchLabels:
+        "k8s:app.kubernetes.io/name": "valkey"
+    ingress:
+      - fromEndpoints:
+          - matchLabels:
+              "k8s:app.kubernetes.io/name": "valkey"
+        toPorts:
+          - ports:
+              - port: "6379"
+                protocol: "TCP"
+              - port: "16379"
+                protocol: "TCP"
+      - fromEndpoints:
+          - matchLabels:
+              "k8s:app.kubernetes.io/instance": "valkey-operator"
+              "k8s:app.kubernetes.io/name": "valkey-operator"
+              "k8s:io.kubernetes.pod.namespace": "valkey-operator-system"
+        toPorts:
+          - ports:
+              - port: "6379"
+                protocol: "TCP"
+              - port: "16379"
+                protocol: "TCP"
+      - fromEndpoints:
+          - matchLabels:
+              "k8s:app.kubernetes.io/instance": "opentelemetry-collector.prometheus"
+              "k8s:io.kubernetes.pod.namespace": "opentelemetry-collector"
+        toPorts:
+          - ports:
+              - port: "9121"
+                protocol: "TCP"
+
 emit resource "cilium.io/v2/CiliumNetworkPolicy":
   metadata:
     name: "default-deny"
