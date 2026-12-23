@@ -35,19 +35,19 @@ let smartctlOptions = fleet.helmOptions(fleet.clusters[cluster]) with:
   namespace: "opentelemetry-collector"
   values: smartctlValues
 
-let extraScrapeLines =
-  - "        - job_name: smartctl-exporter"
-  - "          scrape_interval: 60s"
-  - "          static_configs:"
-  - "            - targets:"
-  - "                - smartctl-exporter-prometheus-smartctl-exporter.opentelemetry-collector.svc.cluster.local:80"
+let extraScrapeConfigs =
+  - job_name: "smartctl-exporter"
+    scrape_interval: "60s"
+    static_configs:
+      - targets:
+          - "smartctl-exporter-prometheus-smartctl-exporter.opentelemetry-collector.svc.cluster.local:80"
 
 let cm = resource "v1/ConfigMap":
   metadata:
     name: "otel-collector-config"
     namespace: "opentelemetry-collector"
   data:
-    "config.yaml": otel.renderConfig(cluster, extraScrapeLines)
+    "config.yaml": otel.renderConfig(cluster, extraScrapeConfigs)
 
 let ksmOptions = fleet.helmOptions(fleet.clusters[cluster]) with:
   releaseName: "kube-state-metrics"

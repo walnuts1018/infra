@@ -4,19 +4,19 @@ import "../../../components/otel-collector.mcl" as otel
 
 param cluster: String
 
-let extraScrapeLines =
-  - "        - job_name: cert-manager"
-  - "          scrape_interval: 60s"
-  - "          static_configs:"
-  - "            - targets:"
-  - "                - cert-manager.cert-manager.svc.cluster.local:9402"
+let extraScrapeConfigs =
+  - job_name: "cert-manager"
+    scrape_interval: "60s"
+    static_configs:
+      - targets:
+          - "cert-manager.cert-manager.svc.cluster.local:9402"
 
 let cm = resource "v1/ConfigMap":
   metadata:
     name: "otel-collector-config"
     namespace: "opentelemetry-collector"
   data:
-    "config.yaml": otel.renderConfig(cluster, extraScrapeLines)
+    "config.yaml": otel.renderConfig(cluster, extraScrapeConfigs)
 
 let ksmOptions = fleet.helmOptions(fleet.clusters[cluster]) with:
   releaseName: "kube-state-metrics"
