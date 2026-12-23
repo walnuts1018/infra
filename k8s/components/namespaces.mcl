@@ -1,0 +1,10 @@
+import "std:map" as maps
+
+import "../cluster.mcl" as fleet
+import "security.mcl" as security
+
+# 各クラスタのinventoryからNamespaceリソースを生成する。
+export fn render(cluster: String, inventory: Map<String, security.NamespacePolicy>) -> List<Map<String, Any>>:
+  let version = fleet.minor(fleet.clusters[cluster])
+  for name in maps.keys(inventory):
+    security.namespace(name, inventory[name], version)

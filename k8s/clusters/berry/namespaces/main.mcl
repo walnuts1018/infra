@@ -1,15 +1,9 @@
-import "std:map" as maps
 import "../../../cluster.mcl" as fleet
-import "../../../components/security.mcl" as security
+import "../../../components/namespaces.mcl" as namespaces
 import "./namespaces.mcl" as inventory
 
 param cluster: String
 
-let version = fleet.minor(fleet.clusters[cluster])
-let namespaces =
-  for name in maps.keys(inventory.namespaces):
-    security.namespace(name, inventory.namespaces[name], version)
-
-emit each namespaces
+emit each namespaces.render(cluster, inventory.namespaces)
 
 validate value cluster using fleet.target
