@@ -1725,6 +1725,11 @@ protocols {
                 }
             }
         }
+        listen {
+            range fd7e:bc2d:5f4a:100::/64 {
+                peer-group "KURUMI-V6"
+            }
+        }
         neighbor 192.168.0.19 {
             peer-group "CILIUM"
         }

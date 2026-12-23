@@ -359,6 +359,14 @@ APIサーバーのメモリ使用量を抑えるため、`/etc/kubernetes/manife
 - lemon: NetworkManagerで`ipv6.method auto`(RA/SLAAC有効)にしつつ、`ipv6.addresses fd7e:bc2d:5f4a:100::19/64`を静的ULAとして併用。
 - cake/hotate/rusk: netplanの既存設定にアドレスを追記し、`accept-ra: true`・`dhcp6: true`のまま。hotateのnetplanはcloud-initが生成するため、`/etc/cloud/cloud.cfg.d/99-disable-network-config.cfg`で再生成を止めている。
 
+## デュアルスタック
+
+- kube-apiserverの`--service-cluster-ip-range`に`fd7e:bc2d:5f4a:1200::/112`を追加し、`kubeadm-config` ConfigMapの`networking.serviceSubnet`も同じ値に更新している。Serviceは`PreferDualStack`でIPv6のClusterIPも取得できる。
+- 各ノードの`/var/lib/kubelet/kubeadm-flags.env`に`--node-ip=<IPv4>,<ULA>`を設定している(lemon `::19`、cake `::25`、hotate `::26`、rusk `::101`)。IPv6側はSLAACのアドレスではなく安定したULAを使う。
+- Ciliumは`ipv6.enabled=true`、`clusterPoolIPv6PodCIDRList: fd7e:bc2d:5f4a:1100::/56`で動作し、各ノードに`/64`を割り当てる。
+- CiliumのIPv6 BGPセッションの送信元は静的ULAではなくSLAACのULAアドレスになる。vanilla側で`protocols bgp listen range fd7e:bc2d:5f4a:100::/64 peer-group KURUMI-V6`を設定し、動的neighborとして受け入れている。
+- `/etc/kubernetes/manifests`に`kube-apiserver.yaml.bak-*`のようなバックアップを置くと、kubeletが拡張子を問わず全ファイルをPodとして読み、古いバックアップが有効になる。バックアップは別ディレクトリに置く。
+
 RAは全ノードで有効にしておく。BGPの送信元には静的ULAを使い(`172.25.0/24`宛の送信元選択で静的ULAが選ばれることを`ip -6 route get fd7e:bc2d:5f4a:100::1`で確認)、GUAは`ipv6-prefix-operator`が`DynamicPrefix`の観測元として必要とする。
 
 ## kubeconfig
