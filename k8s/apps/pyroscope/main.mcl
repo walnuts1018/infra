@@ -67,6 +67,20 @@ emit resource "cilium.io/v2/CiliumNetworkPolicy":
     ingress:
       - fromEntities:
           - "health"
+      - fromEndpoints:
+          - matchLabels:
+              "k8s:app.kubernetes.io/component": "all"
+              "k8s:app.kubernetes.io/instance": "pyroscope"
+              "k8s:app.kubernetes.io/name": "pyroscope"
+              "k8s:io.kubernetes.pod.namespace": "pyroscope"
+        toPorts:
+          - ports:
+              - port: "9095"
+                protocol: "TCP"
+              - port: "9099"
+                protocol: "TCP"
+              - port: "7946"
+                protocol: "TCP"
       - fromCIDR:
           - "10.0.0.0/8"
         toPorts:
@@ -84,11 +98,35 @@ emit resource "cilium.io/v2/CiliumNetworkPolicy":
                 protocol: "UDP"
               - port: "53"
                 protocol: "TCP"
-      # seaweedfs.walnuts.dev(S3)は公開IP経由でLBへ接続する。
-      - toCIDR:
-          - "111.100.165.117/32"
-          - "192.168.12.0/24"
+      - toEntities:
+          - "kube-apiserver"
         toPorts:
           - ports:
               - port: "443"
+                protocol: "TCP"
+              - port: "6443"
+                protocol: "TCP"
+      - toEndpoints:
+          - matchLabels:
+              "k8s:io.kubernetes.pod.namespace": "pyroscope"
+              "k8s:app.kubernetes.io/component": "all"
+              "k8s:app.kubernetes.io/instance": "pyroscope"
+              "k8s:app.kubernetes.io/name": "pyroscope"
+        toPorts:
+          - ports:
+              - port: "9095"
+                protocol: "TCP"
+              - port: "9099"
+                protocol: "TCP"
+              - port: "7946"
+                protocol: "TCP"
+      - toEndpoints:
+          - matchLabels:
+              "k8s:io.kubernetes.pod.namespace": "seaweedfs"
+              "k8s:app.kubernetes.io/component": "s3"
+              "k8s:app.kubernetes.io/instance": "seaweedfs-default"
+              "k8s:app.kubernetes.io/name": "seaweedfs"
+        toPorts:
+          - ports:
+              - port: "8333"
                 protocol: "TCP"
