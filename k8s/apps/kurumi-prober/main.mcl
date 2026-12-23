@@ -1,0 +1,102 @@
+import "std:manifest" as manifest
+import "std:string" as text
+
+param cluster: String
+
+let namespace = manifest.loadOne("./app.json").namespace
+
+# kurumiが落ちても検知できるよう、berry上からAPI VIPと各ノードのTCP到達性を確認する。
+# 失敗するとJobが失敗し、ArgoCD上でこのApplicationがDegradedになる。
+# WEBHOOK_URLが設定されていれば通知も送る。
+let probeLines =
+  - "#!/bin/sh"
+  - "set -u"
+  - "fail=''"
+  - "check() {"
+  - "  if ! socat -T 3 -u /dev/null \"TCP:$1:$2,connect-timeout=3\" 2>/dev/null; then"
+  - "    echo \"unreachable $1:$2\""
+  - "    fail=\"$fail $1:$2\""
+  - "  fi"
+  - "}"
+  - "check 192.168.0.17 16443"
+  - "for node in 192.168.0.19 192.168.0.25 192.168.0.26 192.168.0.101; do"
+  - "  check \"$node\" 10250"
+  - "done"
+  - "if [ -z \"$fail\" ]; then"
+  - "  echo 'all targets reachable'"
+  - "  exit 0"
+  - "fi"
+  - "echo \"unreachable:$fail\""
+  - "if [ -n \"${WEBHOOK_URL:-}\" ]; then"
+  - "  wget -q -T 5 -O /dev/null --post-data=\"kurumi unreachable:$fail\" \"$WEBHOOK_URL\" || echo 'webhook failed'"
+  - "fi"
+  - "exit 1"
+
+emit resource "v1/ConfigMap":
+  metadata:
+    name: "probe"
+    namespace: namespace
+  data:
+    "probe.sh": text.join(probeLines, "\n")
+
+emit resource "batch/v1/CronJob":
+  metadata:
+    name: "probe"
+    namespace: namespace
+  spec:
+    schedule: "*/2 * * * *"
+    concurrencyPolicy: "Forbid"
+    failedJobsHistoryLimit: 3
+    successfulJobsHistoryLimit: 1
+    jobTemplate:
+      spec:
+        activeDeadlineSeconds: 120
+        backoffLimit: 0
+        template:
+          metadata:
+            labels:
+              "app.kubernetes.io/name": "kurumi-prober"
+          spec:
+            automountServiceAccountToken: false
+            restartPolicy: "Never"
+            securityContext:
+              runAsNonRoot: true
+              runAsUser: 65534
+              runAsGroup: 65534
+              seccompProfile:
+                type: "RuntimeDefault"
+            containers:
+              - name: "probe"
+                image: "docker.io/alpine/socat:1.8.1.3@sha256:9377a8c05fe81402d2f68885eb417d485c02c1456b9ca6b8b60ce09064252908"
+                command:
+                  - "/bin/sh"
+                  - "/scripts/probe.sh"
+                env:
+                  - name: "WEBHOOK_URL"
+                    valueFrom:
+                      secretKeyRef:
+                        name: "kurumi-prober"
+                        key: "webhook-url"
+                        optional: true
+                resources:
+                  limits:
+                    memory: "32Mi"
+                  requests:
+                    cpu: "5m"
+                    memory: "16Mi"
+                securityContext:
+                  allowPrivilegeEscalation: false
+                  capabilities:
+                    drop:
+                      - "ALL"
+                  readOnlyRootFilesystem: true
+                  seccompProfile:
+                    type: "RuntimeDefault"
+                volumeMounts:
+                  - name: "scripts"
+                    mountPath: "/scripts"
+                    readOnly: true
+            volumes:
+              - name: "scripts"
+                configMap:
+                  name: "probe"
