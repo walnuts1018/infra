@@ -5,7 +5,6 @@ no feature telnet
 feature lacp
 feature lldp
 
-no password strength-check
 username admin password 5 {{ op://Network/nexus3548/admin_password_hash }}  role network-admin
 username admin sshkey ssh-rsa {{ op://Network/nexus3548/admin_ssh_public_key }}
 ip domain-lookup
