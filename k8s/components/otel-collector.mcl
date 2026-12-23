@@ -9,119 +9,109 @@ let image = "ghcr.io/open-telemetry/opentelemetry-collector-releases/opentelemet
 # 収集設定は文字列連結ではなく構造化データで持ち、ConfigMapにはJSONとして書き出す。
 # JSONはYAMLのサブセットなのでcollectorはそのままconfig.yamlとして読める。
 export fn renderConfig(cluster: String, extraScrapeConfigs: List<Map<String, Any>>) -> String:
-  let config: Map<String, Any> = {
-    receivers: {
-      file_log: {
-        include_file_path: true,
-        include: ["/var/log/pods/*/*/*.log"],
-        operators: [
-          {id: "container-parser", type: "container"},
-        ],
-      },
-      host_metrics: {
-        collection_interval: "30s",
-        root_path: "/hostfs",
-        scrapers: {
-          cpu: {},
-          memory: {},
-          disk: {},
-          network: {},
-          load: {},
-          system: {},
-        },
-      },
-      kubelet_stats: {
-        collection_interval: "30s",
-        auth_type: "serviceAccount",
-        endpoint: "https://${env:K8S_NODE_IP}:10250",
-        ca_file: "/var/run/secrets/kubernetes.io/serviceaccount/ca.crt",
-        metric_groups: ["node", "pod", "container", "volume"],
-      },
-      k8s_cluster: {
-        collection_interval: "30s",
-      },
-      prometheus: {
-        config: {
+  let config: Map<String, Any> =
+    receivers:
+      file_log:
+        include_file_path: true
+        include:
+          - "/var/log/pods/*/*/*.log"
+        operators:
+          - id: "container-parser"
+            type: "container"
+      host_metrics:
+        collection_interval: "30s"
+        root_path: "/hostfs"
+        scrapers:
+          cpu: {}
+          memory: {}
+          disk: {}
+          network: {}
+          load: {}
+          system: {}
+      kubelet_stats:
+        collection_interval: "30s"
+        auth_type: "serviceAccount"
+        endpoint: "https://${env:K8S_NODE_IP}:10250"
+        ca_file: "/var/run/secrets/kubernetes.io/serviceaccount/ca.crt"
+        metric_groups:
+          - "node"
+          - "pod"
+          - "container"
+          - "volume"
+      k8s_cluster:
+        collection_interval: "30s"
+      prometheus:
+        config:
           scrape_configs: lists.concat(
-            [
-              {
-                job_name: "kube-state-metrics",
-                scrape_interval: "30s",
-                static_configs: [
-                  {targets: ["kube-state-metrics.kube-state-metrics.svc.cluster.local:8080"]},
-                ],
-              },
-            ],
+            [{job_name: "kube-state-metrics", scrape_interval: "30s", static_configs: [{targets: ["kube-state-metrics.kube-state-metrics.svc.cluster.local:8080"]}]}],
             extraScrapeConfigs,
-          ),
-        },
-      },
-    },
-    processors: {
-      memory_limiter: {
-        check_interval: "5s",
-        limit_mib: 192,
-        spike_limit_percentage: 20,
-      },
-      k8s_attributes: {
-        auth_type: "serviceAccount",
-        filter: {node_from_env_var: "K8S_NODE_NAME"},
-        extract: {
-          metadata: [
-            "k8s.namespace.name",
-            "k8s.pod.name",
-            "k8s.pod.uid",
-            "k8s.deployment.name",
-            "k8s.daemonset.name",
-            "k8s.statefulset.name",
-            "k8s.node.name",
-            "k8s.cluster.uid",
-          ],
-        },
-      },
-      "resource/cluster_name": {
-        attributes: [
-          {key: "k8s.cluster.name", action: "upsert", value: cluster},
-        ],
-      },
-      batch: {
-        send_batch_size: 1024,
-        timeout: "10s",
-      },
-    },
-    exporters: {
-      "otlp_http/kurumi": {
-        endpoint: "https://otlp.local.walnuts.dev",
-        compression: "gzip",
-        timeout: "15s",
-        retry_on_failure: {
-          enabled: true,
-          initial_interval: "5s",
-          max_interval: "60s",
-          max_elapsed_time: "300s",
-        },
-        sending_queue: {
-          enabled: true,
-          num_consumers: 2,
-          queue_size: 500,
-        },
-      },
-    },
-    service: {
-      pipelines: {
-        logs: {
-          receivers: ["file_log"],
-          processors: ["memory_limiter", "k8s_attributes", "resource/cluster_name", "batch"],
-          exporters: ["otlp_http/kurumi"],
-        },
-        metrics: {
-          receivers: ["host_metrics", "kubelet_stats", "k8s_cluster", "prometheus"],
-          processors: ["memory_limiter", "k8s_attributes", "resource/cluster_name", "batch"],
-          exporters: ["otlp_http/kurumi"],
-        },
-      },
-    },
-  }
+          )
+    processors:
+      memory_limiter:
+        check_interval: "5s"
+        limit_mib: 192
+        spike_limit_percentage: 20
+      k8s_attributes:
+        auth_type: "serviceAccount"
+        filter:
+          node_from_env_var: "K8S_NODE_NAME"
+        extract:
+          metadata:
+            - "k8s.namespace.name"
+            - "k8s.pod.name"
+            - "k8s.pod.uid"
+            - "k8s.deployment.name"
+            - "k8s.daemonset.name"
+            - "k8s.statefulset.name"
+            - "k8s.node.name"
+            - "k8s.cluster.uid"
+      "resource/cluster_name":
+        attributes:
+          - key: "k8s.cluster.name"
+            action: "upsert"
+            value: cluster
+      batch:
+        send_batch_size: 1024
+        timeout: "10s"
+    exporters:
+      "otlp_http/kurumi":
+        endpoint: "https://otlp.local.walnuts.dev"
+        compression: "gzip"
+        timeout: "15s"
+        retry_on_failure:
+          enabled: true
+          initial_interval: "5s"
+          max_interval: "60s"
+          max_elapsed_time: "300s"
+        sending_queue:
+          enabled: true
+          num_consumers: 2
+          queue_size: 500
+    service:
+      pipelines:
+        logs:
+          receivers:
+            - "file_log"
+          processors:
+            - "memory_limiter"
+            - "k8s_attributes"
+            - "resource/cluster_name"
+            - "batch"
+          exporters:
+            - "otlp_http/kurumi"
+        metrics:
+          receivers:
+            - "host_metrics"
+            - "kubelet_stats"
+            - "k8s_cluster"
+            - "prometheus"
+          processors:
+            - "memory_limiter"
+            - "k8s_attributes"
+            - "resource/cluster_name"
+            - "batch"
+          exporters:
+            - "otlp_http/kurumi"
   json.encode(config)
 
 export let kubeStateMetricsChart =
