@@ -708,6 +708,28 @@ firewall {
                         address "fd7e:bc2d:5f4a:2300::/64"
                     }
                 }
+                rule 56 {
+                    action "accept"
+                    description "k8s public IPv6 LB https"
+                    destination {
+                        port "443"
+                    }
+                    outbound-interface {
+                        name "eth0.100"
+                    }
+                    protocol "tcp"
+                }
+                rule 57 {
+                    action "accept"
+                    description "k8s public IPv6 LB http"
+                    destination {
+                        port "80"
+                    }
+                    outbound-interface {
+                        name "eth0.100"
+                    }
+                    protocol "tcp"
+                }
                 rule 60 {
                     action "accept"
                     destination {
