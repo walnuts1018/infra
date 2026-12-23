@@ -18,3 +18,41 @@ let options = fleet.helmOptions(fleet.clusters[cluster]) with:
   values: manifest.loadOne("./values.yaml")
 
 emit each retention.protect(helm.render(chart, options))
+
+# Kafka operatorはAPIサーバーと、管理対象Kafkaのメトリクスポートだけへ接続する。
+emit resource "cilium.io/v2/CiliumNetworkPolicy":
+  metadata:
+    name: "default-deny"
+    namespace: namespace
+  spec:
+    endpointSelector: {}
+    ingress:
+      - fromEntities:
+          - "health"
+    egress:
+      - toEndpoints:
+          - matchLabels:
+              "k8s:io.kubernetes.pod.namespace": "kube-system"
+              "k8s:k8s-app": "kube-dns"
+        toPorts:
+          - ports:
+              - port: "53"
+                protocol: "UDP"
+              - port: "53"
+                protocol: "TCP"
+      - toEntities:
+          - "kube-apiserver"
+        toPorts:
+          - ports:
+              - port: "443"
+                protocol: "TCP"
+              - port: "6443"
+                protocol: "TCP"
+      - toCIDR:
+          - "10.0.0.0/8"
+        toPorts:
+          - ports:
+              - port: "9090"
+                protocol: "TCP"
+              - port: "9091"
+                protocol: "TCP"
