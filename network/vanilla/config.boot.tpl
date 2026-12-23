@@ -967,9 +967,6 @@ firewall {
     }
 }
 interfaces {
-    dummy dum90 {
-        description "delegated kurumi public IPv6 service prefix"
-    }
     ethernet eth0 {
         description "wan-and-lan"
         disable-flow-control
@@ -984,10 +981,6 @@ interfaces {
             dhcpv6-options {
                 duid "{{ op://Network/vanilla/dhcpv6_duid }}"
                 pd 0 {
-                    interface dum90 {
-                        address "1"
-                        sla-id "240"
-                    }
                     interface eth0.100 {
                         address "1"
                         sla-id "1"
