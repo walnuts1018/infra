@@ -5,6 +5,29 @@ import text "./_scripts/sync-agent-certs.py" as syncCertsScript
 
 param cluster: String
 
+# Spokeごとに、管理クラスタのArgo CDから見た同期先を限定したProjectを作る。
+let appProjects =
+  for name in ["biscuit", "kurumi"]:
+    resource "argoproj.io/v1alpha1/AppProject":
+      metadata:
+        name: name
+        namespace: "argocd"
+        labels:
+          "argocd-agent": "true"
+      spec:
+        sourceRepos:
+          - "https://github.com/walnuts1018/infra"
+        sourceNamespaces:
+          - "argocd"
+        destinations:
+          - name: name
+            namespace: "*"
+        clusterResourceWhitelist:
+          - group: "*"
+            kind: "*"
+        orphanedResources:
+          warn: true
+
 emit each manifest.load("../../../bootstrap/berry/certificates.yaml")
 
 emit resource "v1/Service":
@@ -61,45 +84,7 @@ emit resource "v1/Service":
         targetPort: 8080
         nodePort: 30444
 
-emit resource "argoproj.io/v1alpha1/AppProject":
-  metadata:
-    name: "biscuit"
-    namespace: "argocd"
-    labels:
-      "argocd-agent": "true"
-  spec:
-    sourceRepos:
-      - "https://github.com/walnuts1018/infra"
-    sourceNamespaces:
-      - "argocd"
-    destinations:
-      - name: "biscuit"
-        namespace: "*"
-    clusterResourceWhitelist:
-      - group: "*"
-        kind: "*"
-    orphanedResources:
-      warn: true
-
-emit resource "argoproj.io/v1alpha1/AppProject":
-  metadata:
-    name: "kurumi"
-    namespace: "argocd"
-    labels:
-      "argocd-agent": "true"
-  spec:
-    sourceRepos:
-      - "https://github.com/walnuts1018/infra"
-    sourceNamespaces:
-      - "argocd"
-    destinations:
-      - name: "kurumi"
-        namespace: "*"
-    clusterResourceWhitelist:
-      - group: "*"
-        kind: "*"
-    orphanedResources:
-      warn: true
+emit each appProjects
 
 emit resource "networking.k8s.io/v1/NetworkPolicy":
   metadata:
