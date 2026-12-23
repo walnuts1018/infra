@@ -40,7 +40,7 @@ wait_condition Available 300 -n cert-manager deployment
 wait_condition Established 120 crd/certificates.cert-manager.io crd/issuers.cert-manager.io
 (
   # Reuse completed steps on retry. Never recreate credentials on a running installation.
-  keys=(berry-agent-issuer berry-ui-issuer argocd-agent-ca argocd-agent-jwt argocd-redis)
+  keys=(berry-agent-issuer berry-resource-issuer berry-ui-issuer argocd-agent-ca argocd-agent-resource-ca argocd-agent-jwt argocd-redis)
   active=$(k -n argocd get deployment argocd-repo-server --ignore-not-found -o name)
   if [ -n "$active" ]; then k -n argocd get secret "${keys[@]}" -o name >/dev/null; fi
   existing=$(k -n argocd get secret "${keys[@]}" --ignore-not-found -o name)
@@ -51,13 +51,18 @@ wait_condition Established 120 crd/certificates.cert-manager.io crd/issuers.cert
   fi
   work=$(mktemp -d)
   trap 'rm -rf -- "$work"' EXIT
-  for ca in agent ui; do
+  for ca in agent ui resource; do
     if has_secret "berry-$ca-issuer"; then continue; fi
     openssl req -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -x509 -days 3650 \
       -subj "/CN=berry-$ca" -addext basicConstraints=critical,CA:TRUE,pathlen:0 \
       -addext keyUsage=critical,keyCertSign,cRLSign -keyout "$work/$ca.key" -out "$work/$ca.crt"
     k -n argocd create secret tls "berry-$ca-issuer" --cert="$work/$ca.crt" --key="$work/$ca.key"
   done
+  if ! has_secret argocd-agent-resource-ca; then
+    k -n argocd get secret berry-resource-issuer -o jsonpath='{.data.tls\.crt}' |
+      openssl base64 -d -A |
+      k -n argocd create secret generic argocd-agent-resource-ca --from-file=ca.crt=/dev/stdin
+  fi
   issuer=$(k -n argocd get secret berry-agent-issuer -o jsonpath='{.data.tls\.crt}')
   test -n "$issuer"
   if has_secret argocd-agent-ca; then
