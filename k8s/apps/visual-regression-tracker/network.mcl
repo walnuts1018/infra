@@ -67,11 +67,10 @@ emit resource "networking.k8s.io/v1/NetworkPolicy":
           - protocol: "TCP"
             port: 5432
       # SeaweedFS S3はLB IP経由でenvoy-gateway-internalに接続する。
-      # socket-level LBにより宛先はバックエンドのenvoyに変換されるため、IPではなくnamespaceで許可する。
+      # socket-level LBで宛先がバックエンドへ変換されるため、LB IPとenvoyの両方を許可する。
       - to:
+          - ipBlock:
+              cidr: "192.168.12.0/24"
           - namespaceSelector:
               matchLabels:
                 "kubernetes.io/metadata.name": "envoy-gateway-system"
-        ports:
-          - protocol: "TCP"
-            port: 443
