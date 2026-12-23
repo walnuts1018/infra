@@ -19,7 +19,7 @@ let options = fleet.helmOptions(fleet.clusters[cluster]) with:
 
 emit each retention.protect(helm.render(chart, options))
 
-# Kafka operatorはAPIサーバーと、管理対象Kafkaのメトリクスポートだけへ接続する。
+# Kafka OperatorはAPIサーバーと、Strimzi管理下のKafka Podのcontroller/replicationポートへ接続する。
 emit resource "cilium.io/v2/CiliumNetworkPolicy":
   metadata:
     name: "default-deny"
@@ -48,8 +48,10 @@ emit resource "cilium.io/v2/CiliumNetworkPolicy":
                 protocol: "TCP"
               - port: "6443"
                 protocol: "TCP"
-      - toCIDR:
-          - "10.0.0.0/8"
+      - toEndpoints:
+          - matchLabels:
+              "k8s:strimzi.io/component-type": "kafka"
+              "k8s:strimzi.io/kind": "Kafka"
         toPorts:
           - ports:
               - port: "9090"
