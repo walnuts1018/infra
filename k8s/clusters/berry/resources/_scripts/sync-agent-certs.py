@@ -83,8 +83,9 @@ def sync_cluster_registration(hub_token, hub_ctx):
     tls = k8s_req(HUB_URL, hub_token, hub_ctx, "GET", f"/api/v1/namespaces/{NAMESPACE}/secrets/kurumi-resource-tls")
     ca_sec = k8s_req(HUB_URL, hub_token, hub_ctx, "GET", f"/api/v1/namespaces/{NAMESPACE}/secrets/argocd-agent-ca")
     expected_ca = ca_sec["data"]["ca.crt"]
-    if tls["data"]["ca.crt"] != expected_ca:
-        raise RuntimeError("kurumi-resource-tls ca.crt does not match argocd-agent-ca")
+    resource_ca_sec = k8s_req(HUB_URL, hub_token, hub_ctx, "GET", f"/api/v1/namespaces/{NAMESPACE}/secrets/argocd-agent-resource-ca")
+    if tls["data"]["ca.crt"] != resource_ca_sec["data"]["ca.crt"]:
+        raise RuntimeError("kurumi-resource-tls ca.crt does not match argocd-agent-resource-ca")
 
     cluster = k8s_req(HUB_URL, hub_token, hub_ctx, "GET", f"/api/v1/namespaces/{NAMESPACE}/secrets/cluster-kurumi")
     cfg = json.loads(base64.b64decode(cluster["data"]["config"]).decode("utf-8"))

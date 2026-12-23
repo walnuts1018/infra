@@ -17,6 +17,15 @@ spec:
     secretName: berry-ui-issuer
 ---
 apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: berry-resource
+  namespace: argocd
+spec:
+  ca:
+    secretName: berry-resource-issuer
+---
+apiVersion: cert-manager.io/v1
 kind: Certificate
 metadata:
   name: argocd-agent-principal-tls
@@ -236,7 +245,7 @@ spec:
     - digital signature
     - client auth
   issuerRef:
-    name: berry-agent
+    name: berry-resource
     kind: Issuer
     group: cert-manager.io
   secretTemplate:
@@ -315,7 +324,7 @@ spec:
     - digital signature
     - client auth
   issuerRef:
-    name: berry-agent
+    name: berry-resource
     kind: Issuer
     group: cert-manager.io
   secretTemplate:
