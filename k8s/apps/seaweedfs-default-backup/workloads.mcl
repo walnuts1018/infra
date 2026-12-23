@@ -127,7 +127,10 @@ emit resource "cilium.io/v2/CiliumNetworkPolicy":
     name: "default-deny"
     namespace: "seaweedfs"
   spec:
-    endpointSelector: {}
+    # namespace全体ではなくバックアップJobのPodだけを対象にする。SeaweedFS本体はmaster/filer/S3間で多様な通信をするため。
+    endpointSelector:
+      matchLabels:
+        "k8s:app.kubernetes.io/name": "seaweedfs-default-backup"
     enableDefaultDeny:
       ingress: true
     egress:
