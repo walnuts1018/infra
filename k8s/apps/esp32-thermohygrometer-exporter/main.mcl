@@ -121,8 +121,6 @@ emit resource "external-secrets.io/v1/ExternalSecret":
           property: "private_key_json"
         secretKey: "private_key_json"
 
-validate value cluster using fleet.target
-
 # 温湿度exporterはデバイス、Zitadel、OTLP collectorだけへ接続するため、既定で全通信を拒否する。
 emit resource "cilium.io/v2/CiliumNetworkPolicy":
   metadata:
@@ -165,3 +163,5 @@ emit resource "cilium.io/v2/CiliumNetworkPolicy":
           - ports:
               - port: "443"
                 protocol: "TCP"
+
+validate value cluster using fleet.target
