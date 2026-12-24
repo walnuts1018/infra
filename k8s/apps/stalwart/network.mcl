@@ -291,3 +291,29 @@ emit resource "gateway.networking.k8s.io/v1/TCPRoute":
       - backendRefs:
           - name: "stalwart"
             port: 993
+emit resource "cilium.io/v2/CiliumClusterwideNetworkPolicy":
+  metadata:
+    name: "stalwart-valkey"
+  spec:
+    endpointSelector:
+      matchLabels:
+        "k8s:valkey.io/cluster": "stalwart-valkey"
+        "k8s:io.kubernetes.pod.namespace": "stalwart"
+    ingress:
+      - fromEndpoints:
+          - matchLabels:
+              "k8s:io.kubernetes.pod.namespace": "stalwart"
+        toPorts:
+          - ports:
+              - port: "6379"
+                protocol: "TCP"
+              - port: "16379"
+                protocol: "TCP"
+      - fromEndpoints:
+          - matchLabels:
+              "k8s:app.kubernetes.io/name": "stalwart"
+              "k8s:io.kubernetes.pod.namespace": "stalwart"
+        toPorts:
+          - ports:
+              - port: "6379"
+                protocol: "TCP"

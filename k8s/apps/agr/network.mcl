@@ -803,3 +803,32 @@ emit resource "v1/Service":
       app: "agr-web"
       "app.kubernetes.io/name": "agr-web"
     type: "ClusterIP"
+emit resource "cilium.io/v2/CiliumClusterwideNetworkPolicy":
+  metadata:
+    name: "agr-valkey"
+  spec:
+    endpointSelector:
+      matchLabels:
+        "k8s:valkey.io/cluster": "agr-valkey"
+        "k8s:io.kubernetes.pod.namespace": "agr"
+    ingress:
+      - fromEndpoints:
+          - matchLabels:
+              "k8s:io.kubernetes.pod.namespace": "agr"
+        toPorts:
+          - ports:
+              - port: "6379"
+                protocol: "TCP"
+              - port: "16379"
+                protocol: "TCP"
+      - fromEndpoints:
+          - matchLabels:
+              "k8s:app.kubernetes.io/name": "agr-agent"
+              "k8s:io.kubernetes.pod.namespace": "agr"
+          - matchLabels:
+              "k8s:app.kubernetes.io/name": "agr-server"
+              "k8s:io.kubernetes.pod.namespace": "agr"
+        toPorts:
+          - ports:
+              - port: "6379"
+                protocol: "TCP"

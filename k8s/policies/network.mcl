@@ -1,0 +1,27 @@
+import "std:list" as lists
+import "std:map" as maps
+
+fn hasClusterEntity(rule: Map<String, Any>) -> Bool:
+  let entities: List<String> = rule?.toEntities ?? []
+  "cluster" in entities
+
+fn hasForbiddenClusterEgress(item: Map<String, Any>) -> Bool:
+  let rules: List<Map<String, Any>> = item?.spec?.egress ?? []
+  item.kind == "CiliumClusterwideNetworkPolicy" and len(lists.filter(rules, hasClusterEntity)) > 0
+
+fn isNamespaceUnscopedWorkloadPolicy(item: Map<String, Any>) -> Bool:
+  let labels: Map<String, Any> = item?.spec?.endpointSelector?.matchLabels ?? {}
+  if item.kind == "CiliumClusterwideNetworkPolicy":
+    if "k8s:app.kubernetes.io/name" in maps.keys(labels):
+      if "k8s:io.kubernetes.pod.namespace" in maps.keys(labels):
+        false
+      else:
+        item.metadata?.name != "valkey-operator-to-managed-clusters"
+    else:
+      false
+  else:
+    false
+
+export rule network(bundle: List<Any>):
+  require len(lists.filter(bundle, hasForbiddenClusterEgress)) == 0 message "Do not use toEntities cluster in a CiliumClusterwideNetworkPolicy"
+  require len(lists.filter(bundle, isNamespaceUnscopedWorkloadPolicy)) == 0 message "Scope workload CiliumClusterwideNetworkPolicy selectors to a namespace"
