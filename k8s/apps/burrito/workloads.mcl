@@ -651,8 +651,6 @@ emit resource "config.terraform.padok.cloud/v1alpha1/TerraformRepository":
       env:
         - name: "AWS_EC2_METADATA_SERVICE_ENDPOINT"
           value: "http://127.0.0.1:9911"
-        - name: "GOOGLE_APPLICATION_CREDENTIALS"
-          value: "/var/run/google-identity/credentials.json"
         - name: "OP_CONNECT_HOST"
           value: "http://onepassword-connect.onepassword.svc.cluster.local:8080"
         - name: "OP_CONNECT_TOKEN"
@@ -761,27 +759,12 @@ emit resource "config.terraform.padok.cloud/v1alpha1/TerraformRepository":
       volumeMounts:
         - mountPath: "/runner/bin"
           name: "tofu-bin"
-        - mountPath: "/var/run/google-identity"
-          name: "google-identity"
-          readOnly: true
       volumes:
         - emptyDir: {}
           name: "tofu-bin"
         - name: "aws-certificate"
           secret:
             secretName: "terraform-horse-certificate"
-        - name: "google-identity"
-          projected:
-            sources:
-              - serviceAccountToken:
-                  audience: "opentofu-google-cloud"
-                  expirationSeconds: 3600
-                  path: "token"
-              - secret:
-                  items:
-                    - key: "credentials.json"
-                      path: "credentials.json"
-                  name: "terraform-horse-wif"
     remediationStrategy:
       applyWithoutPlanArtifact: false
       autoApply: true

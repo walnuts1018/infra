@@ -1,6 +1,6 @@
 locals {
   service_project_ids = {
-    existing    = google_project.existing.project_id
+    existing = google_project.existing.project_id
   }
 
   common_enabled_services = toset(jsondecode(file("${path.module}/../../google-common-services.json")))
@@ -22,6 +22,18 @@ locals {
   }
 }
 
+resource "google_project_service" "wif" {
+  for_each = toset([
+    "iam.googleapis.com",
+    "iamcredentials.googleapis.com",
+    "sts.googleapis.com",
+  ])
+
+  project            = google_project.existing.project_id
+  service            = each.value
+  disable_on_destroy = false
+}
+
 resource "google_project_service" "currently_enabled" {
   for_each = local.current_project_services
 
@@ -36,4 +48,3 @@ import {
   to = google_project_service.currently_enabled[each.key]
   id = "${each.value.project}/${each.value.service}"
 }
-

@@ -1,5 +1,5 @@
 resource "google_project_iam_member" "owner" {
-  for_each = toset([local.free_project_id, local.paid_project_id, "walnuts-dev-498009"])
+  for_each = toset([local.runner_project_id])
 
   project = each.value
   role    = "roles/owner"
@@ -13,7 +13,7 @@ resource "google_billing_account_iam_member" "billing_admin" {
 }
 
 import {
-  for_each = toset([local.free_project_id, local.paid_project_id, "walnuts-dev-498009"])
+  for_each = toset([local.runner_project_id])
 
   to = google_project_iam_member.owner[each.key]
   id = "${each.value} roles/owner user:ryota.juglans@gmail.com"

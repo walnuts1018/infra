@@ -1,9 +1,5 @@
 terraform {
   required_providers {
-    google = {
-      source  = "hashicorp/google"
-      version = "8.7.0"
-    }
     onepassword = {
       source  = "1Password/onepassword"
       version = "3.5.0"
@@ -11,10 +7,6 @@ terraform {
     random = {
       source  = "hashicorp/random"
       version = "3.9.1"
-    }
-    restapi = {
-      source  = "Mastercard/restapi"
-      version = "3.0.1"
     }
     zitadel = {
       source  = "zitadel/zitadel"

@@ -25,7 +25,7 @@ resource "onepassword_item" "oidc" {
   section_map = {
     terraform = {
       field_map = {
-        "horse-client-id" = { type = "STRING", value = local.horse_oidc_client_id }
+        "horse-client-id"     = { type = "STRING", value = local.horse_oidc_client_id }
         "horse-client-secret" = { type = "CONCEALED", value = coalesce(try(local.horse_oidc_client_secret, null), lookup(var.oidc_client_secrets, "horse-client-secret", null), lookup(local.existing_oidc_client_secrets, "horse-client-secret", null)) }
       }
     }
