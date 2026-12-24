@@ -245,6 +245,18 @@ let apiPortDeny =
             protocol: "TCP"
           - port: "443"
             protocol: "TCP"
+          - port: "16443"
+            protocol: "TCP"
+  - toCIDR:
+      - "192.168.0.17/32"
+    toPorts:
+      - ports:
+          - port: "443"
+            protocol: "TCP"
+          - port: "6443"
+            protocol: "TCP"
+          - port: "16443"
+            protocol: "TCP"
 
 let workloadBoundaries = resource "cilium.io/v2/CiliumClusterwideNetworkPolicy":
   metadata:
@@ -462,26 +474,23 @@ let workloadBoundaries = resource "cilium.io/v2/CiliumClusterwideNetworkPolicy":
     - endpointSelector:
         matchExpressions:
           - key: "k8s:io.kubernetes.pod.namespace"
-            operator: "In"
+            operator: "NotIn"
             values:
+              - "argocd"
               - "arc-runners"
-              - "coder-workspaces"
-              - "default"
-              - "dependency-track"
-              - "fitbit-manager"
-              - "horse"
-              - "ipu"
-              - "mcl-website"
-              - "netbird"
-              - "oekaki-dengon-game"
-              - "penpot"
-              - "qdrant"
-              - "renovate"
-              - "samba"
-              - "sandbox"
-              - "stalwart"
-              - "visual-regression-tracker"
-              - "walnuts-dev"
+              - "arc-systems"
+              - "cert-manager"
+              - "cilium-system"
+              - "cloudnative-pg"
+              - "envoy-gateway-system"
+              - "external-secrets"
+              - "keda"
+              - "kube-system"
+              - "longhorn-system"
+              - "monitoring"
+              - "opentelemetry-collector"
+              - "terraform"
+              - "velero"
               - "webtop"
       enableDefaultDeny:
         egress: false

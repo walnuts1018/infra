@@ -1,19 +1,13 @@
 [tools]
 go = "1.27.5"
-dyff = "1.12.0"
-kubeconform = "0.8.0"
 helm = "4.3.3"
 opentofu = "1.13.12"
 talosctl = "1.14.8"
-go-jsonnet = "0.22.0"
-jsonnet-bundler = "0.6.0"
 coder = "2.40.2"
 kubectl = "1.36.8"
 trivy = "0.77.0"
 "go:github.com/grafana/mcp-grafana/v2/cmd/mcp-grafana" = "v2.10.0"
-"go:github.com/szhekpisov/diffyml" = "1.8.5"
 uv = "0.14.0"
-"pipx:sarif-tools" = "3.0.5"
 "packslip:github.com/jdx/arbitre" = "3.1.0"
 jq = "1.8.2"
 yq = "4.55.1"
@@ -44,44 +38,6 @@ windows-arm64 = { asset_pattern = "mcl_{{ version }}_windows_arm64.zip", rename_
 
 [env]
 _.file = { path = ".env", redact = true }
-
-[tasks."build:infrautil"]
-description = "Build infrautil"
-dir = "scripts/infrautil"
-run = "GOTOOLCHAIN=local go build -o infrautil ."
-
-[tasks."snapshot:legacy"]
-description = "Take snapshots"
-depends = ["snapshot:app", "snapshot:helm"]
-
-[tasks."snapshot:app"]
-description = "Take app snapshot"
-depends = ["build:infrautil"]
-run = "scripts/infrautil/infrautil snapshot -d ./k8s/apps -o ./k8s/snapshots/apps"
-
-[tasks."snapshot:helm"]
-description = "Take helm snapshot"
-depends = ["snapshot:app"]
-run = "scripts/infrautil/infrautil helm-snapshot -d ./k8s/snapshots/apps -o ./k8s/snapshots/helm"
-
-[tasks."fmt:jsonnet"]
-description = "Format Jsonnet files"
-run = """
-echo "Formatting Jsonnet files..."
-find k8s \\( -name '*.jsonnet' -o -name '*.libsonnet' \\) -type f -exec jsonnetfmt -i {} +
-"""
-
-[tasks."fmt:jsonnet:check"]
-description = "Check Jsonnet format"
-run = """
-echo "Checking Jsonnet format..."
-find k8s \\( -name '*.jsonnet' -o -name '*.libsonnet' \\) -type f -exec jsonnetfmt --test {} +
-"""
-
-[tasks."lint:legacy"]
-description = "Lint k8s apps"
-depends = ["snapshot:legacy"]
-run = "kubeconform -ignore-missing-schemas -strict -summary k8s/snapshots/apps"
 
 [tasks."update:k8s"]
 description = "Update MCL project dependencies"

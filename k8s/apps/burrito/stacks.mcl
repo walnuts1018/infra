@@ -1,0 +1,107 @@
+export type StackSpec =
+  name: String
+  providers: List<String>
+  providerDomains: List<Map<String, String>>
+  needsOnePassword: Bool
+  needsInternalGateway: Bool
+
+export let opentofuVersion = "1.13.12"
+export let opentofuImage = "ghcr.io/opentofu/opentofu:1.13.12@sha256:3e0947935fed2fbb8c996e9b299634bb38975b210d53b0bacc7a31dd3db5dd73"
+
+export let stacks =
+  - name: "apps"
+    providers:
+      - "onepassword"
+      - "zitadel"
+    providerDomains:
+      - matchName: "auth.walnuts.dev"
+    needsOnePassword: true
+    needsInternalGateway: true
+  - name: "aws-sso"
+    providers:
+      - "onepassword"
+      - "zitadel"
+    providerDomains:
+      - matchName: "auth.walnuts.dev"
+    needsOnePassword: true
+    needsInternalGateway: false
+  - name: "cloudflare"
+    providers:
+      - "cloudflare"
+      - "onepassword"
+    providerDomains:
+      - matchName: "api.cloudflare.com"
+    needsOnePassword: true
+    needsInternalGateway: false
+  - name: "google-cloud"
+    providers:
+      - "google-cloud"
+    providerDomains:
+      - matchPattern: "*.googleapis.com"
+    needsOnePassword: false
+    needsInternalGateway: false
+  - name: "horse"
+    providers:
+      - "onepassword"
+      - "zitadel"
+    providerDomains:
+      - matchName: "auth.walnuts.dev"
+    needsOnePassword: true
+    needsInternalGateway: false
+  - name: "mcp-platform"
+    providers:
+      - "onepassword"
+    providerDomains: []
+    needsOnePassword: true
+    needsInternalGateway: false
+  - name: "seaweedfs-biscuit"
+    providers:
+      - "backblaze-b2"
+      - "onepassword"
+      - "zitadel"
+    providerDomains:
+      - matchPattern: "*.backblazeb2.com"
+      - matchName: "auth.walnuts.dev"
+    needsOnePassword: true
+    needsInternalGateway: false
+  - name: "netbird"
+    providers:
+      - "netbird"
+      - "onepassword"
+      - "zitadel"
+    providerDomains:
+      - matchName: "auth.walnuts.dev"
+      - matchName: "netbird.walnuts.dev"
+    needsOnePassword: true
+    needsInternalGateway: true
+  - name: "seaweedfs"
+    providers:
+      - "onepassword"
+      - "seaweedfs-s3"
+    providerDomains:
+      - matchName: "seaweedfs.walnuts.dev"
+    needsOnePassword: true
+    needsInternalGateway: true
+  - name: "stalwart"
+    providers:
+      - "aws"
+      - "cloudflare"
+      - "onepassword"
+      - "zitadel"
+    providerDomains:
+      - matchPattern: "*.amazonaws.com"
+      - matchPattern: "*.*.amazonaws.com"
+      - matchPattern: "*.*.*.amazonaws.com"
+      - matchPattern: "*.*.api.aws"
+      - matchName: "api.cloudflare.com"
+      - matchName: "auth.walnuts.dev"
+    needsOnePassword: true
+    needsInternalGateway: false
+  - name: "zitadel"
+    providers:
+      - "onepassword"
+      - "zitadel"
+    providerDomains:
+      - matchName: "auth.walnuts.dev"
+    needsOnePassword: true
+    needsInternalGateway: true

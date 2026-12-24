@@ -23,5 +23,9 @@ fn isNamespaceUnscopedWorkloadPolicy(item: Map<String, Any>) -> Bool:
     false
 
 export rule network(bundle: List<Any>):
-  require len(lists.filter(bundle, hasForbiddenClusterEgress)) == 0 message "Do not use toEntities cluster in a CiliumClusterwideNetworkPolicy"
-  require len(lists.filter(bundle, isNamespaceUnscopedWorkloadPolicy)) == 0 message "Scope workload CiliumClusterwideNetworkPolicy selectors to a namespace"
+  require len(
+    lists.filter(bundle, hasForbiddenClusterEgress),
+  ) == 0 message "Do not use toEntities cluster in a CiliumClusterwideNetworkPolicy"
+  require len(
+    lists.filter(bundle, isNamespaceUnscopedWorkloadPolicy),
+  ) == 0 message "Scope workload CiliumClusterwideNetworkPolicy selectors to a namespace"
