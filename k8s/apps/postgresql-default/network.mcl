@@ -7,6 +7,7 @@ emit resource "v1/Service":
     name: "postgresql-default-rw-expose"
     namespace: "databases"
   spec:
+    externalTrafficPolicy: "Local"
     ports:
       - name: "postgres"
         port: 5432
@@ -106,6 +107,7 @@ emit resource "cilium.io/v2/CiliumClusterwideNetworkPolicy":
                 protocol: "TCP"
       - fromCIDR:
           - "100.64.0.0/10"
+          - "192.168.0.1/32"
         toPorts:
           - ports:
               - port: "5432"
