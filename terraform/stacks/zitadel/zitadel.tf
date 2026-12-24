@@ -487,6 +487,7 @@ resource "zitadel_application_oidc" "walnuts_dev_argocd_cli" {
   redirect_uris = [
     "http://localhost:8085/auth/callback",
   ]
+  app_type                    = "OIDC_APP_TYPE_NATIVE"
   response_types              = ["OIDC_RESPONSE_TYPE_CODE"]
   grant_types                 = ["OIDC_GRANT_TYPE_AUTHORIZATION_CODE"]
   auth_method_type            = "OIDC_AUTH_METHOD_TYPE_NONE"
