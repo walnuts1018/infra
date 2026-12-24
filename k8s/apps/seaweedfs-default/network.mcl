@@ -302,3 +302,24 @@ emit resource "v1/Service":
       app: "seaweedfs-default"
       "app.kubernetes.io/component": "volume"
       "app.kubernetes.io/name": "seaweedfs-default-volume-hdd"
+
+emit resource "cilium.io/v2/CiliumNetworkPolicy":
+  metadata:
+    name: "seaweedfs-s3-jwks-egress"
+    namespace: "seaweedfs"
+  spec:
+    enableDefaultDeny:
+      egress: false
+    egress:
+      - toEntities:
+          - "kube-apiserver"
+        toPorts:
+          - ports:
+              - port: "443"
+                protocol: "TCP"
+              - port: "6443"
+                protocol: "TCP"
+    endpointSelector:
+      matchLabels:
+        "app.kubernetes.io/component": "s3"
+        "app.kubernetes.io/name": "seaweedfs"

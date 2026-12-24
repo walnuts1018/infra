@@ -492,9 +492,21 @@ let workloadBoundaries = resource "cilium.io/v2/CiliumClusterwideNetworkPolicy":
               - "monitoring"
               - "opentelemetry-collector"
               - "seaweedfs-operator"
+              - "seaweedfs"
               - "terraform"
               - "velero"
               - "webtop"
+      enableDefaultDeny:
+        egress: false
+      egressDeny: apiPortDeny
+    - endpointSelector:
+        matchLabels:
+          "k8s:io.kubernetes.pod.namespace": "seaweedfs"
+        matchExpressions:
+          - key: "k8s:app.kubernetes.io/component"
+            operator: "NotIn"
+            values:
+              - "s3"
       enableDefaultDeny:
         egress: false
       egressDeny: apiPortDeny
