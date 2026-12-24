@@ -33,6 +33,16 @@ emit resource "batch/v1/CronJob":
       spec:
         template:
           spec:
+            affinity:
+              nodeAffinity:
+                preferredDuringSchedulingIgnoredDuringExecution:
+                  - preference:
+                      matchExpressions:
+                        - key: "kubernetes.io/hostname"
+                          operator: "NotIn"
+                          values:
+                            - "lemon"
+                    weight: 100
             containers:
               - env:
                   - name: "LOG_LEVEL"
