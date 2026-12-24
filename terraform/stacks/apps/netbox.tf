@@ -3,9 +3,12 @@ module "netbox" {
   org_id = local.zitadel_org_id
   vault  = var.onepassword_vault
   app = {
-    name                        = "netbox"
-    project_name                = "netbox"
-    redirect_uris               = ["https://netbox.walnuts.dev/oauth/complete/oidc/"]
+    name         = "netbox"
+    project_name = "netbox"
+    redirect_uris = [
+      "https://netbox.walnuts.dev/oauth/complete/oidc/",
+      "https://netbox.walnuts.dev/oauth2/callback",
+    ]
     logout_redirect_uris        = ["https://netbox.walnuts.dev/"]
     secret_name                 = "netbox"
     field_prefix                = "netbox-oidc"
