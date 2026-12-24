@@ -47,11 +47,6 @@ provider "aws" {
 
 locals {
   stacks = toset(jsondecode(file("${path.module}/../../stack-names.json")))
-  state_keys = {
-    for stack in local.stacks : stack => (
-      stack == "seaweedfs-biscuit" ? ["minio-biscuit", "seaweedfs-biscuit"] : [stack]
-    )
-  }
 }
 
 resource "aws_s3_bucket" "state" {
@@ -154,17 +149,17 @@ resource "aws_iam_role_policy" "state" {
         Effect    = "Allow"
         Action    = ["s3:ListBucket"]
         Resource  = aws_s3_bucket.state.arn
-        Condition = { StringLike = { "s3:prefix" = [for key in local.state_keys[each.key] : "${key}/*"] } }
+        Condition = { StringLike = { "s3:prefix" = "${each.key}/*" } }
       },
       {
         Effect   = "Allow"
         Action   = ["s3:GetObject", "s3:PutObject"]
-        Resource = [for key in local.state_keys[each.key] : "${aws_s3_bucket.state.arn}/${key}/terraform.tfstate"]
+        Resource = "${aws_s3_bucket.state.arn}/${each.key}/terraform.tfstate"
       },
       {
         Effect   = "Allow"
         Action   = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
-        Resource = [for key in local.state_keys[each.key] : "${aws_s3_bucket.state.arn}/${key}/terraform.tfstate.tflock"]
+        Resource = "${aws_s3_bucket.state.arn}/${each.key}/terraform.tfstate.tflock"
       }
     ]
   })
