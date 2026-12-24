@@ -1,20 +1,59 @@
 import "std:helm" as helm
 import "../../../cluster.mcl" as fleet
 import "../../../components/storage.mcl" as storage
+import "std:list" as lists
 
 param cluster: String
 
-# 現行kurumiは旧Argo CDとValkeyが稼働中のため、Spoke Argo CD(argocd-redis+TLS)への移行まではValkeyへ接続する。
 let options = fleet.helmOptions(fleet.clusters[cluster]) with:
   releaseName: "argocd-agent-agent"
   namespace: "argocd"
   values:
     "argocd-agent-agent":
-      redisAddress: "valkey-argocd-valkey.argocd.svc.cluster.local:6379"
+      redisAddress: "argocd-redis.argocd.svc.cluster.local:6379"
       redisTLS:
-        enabled: false
+        enabled: true
+        caPath: "/app/config/redis-tls/ca.crt"
 
-emit each storage.protect(helm.render("../../../bootstrap/charts/agent", options))
+let redisCAMount =
+  - name: "redis-tls"
+    mountPath: "/app/config/redis-tls"
+    readOnly: true
+let redisCAVolume =
+  - name: "redis-tls"
+    secret:
+      secretName: "argocd-redis-tls"
+      items:
+        - key: "ca.crt"
+          path: "ca.crt"
+
+fn withRedisCAMount(container: Map<String, Any>) -> Map<String, Any>:
+  let volumeMounts: List<Map<String, Any>> = container.volumeMounts
+  if container.name == "argocd-agent-agent":
+    container with:
+      volumeMounts: lists.concat(volumeMounts, redisCAMount)
+  else:
+    container
+
+fn withRedisCADeployment(resource: Map<String, Any>) -> Map<String, Any>:
+  let volumes: List<Map<String, Any>> = resource.spec.template.spec.volumes
+  resource with:
+    spec:
+      template:
+        spec:
+          containers: lists.map(resource.spec.template.spec.containers, withRedisCAMount)
+          volumes: lists.concat(volumes, redisCAVolume)
+
+fn withRedisCA(resource: Map<String, Any>) -> Map<String, Any>:
+  if resource.kind == "Deployment" and resource.metadata.name == "argocd-agent-agent":
+    withRedisCADeployment(resource)
+  else:
+    resource
+
+let rendered = helm.render("../../../bootstrap/charts/agent", options)
+let redisCAResources = lists.map(rendered, withRedisCA)
+
+emit each storage.protect(redisCAResources)
 
 # berryからの証明書自動更新に使う最小権限SA。argocd Namespace内の指定オブジェクトの更新・対象Deploymentの再起動のみ許可する。
 emit resource "v1/ServiceAccount":
