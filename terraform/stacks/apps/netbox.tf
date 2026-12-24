@@ -10,6 +10,7 @@ module "netbox" {
     secret_name                 = "netbox"
     field_prefix                = "netbox-oidc"
     project_role_assertion      = true
+    project_role_check          = true
     access_token_role_assertion = true
     id_token_role_assertion     = true
     id_token_userinfo_assertion = true
@@ -27,10 +28,10 @@ module "netbox" {
 
 output "netbox_oidc_client_id" {
   value       = module.netbox.client_id
-  description = "Set this as clientID in k8s/apps/netbox/securitypolicy.jsonnet"
+  description = "OIDC client ID used by k8s/apps/netbox/securitypolicy.mcl"
 }
 
 output "netbox_project_id" {
   value       = module.netbox.project_id
-  description = "Set this as <project-id> in k8s/apps/netbox/securitypolicy.jsonnet"
+  description = "ZITADEL project ID used by k8s/apps/netbox/securitypolicy.mcl"
 }

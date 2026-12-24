@@ -1,0 +1,45 @@
+emit resource "gateway.envoyproxy.io/v1alpha1/SecurityPolicy":
+  metadata:
+    name: "netbox"
+    namespace: "netbox"
+  spec:
+    authorization:
+      defaultAction: "Deny"
+      rules:
+        - action: "Allow"
+          principal:
+            jwt:
+              claims:
+                - name: "my:zitadel:grants"
+                  valueType: "StringArray"
+                  values:
+                    - "385243484203778473:netbox-admin"
+              provider: "zitadel"
+    jwt:
+      providers:
+        - issuer: "https://auth.walnuts.dev"
+          name: "zitadel"
+          audiences:
+            - "385243484203778473"
+          remoteJWKS:
+            uri: "https://auth.walnuts.dev/oauth/v2/keys"
+    oidc:
+      clientIDRef:
+        name: "netbox-oidc-config"
+      clientSecret:
+        name: "netbox-oidc-config"
+      forwardAccessToken: true
+      logoutPath: "/oauth2/logout"
+      provider:
+        issuer: "https://auth.walnuts.dev"
+      scopes:
+        - "openid"
+        - "email"
+        - "profile"
+        - "offline_access"
+        - "urn:zitadel:iam:org:project:id:385243484203778473:aud"
+        - "urn:zitadel:iam:org:projects:roles"
+    targetRefs:
+      - group: "gateway.networking.k8s.io"
+        kind: "HTTPRoute"
+        name: "netbox"
