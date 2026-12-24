@@ -18,7 +18,7 @@ emit resource "argoproj.io/v1alpha1/ApplicationSet":
                 elementsYaml: "{{- $targets := list -}}{{- range $site, $_ := .clusters -}}{{- $targets = append $targets (dict \"cluster\" $site) -}}{{- end -}}{{ $targets | toJson }}"
     ignoreApplicationDifferences:
       - jsonPointers:
-          - "/spec/syncPolicy"
+          - "/spec/syncPolicy/syncOptions"
     template:
       metadata:
         name: "{{ if and (ne .cluster \"kurumi\") (gt (len .clusters) 1) }}{{.cluster}}-{{end}}{{.name}}"
@@ -51,6 +51,7 @@ emit resource "argoproj.io/v1alpha1/ApplicationSet":
             - "ServerSideApply=true"
             - "RespectIgnoreDifferences=true"
             - "FailOnSharedResource=true"
-    templatePatch: "{{- with (dig \"annotations\" (dict) .) }}\nmetadata:\n  annotations: {{ . | toJson }}\n{{- end }}"
+    # BurritoのRunner Namespaceはkurumi-namespacesでも宣言されているため、Burritoのチャートから外れても自動削除しない。
+    templatePatch: "{{- if eq .name \"burrito\" }}\nspec:\n  syncPolicy:\n    automated:\n      prune: false\n{{- end }}{{- with (dig \"annotations\" (dict) .) }}\nmetadata:\n  annotations: {{ . | toJson }}\n{{- end }}"
     goTemplateOptions:
       - "missingkey=error"
