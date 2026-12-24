@@ -58,6 +58,24 @@ emit resource "cilium.io/v2/CiliumNetworkPolicy":
         "k8s:app.kubernetes.io/instance": "zitadel"
         "k8s:app.kubernetes.io/name": "zitadel"
     egress:
+      - toEndpoints:
+          - matchLabels:
+              "k8s:io.kubernetes.pod.namespace": "kube-system"
+              "k8s:k8s-app": "kube-dns"
+        toPorts:
+          - ports:
+              - port: "53"
+                protocol: "UDP"
+              - port: "53"
+                protocol: "TCP"
+      - toEndpoints:
+          - matchLabels:
+              "k8s:io.kubernetes.pod.namespace": "databases"
+              "k8s:cnpg.io/cluster": "postgresql-default"
+        toPorts:
+          - ports:
+              - port: "5432"
+                protocol: "TCP"
       - toEntities:
           - "kube-apiserver"
         toPorts:

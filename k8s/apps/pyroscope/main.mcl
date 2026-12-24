@@ -81,8 +81,11 @@ emit resource "cilium.io/v2/CiliumNetworkPolicy":
                 protocol: "TCP"
               - port: "7946"
                 protocol: "TCP"
-      - fromCIDR:
-          - "10.0.0.0/8"
+      - fromEndpoints:
+          - matchLabels:
+              "k8s:io.kubernetes.pod.namespace": "opentelemetry-collector"
+              "k8s:app.kubernetes.io/component": "opentelemetry-collector"
+              "k8s:app.kubernetes.io/instance": "opentelemetry-collector.prometheus"
         toPorts:
           - ports:
               - port: "4040"

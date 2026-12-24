@@ -6,8 +6,12 @@ emit resource "networking.k8s.io/v1/NetworkPolicy":
     ingress:
       - from:
           - namespaceSelector:
-              matchLabels:
-                "kubernetes.io/metadata.name": "picca"
+              matchExpressions:
+                - key: "kubernetes.io/metadata.name"
+                  operator: "In"
+                  values:
+                    - "picca"
+                    - "picca-dev"
             podSelector:
               matchExpressions:
                 - key: "app.kubernetes.io/name"
@@ -16,6 +20,9 @@ emit resource "networking.k8s.io/v1/NetworkPolicy":
                     - "picca-apiserver"
                     - "picca-embedding-worker"
                     - "picca-index-commit-worker"
+                    - "picca-dev-apiserver"
+                    - "picca-dev-embedding-worker"
+                    - "picca-dev-index-commit-worker"
         ports:
           - port: 6334
             protocol: "TCP"

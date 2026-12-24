@@ -155,8 +155,12 @@ emit resource "networking.k8s.io/v1/NetworkPolicy":
                 "app.kubernetes.io/instance": "pyroscope"
                 "app.kubernetes.io/name": "pyroscope"
           - namespaceSelector:
-              matchLabels:
-                "kubernetes.io/metadata.name": "picca"
+              matchExpressions:
+                - key: "kubernetes.io/metadata.name"
+                  operator: "In"
+                  values:
+                    - "picca"
+                    - "picca-dev"
             podSelector:
               matchExpressions:
                 - key: "app.kubernetes.io/name"
@@ -177,6 +181,21 @@ emit resource "networking.k8s.io/v1/NetworkPolicy":
                     - "picca-storage-reconciler"
                     - "picca-video-processing-worker"
                     - "picca-video-transcode-worker"
+                    - "picca-dev-apiserver"
+                    - "picca-dev-imgproxy"
+                    - "picca-dev-dense-service"
+                    - "picca-dev-dense-worker"
+                    - "picca-dev-caption-worker"
+                    - "picca-dev-ocr-worker"
+                    - "picca-dev-ocr-vl-worker"
+                    - "picca-dev-download-worker"
+                    - "picca-dev-embedding-worker"
+                    - "picca-dev-empty-trash-worker"
+                    - "picca-dev-image-processing-worker"
+                    - "picca-dev-index-commit-worker"
+                    - "picca-dev-storage-reconciler"
+                    - "picca-dev-video-processing-worker"
+                    - "picca-dev-video-transcode-worker"
           - namespaceSelector:
               matchLabels:
                 "kubernetes.io/metadata.name": "terraform"

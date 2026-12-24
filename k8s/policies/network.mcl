@@ -9,6 +9,43 @@ fn hasForbiddenClusterEgress(item: Map<String, Any>) -> Bool:
   let rules: List<Map<String, Any>> = item?.spec?.egress ?? []
   item.kind == "CiliumClusterwideNetworkPolicy" and len(lists.filter(rules, hasClusterEntity)) > 0
 
+fn hasEmptyFqdns(rule: Map<String, Any>) -> Bool:
+  let fqdns: List<Any> = rule?.toFQDNs ?? []
+  "toFQDNs" in maps.keys(rule) and len(fqdns) == 0
+
+fn hasPodCIDR(rule: Map<String, Any>) -> Bool:
+  let from: List<String> = rule?.fromCIDR ?? []
+  let to: List<String> = rule?.toCIDR ?? []
+  "10.0.0.0/8" in from or "10.0.0.0/8" in to
+
+fn hasDnsRule(port: Map<String, Any>) -> Bool:
+  len(port?.rules?.dns ?? []) > 0
+
+fn hasFqdnRule(rule: Map<String, Any>) -> Bool:
+  len(rule?.toFQDNs ?? []) > 0
+
+fn usesDnsL7(rule: Map<String, Any>) -> Bool:
+  let ports: List<Map<String, Any>> = rule?.toPorts ?? []
+  len(lists.filter(ports, hasDnsRule)) > 0
+
+fn hasFqdns(item: Map<String, Any>) -> Bool:
+  let rules: List<Map<String, Any>> = item?.spec?.egress ?? []
+  len(lists.filter(rules, hasFqdnRule)) > 0
+
+fn hasInvalidEgress(item: Map<String, Any>) -> Bool:
+  let rules: List<Map<String, Any>> = item?.spec?.egress ?? []
+  let denyRules: List<Map<String, Any>> = item?.spec?.egressDeny ?? []
+  let allRules = lists.concat(rules, denyRules)
+  len(
+    lists.filter(allRules, hasEmptyFqdns),
+  ) > 0 or len(
+    lists.filter(allRules, hasPodCIDR),
+  ) > 0 or not hasFqdns(
+    item,
+  ) and len(
+    lists.filter(rules, usesDnsL7),
+  ) > 0
+
 fn isNamespaceUnscopedWorkloadPolicy(item: Map<String, Any>) -> Bool:
   let labels: Map<String, Any> = item?.spec?.endpointSelector?.matchLabels ?? {}
   if item.kind == "CiliumClusterwideNetworkPolicy":
@@ -29,3 +66,6 @@ export rule network(bundle: List<Any>):
   require len(
     lists.filter(bundle, isNamespaceUnscopedWorkloadPolicy),
   ) == 0 message "Scope workload CiliumClusterwideNetworkPolicy selectors to a namespace"
+  require len(
+    lists.filter(bundle, hasInvalidEgress),
+  ) == 0 message "Do not use empty toFQDNs, pod CIDRs, or DNS L7 rules without toFQDNs"

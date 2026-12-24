@@ -1,3 +1,4 @@
+import "../../components/network.mcl" as network
 param namespace: String
 
 # namespace全体の既定拒否。各アプリのNetworkPolicyが必要な通信を個別に許可している。
@@ -21,10 +22,10 @@ emit resource "cilium.io/v2/CiliumNetworkPolicy":
                 protocol: "UDP"
               - port: "53"
                 protocol: "TCP"
-      - toCIDR:
-          - "111.100.165.117/32"
-          - "192.168.12.0/24"
+      - toFQDNs:
+          - matchName: "auth.walnuts.dev"
         toPorts:
           - ports:
               - port: "443"
                 protocol: "TCP"
+      - network.envoyGatewayCiliumEgressRule

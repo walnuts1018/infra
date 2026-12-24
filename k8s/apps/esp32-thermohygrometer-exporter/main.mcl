@@ -1,4 +1,5 @@
 import "../../cluster.mcl" as fleet
+import "../../components/network.mcl" as network
 import "../../components/security.mcl" as security
 import "std:manifest" as manifest
 
@@ -155,13 +156,13 @@ emit resource "cilium.io/v2/CiliumNetworkPolicy":
           - ports:
               - port: "80"
                 protocol: "TCP"
-      # auth.walnuts.dev(OIDC issuer)とそのLB
-      - toCIDR:
-          - "111.100.165.117/32"
-          - "192.168.12.0/24"
+      # auth.walnuts.devは外部DNS解決とEnvoy GatewayへのDNAT後の両方を許可する。
+      - toFQDNs:
+          - matchName: "auth.walnuts.dev"
         toPorts:
           - ports:
               - port: "443"
                 protocol: "TCP"
+      - network.envoyGatewayCiliumEgressRule
 
 validate value cluster using fleet.target

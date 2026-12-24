@@ -86,11 +86,14 @@ fn runnerPolicy(stack: config.StackSpec) -> Map<String, Any>:
             - port: "443"
               protocol: "TCP"
   let stackEgress =
-    - toFQDNs: stack.providerDomains
-      toPorts:
-        - ports:
-            - port: "443"
-              protocol: "TCP"
+    if len(stack.providerDomains) > 0:
+      - toFQDNs: stack.providerDomains
+        toPorts:
+          - ports:
+              - port: "443"
+                protocol: "TCP"
+    else:
+      []
   let egress = lists.concat(
     lists.concat(sharedEgress, onePasswordEgress(stack.needsOnePassword)),
     lists.concat(stackEgress, gatewayEgress(stack.needsInternalGateway)),

@@ -1,3 +1,4 @@
+import "../../components/network.mcl" as network
 param namespace: String
 
 emit resource "cilium.io/v2/CiliumNetworkPolicy":
@@ -158,6 +159,7 @@ emit resource "cilium.io/v2/CiliumNetworkPolicy":
           - ports:
               - port: "443"
                 protocol: "TCP"
+      - network.envoyGatewayCiliumEgressRule
       - toFQDNs:
           - matchName: "images.unsplash.com"
         toPorts:
