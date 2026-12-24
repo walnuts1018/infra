@@ -3,7 +3,7 @@ terraform {
 
   backend "s3" {
     bucket       = "walnuts-dev-infra-state-v2"
-    key          = "minio-biscuit/terraform.tfstate"
+    key          = "seaweedfs-biscuit/terraform.tfstate"
     region       = "ap-northeast-1"
     encrypt      = true
     use_lockfile = true
