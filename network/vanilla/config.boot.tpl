@@ -808,7 +808,7 @@ firewall {
                 rule 70 {
                     action "accept"
                     destination {
-                        address "2000:0:0:f0::443"
+                        address "2000:0:0:f0::1"
                         address-mask "e000:0:0:ff:ffff:ffff:ffff:ffff"
                         port "80,443"
                     }
@@ -823,7 +823,7 @@ firewall {
                 rule 71 {
                     action "accept"
                     destination {
-                        address "2000:0:0:f0::443"
+                        address "2000:0:0:f0::1"
                         address-mask "e000:0:0:ff:ffff:ffff:ffff:ffff"
                         port "443"
                     }
@@ -838,7 +838,7 @@ firewall {
                 rule 72 {
                     action "accept"
                     destination {
-                        address "2000:0:0:f0::443"
+                        address "2000:0:0:f0::1"
                         address-mask "e000:0:0:ff:ffff:ffff:ffff:ffff"
                         port "80,443"
                     }
@@ -853,7 +853,7 @@ firewall {
                 rule 73 {
                     action "accept"
                     destination {
-                        address "2000:0:0:f0::443"
+                        address "2000:0:0:f0::1"
                         address-mask "e000:0:0:ff:ffff:ffff:ffff:ffff"
                         port "443"
                     }
@@ -868,7 +868,7 @@ firewall {
                 rule 74 {
                     action "accept"
                     destination {
-                        address "2000:0:0:f0::443"
+                        address "2000:0:0:f0::1"
                         address-mask "e000:0:0:ff:ffff:ffff:ffff:ffff"
                         port "80,443"
                     }
@@ -883,7 +883,7 @@ firewall {
                 rule 75 {
                     action "accept"
                     destination {
-                        address "2000:0:0:f0::443"
+                        address "2000:0:0:f0::1"
                         address-mask "e000:0:0:ff:ffff:ffff:ffff:ffff"
                         port "443"
                     }
