@@ -13,9 +13,9 @@ global:
 multitenancyEnabled: false
 streamOverHTTPEnabled: true
 distributor:
-  replicas: 2
+  replicas: 1
   autoscaling:
-    enabled: true
+    enabled: false
     minReplicas: 1
     maxReplicas: 3
     targetCPUUtilizationPercentage: 100
@@ -42,7 +42,7 @@ distributor:
 querier:
   replicas: 1
   autoscaling:
-    enabled: true
+    enabled: false
     minReplicas: 1
     maxReplicas: 3
     targetCPUUtilizationPercentage: 100
@@ -82,7 +82,7 @@ queryFrontend:
     periodSeconds: 10
     timeoutSeconds: 5
   autoscaling:
-    enabled: true
+    enabled: false
     minReplicas: 1
     maxReplicas: 3
     targetCPUUtilizationPercentage: 100
@@ -134,7 +134,7 @@ gateway:
   enabled: true
   replicas: 1
   autoscaling:
-    enabled: true
+    enabled: false
     minReplicas: 1
     maxReplicas: 3
     targetCPUUtilizationPercentage: 100
@@ -173,7 +173,7 @@ ingest:
     auto_create_topic_enabled: false
     auto_create_topic_default_partitions: 3
 blockBuilder:
-  replicas: 3
+  replicas: 1
   extraVolumes:
     - name: seaweedfs-sts-token
       projected:
@@ -188,12 +188,12 @@ blockBuilder:
       readOnly: true
   resources:
     requests:
-      cpu: 50m
-      memory: 256Mi
+      cpu: 20m
+      memory: 96Mi
     limits:
-      memory: 2Gi
+      memory: 1Gi
 liveStore:
-  replicas: 3
+  replicas: 1
   extraVolumes:
     - name: seaweedfs-sts-token
       projected:
@@ -208,10 +208,10 @@ liveStore:
       readOnly: true
   resources:
     requests:
-      cpu: 50m
-      memory: 256Mi
+      cpu: 30m
+      memory: 160Mi
     limits:
-      memory: 2Gi
+      memory: 1Gi
 backendWorker:
   extraVolumes:
     - name: seaweedfs-sts-token

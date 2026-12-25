@@ -175,7 +175,7 @@ fn networkPolicyEgress(namespace: String) -> Map<String, Any>:
             - ipBlock:
                 cidr: "192.168.0.1/32"
         - ports:
-            - port: 8429
+            - port: 8480
               protocol: "TCP"
           to:
             - namespaceSelector:
@@ -183,8 +183,9 @@ fn networkPolicyEgress(namespace: String) -> Map<String, Any>:
                   "kubernetes.io/metadata.name": "victoria-metrics"
               podSelector:
                 matchLabels:
-                  "app.kubernetes.io/instance": "vmagent"
-                  "app.kubernetes.io/name": "victoria-metrics-agent"
+                  app: "vminsert"
+                  "app.kubernetes.io/instance": "vm-short"
+                  "app.kubernetes.io/name": "victoria-metrics-cluster"
         - ports:
             - port: 8080
               protocol: "TCP"

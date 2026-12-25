@@ -76,14 +76,12 @@ MCLやHelmの展開結果は、[`snapshot`ブランチの`k8s/manifests`](https:
 - **priorities**: Pod 優先度クラスの設定
 - **renovate**: Self-hosted Renovate
 - **tailscale**
-- **trivy-operator**
 - **trust-manager**
 - **velero**
 
 ### モニタリング・オブザーバビリティ
 
 - **blackbox-exporter**
-- **caretta**
 - **ephemeral-storage-metrics**
 - **grafana**
 - **kube-state-metrics**
