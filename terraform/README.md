@@ -1,6 +1,8 @@
 # Local OpenTofu
 
-Local runs use the same encrypted S3 state as Burrito and do not depend on kurumi. Authenticate to AWS with the `walnuts1018` profile and use the personal 1Password account:
+Use Burrito to plan and apply Terraform changes by default. Run OpenTofu locally only when Burrito is unavailable or being bootstrapped, or when a documented stack requires access that Burrito does not have. Do not apply a stack locally merely because its Burrito run is delayed or needs investigation.
+
+The local procedure below is for those exceptions. Local runs use the same encrypted S3 state as Burrito and do not depend on kurumi. Authenticate to AWS with the `walnuts1018` profile and use the personal 1Password account:
 
 ```sh
 export OP_ACCOUNT="$(op --account my account get --format json | jq -r '.id')"
@@ -35,4 +37,4 @@ tofu apply
 
 The bootstrap CA certificate and Google Cloud JWKS are multiline values, so the script reads them from JSON output through `jq` instead of using `op item get --fields`.
 
-The `bootstrap`, `aws-identity` and `google-cloud-auth` stacks are run locally because they configure runner identities or require AWS SSO administrator access.
+The `bootstrap`, `aws-identity` and `google-cloud-auth` stacks are documented exceptions because they configure runner identities or require AWS SSO administrator access. Use Burrito for other stacks unless it is unavailable or being bootstrapped.
