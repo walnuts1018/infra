@@ -20,6 +20,11 @@ fn clusterApp(name: String, cluster: String, path: String, namespace: String, ma
       namespace: "argocd"
       labels:
         "argocd-agent": "true"
+      # TODO: argocd-agent-principalをPR #1230(26848bf34)を含むリリースへ更新したら削除する。
+      # argocd-agent v0.11.1のUpdateStatusは、metadata.annotationsが存在しないApplicationにrefresh annotationを追加するJSON Patchを送る。
+      # APIサーバーがそのJSON Patchを422で拒否し、principalが古いイベントを再試行し続けてstatus更新が停止するため、常にannotationsマップが存在するよう一時的に設定する。
+      annotations:
+        "argocd-agent-workaround.walnuts.dev/ensure-annotations": "true"
     else:
       name: name
       namespace: "argocd"
