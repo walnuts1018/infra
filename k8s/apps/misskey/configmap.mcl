@@ -1,0 +1,9 @@
+emit resource "v1/ConfigMap":
+  data:
+    "default.yml": "url: https://misskey.walnuts.dev\nport: 3000\ndb:\n  host: misskey-postgresql-rw\n  port: 5432\n  db: misskey\n  user: misskey\n  pass: \"{{ .dbPassword }}\"\ndbReplications: false\n# dbSlaves:\n# - host: misskey-postgresql-r\n#   port: 5432\n#   db: misskey\n#   user: misskey\n#   pass: \"{{ .dbPassword }}\"\nredis:\n  host: misskey-valkey\n  port: 6379\n  pass: \"{{ .redisPassword }}\"\nid: 'aidx'\nproxyBypassHosts:\n- api.deepl.com\n- api-free.deepl.com\n- www.recaptcha.net\n- hcaptcha.com\n- challenges.cloudflare.com\nproxyRemoteFiles: true\nsignToActivityPubGet: true\n"
+  metadata:
+    labels:
+      app: "misskey"
+      "app.kubernetes.io/name": "misskey"
+    name: "misskey"
+    namespace: "misskey"

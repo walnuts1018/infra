@@ -1,0 +1,14 @@
+emit resource "http.keda.sh/v1beta1/InterceptorRoute":
+  metadata:
+    name: "shumoku"
+    namespace: "netbox"
+  spec:
+    rules:
+      - hosts:
+          - "shumoku.walnuts.dev"
+    scalingMetric:
+      concurrency:
+        targetValue: 10
+    target:
+      port: 8080
+      service: "shumoku"

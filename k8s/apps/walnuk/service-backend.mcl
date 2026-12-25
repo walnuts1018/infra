@@ -1,0 +1,18 @@
+import "./app.mcl" as app
+
+emit resource "v1/Service":
+  metadata:
+    name: "walnuk-backend"
+    namespace: app.namespace
+    labels:
+      app: "walnuk-backend"
+      "app.kubernetes.io/name": "walnuk-backend"
+  spec:
+    ports:
+      - name: "http"
+        port: 8080
+        targetPort: 8080
+    selector:
+      app: "walnuk-backend"
+      "app.kubernetes.io/name": "walnuk-backend"
+    type: "ClusterIP"

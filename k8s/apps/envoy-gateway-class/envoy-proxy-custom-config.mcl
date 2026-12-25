@@ -1,0 +1,42 @@
+import "./app.mcl" as app
+
+emit resource "gateway.envoyproxy.io/v1alpha1/EnvoyProxy":
+  metadata:
+    name: "custom-config"
+    namespace: app.namespace
+  spec:
+    ipFamily: "DualStack"
+    provider:
+      kubernetes:
+        envoyDeployment:
+          container:
+            resources:
+              limits:
+                memory: "1Gi"
+              requests:
+                cpu: "8m"
+                memory: "96Mi"
+          replicas: 2
+        envoyHpa:
+          maxReplicas: 5
+          metrics:
+            - resource:
+                name: "memory"
+                target:
+                  averageUtilization: 100
+                  type: "Utilization"
+              type: "Resource"
+          minReplicas: 2
+        envoyService:
+          externalTrafficPolicy: "Local"
+          type: "LoadBalancer"
+      type: "Kubernetes"
+    telemetry:
+      tracing:
+        provider:
+          backendRefs:
+            - name: "default-collector"
+              namespace: "opentelemetry-collector"
+              port: 4317
+          type: "OpenTelemetry"
+        samplingRate: 100

@@ -1,0 +1,27 @@
+import "./app.mcl" as app
+
+emit resource "gateway.networking.k8s.io/v1/HTTPRoute":
+  metadata:
+    name: "envoy-gateway-http-redirect"
+    namespace: app.namespace
+    annotations:
+      "external-dns-cloudflare.alpha.kubernetes.io/controller": "ignore"
+      "external-dns-local.alpha.kubernetes.io/controller": "ignore"
+  spec:
+    parentRefs:
+      - name: "envoy-gateway"
+        sectionName: "http"
+      - name: "envoy-gateway"
+        sectionName: "http-apex"
+      - name: "envoy-gateway"
+        sectionName: "http-seaweedfs"
+      - name: "envoy-gateway"
+        sectionName: "http-waln-uk"
+      - name: "envoy-gateway"
+        sectionName: "http-waln-uk-wildcard"
+    rules:
+      - filters:
+          - requestRedirect:
+              scheme: "https"
+              statusCode: 301
+            type: "RequestRedirect"

@@ -1,0 +1,77 @@
+import "../../components/security.mcl" as security
+import "./app.mcl" as app
+
+emit resource "apps/v1/Deployment":
+  metadata:
+    name: "walnuk-frontend"
+    namespace: app.namespace
+    labels:
+      app: "walnuk-frontend"
+      "app.kubernetes.io/name": "walnuk-frontend"
+  spec:
+    revisionHistoryLimit: 2
+    replicas: 2
+    selector:
+      matchLabels:
+        app: "walnuk-frontend"
+        "app.kubernetes.io/name": "walnuk-frontend"
+    template:
+      metadata:
+        labels:
+          app: "walnuk-frontend"
+          "app.kubernetes.io/name": "walnuk-frontend"
+      spec:
+        automountServiceAccountToken: false
+        containers:
+          - name: "next"
+            env:
+              - name: "OTEL_EXPORTER_OTLP_ENDPOINT"
+                value: "http://default-collector.opentelemetry-collector.svc.cluster.local:4317"
+              - name: "API_ENDPOINT"
+                value: "http://walnuk-backend.walnuk.svc.cluster.local:8080"
+            image: "ghcr.io/walnuts1018/walnuk-frontend:v0.0.179@sha256:61f2b62982b26ab96ebdbea11f5e90a06cb2b04d13dbd983f1113deb19fdd142"
+            imagePullPolicy: "IfNotPresent"
+            livenessProbe:
+              httpGet:
+                path: "/"
+                port: 3000
+            ports:
+              - containerPort: 3000
+            resizePolicy:
+              - resourceName: "cpu"
+                restartPolicy: "NotRequired"
+              - resourceName: "memory"
+                restartPolicy: "RestartContainer"
+            resources:
+              limits:
+                cpu: "500m"
+                memory: "512Mi"
+              requests:
+                cpu: "25m"
+                memory: "150Mi"
+            securityContext: security.restrictedContainer with:
+              capabilities:
+                add:
+                  - "NET_BIND_SERVICE"
+              runAsNonRoot: true
+              seccompProfile:
+                type: "RuntimeDefault"
+            volumeMounts:
+              - name: "next-cache"
+                mountPath: "/app/.next/cache"
+        priorityClassName: "high"
+        securityContext:
+          runAsNonRoot: true
+          runAsGroup: 65534
+          runAsUser: 10001
+        topologySpreadConstraints:
+          - labelSelector:
+              matchLabels:
+                app: "walnuk-frontend"
+                "app.kubernetes.io/name": "walnuk-frontend"
+            maxSkew: 1
+            topologyKey: "kubernetes.io/hostname"
+            whenUnsatisfiable: "ScheduleAnyway"
+        volumes:
+          - name: "next-cache"
+            emptyDir: {}

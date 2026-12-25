@@ -1,0 +1,10 @@
+emit resource "seaweed.seaweedfs.com/v1/AdminScript":
+  metadata:
+    name: "system-storage-policy"
+    namespace: "seaweedfs"
+  spec:
+    clusterRef:
+      name: "seaweedfs-default"
+    concurrencyPolicy: "Forbid"
+    schedule: "0 3 * * *"
+    script: "fs.configure -locationPrefix=/ -disk=ssd -replication=001 -apply\nfs.configure -locationPrefix=/topics/.system/ -disk=ssd -replication=001 -apply\n"

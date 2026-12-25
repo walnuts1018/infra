@@ -1,0 +1,24 @@
+emit resource "argoproj.io/v1alpha1/CronWorkflow":
+  metadata:
+    labels:
+      "workflows.argoproj.io/archive-strategy": "always"
+    name: "agr-training"
+    namespace: "agr"
+  spec:
+    concurrencyPolicy: "Forbid"
+    failedJobsHistoryLimit: 10
+    schedules:
+      - "0 * * * *"
+    startingDeadlineSeconds: 120
+    successfulJobsHistoryLimit: 3
+    suspend: false
+    timezone: "Asia/Tokyo"
+    workflowSpec:
+      arguments:
+        parameters:
+          - name: "trigger"
+            value: "cron"
+          - name: "retry-generation-id"
+            value: ""
+      workflowTemplateRef:
+        name: "agr-learning"

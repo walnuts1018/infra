@@ -1,0 +1,24 @@
+import "./app.mcl" as app
+
+emit resource "seaweed.seaweedfs.com/v1/ResourceReferenceGrant":
+  metadata:
+    name: "mcl-playground-api"
+    namespace: "seaweedfs"
+  spec:
+    from:
+      - kind: "S3Identity"
+        namespace: app.namespace
+        group: "seaweed.seaweedfs.com"
+      - kind: "S3Credentials"
+        namespace: app.namespace
+        group: "seaweed.seaweedfs.com"
+      - kind: "S3Policy"
+        namespace: app.namespace
+        group: "seaweed.seaweedfs.com"
+      - kind: "S3PolicyBinding"
+        namespace: app.namespace
+        group: "seaweed.seaweedfs.com"
+    to:
+      - kind: "Seaweed"
+        name: "seaweedfs-default"
+        group: "seaweed.seaweedfs.com"
