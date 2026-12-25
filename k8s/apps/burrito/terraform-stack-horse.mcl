@@ -1,0 +1,96 @@
+emit resource "cert-manager.io/v1/Certificate":
+  metadata:
+    name: "terraform-horse"
+    namespace: "terraform-runner-horse"
+  spec:
+    commonName: "terraform-horse"
+    duration: "24h"
+    issuerRef:
+      kind: "ClusterIssuer"
+      name: "terraform-ca"
+    privateKey:
+      algorithm: "ECDSA"
+      rotationPolicy: "Always"
+      size: 256
+    renewBefore: "8h"
+    secretName: "terraform-horse-certificate"
+    usages:
+      - "digital signature"
+      - "client auth"
+
+emit resource "rbac.authorization.k8s.io/v1/RoleBinding":
+  metadata:
+    name: "burrito-horse"
+    namespace: "terraform-runner-horse"
+  roleRef:
+    apiGroup: "rbac.authorization.k8s.io"
+    kind: "ClusterRole"
+    name: "burrito-runner"
+  subjects:
+    - kind: "ServiceAccount"
+      name: "terraform-horse"
+      namespace: "terraform-runner-horse"
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "terraform-horse"
+    namespace: "terraform-runner-horse"
+  spec:
+    data:
+      - remoteRef:
+          key: "terraform-horse"
+          property: "state_passphrase"
+        secretKey: "state_passphrase"
+    refreshInterval: "1h"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword-terraform-runner"
+    target:
+      name: "terraform-horse"
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "terraform-horse-provider"
+    namespace: "terraform-runner-horse"
+  spec:
+    data:
+      - remoteRef:
+          key: "terraform-runner-connect"
+          property: "token"
+        secretKey: "token"
+    refreshInterval: "1h"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword-terraform-runner"
+    target:
+      name: "terraform-horse-provider"
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "terraform-horse-aws-identity"
+    namespace: "terraform-runner-horse"
+  spec:
+    data:
+      - remoteRef:
+          key: "terraform-horse-aws-identity"
+          property: "trust-anchor-arn"
+        secretKey: "trust-anchor-arn"
+      - remoteRef:
+          key: "terraform-horse-aws-identity"
+          property: "profile-arn"
+        secretKey: "profile-arn"
+      - remoteRef:
+          key: "terraform-horse-aws-identity"
+          property: "role-arn"
+        secretKey: "role-arn"
+    refreshInterval: "1h"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword-terraform-runner"
+    target:
+      name: "terraform-horse-aws-identity"
+
+emit resource "v1/ServiceAccount":
+  metadata:
+    name: "terraform-horse"
+    namespace: "terraform-runner-horse"

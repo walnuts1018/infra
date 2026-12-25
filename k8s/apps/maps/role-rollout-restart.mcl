@@ -1,0 +1,16 @@
+import "./app.mcl" as app
+
+emit resource "rbac.authorization.k8s.io/v1/Role":
+  metadata:
+    name: "maps-rollout-restart"
+    namespace: app.namespace
+  rules:
+    - apiGroups:
+        - "apps"
+      resourceNames:
+        - "maps-versatiles-server"
+      resources:
+        - "deployments"
+      verbs:
+        - "get"
+        - "patch"

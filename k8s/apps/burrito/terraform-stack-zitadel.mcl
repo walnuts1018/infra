@@ -1,0 +1,100 @@
+emit resource "cert-manager.io/v1/Certificate":
+  metadata:
+    name: "terraform-zitadel"
+    namespace: "terraform-runner-zitadel"
+  spec:
+    commonName: "terraform-zitadel"
+    duration: "24h"
+    issuerRef:
+      kind: "ClusterIssuer"
+      name: "terraform-ca"
+    privateKey:
+      algorithm: "ECDSA"
+      rotationPolicy: "Always"
+      size: 256
+    renewBefore: "8h"
+    secretName: "terraform-zitadel-certificate"
+    usages:
+      - "digital signature"
+      - "client auth"
+
+emit resource "rbac.authorization.k8s.io/v1/RoleBinding":
+  metadata:
+    name: "burrito-zitadel"
+    namespace: "terraform-runner-zitadel"
+  roleRef:
+    apiGroup: "rbac.authorization.k8s.io"
+    kind: "ClusterRole"
+    name: "burrito-runner"
+  subjects:
+    - kind: "ServiceAccount"
+      name: "terraform-zitadel"
+      namespace: "terraform-runner-zitadel"
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "terraform-zitadel"
+    namespace: "terraform-runner-zitadel"
+  spec:
+    data:
+      - remoteRef:
+          key: "terraform-zitadel"
+          property: "state_passphrase"
+        secretKey: "state_passphrase"
+      - remoteRef:
+          key: "terraform-zitadel"
+          property: "zitadel_google_idp_client_secret"
+        secretKey: "zitadel_google_idp_client_secret"
+    refreshInterval: "1h"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword-terraform-runner"
+    target:
+      name: "terraform-zitadel"
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "terraform-zitadel-provider"
+    namespace: "terraform-runner-zitadel"
+  spec:
+    data:
+      - remoteRef:
+          key: "terraform-runner-connect"
+          property: "token"
+        secretKey: "token"
+    refreshInterval: "1h"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword-terraform-runner"
+    target:
+      name: "terraform-zitadel-provider"
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "terraform-zitadel-aws-identity"
+    namespace: "terraform-runner-zitadel"
+  spec:
+    data:
+      - remoteRef:
+          key: "terraform-zitadel-aws-identity"
+          property: "trust-anchor-arn"
+        secretKey: "trust-anchor-arn"
+      - remoteRef:
+          key: "terraform-zitadel-aws-identity"
+          property: "profile-arn"
+        secretKey: "profile-arn"
+      - remoteRef:
+          key: "terraform-zitadel-aws-identity"
+          property: "role-arn"
+        secretKey: "role-arn"
+    refreshInterval: "1h"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword-terraform-runner"
+    target:
+      name: "terraform-zitadel-aws-identity"
+
+emit resource "v1/ServiceAccount":
+  metadata:
+    name: "terraform-zitadel"
+    namespace: "terraform-runner-zitadel"

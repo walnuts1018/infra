@@ -1,0 +1,15 @@
+import "./app.mcl" as app
+
+emit resource "cert-manager.io/v1/Certificate":
+  metadata:
+    name: "envoy-gateway-internal"
+    namespace: app.namespace
+  spec:
+    dnsNames:
+      - "*.local.walnuts.dev"
+      - "*.seaweedfs.local.walnuts.dev"
+    issuerRef:
+      kind: "ClusterIssuer"
+      name: "letsencrypt-prod"
+      group: "cert-manager.io"
+    secretName: "envoy-gateway-internal-cert"

@@ -1,0 +1,31 @@
+emit resource "rbac.authorization.k8s.io/v1/Role":
+  metadata:
+    name: "agr-workflow-executor"
+    namespace: "agr"
+  rules:
+    - apiGroups:
+        - "argoproj.io"
+      resources:
+        - "workflowtaskresults"
+      verbs:
+        - "create"
+        - "patch"
+
+emit resource "rbac.authorization.k8s.io/v1/RoleBinding":
+  metadata:
+    name: "agr-workflow-executor"
+    namespace: "agr"
+  roleRef:
+    apiGroup: "rbac.authorization.k8s.io"
+    kind: "Role"
+    name: "agr-workflow-executor"
+  subjects:
+    - kind: "ServiceAccount"
+      name: "agr-workflow-executor"
+      namespace: "agr"
+
+emit resource "v1/ServiceAccount":
+  automountServiceAccountToken: false
+  metadata:
+    name: "agr-workflow-executor"
+    namespace: "agr"

@@ -1,0 +1,19 @@
+import "./app.mcl" as app
+
+emit resource "cert-manager.io/v1/Certificate":
+  metadata:
+    name: "kube-oidc-proxy"
+    namespace: app.namespace
+  spec:
+    dnsNames:
+      - "kube-oidc-proxy"
+      - "kube-oidc-proxy.kube-oidc-proxy"
+      - "kube-oidc-proxy.kube-oidc-proxy.svc"
+      - "kube-oidc-proxy.kube-oidc-proxy.svc.cluster.local"
+    issuerRef:
+      kind: "ClusterIssuer"
+      name: "local"
+      group: "cert-manager.io"
+    secretName: "kube-oidc-proxy-tls"
+    usages:
+      - "server auth"

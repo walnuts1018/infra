@@ -1,0 +1,96 @@
+emit resource "cert-manager.io/v1/Certificate":
+  metadata:
+    name: "terraform-seaweedfs-biscuit"
+    namespace: "terraform-runner-seaweedfs-biscuit"
+  spec:
+    commonName: "terraform-seaweedfs-biscuit"
+    duration: "24h"
+    issuerRef:
+      kind: "ClusterIssuer"
+      name: "terraform-ca"
+    privateKey:
+      algorithm: "ECDSA"
+      rotationPolicy: "Always"
+      size: 256
+    renewBefore: "8h"
+    secretName: "terraform-seaweedfs-biscuit-certificate"
+    usages:
+      - "digital signature"
+      - "client auth"
+
+emit resource "rbac.authorization.k8s.io/v1/RoleBinding":
+  metadata:
+    name: "burrito-seaweedfs-biscuit"
+    namespace: "terraform-runner-seaweedfs-biscuit"
+  roleRef:
+    apiGroup: "rbac.authorization.k8s.io"
+    kind: "ClusterRole"
+    name: "burrito-runner"
+  subjects:
+    - kind: "ServiceAccount"
+      name: "terraform-seaweedfs-biscuit"
+      namespace: "terraform-runner-seaweedfs-biscuit"
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "terraform-seaweedfs-biscuit"
+    namespace: "terraform-runner-seaweedfs-biscuit"
+  spec:
+    data:
+      - remoteRef:
+          key: "terraform-seaweedfs-biscuit"
+          property: "state_passphrase"
+        secretKey: "state_passphrase"
+    refreshInterval: "1h"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword-terraform-runner"
+    target:
+      name: "terraform-seaweedfs-biscuit"
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "terraform-seaweedfs-biscuit-provider"
+    namespace: "terraform-runner-seaweedfs-biscuit"
+  spec:
+    data:
+      - remoteRef:
+          key: "terraform-runner-connect"
+          property: "token"
+        secretKey: "token"
+    refreshInterval: "1h"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword-terraform-runner"
+    target:
+      name: "terraform-seaweedfs-biscuit-provider"
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "terraform-seaweedfs-biscuit-aws-identity"
+    namespace: "terraform-runner-seaweedfs-biscuit"
+  spec:
+    data:
+      - remoteRef:
+          key: "terraform-seaweedfs-biscuit-aws-identity"
+          property: "trust-anchor-arn"
+        secretKey: "trust-anchor-arn"
+      - remoteRef:
+          key: "terraform-seaweedfs-biscuit-aws-identity"
+          property: "profile-arn"
+        secretKey: "profile-arn"
+      - remoteRef:
+          key: "terraform-seaweedfs-biscuit-aws-identity"
+          property: "role-arn"
+        secretKey: "role-arn"
+    refreshInterval: "1h"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword-terraform-runner"
+    target:
+      name: "terraform-seaweedfs-biscuit-aws-identity"
+
+emit resource "v1/ServiceAccount":
+  metadata:
+    name: "terraform-seaweedfs-biscuit"
+    namespace: "terraform-runner-seaweedfs-biscuit"

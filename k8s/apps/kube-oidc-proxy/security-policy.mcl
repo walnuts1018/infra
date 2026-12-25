@@ -1,0 +1,19 @@
+import "./app.mcl" as app
+import "./httproute.mcl" as routeMod
+
+emit resource "gateway.envoyproxy.io/v1alpha1/SecurityPolicy":
+  metadata:
+    name: ref(routeMod.route).metadata.name
+    namespace: app.namespace
+  spec:
+    authorization:
+      defaultAction: "Deny"
+      rules:
+        - action: "Allow"
+          principal:
+            clientCIDRs:
+              - "192.168.0.0/16"
+    targetRefs:
+      - kind: "HTTPRoute"
+        name: ref(routeMod.route).metadata.name
+        group: "gateway.networking.k8s.io"

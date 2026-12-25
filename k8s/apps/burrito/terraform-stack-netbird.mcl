@@ -1,0 +1,96 @@
+emit resource "cert-manager.io/v1/Certificate":
+  metadata:
+    name: "terraform-netbird"
+    namespace: "terraform-runner-netbird"
+  spec:
+    commonName: "terraform-netbird"
+    duration: "24h"
+    issuerRef:
+      kind: "ClusterIssuer"
+      name: "terraform-ca"
+    privateKey:
+      algorithm: "ECDSA"
+      rotationPolicy: "Always"
+      size: 256
+    renewBefore: "8h"
+    secretName: "terraform-netbird-certificate"
+    usages:
+      - "digital signature"
+      - "client auth"
+
+emit resource "rbac.authorization.k8s.io/v1/RoleBinding":
+  metadata:
+    name: "burrito-netbird"
+    namespace: "terraform-runner-netbird"
+  roleRef:
+    apiGroup: "rbac.authorization.k8s.io"
+    kind: "ClusterRole"
+    name: "burrito-runner"
+  subjects:
+    - kind: "ServiceAccount"
+      name: "terraform-netbird"
+      namespace: "terraform-runner-netbird"
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "terraform-netbird"
+    namespace: "terraform-runner-netbird"
+  spec:
+    data:
+      - remoteRef:
+          key: "terraform-netbird"
+          property: "state_passphrase"
+        secretKey: "state_passphrase"
+    refreshInterval: "1h"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword-terraform-runner"
+    target:
+      name: "terraform-netbird"
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "terraform-netbird-provider"
+    namespace: "terraform-runner-netbird"
+  spec:
+    data:
+      - remoteRef:
+          key: "terraform-runner-connect"
+          property: "token"
+        secretKey: "token"
+    refreshInterval: "1h"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword-terraform-runner"
+    target:
+      name: "terraform-netbird-provider"
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "terraform-netbird-aws-identity"
+    namespace: "terraform-runner-netbird"
+  spec:
+    data:
+      - remoteRef:
+          key: "terraform-netbird-aws-identity"
+          property: "trust-anchor-arn"
+        secretKey: "trust-anchor-arn"
+      - remoteRef:
+          key: "terraform-netbird-aws-identity"
+          property: "profile-arn"
+        secretKey: "profile-arn"
+      - remoteRef:
+          key: "terraform-netbird-aws-identity"
+          property: "role-arn"
+        secretKey: "role-arn"
+    refreshInterval: "1h"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword-terraform-runner"
+    target:
+      name: "terraform-netbird-aws-identity"
+
+emit resource "v1/ServiceAccount":
+  metadata:
+    name: "terraform-netbird"
+    namespace: "terraform-runner-netbird"

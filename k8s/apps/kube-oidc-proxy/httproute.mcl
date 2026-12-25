@@ -1,0 +1,23 @@
+import "./app.mcl" as app
+import "./service.mcl" as svc
+
+export let route = resource "gateway.networking.k8s.io/v1/HTTPRoute":
+  metadata:
+    name: "kube-oidc-proxy"
+    namespace: app.namespace
+  spec:
+    hostnames:
+      - "kurumi-oidc-proxy.local.walnuts.dev"
+    parentRefs:
+      - name: "envoy-gateway-internal"
+        namespace: "envoy-gateway-system"
+    rules:
+      - backendRefs:
+          - name: ref(svc.service).metadata.name
+            port: 443
+        matches:
+          - path:
+              type: "PathPrefix"
+              value: "/"
+
+emit route

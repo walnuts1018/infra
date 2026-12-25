@@ -1,0 +1,24 @@
+emit resource "rbac.authorization.k8s.io/v1/Role":
+  metadata:
+    name: "agr-workflow-dashboard"
+    namespace: "agr"
+  rules:
+    - apiGroups:
+        - "metrics.k8s.io"
+      resources:
+        - "pods"
+      verbs:
+        - "list"
+
+emit resource "rbac.authorization.k8s.io/v1/RoleBinding":
+  metadata:
+    name: "agr-workflow-dashboard"
+    namespace: "agr"
+  roleRef:
+    apiGroup: "rbac.authorization.k8s.io"
+    kind: "Role"
+    name: "agr-workflow-dashboard"
+  subjects:
+    - kind: "ServiceAccount"
+      name: "agr-app-service"
+      namespace: "agr"

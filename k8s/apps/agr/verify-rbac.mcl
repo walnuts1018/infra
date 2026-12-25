@@ -1,0 +1,30 @@
+emit resource "rbac.authorization.k8s.io/v1/Role":
+  metadata:
+    name: "agr-verify"
+    namespace: "agr"
+  rules:
+    - apiGroups:
+        - ""
+      resources:
+        - "pods"
+      verbs:
+        - "list"
+
+emit resource "rbac.authorization.k8s.io/v1/RoleBinding":
+  metadata:
+    name: "agr-verify"
+    namespace: "agr"
+  roleRef:
+    apiGroup: "rbac.authorization.k8s.io"
+    kind: "Role"
+    name: "agr-verify"
+  subjects:
+    - kind: "ServiceAccount"
+      name: "agr-verify"
+      namespace: "agr"
+
+emit resource "v1/ServiceAccount":
+  automountServiceAccountToken: false
+  metadata:
+    name: "agr-verify"
+    namespace: "agr"
