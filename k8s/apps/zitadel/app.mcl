@@ -2,10 +2,11 @@ import "std:helm" as helm
 import "std:manifest" as manifest
 import "../../cluster.mcl" as fleet
 import "../../components/storage.mcl" as retention
+import "./certificate-login-service-key.mcl" as loginKey
+import "./external-secret-login-session-cookie.mcl" as sessionCookie
+import "./params.mcl" as params
 
 param cluster: String
-
-export let namespace = manifest.loadOne("./app.json").namespace
 
 let chart =
   repository: "https://charts.zitadel.com"
@@ -13,10 +14,14 @@ let chart =
   version: "10.5.0"
 
 let baseValues: Map<String, Any> = manifest.loadOne("./values.yaml")
+let loginValues: Map<String, Any> = baseValues.login
 
 let options = fleet.helmOptions(fleet.clusters[cluster]) with:
   releaseName: "zitadel"
-  namespace: namespace
-  values: baseValues
+  namespace: params.namespace
+  values: baseValues with:
+    login: loginValues with:
+      loginServiceKeySecretName: loginKey.loginServiceKey.spec.secretName
+      sessionCookieSecretName: sessionCookie.sessionCookie.spec.target.name
 
 emit each retention.protect(helm.render(chart, options))

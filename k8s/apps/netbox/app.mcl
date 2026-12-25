@@ -2,6 +2,7 @@ import "std:helm" as helm
 import "std:manifest" as manifest
 import "../../cluster.mcl" as fleet
 import "../../components/storage.mcl" as retention
+import "./external-secret-oidc-config.mcl" as oidcConfig
 
 param cluster: String
 
@@ -9,10 +10,15 @@ let namespace = manifest.loadOne("./app.json").namespace
 
 let chart = "oci://ghcr.io/netbox-community/netbox-chart/netbox"
 
+let baseValues: Map<String, Any> = manifest.loadOne("./values.yaml")
+
 let options = fleet.helmOptions(fleet.clusters[cluster]) with:
   releaseName: "netbox"
   namespace: namespace
   version: "8.5.0"
-  values: manifest.loadOne("./values.yaml")
+  values: baseValues with:
+    extraConfig:
+      - secret:
+          secretName: oidcConfig.oidcConfig.metadata.name
 
 emit each retention.protect(helm.render(chart, options))
