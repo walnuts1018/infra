@@ -21,6 +21,24 @@ resource "zitadel_user_grant" "walnuts_pomerium_user" {
   ]
 }
 
+resource "zitadel_user_grant" "tawara_ryota_pomerium_user" {
+  org_id     = zitadel_org.ZITADEL.id
+  project_id = zitadel_project.pomerium.id
+  user_id    = local.zitadel_human_user_ids.tawara_ryota
+  role_keys = [
+    zitadel_project_role.pomerium_user.role_key,
+  ]
+}
+
+resource "zitadel_user_grant" "junya_pomerium_user" {
+  org_id     = zitadel_org.ZITADEL.id
+  project_id = zitadel_project.pomerium.id
+  user_id    = local.zitadel_human_user_ids.junya
+  role_keys = [
+    zitadel_project_role.pomerium_user.role_key,
+  ]
+}
+
 resource "zitadel_application_oidc" "pomerium" {
   org_id     = zitadel_org.ZITADEL.id
   project_id = zitadel_project.pomerium.id
