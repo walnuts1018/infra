@@ -217,6 +217,14 @@ fn networkPolicyIngress(namespace: String) -> Map<String, Any>:
           ports:
             - port: 5514
               protocol: "UDP"
+        - from:
+            - podSelector:
+                matchLabels:
+                  "app.kubernetes.io/instance": namespace + ".prometheus"
+                  "app.kubernetes.io/name": "prometheus-collector"
+          ports:
+            - port: 8888
+              protocol: "TCP"
       podSelector:
         matchLabels:
           "app.kubernetes.io/component": "opentelemetry-collector"
