@@ -1,0 +1,21 @@
+import "./app.mcl" as app
+
+emit resource "keda.sh/v1alpha1/ScaledObject":
+  metadata:
+    name: "walnuk-backend"
+    namespace: app.namespace
+    labels:
+      app: "walnuk-backend"
+      "app.kubernetes.io/name": "walnuk-backend"
+  spec:
+    maxReplicaCount: 5
+    minReplicaCount: 2
+    scaleTargetRef:
+      apiVersion: "apps/v1"
+      kind: "Deployment"
+      name: "walnuk-backend"
+    triggers:
+      - metadata:
+          value: "95"
+        metricType: "Utilization"
+        type: "cpu"

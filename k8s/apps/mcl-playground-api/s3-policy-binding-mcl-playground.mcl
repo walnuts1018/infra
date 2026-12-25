@@ -1,0 +1,16 @@
+import "./app.mcl" as app
+
+emit resource "seaweed.seaweedfs.com/v1/S3PolicyBinding":
+  metadata:
+    name: "mcl-playground"
+    namespace: app.namespace
+  spec:
+    policyRef:
+      name: "mcl-playground-access-key"
+    reclaimPolicy: "Retain"
+    seaweedRef:
+      name: "seaweedfs-default"
+      namespace: "seaweedfs"
+    subjects:
+      - kind: "S3Identity"
+        name: "mcl-playground"

@@ -1,0 +1,15 @@
+import "./app.mcl" as app
+
+emit resource "policy/v1/PodDisruptionBudget":
+  metadata:
+    name: "walnuk-frontend"
+    namespace: app.namespace
+    labels:
+      app: "walnuk-frontend"
+      "app.kubernetes.io/name": "walnuk-frontend"
+  spec:
+    minAvailable: 1
+    selector:
+      matchLabels:
+        app: "walnuk-frontend"
+        "app.kubernetes.io/name": "walnuk-frontend"

@@ -9,6 +9,10 @@ let hostname = "argocd.walnuts.dev"
 
 let proxyName = "argocd-proxy"
 
+let appSetWebhookBackendName = "argocd-applicationset-webhook"
+
+let webhookRouteName = "argocd-webhook"
+
 let backendTlsPolicy = resource "gateway.networking.k8s.io/v1/BackendTLSPolicy":
   metadata:
     name: proxyName
@@ -35,6 +39,16 @@ let backend = resource "gateway.envoyproxy.io/v1alpha1/Backend":
           address: "192.168.110.14"
           port: 30444
 
+let appSetWebhookBackend = resource "gateway.envoyproxy.io/v1alpha1/Backend":
+  metadata:
+    name: appSetWebhookBackendName
+    namespace: namespace
+  spec:
+    endpoints:
+      - ip:
+          address: "192.168.110.14"
+          port: 30446
+
 let httpRouteWww = resource "gateway.networking.k8s.io/v1/HTTPRoute":
   metadata:
     name: proxyName
@@ -55,11 +69,82 @@ let httpRouteWww = resource "gateway.networking.k8s.io/v1/HTTPRoute":
               type: "PathPrefix"
               value: "/"
 
+# WebhookエンドポイントをUI/APIルートから分離し、POSTメソッド制限とレート制限を適用する。
+# 将来argocd-proxyへSecurityPolicyを追加してもWebhook配信が認証で遮断されないようにする。
+let httpRouteWebhook = resource "gateway.networking.k8s.io/v1/HTTPRoute":
+  metadata:
+    name: webhookRouteName
+    namespace: namespace
+  spec:
+    hostnames:
+      - hostname
+    parentRefs:
+      - name: "envoy-gateway"
+        namespace: "envoy-gateway-system"
+    rules:
+      - backendRefs:
+          - group: "gateway.envoyproxy.io"
+            kind: "Backend"
+            name: proxyName
+        matches:
+          - method: "POST"
+            path:
+              type: "Exact"
+              value: "/api/webhook"
+      - backendRefs:
+          - group: "gateway.envoyproxy.io"
+            kind: "Backend"
+            name: appSetWebhookBackendName
+        filters:
+          - type: "URLRewrite"
+            urlRewrite:
+              path:
+                replaceFullPath: "/api/webhook"
+                type: "ReplaceFullPath"
+        matches:
+          - method: "POST"
+            path:
+              type: "Exact"
+              value: "/api/applicationset/webhook"
+
+let webhookRateLimitPolicy = resource "gateway.envoyproxy.io/v1alpha1/BackendTrafficPolicy":
+  metadata:
+    name: webhookRouteName + "-rate-limit"
+    namespace: namespace
+  spec:
+    rateLimit:
+      global:
+        rules:
+          - clientSelectors:
+              - sourceCIDR:
+                  type: "Distinct"
+                  value: "0.0.0.0/0"
+            limit:
+              requests: 30
+              unit: "Minute"
+          - clientSelectors:
+              - sourceCIDR:
+                  type: "Distinct"
+                  value: "::/0"
+            limit:
+              requests: 30
+              unit: "Minute"
+    targetRefs:
+      - group: "gateway.networking.k8s.io"
+        kind: "HTTPRoute"
+        name: webhookRouteName
+
 emit backendTlsPolicy
 
 emit backend
 
+emit appSetWebhookBackend
+
 emit httpRouteWww
+
+emit httpRouteWebhook
+
+emit webhookRateLimitPolicy
 
 emit resource "v1/Service":
   metadata:

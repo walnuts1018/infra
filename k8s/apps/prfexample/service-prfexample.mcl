@@ -1,0 +1,18 @@
+import "./app.mcl" as app
+
+emit resource "v1/Service":
+  metadata:
+    name: "prfexample"
+    namespace: app.namespace
+    labels:
+      app: "prfexample"
+      "app.kubernetes.io/name": "prfexample"
+  spec:
+    ports:
+      - name: "http"
+        port: 8080
+        targetPort: 8080
+    selector:
+      app: "prfexample"
+      "app.kubernetes.io/name": "prfexample"
+    type: "ClusterIP"

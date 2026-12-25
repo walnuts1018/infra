@@ -1,0 +1,54 @@
+import "./app.mcl" as app
+
+emit resource "gateway.networking.k8s.io/v1/Gateway":
+  metadata:
+    name: "envoy-gateway-internal"
+    namespace: app.namespace
+    annotations:
+      "external-dns-local.alpha.kubernetes.io/target": "192.168.12.137,fd7e:bc2d:5f4a:1300::137"
+  spec:
+    infrastructure:
+      annotations:
+        "lbipam.cilium.io/ips": "192.168.12.137,fd7e:bc2d:5f4a:1300::137"
+    gatewayClassName: "envoy-gateway"
+    listeners:
+      - name: "http"
+        allowedRoutes:
+          namespaces:
+            from: "Same"
+        hostname: "*.local.walnuts.dev"
+        port: 80
+        protocol: "HTTP"
+      - name: "http-seaweedfs"
+        allowedRoutes:
+          namespaces:
+            from: "Same"
+        hostname: "*.seaweedfs.local.walnuts.dev"
+        port: 80
+        protocol: "HTTP"
+      - name: "https"
+        allowedRoutes:
+          namespaces:
+            from: "All"
+        hostname: "*.local.walnuts.dev"
+        port: 443
+        protocol: "HTTPS"
+        tls:
+          certificateRefs:
+            - kind: "Secret"
+              name: "envoy-gateway-internal-cert"
+              group: ""
+          mode: "Terminate"
+      - name: "https-seaweedfs"
+        allowedRoutes:
+          namespaces:
+            from: "All"
+        hostname: "*.seaweedfs.local.walnuts.dev"
+        port: 443
+        protocol: "HTTPS"
+        tls:
+          certificateRefs:
+            - kind: "Secret"
+              name: "envoy-gateway-internal-cert"
+              group: ""
+          mode: "Terminate"

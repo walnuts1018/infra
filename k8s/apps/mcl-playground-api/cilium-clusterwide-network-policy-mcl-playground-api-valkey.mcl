@@ -1,0 +1,28 @@
+import "./app.mcl" as app
+
+emit resource "cilium.io/v2/CiliumClusterwideNetworkPolicy":
+  metadata:
+    name: "mcl-playground-api-valkey"
+  spec:
+    endpointSelector:
+      matchLabels:
+        "k8s:valkey.io/cluster": "mcl-playground-api-valkey"
+        "k8s:io.kubernetes.pod.namespace": "mcl-website"
+    ingress:
+      - fromEndpoints:
+          - matchLabels:
+              "k8s:io.kubernetes.pod.namespace": "mcl-website"
+        toPorts:
+          - ports:
+              - port: "6379"
+                protocol: "TCP"
+              - port: "16379"
+                protocol: "TCP"
+      - fromEndpoints:
+          - matchLabels:
+              "k8s:app.kubernetes.io/name": "mcl-playground-api"
+              "k8s:io.kubernetes.pod.namespace": "mcl-website"
+        toPorts:
+          - ports:
+              - port: "6379"
+                protocol: "TCP"

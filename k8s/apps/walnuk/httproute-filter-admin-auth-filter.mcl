@@ -1,0 +1,13 @@
+import "./app.mcl" as app
+
+emit resource "gateway.envoyproxy.io/v1alpha1/HTTPRouteFilter":
+  metadata:
+    name: "admin-auth-filter"
+    namespace: app.namespace
+  spec:
+    directResponse:
+      body:
+        inline: "Unauthorized"
+        type: "Inline"
+      contentType: "text/plain"
+      statusCode: 401

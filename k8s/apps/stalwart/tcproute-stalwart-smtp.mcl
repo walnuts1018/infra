@@ -1,0 +1,13 @@
+emit resource "gateway.networking.k8s.io/v1/TCPRoute":
+  metadata:
+    name: "stalwart-smtp"
+    namespace: "stalwart"
+  spec:
+    parentRefs:
+      - name: "envoy-gateway"
+        namespace: "envoy-gateway-system"
+        sectionName: "smtp"
+    rules:
+      - backendRefs:
+          - name: "stalwart"
+            port: 25

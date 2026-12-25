@@ -1,0 +1,17 @@
+import "./app.mcl" as app
+
+emit resource "gateway.networking.k8s.io/v1/HTTPRoute":
+  metadata:
+    name: "prfexample"
+    namespace: app.namespace
+  spec:
+    hostnames:
+      - "prfexample.walnuts.dev"
+    parentRefs:
+      - name: "envoy-gateway"
+        namespace: "envoy-gateway-system"
+    rules:
+      - backendRefs:
+          - name: "keda-add-ons-http-interceptor-proxy"
+            namespace: "keda"
+            port: 8080

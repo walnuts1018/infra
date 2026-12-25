@@ -1,0 +1,13 @@
+emit resource "gateway.networking.k8s.io/v1/TCPRoute":
+  metadata:
+    name: "stalwart-imaps"
+    namespace: "stalwart"
+  spec:
+    parentRefs:
+      - name: "envoy-gateway"
+        namespace: "envoy-gateway-system"
+        sectionName: "imaps"
+    rules:
+      - backendRefs:
+          - name: "stalwart"
+            port: 993

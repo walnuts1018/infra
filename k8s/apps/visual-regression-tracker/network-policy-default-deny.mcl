@@ -1,0 +1,37 @@
+import "./app.mcl" as app
+
+# 既定で全通信を拒否し、アプリが必要とする通信だけを明示的に許可する。
+emit resource "networking.k8s.io/v1/NetworkPolicy":
+  metadata:
+    name: "default-deny"
+    namespace: app.namespace
+  spec:
+    podSelector: {}
+    policyTypes:
+      - "Ingress"
+      - "Egress"
+    egress:
+      - to:
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "kube-system"
+        ports:
+          - protocol: "UDP"
+            port: 53
+          - protocol: "TCP"
+            port: 53
+      - to:
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "databases"
+        ports:
+          - protocol: "TCP"
+            port: 5432
+      # SeaweedFS S3はLB IP経由でenvoy-gateway-internalに接続する。
+      # socket-level LBで宛先がバックエンドへ変換されるため、LB IPとenvoyの両方を許可する。
+      - to:
+          - ipBlock:
+              cidr: "192.168.12.0/24"
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "envoy-gateway-system"

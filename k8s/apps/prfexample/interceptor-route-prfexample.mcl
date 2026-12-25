@@ -1,0 +1,16 @@
+import "./app.mcl" as app
+
+emit resource "http.keda.sh/v1beta1/InterceptorRoute":
+  metadata:
+    name: "prfexample"
+    namespace: app.namespace
+  spec:
+    rules:
+      - hosts:
+          - "prfexample.walnuts.dev"
+    scalingMetric:
+      concurrency:
+        targetValue: 10
+    target:
+      port: 8080
+      service: "prfexample"

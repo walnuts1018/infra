@@ -1,0 +1,33 @@
+import "./app.mcl" as app
+
+emit resource "networking.k8s.io/v1/NetworkPolicy":
+  metadata:
+    name: "mcl-playground-api-ingress"
+    namespace: app.namespace
+  spec:
+    ingress:
+      - from:
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "envoy-gateway-system"
+            podSelector:
+              matchLabels:
+                "app.kubernetes.io/component": "proxy"
+                "app.kubernetes.io/managed-by": "envoy-gateway"
+                "app.kubernetes.io/name": "envoy"
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "monitoring"
+            podSelector:
+              matchLabels:
+                "app.kubernetes.io/instance": "blackbox-exporter"
+                "app.kubernetes.io/name": "prometheus-blackbox-exporter"
+        ports:
+          - port: 8080
+            protocol: "TCP"
+    podSelector:
+      matchLabels:
+        app: "mcl-playground-api"
+        "app.kubernetes.io/name": "mcl-playground-api"
+    policyTypes:
+      - "Ingress"

@@ -1,0 +1,21 @@
+emit resource "v1/Service":
+  metadata:
+    labels:
+      app: "agr-agent"
+      "app.kubernetes.io/name": "agr-agent"
+    name: "agr-agent"
+    namespace: "agr"
+  spec:
+    ports:
+      - name: "grpc-web"
+        port: 8080
+        protocol: "TCP"
+        targetPort: 8080
+      - name: "health"
+        port: 8081
+        protocol: "TCP"
+        targetPort: 8081
+    selector:
+      app: "agr-agent"
+      "app.kubernetes.io/name": "agr-agent"
+    type: "ClusterIP"

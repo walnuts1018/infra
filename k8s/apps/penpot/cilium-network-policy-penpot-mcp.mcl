@@ -1,0 +1,51 @@
+import "./app.mcl" as app
+
+emit resource "cilium.io/v2/CiliumNetworkPolicy":
+  metadata:
+    name: "penpot-mcp"
+    namespace: app.namespace
+  spec:
+    egress:
+      - toEndpoints:
+          - matchLabels:
+              "k8s:io.kubernetes.pod.namespace": "kube-system"
+              "k8s:k8s-app": "kube-dns"
+        toPorts:
+          - ports:
+              - port: "53"
+                protocol: "UDP"
+              - port: "53"
+                protocol: "TCP"
+      - toEndpoints:
+          - matchLabels:
+              "k8s:app.kubernetes.io/instance": "penpot"
+              "k8s:app.kubernetes.io/name": "penpot-valkey"
+              "k8s:io.kubernetes.pod.namespace": "penpot"
+        toPorts:
+          - ports:
+              - port: "6379"
+                protocol: "TCP"
+    endpointSelector:
+      matchLabels:
+        "k8s:app.kubernetes.io/instance": "penpot"
+        "k8s:app.kubernetes.io/name": "penpot-mcp"
+        "k8s:io.kubernetes.pod.namespace": "penpot"
+    ingress:
+      - fromEndpoints:
+          - matchLabels:
+              "k8s:app.kubernetes.io/instance": "penpot"
+              "k8s:app.kubernetes.io/name": "penpot-frontend"
+              "k8s:io.kubernetes.pod.namespace": "penpot"
+        toPorts:
+          - ports:
+              - port: "4401"
+                protocol: "TCP"
+      - fromEndpoints:
+          - matchLabels:
+              "k8s:app.kubernetes.io/instance": "penpot"
+              "k8s:app.kubernetes.io/name": "penpot-frontend"
+              "k8s:io.kubernetes.pod.namespace": "penpot"
+        toPorts:
+          - ports:
+              - port: "4402"
+                protocol: "TCP"
