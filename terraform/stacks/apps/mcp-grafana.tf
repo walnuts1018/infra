@@ -6,12 +6,12 @@ resource "random_password" "mcp_grafana_server_token" {
 resource "onepassword_item" "mcp_grafana_server_token" {
   vault    = var.onepassword_vault
   title    = "terraform-mcp-grafana-server-token"
-  category = "password"
+  category = "secure_note"
 
   section_map = {
     terraform = {
       field_map = {
-        password = {
+        server-token = {
           type  = "CONCEALED"
           value = random_password.mcp_grafana_server_token.result
         }
