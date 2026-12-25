@@ -77,6 +77,14 @@ resource "zitadel_project_role" "walnuts_dev_grafana_editor" {
   group        = "grafana"
 }
 
+resource "zitadel_project_role" "walnuts_dev_grafana_admin" {
+  org_id       = zitadel_org.ZITADEL.id
+  project_id   = zitadel_project.walnuts_dev.id
+  role_key     = "grafana-admin"
+  display_name = "grafana-admin"
+  group        = "grafana"
+}
+
 resource "zitadel_project_role" "walnuts_dev_grafana_viewer" {
   org_id       = zitadel_org.ZITADEL.id
   project_id   = zitadel_project.walnuts_dev.id
