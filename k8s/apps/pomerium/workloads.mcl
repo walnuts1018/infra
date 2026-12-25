@@ -48,6 +48,7 @@ emit resource "apps/v1/Deployment":
             command:
               - "sh"
               - "-eu"
+              - "-c"
               - ": \"${MCP_GRAFANA_SERVER_TOKEN:?MCP_GRAFANA_SERVER_TOKEN is required}\"; sed \"s|__MCP_GRAFANA_SERVER_TOKEN__|$MCP_GRAFANA_SERVER_TOKEN|g\" /pomerium-template/config.yaml > /pomerium/config.yaml; ! grep -q '__MCP_GRAFANA_SERVER_TOKEN__' /pomerium/config.yaml"
             envFrom:
               - secretRef:
