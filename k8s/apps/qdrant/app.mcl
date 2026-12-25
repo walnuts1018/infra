@@ -1,0 +1,46 @@
+import "std:helm" as helm
+import "std:list" as lists
+import "std:manifest" as manifest
+import "../../cluster.mcl" as fleet
+import "../../components/storage.mcl" as retention
+
+param cluster: String
+
+let namespace = manifest.loadOne("./app.json").namespace
+
+let chart =
+  repository: "https://qdrant.github.io/qdrant-helm"
+  chart: "qdrant"
+  version: "1.20.3"
+
+let options = fleet.helmOptions(fleet.clusters[cluster]) with:
+  releaseName: "qdrant"
+  namespace: namespace
+  values: manifest.loadOne("./values.yaml")
+
+fn notTestPod(item: Map<String, Any>) -> Bool:
+  item.kind != "Pod"
+
+emit each lists.filter(retention.protect(helm.render(chart, options)), notTestPod)
+
+# qdrantはクラスタ内のクライアントだけを受け付け、外向きはDNSのみ必要とする。
+emit resource "cilium.io/v2/CiliumNetworkPolicy":
+  metadata:
+    name: "default-deny"
+    namespace: namespace
+  spec:
+    endpointSelector: {}
+    ingress:
+      - fromEntities:
+          - "health"
+    egress:
+      - toEndpoints:
+          - matchLabels:
+              "k8s:io.kubernetes.pod.namespace": "kube-system"
+              "k8s:k8s-app": "kube-dns"
+        toPorts:
+          - ports:
+              - port: "53"
+                protocol: "UDP"
+              - port: "53"
+                protocol: "TCP"

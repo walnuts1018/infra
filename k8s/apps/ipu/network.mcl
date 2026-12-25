@@ -1,9 +1,9 @@
-param namespace: String
+import "./app.mcl" as app
 
 let service = resource "v1/Service":
   metadata:
     name: "ipu"
-    namespace: namespace
+    namespace: app.namespace
     labels:
       app: "ipu"
       "app.kubernetes.io/name": "ipu"
@@ -21,7 +21,7 @@ let service = resource "v1/Service":
 let route = resource "gateway.networking.k8s.io/v1/HTTPRoute":
   metadata:
     name: "ipu"
-    namespace: namespace
+    namespace: app.namespace
     annotations:
       "argocd.argoproj.io/sync-wave": "0"
   spec:
@@ -40,7 +40,7 @@ emit route
 emit resource "networking.k8s.io/v1/NetworkPolicy":
   metadata:
     name: "ipu"
-    namespace: namespace
+    namespace: app.namespace
   spec:
     egress:
       - ports:
@@ -92,7 +92,7 @@ emit resource "networking.k8s.io/v1/NetworkPolicy":
 emit resource "gateway.envoyproxy.io/v1alpha1/SecurityPolicy":
   metadata:
     name: ref(route).metadata.name
-    namespace: namespace
+    namespace: app.namespace
     annotations:
       "argocd.argoproj.io/sync-wave": "-1"
   spec:

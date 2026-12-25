@@ -1,7 +1,6 @@
 import "../../components/security.mcl" as security
 import text "./_configs/config.yaml" as configYaml
-
-param namespace: String
+import "./app.mcl" as app
 
 let name = "pomerium"
 let port = 8080
@@ -9,14 +8,14 @@ let port = 8080
 emit resource "v1/ConfigMap":
   metadata:
     name: name
-    namespace: namespace
+    namespace: app.namespace
   data:
     "config.yaml": configYaml
 
 emit resource "apps/v1/Deployment":
   metadata:
     name: name
-    namespace: namespace
+    namespace: app.namespace
     labels:
       app: name
       "app.kubernetes.io/name": name

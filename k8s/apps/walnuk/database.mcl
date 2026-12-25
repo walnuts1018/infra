@@ -1,9 +1,9 @@
-param namespace: String
+import "./app.mcl" as app
 
 emit resource "external-secrets.io/v1/ExternalSecret":
   metadata:
     name: "scylla-cluster-local-serving-ca"
-    namespace: namespace
+    namespace: app.namespace
   spec:
     dataFrom:
       - extract:
@@ -18,7 +18,7 @@ emit resource "external-secrets.io/v1/ExternalSecret":
 emit resource "external-secrets.io/v1/ExternalSecret":
   metadata:
     name: "scylla-cluster-local-client-ca"
-    namespace: namespace
+    namespace: app.namespace
   spec:
     dataFrom:
       - extract:
@@ -56,24 +56,24 @@ emit resource "rbac.authorization.k8s.io/v1/RoleBinding":
   subjects:
     - kind: "ServiceAccount"
       name: "walnuk-scylla-secret-reader"
-      namespace: namespace
+      namespace: app.namespace
 
 emit resource "v1/ServiceAccount":
   metadata:
     name: "walnuk-scylla-secret-reader"
-    namespace: namespace
+    namespace: app.namespace
 
 emit resource "external-secrets.io/v1/SecretStore":
   metadata:
     name: "scylla-client-cert"
-    namespace: namespace
+    namespace: app.namespace
   spec:
     provider:
       kubernetes:
         auth:
           serviceAccount:
             name: "walnuk-scylla-secret-reader"
-            namespace: namespace
+            namespace: app.namespace
         remoteNamespace: "databases"
         server:
           caProvider:

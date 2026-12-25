@@ -1,8 +1,8 @@
-param namespace: String
+import "./app.mcl" as app
 
 emit resource "cilium.io/v2/CiliumNetworkPolicy":
   metadata:
-    namespace: namespace
+    namespace: app.namespace
     name: "zitadel-ingress"
   spec:
     endpointSelector:
@@ -13,7 +13,7 @@ emit resource "cilium.io/v2/CiliumNetworkPolicy":
     ingress:
       - fromEndpoints:
           - matchLabels:
-              "k8s:io.kubernetes.pod.namespace": namespace
+              "k8s:io.kubernetes.pod.namespace": app.namespace
               "k8s:app.kubernetes.io/component": "login"
               "k8s:app.kubernetes.io/instance": "zitadel"
               "k8s:app.kubernetes.io/name": "zitadel-login"
@@ -49,7 +49,7 @@ emit resource "cilium.io/v2/CiliumNetworkPolicy":
 
 emit resource "cilium.io/v2/CiliumNetworkPolicy":
   metadata:
-    namespace: namespace
+    namespace: app.namespace
     name: "zitadel-bootstrap-egress"
   spec:
     endpointSelector:
@@ -85,7 +85,7 @@ emit resource "cilium.io/v2/CiliumNetworkPolicy":
 
 emit resource "cilium.io/v2/CiliumNetworkPolicy":
   metadata:
-    namespace: namespace
+    namespace: app.namespace
     name: "zitadel-login"
   spec:
     endpointSelector:
@@ -107,7 +107,7 @@ emit resource "cilium.io/v2/CiliumNetworkPolicy":
     egress:
       - toEndpoints:
           - matchLabels:
-              "k8s:io.kubernetes.pod.namespace": namespace
+              "k8s:io.kubernetes.pod.namespace": app.namespace
               "k8s:app.kubernetes.io/component": "start"
               "k8s:app.kubernetes.io/instance": "zitadel"
               "k8s:app.kubernetes.io/name": "zitadel"

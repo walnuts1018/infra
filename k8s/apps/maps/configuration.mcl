@@ -1,11 +1,10 @@
 import text "./_configs/envoy.yaml" as configConfigsEnvoyYaml
-
-param namespace: String
+import "./app.mcl" as app
 
 emit resource "v1/ConfigMap":
   metadata:
     name: "maps-versatiles-config-9b7bba"
-    namespace: namespace
+    namespace: app.namespace
     labels:
       app: "maps-versatiles-server"
       "app.kubernetes.io/name": "maps-versatiles-server"
@@ -16,7 +15,7 @@ emit resource "v1/ConfigMap":
 emit resource "v1/ConfigMap":
   metadata:
     name: "maps-envoy-config-589b85"
-    namespace: namespace
+    namespace: app.namespace
     labels:
       app: "maps-versatiles-server"
       "app.kubernetes.io/name": "maps-versatiles-server"
@@ -27,7 +26,7 @@ emit resource "v1/ConfigMap":
 emit resource "v1/ConfigMap":
   metadata:
     name: "maps-rclone-config-c4dac8"
-    namespace: namespace
+    namespace: app.namespace
     labels:
       app: "maps-update"
       "app.kubernetes.io/name": "maps-update"

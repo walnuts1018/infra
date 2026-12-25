@@ -1,8 +1,8 @@
-param namespace: String
+import "./app.mcl" as app
 
 emit resource "external-secrets.io/v1/ExternalSecret":
   metadata:
-    namespace: namespace
+    namespace: app.namespace
     name: "mcl-playground-api-f029df"
   spec:
     refreshInterval: "1m"
@@ -30,7 +30,7 @@ emit resource "external-secrets.io/v1/ExternalSecret":
 emit resource "seaweed.seaweedfs.com/v1/S3Credentials":
   metadata:
     name: "mcl-playground"
-    namespace: namespace
+    namespace: app.namespace
   spec:
     identityRef:
       name: "mcl-playground"

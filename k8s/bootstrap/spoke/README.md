@@ -33,13 +33,13 @@ wait_condition() {
   return 1
 }
 entry="k8s/clusters/$cluster"
-mcl render "$entry/namespaces/main.mcl" --parameter "cluster=\"$cluster\"" |
+mcl render "$entry/namespaces" --parameter "cluster=\"$cluster\"" |
   k apply --server-side --field-manager=argocd-controller -f -
 
 apply_mcl() {
   local component=$1 namespace=$2
   local output="$workdir/$component"
-  mcl render "$entry/$component/main.mcl" --parameter "cluster=\"$cluster\"" --operation create --output-dir "$output"
+  mcl render "$entry/$component" --parameter "cluster=\"$cluster\"" --operation create --output-dir "$output"
   test ! -s "$output/before.yaml" && test ! -s "$output/after.yaml" || {
     echo "Inspect create hooks in $output before applying $component" >&2
     return 1

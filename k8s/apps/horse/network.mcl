@@ -1,6 +1,5 @@
 import "./mcp.mcl" as mcp
-
-param namespace: String
+import "./app.mcl" as app
 
 let apiName = "horse-api"
 let webName = "horse-web"
@@ -8,7 +7,7 @@ let webName = "horse-web"
 emit resource "v1/Service":
   metadata:
     name: apiName
-    namespace: namespace
+    namespace: app.namespace
     labels:
       app: apiName
       "app.kubernetes.io/name": apiName
@@ -25,7 +24,7 @@ emit resource "v1/Service":
 emit resource "v1/Service":
   metadata:
     name: webName
-    namespace: namespace
+    namespace: app.namespace
     labels:
       app: webName
       "app.kubernetes.io/name": webName
@@ -42,7 +41,7 @@ emit resource "v1/Service":
 emit resource "v1/Service":
   metadata:
     name: mcp.backendServiceName
-    namespace: namespace
+    namespace: app.namespace
     labels:
       app: mcp.backendServiceName
       "app.kubernetes.io/name": mcp.backendServiceName
@@ -59,7 +58,7 @@ emit resource "v1/Service":
 emit resource "gateway.networking.k8s.io/v1/HTTPRoute":
   metadata:
     name: "horse"
-    namespace: namespace
+    namespace: app.namespace
     labels:
       app: "horse"
       "app.kubernetes.io/name": "horse"
@@ -149,7 +148,7 @@ emit resource "gateway.networking.k8s.io/v1/HTTPRoute":
 emit resource "networking.k8s.io/v1/NetworkPolicy":
   metadata:
     name: apiName + "-network"
-    namespace: namespace
+    namespace: app.namespace
   spec:
     podSelector:
       matchLabels:
@@ -265,7 +264,7 @@ emit resource "networking.k8s.io/v1/NetworkPolicy":
 emit resource "networking.k8s.io/v1/NetworkPolicy":
   metadata:
     name: webName + "-network"
-    namespace: namespace
+    namespace: app.namespace
   spec:
     podSelector:
       matchLabels:

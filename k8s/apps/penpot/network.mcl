@@ -1,10 +1,10 @@
 import "../../components/network.mcl" as network
-param namespace: String
+import "./app.mcl" as app
 
 emit resource "cilium.io/v2/CiliumNetworkPolicy":
   metadata:
     name: "penpot-frontend"
-    namespace: namespace
+    namespace: app.namespace
   spec:
     egress:
       - toEndpoints:
@@ -118,7 +118,7 @@ emit resource "cilium.io/v2/CiliumNetworkPolicy":
 emit resource "cilium.io/v2/CiliumNetworkPolicy":
   metadata:
     name: "penpot-backend"
-    namespace: namespace
+    namespace: app.namespace
   spec:
     egress:
       - toEndpoints:
@@ -221,7 +221,7 @@ emit resource "cilium.io/v2/CiliumNetworkPolicy":
 emit resource "cilium.io/v2/CiliumNetworkPolicy":
   metadata:
     name: "penpot-exporter"
-    namespace: namespace
+    namespace: app.namespace
   spec:
     egress:
       - toEndpoints:
@@ -271,7 +271,7 @@ emit resource "cilium.io/v2/CiliumNetworkPolicy":
 emit resource "cilium.io/v2/CiliumNetworkPolicy":
   metadata:
     name: "penpot-mcp"
-    namespace: namespace
+    namespace: app.namespace
   spec:
     egress:
       - toEndpoints:
@@ -321,7 +321,7 @@ emit resource "cilium.io/v2/CiliumNetworkPolicy":
 emit resource "cilium.io/v2/CiliumNetworkPolicy":
   metadata:
     name: "penpot-valkey"
-    namespace: namespace
+    namespace: app.namespace
   spec:
     egress:
       - toEndpoints:
@@ -371,7 +371,7 @@ emit resource "cilium.io/v2/CiliumNetworkPolicy":
 emit resource "cilium.io/v2/CiliumNetworkPolicy":
   metadata:
     name: "penpot-admin-console"
-    namespace: namespace
+    namespace: app.namespace
   spec:
     endpointSelector:
       matchLabels:
@@ -426,7 +426,7 @@ emit resource "cilium.io/v2/CiliumNetworkPolicy":
 emit resource "gateway.networking.k8s.io/v1/HTTPRoute":
   metadata:
     name: "penpot"
-    namespace: namespace
+    namespace: app.namespace
     labels:
       app: "penpot"
       "app.kubernetes.io/name": "penpot"

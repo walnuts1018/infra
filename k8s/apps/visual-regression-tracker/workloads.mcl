@@ -1,9 +1,9 @@
-param namespace: String
+import "./app.mcl" as app
 
 emit resource "batch/v1/Job":
   metadata:
     name: "visual-regression-tracker-migration-a3ef3b77a9"
-    namespace: namespace
+    namespace: app.namespace
     labels:
       app: "visual-regression-tracker-migration"
       "app.kubernetes.io/name": "visual-regression-tracker-migration"
@@ -58,7 +58,7 @@ emit resource "batch/v1/Job":
 emit resource "seaweed.seaweedfs.com/v1/ResourceReferenceGrant":
   metadata:
     name: "seaweedfs-s3-credentials"
-    namespace: namespace
+    namespace: app.namespace
   spec:
     from:
       - kind: "S3Credentials"

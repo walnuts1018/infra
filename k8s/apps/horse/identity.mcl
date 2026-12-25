@@ -1,13 +1,12 @@
 import "../../components/identity.mcl" as secrets
+import "./app.mcl" as app
 
-param namespace: String
-
-emit secrets.ghcrLoginSecret(namespace)
+emit secrets.ghcrLoginSecret(app.namespace)
 
 emit resource "external-secrets.io/v1/ExternalSecret":
   metadata:
     name: "horse-1d79a6"
-    namespace: namespace
+    namespace: app.namespace
     annotations:
       "argocd.argoproj.io/sync-wave": "-2"
   spec:
@@ -46,7 +45,7 @@ emit resource "external-secrets.io/v1/ExternalSecret":
 emit resource "external-secrets.io/v1/ExternalSecret":
   metadata:
     name: "horse-s3-credentials"
-    namespace: namespace
+    namespace: app.namespace
   spec:
     refreshInterval: "1m"
     secretStoreRef:
@@ -71,12 +70,12 @@ emit resource "external-secrets.io/v1/ExternalSecret":
 emit resource "v1/Secret":
   metadata:
     name: "horse-s3-credentials"
-    namespace: namespace
+    namespace: app.namespace
 
 emit resource "seaweed.seaweedfs.com/v1/ResourceReferenceGrant":
   metadata:
     name: "seaweedfs-s3-credentials"
-    namespace: namespace
+    namespace: app.namespace
   spec:
     from:
       - group: "seaweed.seaweedfs.com"

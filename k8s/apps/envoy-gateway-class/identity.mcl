@@ -1,9 +1,9 @@
-param namespace: String
+import "./app.mcl" as app
 
 emit resource "cert-manager.io/v1/Certificate":
   metadata:
     name: "envoy-gateway"
-    namespace: namespace
+    namespace: app.namespace
   spec:
     dnsNames:
       - "*.seaweedfs.walnuts.dev"
@@ -20,7 +20,7 @@ emit resource "cert-manager.io/v1/Certificate":
 emit resource "cert-manager.io/v1/Certificate":
   metadata:
     name: "envoy-gateway-internal"
-    namespace: namespace
+    namespace: app.namespace
   spec:
     dnsNames:
       - "*.local.walnuts.dev"

@@ -1,11 +1,11 @@
 import "../../components/network.mcl" as network
-param namespace: String
+import "./app.mcl" as app
 
-# namespace全体の既定拒否。各アプリのNetworkPolicyが必要な通信を個別に許可している。
+# app.namespace全体の既定拒否。各アプリのNetworkPolicyが必要な通信を個別に許可している。
 emit resource "cilium.io/v2/CiliumNetworkPolicy":
   metadata:
     name: "default-deny"
-    namespace: namespace
+    namespace: app.namespace
   spec:
     endpointSelector: {}
     ingress:

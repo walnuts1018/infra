@@ -1,0 +1,20 @@
+import "std:helm" as helm
+import "std:manifest" as manifest
+import "../../cluster.mcl" as fleet
+import "../../components/storage.mcl" as retention
+
+param cluster: String
+
+export let namespace = manifest.loadOne("./app.json").namespace
+
+let chart =
+  repository: "https://helm.penpot.app"
+  chart: "penpot"
+  version: "1.17.0"
+
+let options = fleet.helmOptions(fleet.clusters[cluster]) with:
+  releaseName: "penpot"
+  namespace: namespace
+  values: manifest.loadOne("./values.yaml")
+
+emit each retention.protect(helm.render(chart, options))

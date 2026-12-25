@@ -1,9 +1,9 @@
-param namespace: String
+import "./app.mcl" as app
 
 emit resource "gateway.envoyproxy.io/v1alpha1/EnvoyProxy":
   metadata:
     name: "custom-config"
-    namespace: namespace
+    namespace: app.namespace
   spec:
     ipFamily: "DualStack"
     provider:
@@ -44,7 +44,7 @@ emit resource "gateway.envoyproxy.io/v1alpha1/EnvoyProxy":
 emit resource "gateway.networking.k8s.io/v1/HTTPRoute":
   metadata:
     name: "envoy-gateway-http-redirect"
-    namespace: namespace
+    namespace: app.namespace
     annotations:
       "external-dns-cloudflare.alpha.kubernetes.io/controller": "ignore"
       "external-dns-local.alpha.kubernetes.io/controller": "ignore"
@@ -70,7 +70,7 @@ emit resource "gateway.networking.k8s.io/v1/HTTPRoute":
 emit resource "gateway.networking.k8s.io/v1/HTTPRoute":
   metadata:
     name: "envoy-gateway-internal-http-redirect"
-    namespace: namespace
+    namespace: app.namespace
     annotations:
       "external-dns-cloudflare.alpha.kubernetes.io/controller": "ignore"
       "external-dns-local.alpha.kubernetes.io/controller": "ignore"
