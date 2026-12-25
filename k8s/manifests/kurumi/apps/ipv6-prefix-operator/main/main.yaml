@@ -7,6 +7,8 @@ metadata:
     app.kubernetes.io/instance: "ipv6-prefix-operator"
 spec:
   replicas: 1
+  strategy:
+    type: "Recreate"
   selector:
     matchLabels:
       app.kubernetes.io/name: "ipv6-prefix-operator"
@@ -24,7 +26,7 @@ spec:
       dnsPolicy: "ClusterFirstWithHostNet"
       containers:
         - name: "manager"
-          image: "ghcr.io/walnuts1018/ipv6-prefix-operator/manager:v0.1.2"
+          image: "ghcr.io/walnuts1018/ipv6-prefix-operator/manager:v0.1.3"
           imagePullPolicy: "IfNotPresent"
           command:
             - "/manager"
