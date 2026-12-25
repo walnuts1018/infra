@@ -1,0 +1,112 @@
+let databases =
+  - metadataName: "horse"
+    name: "horse"
+    owner: "horse"
+  - metadataName: "agr"
+    name: "agr"
+    owner: "agr"
+  - metadataName: "argo-workflows"
+    name: "argo_workflows"
+    owner: "argo_workflows"
+  - metadataName: "picca"
+    name: "picca"
+    owner: "picca"
+  - metadataName: "beast"
+    name: "beast"
+    owner: "beast"
+  - metadataName: "picca-dev"
+    name: "picca_dev"
+    owner: "picca_dev"
+  - metadataName: "fitbit-manager"
+    name: "fitbit_manager"
+    owner: "fitbit_manager"
+  - metadataName: "grafana"
+    name: "grafana"
+    owner: "grafana"
+  - metadataName: "hedgedoc"
+    name: "hedgedoc"
+    owner: "hedgedoc"
+  - metadataName: "nextcloud"
+    name: "nextcloud"
+    owner: "nextcloud"
+  - metadataName: "penpot"
+    name: "penpot"
+    owner: "penpot"
+  - metadataName: "oekaki-dengon-game"
+    name: "oekaki_dengon_game"
+    owner: "oekaki_dengon_game"
+  - metadataName: "openchokin"
+    name: "openchokin"
+    owner: "openchokin"
+  - metadataName: "wakatime-to-slack"
+    name: "wakatime_to_slack"
+    owner: "wakatime"
+  - metadataName: "zitadel"
+    name: "zitadel"
+    owner: "zitadel"
+  - metadataName: "ac-hacking"
+    name: "ac_hacking"
+    owner: "ac_hacking"
+  - metadataName: "mucaron"
+    name: "mucaron"
+    owner: "mucaron"
+  - metadataName: "affine"
+    name: "affine"
+    owner: "affine"
+  - metadataName: "n8n"
+    name: "n8n"
+    owner: "n8n"
+  - metadataName: "stalwart"
+    name: "stalwart"
+    owner: "stalwart"
+  - metadataName: "netbox"
+    name: "netbox"
+    owner: "netbox"
+  - metadataName: "netbird"
+    name: "netbird"
+    owner: "netbird"
+  - metadataName: "coder"
+    name: "coder"
+    owner: "coder"
+  - metadataName: "visual-regression-tracker"
+    name: "visual_regression_tracker"
+    owner: "visual_regression_tracker"
+  - metadataName: "mcl-web"
+    name: "mcl_web"
+    owner: "mcl_web"
+  - metadataName: "mcl-playground"
+    name: "mcl_playground"
+    owner: "mcl_playground"
+  - metadataName: "gha-cache-server"
+    name: "gha_cache_server"
+    owner: "gha_cache_server"
+  - metadataName: "pomerium"
+    name: "pomerium"
+    owner: "pomerium"
+
+let databaseResources =
+  for db in databases:
+    if db.metadataName in ["picca", "picca-dev"]:
+      resource "postgresql.cnpg.io/v1/Database":
+        metadata:
+          name: db.metadataName
+          namespace: "databases"
+        spec:
+          cluster:
+            name: "postgresql-default"
+          extensions:
+            - name: "postgis"
+          name: db.name
+          owner: db.owner
+    else:
+      resource "postgresql.cnpg.io/v1/Database":
+        metadata:
+          name: db.metadataName
+          namespace: "databases"
+        spec:
+          cluster:
+            name: "postgresql-default"
+          name: db.name
+          owner: db.owner
+
+emit each databaseResources

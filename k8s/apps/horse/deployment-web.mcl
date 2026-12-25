@@ -1,0 +1,65 @@
+import "./app.mcl" as app
+
+emit resource "apps/v1/Deployment":
+  metadata:
+    name: "horse-web"
+    namespace: app.namespace
+    labels:
+      app: "horse-web"
+      "app.kubernetes.io/name": "horse-web"
+    annotations:
+      "argocd.argoproj.io/sync-wave": "1"
+  spec:
+    revisionHistoryLimit: 2
+    replicas: 1
+    selector:
+      matchLabels:
+        app: "horse-web"
+        "app.kubernetes.io/name": "horse-web"
+    template:
+      metadata:
+        labels:
+          app: "horse-web"
+          "app.kubernetes.io/name": "horse-web"
+      spec:
+        automountServiceAccountToken: false
+        dnsConfig:
+          options:
+            - name: "ndots"
+              value: "1"
+        imagePullSecrets:
+          - name: "ghcr-login-secret"
+        securityContext:
+          seccompProfile:
+            type: "RuntimeDefault"
+        containers:
+          - name: "web"
+            image: "ghcr.io/walnuts1018/horse-web:v0.0.2095@sha256:b28f32f7a15655c241746a5628fd79df9d2b89675fdc688d930a43773fa8ef88"
+            imagePullPolicy: "IfNotPresent"
+            ports:
+              - name: "http"
+                containerPort: 3000
+            env:
+              - name: "NODE_ENV"
+                value: "production"
+              - name: "HOST"
+                value: "0.0.0.0"
+              - name: "PORT"
+                value: "3000"
+              - name: "PUBLIC_ORIGIN"
+                value: "https://horse.walnuts.dev"
+            livenessProbe:
+              tcpSocket:
+                port: "http"
+              periodSeconds: 10
+            readinessProbe:
+              tcpSocket:
+                port: "http"
+              periodSeconds: 5
+            resources:
+              requests:
+                cpu: "10m"
+                memory: "96Mi"
+              limits:
+                cpu: "500m"
+                memory: "512Mi"

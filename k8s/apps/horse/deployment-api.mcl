@@ -2,18 +2,13 @@ import "../../components/security.mcl" as security
 import "./mcp.mcl" as mcp
 import "./app.mcl" as app
 
-let apiName = "horse-api"
-let webName = "horse-web"
-let apiImage = "ghcr.io/walnuts1018/horse:v0.0.2095@sha256:83d0736b0d34a3de7ab750234dea6322750030b89b353612f0d0ba858f56688f"
-let webImage = "ghcr.io/walnuts1018/horse-web:v0.0.2095@sha256:b28f32f7a15655c241746a5628fd79df9d2b89675fdc688d930a43773fa8ef88"
-
 emit resource "apps/v1/Deployment":
   metadata:
-    name: apiName
+    name: "horse-api"
     namespace: app.namespace
     labels:
-      app: apiName
-      "app.kubernetes.io/name": apiName
+      app: "horse-api"
+      "app.kubernetes.io/name": "horse-api"
     annotations:
       "argocd.argoproj.io/sync-wave": "0"
       "reloader.stakater.com/auto": "true"
@@ -22,13 +17,13 @@ emit resource "apps/v1/Deployment":
     replicas: 1
     selector:
       matchLabels:
-        app: apiName
-        "app.kubernetes.io/name": apiName
+        app: "horse-api"
+        "app.kubernetes.io/name": "horse-api"
     template:
       metadata:
         labels:
-          app: apiName
-          "app.kubernetes.io/name": apiName
+          app: "horse-api"
+          "app.kubernetes.io/name": "horse-api"
       spec:
         automountServiceAccountToken: false
         dnsConfig:
@@ -55,7 +50,7 @@ emit resource "apps/v1/Deployment":
                   path: "trust-bundle.pem"
         initContainers:
           - name: "migrate"
-            image: apiImage
+            image: "ghcr.io/walnuts1018/horse:v0.0.2095@sha256:83d0736b0d34a3de7ab750234dea6322750030b89b353612f0d0ba858f56688f"
             imagePullPolicy: "IfNotPresent"
             securityContext: security.restrictedContainer
             command:
@@ -81,7 +76,7 @@ emit resource "apps/v1/Deployment":
                 memory: "256Mi"
         containers:
           - name: "api"
-            image: apiImage
+            image: "ghcr.io/walnuts1018/horse:v0.0.2095@sha256:83d0736b0d34a3de7ab750234dea6322750030b89b353612f0d0ba858f56688f"
             imagePullPolicy: "IfNotPresent"
             command:
               - "/app/api"
@@ -184,67 +179,3 @@ emit resource "apps/v1/Deployment":
               limits:
                 cpu: "1000m"
                 memory: "1Gi"
-
-emit resource "apps/v1/Deployment":
-  metadata:
-    name: webName
-    namespace: app.namespace
-    labels:
-      app: webName
-      "app.kubernetes.io/name": webName
-    annotations:
-      "argocd.argoproj.io/sync-wave": "1"
-  spec:
-    revisionHistoryLimit: 2
-    replicas: 1
-    selector:
-      matchLabels:
-        app: webName
-        "app.kubernetes.io/name": webName
-    template:
-      metadata:
-        labels:
-          app: webName
-          "app.kubernetes.io/name": webName
-      spec:
-        automountServiceAccountToken: false
-        dnsConfig:
-          options:
-            - name: "ndots"
-              value: "1"
-        imagePullSecrets:
-          - name: "ghcr-login-secret"
-        securityContext:
-          seccompProfile:
-            type: "RuntimeDefault"
-        containers:
-          - name: "web"
-            image: webImage
-            imagePullPolicy: "IfNotPresent"
-            ports:
-              - name: "http"
-                containerPort: 3000
-            env:
-              - name: "NODE_ENV"
-                value: "production"
-              - name: "HOST"
-                value: "0.0.0.0"
-              - name: "PORT"
-                value: "3000"
-              - name: "PUBLIC_ORIGIN"
-                value: "https://horse.walnuts.dev"
-            livenessProbe:
-              tcpSocket:
-                port: "http"
-              periodSeconds: 10
-            readinessProbe:
-              tcpSocket:
-                port: "http"
-              periodSeconds: 5
-            resources:
-              requests:
-                cpu: "10m"
-                memory: "96Mi"
-              limits:
-                cpu: "500m"
-                memory: "512Mi"
