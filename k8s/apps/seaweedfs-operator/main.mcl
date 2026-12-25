@@ -71,6 +71,26 @@ emit resource "cilium.io/v2/CiliumNetworkPolicy":
                 protocol: "TCP"
       - toEndpoints:
           - matchLabels:
+              "k8s:io.kubernetes.pod.namespace": "seaweedfs"
+              "k8s:app.kubernetes.io/component": "master"
+              "k8s:app.kubernetes.io/instance": "seaweedfs-default"
+              "k8s:app.kubernetes.io/name": "seaweedfs"
+        toPorts:
+          - ports:
+              - port: "19333"
+                protocol: "TCP"
+      - toEndpoints:
+          - matchLabels:
+              "k8s:io.kubernetes.pod.namespace": "seaweedfs"
+              "k8s:app.kubernetes.io/component": "filer"
+              "k8s:app.kubernetes.io/instance": "seaweedfs-default"
+              "k8s:app.kubernetes.io/name": "seaweedfs"
+        toPorts:
+          - ports:
+              - port: "18888"
+                protocol: "TCP"
+      - toEndpoints:
+          - matchLabels:
               "k8s:io.kubernetes.pod.namespace": "seaweedfs-operator"
         toPorts:
           - ports:
