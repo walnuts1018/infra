@@ -74,6 +74,9 @@ module.exports = async () => {
 
   return {
     token,
+    allowedCommands: [
+      "^mise --locked exec github:manifest-configuration-language/mcl -- mcl update --all --project-dir k8s$",
+    ],
 
     hostRules: [
       {

@@ -33,6 +33,20 @@ emit resource "batch/v1/CronJob":
                     value: "renovate/"
                   - name: "RENOVATE_IGNORE_PR_AUTHOR"
                     value: "true"
+                  - name: "PATH"
+                    value: "/tools:/home/ubuntu/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+                  - name: "MISE_SAFE"
+                    value: "1"
+                  - name: "MISE_DATA_DIR"
+                    value: "/cache/mise"
+                  - name: "MISE_CACHE_DIR"
+                    value: "/cache/mise/cache"
+                  - name: "MISE_CONFIG_DIR"
+                    value: "/tmp/renovate/mise-config"
+                  - name: "MISE_TRUSTED_CONFIG_PATHS"
+                    value: "/tmp/renovate/repos"
+                  - name: "MISE_EXEC_AUTO_INSTALL"
+                    value: "true"
                   - name: "GITHUB_APP_ID"
                     valueFrom:
                       secretKeyRef:
@@ -80,6 +94,9 @@ emit resource "batch/v1/CronJob":
                   - mountPath: "/config"
                     name: "config"
                     readOnly: true
+                  - mountPath: "/tools"
+                    name: "tools"
+                    readOnly: true
             initContainers:
               - command:
                   - "sh"
@@ -94,6 +111,22 @@ emit resource "batch/v1/CronJob":
                   - mountPath: "/scripts"
                     name: "scripts"
                     readOnly: true
+              - command:
+                  - "sh"
+                  - "-c"
+                  - "cp /usr/local/bin/mise /tools/mise"
+                image: "ghcr.io/jdx/mise:2026.12.18-debian@sha256:be3c27c4f603c8bba9a4ab09ab9d6d1ed98ec06133f20c53ced9de7d54ffca30"
+                name: "install-mise"
+                securityContext:
+                  capabilities:
+                    drop:
+                      - "all"
+                  readOnlyRootFilesystem: true
+                  seccompProfile:
+                    type: "RuntimeDefault"
+                volumeMounts:
+                  - mountPath: "/tools"
+                    name: "tools"
             restartPolicy: "Never"
             affinity:
               nodeAffinity:
@@ -117,9 +150,11 @@ emit resource "batch/v1/CronJob":
                 persistentVolumeClaim:
                   claimName: "renovate"
               - configMap:
-                  name: "renovate-config-6fa1d8"
+                  name: "renovate-config-14a43c"
                 name: "config"
               - configMap:
                   name: "renovate-scripts-b52e1d"
                 name: "scripts"
+              - emptyDir: {}
+                name: "tools"
     schedule: "*/30 * * * *"
