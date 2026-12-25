@@ -347,7 +347,7 @@ sudo systemctl restart kubelet
 
 APIサーバーのGo heapとschedulerの配置判断を調整するため、`/etc/kubernetes/manifests/kube-apiserver.yaml`に`GOGC`、`GOMEMLIMIT`、メモリrequestを設定している。`GOMEMLIMIT`はGo runtimeのsoft limitであり、Podのメモリlimitではない。
 
-- cakeとhotate: `GOMEMLIMIT=5GiB`
+- cakeとhotate: `GOMEMLIMIT=5GiB`、`resources.requests.memory=6Gi`。直近24時間の最大working setはcakeが約4.84GiB、hotateが約5.05GiBだった。
 - lemon: `GOMEMLIMIT=4GiB`、`resources.requests.memory=5Gi`。メモリlimitは設定しない。requestはGo runtime外のメモリ使用量を含むscheduler向けの予約値で、Nodeに固定されたDBやstorage Podの余裕を残しつつ、他のPodをlemonへ過剰配置しないために設定する。
 
 `kubeadm upgrade`は静的Podのマニフェストを`kubeadm-config` ConfigMapから再生成する。このConfigMapには`GOGC`、`GOMEMLIMIT`、リソースrequestの設定が入っていないため、アップグレード後は各ノードの値を再設定し、lemonが`GOMEMLIMIT=4GiB`とメモリrequest`5Gi`になっていることを確認する。
