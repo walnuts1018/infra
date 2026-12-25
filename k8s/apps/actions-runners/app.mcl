@@ -9,11 +9,9 @@ export let namespace = manifest.loadOne("./app.json").namespace
 
 let chart = "oci://ghcr.io/actions/actions-runner-controller-charts/gha-runner-scale-set"
 
-let chartVersion = "0.15.1"
-
 fn scaleSet(config: fleet.Cluster, namespace: String, runner: runnerConfig.Runner) -> List<Map<String, Any>>:
   let options = fleet.helmOptions(config) with:
-    version: chartVersion
+    version: "0.15.1"
     releaseName: "arc-picca-" + runner.name
     namespace: namespace
     values: runnerConfig.runnerValues(runner)
