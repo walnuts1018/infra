@@ -82,8 +82,14 @@ jobs:
           jq -e 'all(.[]; startswith("talos-") | not)' terraform/stack-names.json
           tofu fmt -check -recursive terraform/modules/talos
           tofu fmt -check -recursive terraform/stacks/talos-biscuit
+          # eclair.yaml is a templatefile template; substitute dummy disk
+          # identity values so talosctl can validate the rendered patch.
+          patch="$(mktemp)"
+          # shellcheck disable=SC2016
+          sed -e 's/${disk_wwid}/ci-dummy-wwid/' -e 's/${disk_size_bytes}/240057409536/' \
+            terraform/stacks/talos-biscuit/patches/eclair.yaml > "$patch"
           talosctl gen config biscuit https://192.0.2.1:6443 --output-types controlplane --output - \
-            --config-patch-control-plane @terraform/stacks/talos-biscuit/patches/eclair.yaml |
+            --config-patch-control-plane @"$patch" |
             talosctl validate --config /dev/stdin --mode metal --strict
 
   publish-snapshot:
