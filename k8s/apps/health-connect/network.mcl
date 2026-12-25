@@ -1,0 +1,40 @@
+emit resource "cilium.io/v2/CiliumNetworkPolicy":
+  metadata:
+    name: "health-connect"
+  spec:
+    endpointSelector:
+      matchLabels:
+        app: "health-connect"
+    ingress:
+      - fromEntities:
+          - "health"
+    egress:
+      - toEndpoints:
+          - matchLabels:
+              "k8s:io.kubernetes.pod.namespace": "kube-system"
+              "k8s:k8s-app": "kube-dns"
+        toPorts:
+          - ports:
+              - port: "53"
+                protocol: "ANY"
+            rules:
+              dns:
+                - matchName: "health-connect-postgres-rw.health-connect.svc.cluster.local"
+                - matchName: "health.googleapis.com"
+                - matchName: "oauth2.googleapis.com"
+                - matchName: "auth.walnuts.dev"
+      - toEndpoints:
+          - matchLabels:
+              "cnpg.io/cluster": "health-connect-postgres"
+        toPorts:
+          - ports:
+              - port: "5432"
+                protocol: "TCP"
+      - toFQDNs:
+          - matchName: "health.googleapis.com"
+          - matchName: "oauth2.googleapis.com"
+          - matchName: "auth.walnuts.dev"
+        toPorts:
+          - ports:
+              - port: "443"
+                protocol: "TCP"

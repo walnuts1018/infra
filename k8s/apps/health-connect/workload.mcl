@@ -1,0 +1,99 @@
+let image = "ghcr.io/walnuts1018/health-connect:8237ee02842ff34f10d535a2150f8a49c691cd52"
+let security =
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop:
+      - "ALL"
+
+emit resource "v1/ServiceAccount":
+  metadata:
+    name: "health-connect"
+  automountServiceAccountToken: false
+
+emit resource "apps/v1/Deployment":
+  metadata:
+    name: "health-connect"
+  spec:
+    replicas: 1
+    strategy:
+      type: "Recreate"
+    selector:
+      matchLabels:
+        app: "health-connect"
+    template:
+      metadata:
+        labels:
+          app: "health-connect"
+      spec:
+        serviceAccountName: "health-connect"
+        automountServiceAccountToken: false
+        dnsConfig:
+          options:
+            - name: "ndots"
+              value: "1"
+        imagePullSecrets:
+          - name: "ghcr-login-secret"
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 65532
+          runAsGroup: 65532
+          seccompProfile:
+            type: "RuntimeDefault"
+        initContainers:
+          - name: "migrate"
+            image: image
+            args:
+              - "migrate"
+              - "up"
+            securityContext: security
+            resources:
+              requests:
+                cpu: "100m"
+                memory: "128Mi"
+              limits:
+                memory: "512Mi"
+            env:
+              - name: "DATABASE_URL"
+                valueFrom:
+                  secretKeyRef:
+                    name: "health-connect-migrator"
+                    key: "DATABASE_URL"
+        containers:
+          - name: "health-connect"
+            image: image
+            securityContext: security
+            envFrom:
+              - secretRef:
+                  name: "health-connect-runtime"
+            env:
+              - name: "OIDC_ISSUER"
+                value: "https://auth.walnuts.dev"
+            ports:
+              - name: "http"
+                containerPort: 8080
+            livenessProbe:
+              httpGet:
+                path: "/livez"
+                port: "http"
+            readinessProbe:
+              httpGet:
+                path: "/readyz"
+                port: "http"
+            resources:
+              requests:
+                cpu: "100m"
+                memory: "128Mi"
+              limits:
+                memory: "512Mi"
+
+emit resource "v1/Service":
+  metadata:
+    name: "health-connect"
+  spec:
+    selector:
+      app: "health-connect"
+    ports:
+      - name: "http"
+        port: 8080
+        targetPort: "http"

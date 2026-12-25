@@ -1,0 +1,38 @@
+emit resource "postgresql.cnpg.io/v1/Cluster":
+  metadata:
+    name: "health-connect-postgres"
+    annotations:
+      "argocd.argoproj.io/sync-options": "Prune=confirm,Delete=confirm"
+  spec:
+    instances: 1
+    imageCatalogRef:
+      apiGroup: "postgresql.cnpg.io"
+      kind: "ClusterImageCatalog"
+      major: 18
+      name: "standard"
+    storage:
+      size: "20Gi"
+    bootstrap:
+      initdb:
+        database: "health_connect"
+        owner: "health_connect_migrator"
+        secret:
+          name: "health-connect-db-owner"
+        postInitApplicationSQL:
+          - "CREATE ROLE health_connect_runtime LOGIN"
+          - "CREATE ROLE health_connect_grafana LOGIN"
+          - "REVOKE ALL ON DATABASE health_connect FROM PUBLIC"
+          - "GRANT CONNECT ON DATABASE health_connect TO health_connect_runtime, health_connect_grafana"
+          - "ALTER DEFAULT PRIVILEGES FOR ROLE health_connect_migrator GRANT USAGE ON SCHEMAS TO health_connect_runtime"
+    managed:
+      roles:
+        - name: "health_connect_runtime"
+          ensure: "present"
+          login: true
+          passwordSecret:
+            name: "health-connect-db-runtime"
+        - name: "health_connect_grafana"
+          ensure: "present"
+          login: true
+          passwordSecret:
+            name: "health-connect-db-grafana"
