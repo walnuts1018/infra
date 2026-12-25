@@ -32,6 +32,15 @@ emit resource "cilium.io/v2/CiliumNetworkPolicy":
       - toEndpoints:
           - matchLabels:
               "k8s:app.kubernetes.io/instance": "penpot"
+              "k8s:app.kubernetes.io/name": "penpot-admin-console"
+              "k8s:io.kubernetes.pod.namespace": "penpot"
+        toPorts:
+          - ports:
+              - port: "3000"
+                protocol: "TCP"
+      - toEndpoints:
+          - matchLabels:
+              "k8s:app.kubernetes.io/instance": "penpot"
               "k8s:app.kubernetes.io/name": "penpot-exporter"
               "k8s:io.kubernetes.pod.namespace": "penpot"
         toPorts:
@@ -96,6 +105,15 @@ emit resource "cilium.io/v2/CiliumNetworkPolicy":
           - ports:
               - port: "8080"
                 protocol: "TCP"
+      - fromEndpoints:
+          - matchLabels:
+              "k8s:app.kubernetes.io/instance": "penpot"
+              "k8s:app.kubernetes.io/name": "penpot-admin-console"
+              "k8s:io.kubernetes.pod.namespace": "penpot"
+        toPorts:
+          - ports:
+              - port: "8080"
+                protocol: "TCP"
 
 emit resource "cilium.io/v2/CiliumNetworkPolicy":
   metadata:
@@ -124,6 +142,15 @@ emit resource "cilium.io/v2/CiliumNetworkPolicy":
         toPorts:
           - ports:
               - port: "5432"
+                protocol: "TCP"
+      - toEndpoints:
+          - matchLabels:
+              "k8s:app.kubernetes.io/instance": "penpot"
+              "k8s:app.kubernetes.io/name": "penpot-admin-console"
+              "k8s:io.kubernetes.pod.namespace": "penpot"
+        toPorts:
+          - ports:
+              - port: "3000"
                 protocol: "TCP"
       - toEndpoints:
           - matchLabels:
@@ -207,9 +234,6 @@ emit resource "cilium.io/v2/CiliumNetworkPolicy":
                 protocol: "UDP"
               - port: "53"
                 protocol: "TCP"
-            rules:
-              dns:
-                - matchPattern: "*"
       - toEndpoints:
           - matchLabels:
               "k8s:app.kubernetes.io/instance": "penpot"
@@ -260,9 +284,6 @@ emit resource "cilium.io/v2/CiliumNetworkPolicy":
                 protocol: "UDP"
               - port: "53"
                 protocol: "TCP"
-            rules:
-              dns:
-                - matchPattern: "*"
       - toEndpoints:
           - matchLabels:
               "k8s:app.kubernetes.io/instance": "penpot"
@@ -313,9 +334,6 @@ emit resource "cilium.io/v2/CiliumNetworkPolicy":
                 protocol: "UDP"
               - port: "53"
                 protocol: "TCP"
-            rules:
-              dns:
-                - matchPattern: "*"
     endpointSelector:
       matchLabels:
         "k8s:app.kubernetes.io/instance": "penpot"
@@ -348,6 +366,61 @@ emit resource "cilium.io/v2/CiliumNetworkPolicy":
         toPorts:
           - ports:
               - port: "6379"
+                protocol: "TCP"
+
+emit resource "cilium.io/v2/CiliumNetworkPolicy":
+  metadata:
+    name: "penpot-admin-console"
+    namespace: namespace
+  spec:
+    endpointSelector:
+      matchLabels:
+        "k8s:app.kubernetes.io/instance": "penpot"
+        "k8s:app.kubernetes.io/name": "penpot-admin-console"
+        "k8s:io.kubernetes.pod.namespace": "penpot"
+    egress:
+      - toEndpoints:
+          - matchLabels:
+              "k8s:io.kubernetes.pod.namespace": "kube-system"
+              "k8s:k8s-app": "kube-dns"
+        toPorts:
+          - ports:
+              - port: "53"
+                protocol: "UDP"
+              - port: "53"
+                protocol: "TCP"
+      - toEndpoints:
+          - matchLabels:
+              "k8s:cnpg.io/cluster": "postgresql-default"
+              "k8s:cnpg.io/instanceRole": "primary"
+              "k8s:io.kubernetes.pod.namespace": "databases"
+        toPorts:
+          - ports:
+              - port: "5432"
+                protocol: "TCP"
+      - toEndpoints:
+          - matchLabels:
+              "k8s:app.kubernetes.io/instance": "penpot"
+              "k8s:app.kubernetes.io/name": "penpot-frontend"
+              "k8s:io.kubernetes.pod.namespace": "penpot"
+        toPorts:
+          - ports:
+              - port: "8080"
+                protocol: "TCP"
+    ingress:
+      - fromEndpoints:
+          - matchLabels:
+              "k8s:app.kubernetes.io/instance": "penpot"
+              "k8s:io.kubernetes.pod.namespace": "penpot"
+            matchExpressions:
+              - key: "k8s:app.kubernetes.io/name"
+                operator: "In"
+                values:
+                  - "penpot-frontend"
+                  - "penpot-backend"
+        toPorts:
+          - ports:
+              - port: "3000"
                 protocol: "TCP"
 
 emit resource "gateway.networking.k8s.io/v1/HTTPRoute":
