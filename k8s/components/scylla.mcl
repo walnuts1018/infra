@@ -1,0 +1,80 @@
+fn syncSecret(secretName: String, namespace: String, secretStoreName: String) -> Map<String, Any>:
+  resource "external-secrets.io/v1/ExternalSecret":
+    metadata:
+      name: secretName
+      namespace: namespace
+    spec:
+      dataFrom:
+        - extract:
+            key: secretName
+      refreshInterval: "1h"
+      secretStoreRef:
+        kind: "SecretStore"
+        name: secretStoreName
+      target:
+        name: secretName
+
+# ScyllaDBのCA証明書をdatabases Namespaceから対象Namespaceへ同期するリソース群を生成する。
+# External SecretsのKubernetes SecretStoreに専用のServiceAccountと最小権限Roleを割り当てることで、対象アプリがdatabases Namespaceの他のSecretへアクセスできないようにしている。
+export fn clientCertSync(namespace: String) -> List<Map<String, Any>>:
+  let servingCA = "scylla-cluster-local-serving-ca"
+  let clientCA = "scylla-cluster-local-client-ca"
+
+  let serviceAccount = resource "v1/ServiceAccount":
+    metadata:
+      name: namespace + "-scylla-secret-reader"
+      namespace: namespace
+
+  let role = resource "rbac.authorization.k8s.io/v1/Role":
+    metadata:
+      name: namespace + "-read-scylla-client-cert"
+      namespace: "databases"
+    rules:
+      - apiGroups:
+          - ""
+        resourceNames:
+          - clientCA
+          - servingCA
+        resources:
+          - "secrets"
+        verbs:
+          - "get"
+
+  let roleBinding = resource "rbac.authorization.k8s.io/v1/RoleBinding":
+    metadata:
+      name: ref(role).metadata.name
+      namespace: "databases"
+    roleRef:
+      kind: "Role"
+      name: ref(role).metadata.name
+      apiGroup: "rbac.authorization.k8s.io"
+    subjects:
+      - kind: "ServiceAccount"
+        name: ref(serviceAccount).metadata.name
+        namespace: namespace
+
+  let secretStore = resource "external-secrets.io/v1/SecretStore":
+    metadata:
+      name: "scylla-client-cert"
+      namespace: namespace
+    spec:
+      provider:
+        kubernetes:
+          auth:
+            serviceAccount:
+              name: ref(serviceAccount).metadata.name
+              namespace: namespace
+          remoteNamespace: "databases"
+          server:
+            caProvider:
+              name: "kube-root-ca.crt"
+              key: "ca.crt"
+              type: "ConfigMap"
+            url: "https://kubernetes.default.svc"
+
+  - syncSecret(servingCA, namespace, ref(secretStore).metadata.name)
+  - syncSecret(clientCA, namespace, ref(secretStore).metadata.name)
+  - role
+  - roleBinding
+  - serviceAccount
+  - secretStore

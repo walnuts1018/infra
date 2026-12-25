@@ -1,0 +1,20 @@
+import "./app.mcl" as app
+
+export let service = resource "v1/Service":
+  metadata:
+    name: "http-dump"
+    namespace: app.namespace
+    labels:
+      app: "http-dump"
+      "app.kubernetes.io/name": "http-dump"
+  spec:
+    ports:
+      - port: 8080
+        protocol: "TCP"
+        targetPort: 8080
+    selector:
+      app: "http-dump"
+      "app.kubernetes.io/name": "http-dump"
+    type: "ClusterIP"
+
+emit service

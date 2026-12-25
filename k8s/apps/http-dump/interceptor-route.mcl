@@ -1,0 +1,19 @@
+import "./app.mcl" as app
+import "./service.mcl" as svc
+
+export let interceptorRoute = resource "http.keda.sh/v1beta1/InterceptorRoute":
+  metadata:
+    name: "http-dump"
+    namespace: app.namespace
+  spec:
+    rules:
+      - hosts:
+          - "httptest.walnuts.dev"
+    scalingMetric:
+      concurrency:
+        targetValue: 10
+    target:
+      port: 8080
+      service: ref(svc.service).metadata.name
+
+emit interceptorRoute

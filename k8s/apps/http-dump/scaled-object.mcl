@@ -1,0 +1,19 @@
+import "./app.mcl" as app
+import "./deployment.mcl" as dep
+import "./interceptor-route.mcl" as ir
+
+emit resource "keda.sh/v1alpha1/ScaledObject":
+  metadata:
+    name: "http-dump"
+    namespace: app.namespace
+  spec:
+    cooldownPeriod: 300
+    maxReplicaCount: 2
+    minReplicaCount: 0
+    scaleTargetRef:
+      name: ref(dep.deployment).metadata.name
+    triggers:
+      - metadata:
+          interceptorRoute: ref(ir.interceptorRoute).metadata.name
+          scalerAddress: "keda-add-ons-http-external-scaler.keda:9090"
+        type: "external-push"

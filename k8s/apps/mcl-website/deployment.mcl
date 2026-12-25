@@ -1,0 +1,61 @@
+import "../../components/security.mcl" as security
+import "./app.mcl" as app
+
+emit resource "apps/v1/Deployment":
+  metadata:
+    name: "mcl-website"
+    namespace: app.namespace
+    labels:
+      app: "mcl-website"
+      "app.kubernetes.io/name": "mcl-website"
+  spec:
+    revisionHistoryLimit: 2
+    replicas: 1
+    selector:
+      matchLabels:
+        app: "mcl-website"
+        "app.kubernetes.io/name": "mcl-website"
+    template:
+      metadata:
+        labels:
+          app: "mcl-website"
+          "app.kubernetes.io/name": "mcl-website"
+      spec:
+        automountServiceAccountToken: false
+        containers:
+          - name: "website"
+            image: "ghcr.io/manifest-configuration-language/website:main@sha256:a96959064e5e45213c8c35f20cbb50a5b73d92239d005866daefb0ff596d44ba"
+            imagePullPolicy: "IfNotPresent"
+            livenessProbe:
+              httpGet:
+                path: "/"
+                port: "http"
+            ports:
+              - name: "http"
+                containerPort: 8080
+            readinessProbe:
+              httpGet:
+                path: "/"
+                port: "http"
+            resources:
+              limits:
+                memory: "128Mi"
+              requests:
+                cpu: "10m"
+                memory: "32Mi"
+            securityContext: security.restrictedContainer
+            volumeMounts:
+              - name: "tmp"
+                mountPath: "/tmp"
+        imagePullSecrets:
+          - name: "ghcr-login-secret"
+        securityContext:
+          fsGroup: 101
+          runAsGroup: 101
+          runAsNonRoot: true
+          runAsUser: 101
+          seccompProfile:
+            type: "RuntimeDefault"
+        volumes:
+          - name: "tmp"
+            emptyDir: {}

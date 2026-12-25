@@ -1,0 +1,34 @@
+import "../../components/network.mcl" as network
+import "./app.mcl" as app
+import "./service.mcl" as svc
+
+emit resource "gateway.networking.k8s.io/v1/HTTPRoute":
+  metadata:
+    name: "mcl-website"
+    namespace: app.namespace
+    annotations:
+      "external-dns-cloudflare.alpha.kubernetes.io/cloudflare-proxied": "true"
+  spec:
+    hostnames:
+      - "mcl.walnuts.dev"
+    parentRefs:
+      - network.envoyGatewayRef
+    rules:
+      - backendRefs:
+          - kind: "Service"
+            name: "mcl-playground-api"
+            port: 8080
+            weight: 1
+        matches:
+          - path:
+              type: "PathPrefix"
+              value: "/api/playground/snippets"
+      - backendRefs:
+          - kind: "Service"
+            name: ref(svc.service).metadata.name
+            port: 8080
+            weight: 1
+        matches:
+          - path:
+              type: "PathPrefix"
+              value: "/"

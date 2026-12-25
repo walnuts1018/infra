@@ -1,0 +1,21 @@
+import "./app.mcl" as app
+
+export let service = resource "v1/Service":
+  metadata:
+    name: "mcl-website"
+    namespace: app.namespace
+    labels:
+      app: "mcl-website"
+      "app.kubernetes.io/name": "mcl-website"
+  spec:
+    ports:
+      - name: "http"
+        port: 8080
+        protocol: "TCP"
+        targetPort: "http"
+    selector:
+      app: "mcl-website"
+      "app.kubernetes.io/name": "mcl-website"
+    type: "ClusterIP"
+
+emit service

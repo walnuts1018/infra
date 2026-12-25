@@ -1,0 +1,20 @@
+import "../../components/network.mcl" as network
+import "./app.mcl" as app
+
+emit resource "networking.k8s.io/v1/NetworkPolicy":
+  metadata:
+    name: "mcl-website-ingress"
+    namespace: app.namespace
+  spec:
+    ingress:
+      - from:
+          - network.envoyGatewayProxy
+        ports:
+          - port: 8080
+            protocol: "TCP"
+    podSelector:
+      matchLabels:
+        app: "mcl-website"
+        "app.kubernetes.io/name": "mcl-website"
+    policyTypes:
+      - "Ingress"

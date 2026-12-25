@@ -1,0 +1,15 @@
+import "./app.mcl" as app
+
+emit resource "gateway.networking.k8s.io/v1beta1/ReferenceGrant":
+  metadata:
+    name: "http-dump-allow-interceptor"
+    namespace: "keda"
+  spec:
+    from:
+      - kind: "HTTPRoute"
+        namespace: app.namespace
+        group: "gateway.networking.k8s.io"
+    to:
+      - kind: "Service"
+        name: "keda-add-ons-http-interceptor-proxy"
+        group: ""
