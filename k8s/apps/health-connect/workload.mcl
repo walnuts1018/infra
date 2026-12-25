@@ -1,4 +1,4 @@
-let image = "ghcr.io/walnuts1018/health-connect:8237ee02842ff34f10d535a2150f8a49c691cd52"
+let image = "ghcr.io/walnuts1018/health-connect:d791ea616e2da7f4fa173275a6774deef6760ec9"
 let security =
   allowPrivilegeEscalation: false
   readOnlyRootFilesystem: true
@@ -63,10 +63,24 @@ emit resource "apps/v1/Deployment":
           - name: "health-connect"
             image: image
             securityContext: security
-            envFrom:
-              - secretRef:
-                  name: "health-connect-runtime"
+            args:
+              - "run"
             env:
+              - name: "DATABASE_URL"
+                valueFrom:
+                  secretKeyRef:
+                    name: "health-connect-runtime"
+                    key: "DATABASE_URL"
+              - name: "OIDC_AUDIENCE"
+                valueFrom:
+                  secretKeyRef:
+                    name: "health-connect-api"
+                    key: "OIDC_AUDIENCE"
+              - name: "EXPECTED_OWNER_SUBJECT"
+                valueFrom:
+                  secretKeyRef:
+                    name: "health-connect-api"
+                    key: "EXPECTED_OWNER_SUBJECT"
               - name: "OIDC_ISSUER"
                 value: "https://auth.walnuts.dev"
             ports:
@@ -97,3 +111,75 @@ emit resource "v1/Service":
       - name: "http"
         port: 8080
         targetPort: "http"
+
+
+emit resource "batch/v1/CronJob":
+  metadata:
+    name: "health-connect-collect"
+  spec:
+    schedule: "*/15 * * * *"
+    timeZone: "Etc/UTC"
+    concurrencyPolicy: "Forbid"
+    successfulJobsHistoryLimit: 2
+    failedJobsHistoryLimit: 3
+    startingDeadlineSeconds: 300
+    jobTemplate:
+      spec:
+        activeDeadlineSeconds: 1200
+        backoffLimit: 0
+        template:
+          metadata:
+            labels:
+              app: "health-connect-collect"
+          spec:
+            restartPolicy: "Never"
+            serviceAccountName: "health-connect"
+            automountServiceAccountToken: false
+            dnsConfig:
+              options:
+                - name: "ndots"
+                  value: "1"
+            imagePullSecrets:
+              - name: "ghcr-login-secret"
+            securityContext:
+              runAsNonRoot: true
+              runAsUser: 65532
+              runAsGroup: 65532
+              seccompProfile:
+                type: "RuntimeDefault"
+            initContainers:
+              - name: "migrate"
+                image: image
+                args:
+                  - "migrate"
+                  - "up"
+                securityContext: security
+                resources:
+                  requests:
+                    cpu: "100m"
+                    memory: "128Mi"
+                  limits:
+                    memory: "512Mi"
+                env:
+                  - name: "DATABASE_URL"
+                    valueFrom:
+                      secretKeyRef:
+                        name: "health-connect-migrator"
+                        key: "DATABASE_URL"
+            containers:
+              - name: "collect"
+                image: image
+                args:
+                  - "collect"
+                securityContext: security
+                envFrom:
+                  - secretRef:
+                      name: "health-connect-runtime"
+                  - secretRef:
+                      name: "health-connect-google"
+                resources:
+                  requests:
+                    cpu: "100m"
+                    memory: "128Mi"
+                  limits:
+                    memory: "512Mi"

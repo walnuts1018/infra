@@ -3,8 +3,12 @@ emit resource "cilium.io/v2/CiliumNetworkPolicy":
     name: "health-connect"
   spec:
     endpointSelector:
-      matchLabels:
-        app: "health-connect"
+      matchExpressions:
+        - key: "app"
+          operator: "In"
+          values:
+            - "health-connect"
+            - "health-connect-collect"
     ingress:
       - fromEntities:
           - "health"
