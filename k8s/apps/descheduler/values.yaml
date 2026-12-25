@@ -42,7 +42,9 @@ deschedulerPolicy:
           extraEnabled:
           - PodsWithPVC
           # PDBがないPodをevictすると単一レプリカのサービスが停止するため保護する。
-          - PodsWithoutPDB
+          # TODO descheduler公式版にPR #1883の修正が含まれたら、PDBなしPodの保護を再度有効にする。
+          # v0.37.0はPDB informerを起動前に登録せず、全PodをPDBなしと誤判定してevictionを止める。
+          # - PodsWithoutPDB
           config:
             PodsWithPVC:
               # local path provisionerのPodは他のNodeに移動できないので意味なし
@@ -111,7 +113,9 @@ deschedulerPolicy:
           - PodsWithLocalStorage
           extraEnabled:
           - PodsWithPVC
-          - PodsWithoutPDB
+          # TODO descheduler公式版にPR #1883の修正が含まれたら、PDBなしPodの保護を再度有効にする。
+          # v0.37.0はPDB informerを起動前に登録せず、全PodをPDBなしと誤判定してevictionを止める。
+          # - PodsWithoutPDB
           config:
             PodsWithPVC:
               protectedStorageClasses:
