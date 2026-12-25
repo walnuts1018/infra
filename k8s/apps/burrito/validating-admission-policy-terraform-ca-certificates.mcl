@@ -1,0 +1,27 @@
+emit resource "admissionregistration.k8s.io/v1/ValidatingAdmissionPolicy":
+  metadata:
+    name: "terraform-ca-certificates"
+  spec:
+    failurePolicy: "Fail"
+    matchConstraints:
+      resourceRules:
+        - apiGroups:
+            - "cert-manager.io"
+          apiVersions:
+            - "v1"
+          operations:
+            - "CREATE"
+            - "UPDATE"
+          resources:
+            - "certificates"
+    validations:
+      - expression: "object.spec.issuerRef.name != 'terraform-ca' ||\n(object.spec.issuerRef.kind == 'ClusterIssuer' &&\n {\n    \"terraform-apps\": \"terraform-runner-apps\",\n    \"terraform-aws-sso\": \"terraform-runner-aws-sso\",\n    \"terraform-cloudflare\": \"terraform-runner-cloudflare\",\n    \"terraform-google-cloud\": \"terraform-runner-google-cloud\",\n    \"terraform-horse\": \"terraform-runner-horse\",\n    \"terraform-mcp-platform\": \"terraform-runner-mcp-platform\",\n    \"terraform-seaweedfs-biscuit\": \"terraform-runner-seaweedfs-biscuit\",\n    \"terraform-netbird\": \"terraform-runner-netbird\",\n    \"terraform-seaweedfs\": \"terraform-runner-seaweedfs\",\n    \"terraform-stalwart\": \"terraform-runner-stalwart\",\n    \"terraform-zitadel\": \"terraform-runner-zitadel\"\n}.exists(name, name == object.metadata.name && {\n    \"terraform-apps\": \"terraform-runner-apps\",\n    \"terraform-aws-sso\": \"terraform-runner-aws-sso\",\n    \"terraform-cloudflare\": \"terraform-runner-cloudflare\",\n    \"terraform-google-cloud\": \"terraform-runner-google-cloud\",\n    \"terraform-horse\": \"terraform-runner-horse\",\n    \"terraform-mcp-platform\": \"terraform-runner-mcp-platform\",\n    \"terraform-seaweedfs-biscuit\": \"terraform-runner-seaweedfs-biscuit\",\n    \"terraform-netbird\": \"terraform-runner-netbird\",\n    \"terraform-seaweedfs\": \"terraform-runner-seaweedfs\",\n    \"terraform-stalwart\": \"terraform-runner-stalwart\",\n    \"terraform-zitadel\": \"terraform-runner-zitadel\"\n}[name] == request.namespace) &&\n !has(object.spec.subject) &&\n !has(object.spec.literalSubject) &&\n !has(object.spec.dnsNames) &&\n !has(object.spec.uris) &&\n !has(object.spec.ipAddresses) &&\n !has(object.spec.emailAddresses) &&\n !has(object.spec.otherNames) &&\n object.spec.commonName == object.metadata.name &&\n object.spec.secretName == object.metadata.name + '-certificate' &&\n (!has(object.spec.isCA) || !object.spec.isCA))\n"
+        message: "The Terraform CA is restricted to Terraform runner identities"
+
+emit resource "admissionregistration.k8s.io/v1/ValidatingAdmissionPolicyBinding":
+  metadata:
+    name: "terraform-ca-certificates"
+  spec:
+    policyName: "terraform-ca-certificates"
+    validationActions:
+      - "Deny"

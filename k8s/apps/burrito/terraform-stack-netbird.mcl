@@ -1,3 +1,5 @@
+import "./stacks.mcl" as config
+
 emit resource "cert-manager.io/v1/Certificate":
   metadata:
     name: "terraform-netbird"
@@ -94,3 +96,168 @@ emit resource "v1/ServiceAccount":
   metadata:
     name: "terraform-netbird"
     namespace: "terraform-runner-netbird"
+
+emit resource "config.terraform.padok.cloud/v1alpha1/TerraformRepository":
+  metadata:
+    annotations:
+      "argocd.argoproj.io/sync-options": "SkipDryRunOnMissingResource=true"
+    name: "infra"
+    namespace: "terraform-runner-netbird"
+  spec:
+    opentofu:
+      enabled: true
+      version: config.opentofuVersion
+    overrideRunnerSpec:
+      env:
+        - name: "AWS_EC2_METADATA_SERVICE_ENDPOINT"
+          value: "http://127.0.0.1:9911"
+        - name: "OP_CONNECT_HOST"
+          value: "http://onepassword-connect.onepassword.svc.cluster.local:8080"
+        - name: "OP_CONNECT_TOKEN"
+          valueFrom:
+            secretKeyRef:
+              key: "token"
+              name: "terraform-netbird-provider"
+        - name: "TF_IN_AUTOMATION"
+          value: "true"
+        - name: "TF_INPUT"
+          value: "false"
+      envFrom:
+        - prefix: "TF_VAR_"
+          secretRef:
+            name: "terraform-netbird"
+      extraApplyArgs:
+        - "-lock-timeout=5m"
+      extraPlanArgs:
+        - "-lock-timeout=5m"
+      initContainers:
+        - args:
+            - "version=\"$(tofu version | head -n 1 | cut -d \" \" -f 2 | cut -c 2-)\"; mkdir -p \"/runner/bin/OpenTofu/$version\" && cp /usr/local/bin/tofu \"/runner/bin/OpenTofu/$version/tofu\""
+          command:
+            - "/bin/sh"
+            - "-c"
+          image: config.opentofuImage
+          name: "install-tofu"
+          resources:
+            limits:
+              memory: "128Mi"
+            requests:
+              cpu: "10m"
+              memory: "32Mi"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - "ALL"
+          volumeMounts:
+            - mountPath: "/runner/bin"
+              name: "tofu-bin"
+        - args:
+            - "serve"
+            - "--certificate"
+            - "/var/run/aws-identity/tls.crt"
+            - "--private-key"
+            - "/var/run/aws-identity/tls.key"
+            - "--trust-anchor-arn"
+            - "$(TRUST_ANCHOR_ARN)"
+            - "--profile-arn"
+            - "$(PROFILE_ARN)"
+            - "--role-arn"
+            - "$(ROLE_ARN)"
+            - "--port"
+            - "9911"
+          command:
+            - "/usr/local/bin/aws_signing_helper"
+          env:
+            - name: "TRUST_ANCHOR_ARN"
+              valueFrom:
+                secretKeyRef:
+                  key: "trust-anchor-arn"
+                  name: "terraform-netbird-aws-identity"
+            - name: "PROFILE_ARN"
+              valueFrom:
+                secretKeyRef:
+                  key: "profile-arn"
+                  name: "terraform-netbird-aws-identity"
+            - name: "ROLE_ARN"
+              valueFrom:
+                secretKeyRef:
+                  key: "role-arn"
+                  name: "terraform-netbird-aws-identity"
+          image: "public.ecr.aws/rolesanywhere/credential-helper:latest@sha256:0dcc7f1bc7630d3bea5c80b9073ac1e6df8da32d5c1ee5b57b2bae5314647ebf"
+          name: "aws-identity"
+          resources:
+            limits:
+              memory: "128Mi"
+            requests:
+              cpu: "10m"
+              memory: "32Mi"
+          restartPolicy: "Always"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - "ALL"
+          volumeMounts:
+            - mountPath: "/var/run/aws-identity"
+              name: "aws-certificate"
+              readOnly: true
+      metadata:
+        labels:
+          "walnuts.dev/terraform-stack": "netbird"
+      podSecurityContext:
+        fsGroup: 65532
+        runAsGroup: 65532
+        runAsNonRoot: true
+        runAsUser: 65532
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - "ALL"
+      serviceAccountName: "terraform-netbird"
+      volumeMounts:
+        - mountPath: "/runner/bin"
+          name: "tofu-bin"
+      volumes:
+        - emptyDir: {}
+          name: "tofu-bin"
+        - name: "aws-certificate"
+          secret:
+            secretName: "terraform-netbird-certificate"
+    remediationStrategy:
+      applyWithoutPlanArtifact: false
+      autoApply: true
+      onError:
+        maxRetries: 3
+    repository:
+      url: "https://github.com/walnuts1018/infra.git"
+    terraform:
+      enabled: false
+
+emit resource "config.terraform.padok.cloud/v1alpha1/TerraformLayer":
+  metadata:
+    annotations:
+      "argocd.argoproj.io/sync-options": "SkipDryRunOnMissingResource=true"
+      "config.terraform.padok.cloud/additionnal-trigger-paths": "../../../k8s/apps/burrito,../../zitadel-users.json"
+    name: "netbird"
+    namespace: "terraform-runner-netbird"
+  spec:
+    branch: "main"
+    path: "terraform/stacks/netbird"
+    repository:
+      name: "infra"
+      namespace: "terraform-runner-netbird"
+
+emit resource "v1/LimitRange":
+  metadata:
+    name: "terraform-runner"
+    namespace: "terraform-runner-netbird"
+  spec:
+    limits:
+      - default:
+          memory: "2Gi"
+        defaultRequest:
+          cpu: "100m"
+          memory: "192Mi"
+        type: "Container"
