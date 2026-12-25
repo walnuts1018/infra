@@ -136,3 +136,9 @@ k -n argocd rollout status deploy/argocd-agent-principal --timeout=300s
 新しいシェルでは `export KUBECONFIG="$HOME/.kube/berry:${KUBECONFIG:-$HOME/.kube/config}"` で他の context と併用する。サーバー側の証明書も期限切れなら、SSH で `k3s certificate check` を確認し、メンテナンス時に `systemctl restart k3s` で更新してから再取得する。
 
 Spoke への証明書配布が中断したときは `mise run agent:certificates <cluster>` を再実行する。初回は未作成の Deployment をスキップし、作成済みなら毎回 Redis、Agent の順で再起動を待つ。配布済みの Secret が同じでも短時間の再接続が発生する。
+
+## GitHub Webhook の同期とローテーション
+
+`argocd-secret` の `webhook.github.secret` と GitHub リポジトリ（`walnuts1018/infra`）の Webhook 設定は `mise run argocd:webhook` で同期する。初回構築や再構築時は既存シークレットがなければ新規生成し、Application 用（`https://argocd.walnuts.dev/api/webhook`）と ApplicationSet 用（`https://argocd.walnuts.dev/api/applicationset/webhook`）の Webhook を登録・更新する。
+
+シークレットをローテーションするときは `mise run argocd:webhook --rotate` を実行する。`berry` の `argocd-secret` と GitHub 側の Webhook を同じ値で一括更新する。

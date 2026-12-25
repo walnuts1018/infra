@@ -200,3 +200,61 @@ if kubectl --context kurumi get nodes -o json 2>/dev/null |
 fi
 
 '''
+
+[tasks."argocd:webhook"]
+description = "Synchronize GitHub webhook secret between berry argocd-secret and GitHub repository webhooks"
+shell = "bash -c"
+usage = 'flag "--rotate" help="Rotate the GitHub webhook secret"'
+run = '''
+set -euo pipefail
+umask 077
+rotate=${usage_rotate:-false}
+repo="walnuts1018/infra"
+webhook_urls=(
+  "https://argocd.walnuts.dev/api/webhook"
+  "https://argocd.walnuts.dev/api/applicationset/webhook"
+)
+
+hub() { kubectl --context berry -n argocd "$@"; }
+hub get nodes -o json | jq -e '(.items|length)==1 and .items[0].metadata.name=="cheese" and (.items[0].status.nodeInfo.osImage|startswith("NixOS"))' >/dev/null
+
+secret=""
+if [ "$rotate" != "true" ]; then
+  encoded=$(hub get secret argocd-secret -o jsonpath='{.data.webhook\.github\.secret}' 2>/dev/null || true)
+  if [ -n "$encoded" ]; then
+    secret=$(printf '%s' "$encoded" | openssl base64 -A -d)
+  fi
+fi
+
+if [ -z "$secret" ]; then
+  secret=$(openssl rand -hex 32 | tr -d '\n')
+  jq -n --arg s "$secret" '{data:{"webhook.github.secret":($s|@base64)}}' |
+    hub patch secret argocd-secret --type=merge --patch-file=/dev/stdin >/dev/null
+  echo "Updated webhook.github.secret in berry argocd-secret"
+else
+  echo "Reusing existing webhook.github.secret from berry argocd-secret"
+fi
+
+existing_hooks=$(gh api "repos/$repo/hooks")
+for url in "${webhook_urls[@]}"; do
+  hook_id=$(printf '%s' "$existing_hooks" | jq -r --arg url "$url" '.[] | select(.config.url == $url) | .id' | head -n 1)
+  payload=$(jq -n --arg url "$url" --arg secret "$secret" '{
+    name: "web",
+    active: true,
+    events: ["push"],
+    config: {
+      url: $url,
+      content_type: "json",
+      insecure_ssl: "0",
+      secret: $secret
+    }
+  }')
+  if [ -n "$hook_id" ]; then
+    printf '%s' "$payload" | gh api --method PATCH "repos/$repo/hooks/$hook_id" --input - >/dev/null
+    echo "Updated GitHub webhook #$hook_id -> $url"
+  else
+    created_id=$(printf '%s' "$payload" | gh api --method POST "repos/$repo/hooks" --input - --jq '.id')
+    echo "Created GitHub webhook #$created_id -> $url"
+  fi
+done
+'''

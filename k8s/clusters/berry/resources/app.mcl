@@ -84,6 +84,23 @@ emit resource "v1/Service":
         targetPort: 8080
         nodePort: 30444
 
+emit resource "v1/Service":
+  metadata:
+    name: "argocd-applicationset-webhook-lan"
+    namespace: "argocd"
+  spec:
+    type: "NodePort"
+    externalTrafficPolicy: "Local"
+    selector:
+      "app.kubernetes.io/name": "argocd-applicationset-controller"
+      "app.kubernetes.io/instance": "argocd"
+    ports:
+      - name: "http-webhook"
+        protocol: "TCP"
+        port: 7000
+        targetPort: 7000
+        nodePort: 30446
+
 emit each appProjects
 
 emit resource "networking.k8s.io/v1/NetworkPolicy":

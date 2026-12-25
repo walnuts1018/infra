@@ -39,6 +39,7 @@ emit resource "argoproj.io/v1alpha1/ApplicationSet":
         # APIサーバーがそのJSON Patchを422で拒否し、principalが古いイベントを再試行し続けてstatus更新が停止するため、常にannotationsマップが存在するよう一時的に設定する。
         annotations:
           "argocd-agent-workaround.walnuts.dev/ensure-annotations": "true"
+          "argocd.argoproj.io/manifest-generate-paths": ".;/k8s/cluster.mcl;/k8s/components/spoke-argocd.mcl;/k8s/components/storage.mcl;/k8s/bootstrap/charts/argocd;/k8s/mcl.toml;/k8s/mcl.lock"
       spec:
         project: "{{.values.project}}"
         destination:
@@ -102,6 +103,7 @@ emit resource "argoproj.io/v1alpha1/ApplicationSet":
         # APIサーバーがそのJSON Patchを422で拒否し、principalが古いイベントを再試行し続けてstatus更新が停止するため、常にannotationsマップが存在するよう一時的に設定する。
         annotations:
           "argocd-agent-workaround.walnuts.dev/ensure-annotations": "true"
+          "argocd.argoproj.io/manifest-generate-paths": ".;/k8s/cluster.mcl;/k8s/components/storage.mcl;/k8s/bootstrap/charts/agent;/k8s/mcl.toml;/k8s/mcl.lock"
       spec:
         project: "{{.name}}"
         destination:

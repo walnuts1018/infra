@@ -32,10 +32,10 @@
           }
           chain before_dnat {
             type filter hook prerouting priority -110; policy accept;
-            iifname "eth0" meta nfproto ipv6 tcp dport { 22, 6443, 30443, 30444 } drop
-            iifname "eth0" tcp dport { 30443, 30444, 30445 } ip daddr != 192.168.110.14 drop
+            iifname "eth0" meta nfproto ipv6 tcp dport { 22, 6443, 30443, 30444, 30446 } drop
+            iifname "eth0" tcp dport { 30443, 30444, 30445, 30446 } ip daddr != 192.168.110.14 drop
             iifname "eth0" tcp dport 30443 ip saddr != @spoke_nodes_v4 drop
-            iifname "eth0" tcp dport { 30444, 30445 } ip saddr != @kurumi_nodes_v4 drop
+            iifname "eth0" tcp dport { 30444, 30445, 30446 } ip saddr != @kurumi_nodes_v4 drop
             iifname "eth0" tcp dport 30445 ip6 daddr != fd7e:bc2d:5f4a:110::14 drop
             iifname "eth0" tcp dport 30445 ip6 saddr != @kurumi_nodes_v6 drop
           }

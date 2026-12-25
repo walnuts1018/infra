@@ -1,4 +1,4 @@
-fn clusterApp(name: String, cluster: String, path: String, namespace: String, managed: Bool, ignoreReloader: Bool) -> Map<String, Any>:
+fn clusterApp(name: String, cluster: String, path: String, namespace: String, managed: Bool, ignoreReloader: Bool, manifestGeneratePaths: String) -> Map<String, Any>:
   let dest =
     if cluster == "berry":
       server: "https://kubernetes.default.svc"
@@ -14,6 +14,8 @@ fn clusterApp(name: String, cluster: String, path: String, namespace: String, ma
         name: cluster
     else:
       dest
+  let baseAnnotations =
+    "argocd.argoproj.io/manifest-generate-paths": manifestGeneratePaths
   let metadata =
     if managed:
       name: name
@@ -23,11 +25,12 @@ fn clusterApp(name: String, cluster: String, path: String, namespace: String, ma
       # TODO: argocd-agent-principalをPR #1230(26848bf34)を含むリリースへ更新したら削除する。
       # argocd-agent v0.11.1のUpdateStatusは、metadata.annotationsが存在しないApplicationにrefresh annotationを追加するJSON Patchを送る。
       # APIサーバーがそのJSON Patchを422で拒否し、principalが古いイベントを再試行し続けてstatus更新が停止するため、常にannotationsマップが存在するよう一時的に設定する。
-      annotations:
+      annotations: baseAnnotations with:
         "argocd-agent-workaround.walnuts.dev/ensure-annotations": "true"
     else:
       name: name
       namespace: "argocd"
+      annotations: baseAnnotations
   let specBase =
     project:
       if cluster == "berry":
@@ -76,8 +79,24 @@ fn clusterApp(name: String, cluster: String, path: String, namespace: String, ma
     spec: spec
 
 let apps =
-  - clusterApp("berry-principal", "berry", "k8s/clusters/berry/principal", "argocd", false, true)
-  - clusterApp("berry-resources", "berry", "k8s/clusters/berry/resources", "argocd", false, false)
+  - clusterApp(
+    "berry-principal",
+    "berry",
+    "k8s/clusters/berry/principal",
+    "argocd",
+    false,
+    true,
+    ".;/k8s/cluster.mcl;/k8s/components/storage.mcl;/k8s/bootstrap/charts/principal;/k8s/mcl.toml;/k8s/mcl.lock",
+  )
+  - clusterApp(
+    "berry-resources",
+    "berry",
+    "k8s/clusters/berry/resources",
+    "argocd",
+    false,
+    false,
+    ".;/k8s/cluster.mcl;/k8s/components/security.mcl;/k8s/bootstrap/berry/certificates.yaml;/k8s/mcl.toml;/k8s/mcl.lock",
+  )
   - clusterApp(
     "berry-cert-manager",
     "berry",
@@ -85,9 +104,26 @@ let apps =
     "cert-manager",
     false,
     false,
+    ".;/k8s/cluster.mcl;/k8s/components/storage.mcl;/k8s/bootstrap/charts/cert-manager;/k8s/mcl.toml;/k8s/mcl.lock",
   )
-  - clusterApp("berry-reloader", "berry", "k8s/clusters/berry/reloader", "argocd", false, false)
-  - clusterApp("berry-namespaces", "berry", "k8s/clusters/berry/namespaces", "", false, false)
+  - clusterApp(
+    "berry-reloader",
+    "berry",
+    "k8s/clusters/berry/reloader",
+    "argocd",
+    false,
+    false,
+    ".;/k8s/cluster.mcl;/k8s/components/reloader.mcl;/k8s/mcl.toml;/k8s/mcl.lock",
+  )
+  - clusterApp(
+    "berry-namespaces",
+    "berry",
+    "k8s/clusters/berry/namespaces",
+    "",
+    false,
+    false,
+    ".;/k8s/cluster.mcl;/k8s/components/namespaces.mcl;/k8s/components/security.mcl;/k8s/mcl.toml;/k8s/mcl.lock",
+  )
   - clusterApp(
     "berry-otel-collector",
     "berry",
@@ -95,6 +131,7 @@ let apps =
     "opentelemetry-collector",
     false,
     false,
+    ".;/k8s/cluster.mcl;/k8s/components/otel-collector.mcl;/k8s/mcl.toml;/k8s/mcl.lock",
   )
   - clusterApp(
     "berry-metrics-server",
@@ -103,8 +140,17 @@ let apps =
     "kube-system",
     false,
     false,
+    ".;/k8s/cluster.mcl;/k8s/components/metrics-server.mcl;/k8s/mcl.toml;/k8s/mcl.lock",
   )
-  - clusterApp("biscuit-namespaces", "biscuit", "k8s/clusters/biscuit/namespaces", "", true, false)
+  - clusterApp(
+    "biscuit-namespaces",
+    "biscuit",
+    "k8s/clusters/biscuit/namespaces",
+    "",
+    true,
+    false,
+    ".;/k8s/cluster.mcl;/k8s/components/namespaces.mcl;/k8s/components/security.mcl;/k8s/mcl.toml;/k8s/mcl.lock",
+  )
   - clusterApp(
     "biscuit-cilium",
     "biscuit",
@@ -112,6 +158,7 @@ let apps =
     "cilium-system",
     true,
     false,
+    ".;/k8s/cluster.mcl;/k8s/components/storage.mcl;/k8s/bootstrap/charts/cilium;/k8s/mcl.toml;/k8s/mcl.lock",
   )
   - clusterApp(
     "biscuit-csr-approver",
@@ -120,6 +167,7 @@ let apps =
     "kube-system",
     true,
     false,
+    ".;/k8s/cluster.mcl;/k8s/bootstrap/charts/csr-approver;/k8s/mcl.toml;/k8s/mcl.lock",
   )
   - clusterApp(
     "biscuit-otel-collector",
@@ -128,6 +176,7 @@ let apps =
     "opentelemetry-collector",
     true,
     false,
+    ".;/k8s/cluster.mcl;/k8s/components/otel-collector.mcl;/k8s/mcl.toml;/k8s/mcl.lock",
   )
   - clusterApp(
     "biscuit-metrics-server",
@@ -136,6 +185,7 @@ let apps =
     "kube-system",
     true,
     false,
+    ".;/k8s/cluster.mcl;/k8s/components/metrics-server.mcl;/k8s/mcl.toml;/k8s/mcl.lock",
   )
   - clusterApp(
     "biscuit-reloader",
@@ -144,7 +194,16 @@ let apps =
     "seaweedfs",
     true,
     false,
+    ".;/k8s/cluster.mcl;/k8s/components/reloader.mcl;/k8s/mcl.toml;/k8s/mcl.lock",
   )
-  - clusterApp("kurumi-namespaces", "kurumi", "k8s/clusters/kurumi/namespaces", "", true, false)
+  - clusterApp(
+    "kurumi-namespaces",
+    "kurumi",
+    "k8s/clusters/kurumi/namespaces",
+    "",
+    true,
+    false,
+    ".;/k8s/cluster.mcl;/k8s/components/namespaces.mcl;/k8s/components/security.mcl;/k8s/mcl.toml;/k8s/mcl.lock",
+  )
 
 emit each apps
