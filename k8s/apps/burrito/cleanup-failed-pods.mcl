@@ -1,0 +1,104 @@
+import "std:list" as lists
+import "std:manifest" as manifest
+import "std:string" as strings
+import "../../components/security.mcl" as security
+import "./stacks.mcl" as config
+
+let namespace = manifest.loadOne("./app.json").namespace
+let saName = "burrito-failed-pod-cleaner"
+
+let runnerNamespaces =
+  for stack in config.stacks:
+    "terraform-runner-" + stack.name
+
+let runnerNamespaceArgs = strings.join(runnerNamespaces, " ")
+
+fn cleanerRole(ns: String) -> Map<String, Any>:
+  resource "rbac.authorization.k8s.io/v1/Role":
+    metadata:
+      name: saName
+      namespace: ns
+    rules:
+      - apiGroups:
+          - ""
+        resources:
+          - "pods"
+        verbs:
+          - "get"
+          - "list"
+          - "delete"
+
+fn cleanerRoleBinding(ns: String) -> Map<String, Any>:
+  resource "rbac.authorization.k8s.io/v1/RoleBinding":
+    metadata:
+      name: saName
+      namespace: ns
+    roleRef:
+      apiGroup: "rbac.authorization.k8s.io"
+      kind: "Role"
+      name: saName
+    subjects:
+      - kind: "ServiceAccount"
+        name: saName
+        namespace: namespace
+
+let roles =
+  for ns in runnerNamespaces:
+    cleanerRole(ns)
+
+let roleBindings =
+  for ns in runnerNamespaces:
+    cleanerRoleBinding(ns)
+
+emit resource "v1/ServiceAccount":
+  metadata:
+    name: saName
+    namespace: namespace
+
+emit each lists.concat(roles, roleBindings)
+
+# burritoのTerraformRunでFailedになったrunner Podが自動回収されずetcdとkube-apiserverのwatch対象を増やすため、
+# 各terraform-runner-* namespaceのFailed Podを毎時削除する。
+emit resource "batch/v1/CronJob":
+  metadata:
+    name: saName
+    namespace: namespace
+  spec:
+    concurrencyPolicy: "Forbid"
+    failedJobsHistoryLimit: 2
+    successfulJobsHistoryLimit: 1
+    schedule: "15 * * * *"
+    timeZone: "Asia/Tokyo"
+    jobTemplate:
+      spec:
+        activeDeadlineSeconds: 300
+        backoffLimit: 1
+        ttlSecondsAfterFinished: 3600
+        template:
+          metadata:
+            labels:
+              app: saName
+              "app.kubernetes.io/name": saName
+          spec:
+            restartPolicy: "Never"
+            serviceAccountName: saName
+            securityContext:
+              seccompProfile:
+                type: "RuntimeDefault"
+            containers:
+              - name: "cleanup"
+                image: "registry.k8s.io/kubectl:v1.38.0@sha256:7e9c684fa950b451d3e0a1a70f58ed5896873280819abdf83987bddbac65e9c5"
+                command:
+                  - "/bin/sh"
+                  - "-ec"
+                args:
+                  - "for ns in " + runnerNamespaceArgs + "; do kubectl -n \"$ns\" delete pods --field-selector=status.phase=Failed --ignore-not-found=true; done"
+                resources:
+                  limits:
+                    memory: "128Mi"
+                  requests:
+                    cpu: "10m"
+                    memory: "32Mi"
+                securityContext: security.restrictedContainer with:
+                  seccompProfile:
+                    type: "RuntimeDefault"

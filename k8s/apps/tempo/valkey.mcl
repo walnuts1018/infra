@@ -25,6 +25,13 @@ emit resource "valkey.io/v1alpha1/ValkeyCluster":
                     operator: "DoesNotExist"
     shards: 1
     replicasPerShard: 0
+    probes:
+      liveness:
+        periodSeconds: 15
+      readiness:
+        periodSeconds: 10
+      startup:
+        periodSeconds: 10
 
 emit resource "cilium.io/v2/CiliumClusterwideNetworkPolicy":
   metadata:
