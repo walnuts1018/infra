@@ -16,6 +16,8 @@ spec:
   provider: "aws"
   accessMode: "ReadWrite"
   default: true
+  validationFrequency: "15m"
+  backupSyncPeriod: "15m"
   objectStorage:
     bucket: "velero-backup"
     caCertRef:
@@ -92,6 +94,7 @@ spec:
           args:
             - "server"
             - "--uploader-type=kopia"
+            - "--backup-sync-period=15m"
             - "--fs-backup-timeout=12h"
             - "--features=EnableCSI"
             - "--repo-maintenance-job-configmap=velero-repo-maintenance"
