@@ -7,16 +7,6 @@ export let exporters =
   file:
     format: "json"
     path: "/tmp/debug.json"
-  "otlp_grpc/mackerel":
-    compression: "gzip"
-    endpoint: "otlp.mackerelio.com:4317"
-    headers:
-      "Mackerel-Api-Key": "${env:MACKEREL_APIKEY}"
-    sending_queue:
-      batch:
-        flush_timeout: "10s"
-        max_size: 5000
-        min_size: 5000
   "otlp_grpc/pyroscope":
     endpoint: "http://pyroscope.pyroscope.svc.cluster.local:4317"
     sending_queue:
@@ -57,16 +47,6 @@ export let exporters =
     timeout: "5s"
     tls:
       insecure: true
-  "otlp_http/mackerel":
-    endpoint: "https://otlp-vaxila.mackerelio.com"
-    headers:
-      Accept: "*/*"
-      "Mackerel-Api-Key": "${env:MACKEREL_APIKEY}"
-    sending_queue:
-      batch:
-        flush_timeout: "10s"
-        max_size: 5000
-        min_size: 5000
   "prometheus_remote_write/victoriametrics":
     endpoint: "http://vmagent-victoria-metrics-agent.victoria-metrics.svc.cluster.local:8429/api/v1/write"
     resource_to_telemetry_conversion:
@@ -74,13 +54,6 @@ export let exporters =
     timeout: "30s"
 
 export fn processors(clusterName: String) -> Map<String, Any>:
-  "probabilistic_sampler/mackerel":
-    attribute_source: "record"
-    fail_closed: true
-    from_attribute: "_sample_key"
-    hash_seed: 1018
-    mode: "hash_seed"
-    sampling_percentage: 1
   "resource/cluster_name":
     attributes:
       - action: "upsert"

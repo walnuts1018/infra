@@ -119,17 +119,6 @@ fn collector(clusterName: String, namespace: String) -> Map<String, Any>:
                 - "resource/cluster_name"
               receivers:
                 - "otlp"
-            "logs/mackerel":
-              exporters:
-                - "otlp_http/mackerel"
-              processors:
-                - "memory_limiter"
-                - "k8s_attributes"
-                - "transform/picca_identity"
-                - "resource/cluster_name"
-                - "probabilistic_sampler/mackerel"
-              receivers:
-                - "otlp"
             metrics:
               exporters:
                 - "prometheus_remote_write/victoriametrics"
@@ -161,11 +150,6 @@ fn collector(clusterName: String, namespace: String) -> Map<String, Any>:
           valueFrom:
             fieldRef:
               fieldPath: "spec.nodeName"
-        - name: "MACKEREL_APIKEY"
-          valueFrom:
-            secretKeyRef:
-              key: "mackerel-api-key"
-              name: "opentelemetry-collectors-acaba9"
       image: common.collector.image
       managementState: "managed"
       mode: "deployment"

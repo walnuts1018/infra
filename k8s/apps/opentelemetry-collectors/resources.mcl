@@ -1,26 +1,5 @@
 param namespace: String
 
-fn externalSecret(namespace: String) -> Map<String, Any>:
-  resource "external-secrets.io/v1/ExternalSecret":
-    metadata:
-      name: "opentelemetry-collectors-acaba9"
-      namespace: namespace
-    spec:
-      data:
-        - remoteRef:
-            key: "mackerel"
-            property: "api-key"
-          secretKey: "mackerel-api-key"
-      refreshInterval: "1m"
-      secretStoreRef:
-        kind: "ClusterSecretStore"
-        name: "onepassword"
-      target:
-        name: "opentelemetry-collectors-acaba9"
-        template:
-          engineVersion: "v2"
-          type: "Opaque"
-
 fn servicemonitorSelf(namespace: String) -> Map<String, Any>:
   resource "monitoring.coreos.com/v1/ServiceMonitor":
     metadata:
@@ -49,8 +28,6 @@ fn servicemonitorTargetallocator(namespace: String) -> Map<String, Any>:
       selector:
         matchLabels:
           "app.kubernetes.io/name": "prometheus-targetallocator"
-
-emit externalSecret(namespace)
 
 emit servicemonitorSelf(namespace)
 
