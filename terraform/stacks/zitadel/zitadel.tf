@@ -464,6 +464,7 @@ resource "zitadel_user_grant" "walnuts_walnuts_dev" {
     zitadel_project_role.walnuts_dev_teddy_admin.role_key,
     zitadel_project_role.walnuts_dev_warrior.role_key,
     zitadel_project_role.walnuts_dev_adguard_admin.role_key,
+    zitadel_project_role.walnuts_dev_grafana_admin.role_key,
   ]
 }
 
