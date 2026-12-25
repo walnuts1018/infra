@@ -68,16 +68,6 @@ spec:
       file:
         format: "json"
         path: "/tmp/debug.json"
-      otlp_grpc/mackerel:
-        compression: "gzip"
-        endpoint: "otlp.mackerelio.com:4317"
-        headers:
-          Mackerel-Api-Key: "${env:MACKEREL_APIKEY}"
-        sending_queue:
-          batch:
-            flush_timeout: "10s"
-            max_size: 5000
-            min_size: 5000
       otlp_grpc/pyroscope:
         endpoint: "http://pyroscope.pyroscope.svc.cluster.local:4317"
         sending_queue:
@@ -118,29 +108,12 @@ spec:
         timeout: "5s"
         tls:
           insecure: true
-      otlp_http/mackerel:
-        endpoint: "https://otlp-vaxila.mackerelio.com"
-        headers:
-          Accept: "*/*"
-          Mackerel-Api-Key: "${env:MACKEREL_APIKEY}"
-        sending_queue:
-          batch:
-            flush_timeout: "10s"
-            max_size: 5000
-            min_size: 5000
       prometheus_remote_write/victoriametrics:
         endpoint: "http://vmagent-victoria-metrics-agent.victoria-metrics.svc.cluster.local:8429/api/v1/write"
         resource_to_telemetry_conversion:
           enabled: true
         timeout: "30s"
     processors:
-      probabilistic_sampler/mackerel:
-        attribute_source: "record"
-        fail_closed: true
-        from_attribute: "_sample_key"
-        hash_seed: 1018
-        mode: "hash_seed"
-        sampling_percentage: 1
       resource/cluster_name:
         attributes:
           - action: "upsert"
@@ -241,11 +214,6 @@ spec:
       valueFrom:
         fieldRef:
           fieldPath: "status.hostIP"
-    - name: "MACKEREL_APIKEY"
-      valueFrom:
-        secretKeyRef:
-          key: "mackerel-api-key"
-          name: "opentelemetry-collectors-acaba9"
   image: "ghcr.io/open-telemetry/opentelemetry-collector-releases/opentelemetry-collector-contrib:0.167.0@sha256:f563e1c93442c64c14b6922c9ec92ef611b74af509987e17014e685d64f2b8d0"
   managementState: "managed"
   mode: "statefulset"
@@ -335,16 +303,6 @@ spec:
       file:
         format: "json"
         path: "/tmp/debug.json"
-      otlp_grpc/mackerel:
-        compression: "gzip"
-        endpoint: "otlp.mackerelio.com:4317"
-        headers:
-          Mackerel-Api-Key: "${env:MACKEREL_APIKEY}"
-        sending_queue:
-          batch:
-            flush_timeout: "10s"
-            max_size: 5000
-            min_size: 5000
       otlp_grpc/pyroscope:
         endpoint: "http://pyroscope.pyroscope.svc.cluster.local:4317"
         sending_queue:
@@ -385,29 +343,12 @@ spec:
         timeout: "5s"
         tls:
           insecure: true
-      otlp_http/mackerel:
-        endpoint: "https://otlp-vaxila.mackerelio.com"
-        headers:
-          Accept: "*/*"
-          Mackerel-Api-Key: "${env:MACKEREL_APIKEY}"
-        sending_queue:
-          batch:
-            flush_timeout: "10s"
-            max_size: 5000
-            min_size: 5000
       prometheus_remote_write/victoriametrics:
         endpoint: "http://vmagent-victoria-metrics-agent.victoria-metrics.svc.cluster.local:8429/api/v1/write"
         resource_to_telemetry_conversion:
           enabled: true
         timeout: "30s"
     processors:
-      probabilistic_sampler/mackerel:
-        attribute_source: "record"
-        fail_closed: true
-        from_attribute: "_sample_key"
-        hash_seed: 1018
-        mode: "hash_seed"
-        sampling_percentage: 1
       resource/cluster_name:
         attributes:
           - action: "upsert"
@@ -521,18 +462,6 @@ spec:
             - "resource/cluster_name"
           receivers:
             - "file_log"
-        logs/mackerel:
-          exporters:
-            - "otlp_http/mackerel"
-          processors:
-            - "memory_limiter"
-            - "k8s_attributes"
-            - "resource/cluster_name"
-            - "transform/add_sample_key"
-            - "probabilistic_sampler/mackerel"
-            - "transform/remove_sample_key"
-          receivers:
-            - "file_log"
         metrics:
           exporters:
             - "prometheus_remote_write/victoriametrics"
@@ -553,11 +482,6 @@ spec:
       valueFrom:
         fieldRef:
           fieldPath: "spec.nodeName"
-    - name: "MACKEREL_APIKEY"
-      valueFrom:
-        secretKeyRef:
-          key: "mackerel-api-key"
-          name: "opentelemetry-collectors-acaba9"
     - name: "OTEL_RESOURCE_ATTRIBUTES"
       value: "k8s.node.name=$(K8S_NODE_NAME),k8s.node.ip=$(K8S_NODE_IP)"
   image: "ghcr.io/open-telemetry/opentelemetry-collector-releases/opentelemetry-collector-contrib:0.167.0@sha256:f563e1c93442c64c14b6922c9ec92ef611b74af509987e17014e685d64f2b8d0"
@@ -656,16 +580,6 @@ spec:
       file:
         format: "json"
         path: "/tmp/debug.json"
-      otlp_grpc/mackerel:
-        compression: "gzip"
-        endpoint: "otlp.mackerelio.com:4317"
-        headers:
-          Mackerel-Api-Key: "${env:MACKEREL_APIKEY}"
-        sending_queue:
-          batch:
-            flush_timeout: "10s"
-            max_size: 5000
-            min_size: 5000
       otlp_grpc/pyroscope:
         endpoint: "http://pyroscope.pyroscope.svc.cluster.local:4317"
         sending_queue:
@@ -706,29 +620,12 @@ spec:
         timeout: "5s"
         tls:
           insecure: true
-      otlp_http/mackerel:
-        endpoint: "https://otlp-vaxila.mackerelio.com"
-        headers:
-          Accept: "*/*"
-          Mackerel-Api-Key: "${env:MACKEREL_APIKEY}"
-        sending_queue:
-          batch:
-            flush_timeout: "10s"
-            max_size: 5000
-            min_size: 5000
       prometheus_remote_write/victoriametrics:
         endpoint: "http://vmagent-victoria-metrics-agent.victoria-metrics.svc.cluster.local:8429/api/v1/write"
         resource_to_telemetry_conversion:
           enabled: true
         timeout: "30s"
     processors:
-      probabilistic_sampler/mackerel:
-        attribute_source: "record"
-        fail_closed: true
-        from_attribute: "_sample_key"
-        hash_seed: 1018
-        mode: "hash_seed"
-        sampling_percentage: 1
       resource/cluster_name:
         attributes:
           - action: "upsert"
@@ -799,17 +696,6 @@ spec:
             - "resource/cluster_name"
           receivers:
             - "otlp"
-        logs/mackerel:
-          exporters:
-            - "otlp_http/mackerel"
-          processors:
-            - "memory_limiter"
-            - "k8s_attributes"
-            - "transform/picca_identity"
-            - "resource/cluster_name"
-            - "probabilistic_sampler/mackerel"
-          receivers:
-            - "otlp"
         metrics:
           exporters:
             - "prometheus_remote_write/victoriametrics"
@@ -841,11 +727,6 @@ spec:
       valueFrom:
         fieldRef:
           fieldPath: "spec.nodeName"
-    - name: "MACKEREL_APIKEY"
-      valueFrom:
-        secretKeyRef:
-          key: "mackerel-api-key"
-          name: "opentelemetry-collectors-acaba9"
   image: "ghcr.io/open-telemetry/opentelemetry-collector-releases/opentelemetry-collector-contrib:0.167.0@sha256:f563e1c93442c64c14b6922c9ec92ef611b74af509987e17014e685d64f2b8d0"
   managementState: "managed"
   mode: "deployment"
@@ -869,27 +750,6 @@ kind: "ServiceAccount"
 metadata:
   name: "otel-default-collector"
   namespace: "opentelemetry-collector"
----
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
-metadata:
-  name: "opentelemetry-collectors-acaba9"
-  namespace: "opentelemetry-collector"
-spec:
-  data:
-    - remoteRef:
-        key: "mackerel"
-        property: "api-key"
-      secretKey: "mackerel-api-key"
-  refreshInterval: "1m"
-  secretStoreRef:
-    kind: "ClusterSecretStore"
-    name: "onepassword"
-  target:
-    name: "opentelemetry-collectors-acaba9"
-    template:
-      engineVersion: "v2"
-      type: "Opaque"
 ---
 apiVersion: "monitoring.coreos.com/v1"
 kind: "ServiceMonitor"
@@ -996,16 +856,6 @@ spec:
       file:
         format: "json"
         path: "/tmp/debug.json"
-      otlp_grpc/mackerel:
-        compression: "gzip"
-        endpoint: "otlp.mackerelio.com:4317"
-        headers:
-          Mackerel-Api-Key: "${env:MACKEREL_APIKEY}"
-        sending_queue:
-          batch:
-            flush_timeout: "10s"
-            max_size: 5000
-            min_size: 5000
       otlp_grpc/pyroscope:
         endpoint: "http://pyroscope.pyroscope.svc.cluster.local:4317"
         sending_queue:
@@ -1046,16 +896,6 @@ spec:
         timeout: "5s"
         tls:
           insecure: true
-      otlp_http/mackerel:
-        endpoint: "https://otlp-vaxila.mackerelio.com"
-        headers:
-          Accept: "*/*"
-          Mackerel-Api-Key: "${env:MACKEREL_APIKEY}"
-        sending_queue:
-          batch:
-            flush_timeout: "10s"
-            max_size: 5000
-            min_size: 5000
       prometheus_remote_write/victoriametrics:
         endpoint: "http://vmagent-victoria-metrics-agent.victoria-metrics.svc.cluster.local:8429/api/v1/write"
         resource_to_telemetry_conversion:
@@ -1065,13 +905,6 @@ spec:
         target_info:
           enabled: false
     processors:
-      probabilistic_sampler/mackerel:
-        attribute_source: "record"
-        fail_closed: true
-        from_attribute: "_sample_key"
-        hash_seed: 1018
-        mode: "hash_seed"
-        sampling_percentage: 1
       resource/cluster_name:
         attributes:
           - action: "upsert"
@@ -1258,16 +1091,6 @@ spec:
       file:
         format: "json"
         path: "/tmp/debug.json"
-      otlp_grpc/mackerel:
-        compression: "gzip"
-        endpoint: "otlp.mackerelio.com:4317"
-        headers:
-          Mackerel-Api-Key: "${env:MACKEREL_APIKEY}"
-        sending_queue:
-          batch:
-            flush_timeout: "10s"
-            max_size: 5000
-            min_size: 5000
       otlp_grpc/pyroscope:
         endpoint: "http://pyroscope.pyroscope.svc.cluster.local:4317"
         sending_queue:
@@ -1308,29 +1131,12 @@ spec:
         timeout: "5s"
         tls:
           insecure: true
-      otlp_http/mackerel:
-        endpoint: "https://otlp-vaxila.mackerelio.com"
-        headers:
-          Accept: "*/*"
-          Mackerel-Api-Key: "${env:MACKEREL_APIKEY}"
-        sending_queue:
-          batch:
-            flush_timeout: "10s"
-            max_size: 5000
-            min_size: 5000
       prometheus_remote_write/victoriametrics:
         endpoint: "http://vmagent-victoria-metrics-agent.victoria-metrics.svc.cluster.local:8429/api/v1/write"
         resource_to_telemetry_conversion:
           enabled: true
         timeout: "30s"
     processors:
-      probabilistic_sampler/mackerel:
-        attribute_source: "record"
-        fail_closed: true
-        from_attribute: "_sample_key"
-        hash_seed: 1018
-        mode: "hash_seed"
-        sampling_percentage: 1
       resource/cluster_name:
         attributes:
           - action: "upsert"
