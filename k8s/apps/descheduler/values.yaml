@@ -39,9 +39,11 @@ deschedulerPolicy:
         podProtections:
           defaultDisabled:
           - PodsWithLocalStorage
-          extraEnabled:
-          - PodsWithPVC
-          config:
+        extraEnabled:
+        - PodsWithPVC
+        # PDBがないPodをevictすると単一レプリカのサービスが停止するため保護する。
+        - PodsWithoutPDB
+        config:
             PodsWithPVC:
               # local path provisionerのPodは他のNodeに移動できないので意味なし
               protectedStorageClasses:
@@ -107,9 +109,10 @@ deschedulerPolicy:
         podProtections:
           defaultDisabled:
           - PodsWithLocalStorage
-          extraEnabled:
-          - PodsWithPVC
-          config:
+        extraEnabled:
+        - PodsWithPVC
+        - PodsWithoutPDB
+        config:
             PodsWithPVC:
               protectedStorageClasses:
               - name: local-path
