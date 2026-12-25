@@ -47,8 +47,8 @@ emit resource "apps/v1/Deployment":
             image: "docker.io/library/busybox:1.37.0@sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028"
             command:
               - "sh"
-              - "-ec"
-              - "sed \"s|__MCP_GRAFANA_SERVER_TOKEN__|$MCP_GRAFANA_SERVER_TOKEN|g\" /pomerium-template/config.yaml > /pomerium/config.yaml"
+              - "-eu"
+              - ": \"${MCP_GRAFANA_SERVER_TOKEN:?MCP_GRAFANA_SERVER_TOKEN is required}\"; sed \"s|__MCP_GRAFANA_SERVER_TOKEN__|$MCP_GRAFANA_SERVER_TOKEN|g\" /pomerium-template/config.yaml > /pomerium/config.yaml; ! grep -q '__MCP_GRAFANA_SERVER_TOKEN__' /pomerium/config.yaml"
             envFrom:
               - secretRef:
                   name: "pomerium-config"
