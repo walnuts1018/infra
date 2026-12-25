@@ -145,12 +145,13 @@ export let namespaces: Map<String, security.NamespacePolicy> =
     podSecurity: "privileged"
   photoprism:
     podSecurity: "privileged"
+  # valkey-operator 0.10.1のValkeyCluster CRDはserver-init initContainerへcapabilities.drop=["ALL"]を設定できないため、restrictedではPod再作成が拒否される。baselineへ緩和する。
   picca:
-    podSecurity: "restricted"
+    podSecurity: "baseline"
     labels:
       "walnuts.dev/ghcr-login-secret": "true"
   "picca-dev":
-    podSecurity: "restricted"
+    podSecurity: "baseline"
   pomerium:
     podSecurity: "restricted"
   prfexample:
