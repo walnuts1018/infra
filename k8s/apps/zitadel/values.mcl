@@ -1,0 +1,120 @@
+import "./certificate-login-service-key.mcl" as loginKey
+import "./external-secret-login-session-cookie.mcl" as sessionCookie
+
+export let values =
+  zitadel:
+    configmapConfig:
+      Log:
+        Formatter:
+          Format: "json"
+      Tracing:
+        Type: "otel"
+        Endpoint: "default-collector.opentelemetry-collector.svc.cluster.local:4317"
+      ExternalDomain: "auth.walnuts.dev"
+      TLS:
+        Enabled: false
+      ExternalPort: 443
+      ExternalSecure: true
+    masterkeySecretName: "zitadel"
+    configSecretName: "zitadel"
+    configSecretKey: "config.yaml"
+  initJob:
+    command: "zitadel"
+  annotations:
+    "secret.reloader.stakater.com/reload": "zitadel"
+  image:
+    repository: "ghcr.io/zitadel/zitadel"
+    tag: "v4.23.2"
+  replicaCount: 1
+  gateway:
+    httpRoute:
+      enabled: true
+      parentRefs:
+        - group: "gateway.networking.k8s.io"
+          kind: "Gateway"
+          name: "envoy-gateway"
+          namespace: "envoy-gateway-system"
+      hostnames:
+        - "auth.walnuts.dev"
+    grpcRoute:
+      enabled: true
+      parentRefs:
+        - group: "gateway.networking.k8s.io"
+          kind: "Gateway"
+          name: "envoy-gateway"
+          namespace: "envoy-gateway-system"
+      hostnames:
+        - "auth.walnuts.dev"
+  metrics:
+    enabled: true
+    serviceMonitor:
+      enabled: true
+  resources:
+    requests:
+      cpu: "30m"
+      memory: "350Mi"
+    limits:
+      cpu: "1"
+      memory: "1Gi"
+  affinity:
+    nodeAffinity:
+      preferredDuringSchedulingIgnoredDuringExecution:
+        - weight: 100
+          preference:
+            matchExpressions:
+              - key: "kubernetes.io/arch"
+                operator: "In"
+                values:
+                  - "amd64"
+        - weight: 10
+          preference:
+            matchExpressions:
+              - key: "kubernetes.io/hostname"
+                operator: "NotIn"
+                values:
+                  - "donut"
+  topologySpreadConstraints:
+    - maxSkew: 1
+      topologyKey: "kubernetes.io/hostname"
+      whenUnsatisfiable: "ScheduleAnyway"
+      labelSelector:
+        matchLabels:
+          "app.kubernetes.io/name": "zitadel"
+  login:
+    enabled: true
+    image:
+      repository: "ghcr.io/zitadel/zitadel-login"
+      tag: "v4.23.2"
+    loginServiceKeySecretName: ref(loginKey.loginServiceKey).spec.secretName
+    sessionCookieSecretName: ref(sessionCookie.sessionCookie).spec.target.name
+    gateway:
+      httpRoute:
+        enabled: true
+        parentRefs:
+          - group: "gateway.networking.k8s.io"
+            kind: "Gateway"
+            name: "envoy-gateway"
+            namespace: "envoy-gateway-system"
+        hostnames:
+          - "auth.walnuts.dev"
+    replicaCount: 2
+    pdb:
+      enabled: true
+      minAvailable: 1
+    resources:
+      requests:
+        cpu: "50m"
+        memory: "128Mi"
+      limits:
+        memory: "512Mi"
+    topologySpreadConstraints:
+      - maxSkew: 1
+        topologyKey: "kubernetes.io/hostname"
+        whenUnsatisfiable: "ScheduleAnyway"
+        labelSelector:
+          matchLabels:
+            "app.kubernetes.io/name": "zitadel-login"
+  tools:
+    kubectl:
+      image:
+        tag: "1.36.4"

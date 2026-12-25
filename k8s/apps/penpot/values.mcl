@@ -1,0 +1,266 @@
+import "./external-secret-secrets.mcl" as secrets
+
+export let values =
+  serviceAccount:
+    enabled: false
+    name: "penpot"
+  config:
+    publicUri: "https://penpot.walnuts.dev"
+    telemetryEnabled: false
+    flags: "disable-registration disable-login-with-password enable-login-with-oidc enable-oidc-registration enable-mcp"
+    existingSecret: ref(secrets.secrets).spec.target.name
+    secretKeys:
+      apiSecretKey: "api-secret-key"
+    postgresql:
+      existingSecret: ref(secrets.secrets).spec.target.name
+      secretKeys:
+        postgresqlUriKey: "database-uri"
+        usernameKey: "username"
+        passwordKey: "password"
+    redis:
+      existingSecret: ref(secrets.secrets).spec.target.name
+      secretKeys:
+        redisUriKey: "redis-uri"
+    objectsStorage:
+      storageBackend: "s3"
+      s3:
+        accessKeyID: ""
+        secretAccessKey: ""
+        region: "us-east-1"
+        bucket: "penpot"
+        endpointURI: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
+    fileDataBackend: "legacy-db"
+    providers:
+      existingSecret: ref(secrets.secrets).spec.target.name
+      secretKeys:
+        oidcClientIDKey: "oidc-client-id"
+        oidcClientSecretKey: "oidc-client-secret"
+      oidc:
+        enabled: true
+        baseURI: "https://auth.walnuts.dev"
+        roles: ""
+        rolesAttribute: "my:zitadel:grants"
+        scopes: "openid profile email"
+  persistence:
+    assets:
+      enabled: false
+  gateway:
+    enabled: false
+  ingress:
+    enabled: false
+  frontend:
+    podSecurityContext:
+      fsGroup: 1001
+      seccompProfile:
+        type: "RuntimeDefault"
+    affinity:
+      nodeAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+          nodeSelectorTerms:
+            - matchExpressions:
+                - key: "kubernetes.io/hostname"
+                  operator: "In"
+                  values:
+                    - "rusk"
+      podAntiAffinity:
+        preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            podAffinityTerm:
+              labelSelector:
+                matchLabels:
+                  "app.kubernetes.io/name": "penpot-frontend"
+                  "app.kubernetes.io/instance": "penpot"
+              topologyKey: "kubernetes.io/hostname"
+    resources:
+      requests:
+        cpu: "20m"
+        memory: "128Mi"
+      limits:
+        cpu: "500m"
+        memory: "1.5Gi"
+    pdb:
+      enabled: true
+      maxUnavailable: 1
+    autoscaling:
+      hpa:
+        enabled: true
+        minReplicas: 1
+        maxReplicas: 1
+        metrics:
+          - type: "Resource"
+            resource:
+              name: "cpu"
+              target:
+                type: "Utilization"
+                averageUtilization: 70
+  backend:
+    updateStrategy:
+      type: "RollingUpdate"
+      rollingUpdate:
+        maxSurge: 0
+        maxUnavailable: 1
+    podSecurityContext:
+      fsGroup: 1001
+      seccompProfile:
+        type: "RuntimeDefault"
+    affinity:
+      nodeAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+          nodeSelectorTerms:
+            - matchExpressions:
+                - key: "kubernetes.io/hostname"
+                  operator: "In"
+                  values:
+                    - "rusk"
+      podAntiAffinity:
+        preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            podAffinityTerm:
+              labelSelector:
+                matchLabels:
+                  "app.kubernetes.io/name": "penpot-backend"
+                  "app.kubernetes.io/instance": "penpot"
+              topologyKey: "kubernetes.io/hostname"
+    resources:
+      requests:
+        cpu: "50m"
+        memory: "768Mi"
+      limits:
+        cpu: "2"
+        memory: "1536Mi"
+    pdb:
+      enabled: true
+      maxUnavailable: 1
+    autoscaling:
+      hpa:
+        enabled: true
+        minReplicas: 1
+        maxReplicas: 1
+        metrics:
+          - type: "Resource"
+            resource:
+              name: "cpu"
+              target:
+                type: "Utilization"
+                averageUtilization: 70
+    extraEnvs:
+      - name: "AWS_WEB_IDENTITY_TOKEN_FILE"
+        value: "/var/run/secrets/sts.seaweedfs.com/serviceaccount/token"
+      - name: "AWS_ENDPOINT_URL_STS"
+        value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
+      - name: "AWS_ROLE_ARN"
+        value: "arn:aws:iam::role/penpot"
+      - name: "AWS_REGION"
+        value: "us-east-1"
+      - name: "PENPOT_OIDC_ROLES"
+        valueFrom:
+          secretKeyRef:
+            name: ref(secrets.secrets).spec.target.name
+            key: "oidc-required-role"
+      - name: "JDK_JAVA_OPTIONS"
+        value: "-Xms256m -Xmx768m -XX:+UseG1GC -XX:+UseStringDeduplication -XX:MinHeapFreeRatio=15 -XX:MaxHeapFreeRatio=35 -XX:G1PeriodicGCInterval=60000"
+    volumes:
+      - name: "seaweedfs-sts-token"
+        projected:
+          sources:
+            - serviceAccountToken:
+                audience: "sts.seaweedfs.com"
+                expirationSeconds: 86400
+                path: "token"
+    volumeMounts:
+      - name: "seaweedfs-sts-token"
+        mountPath: "/var/run/secrets/sts.seaweedfs.com/serviceaccount"
+        readOnly: true
+  exporter:
+    podSecurityContext:
+      fsGroup: 1001
+      seccompProfile:
+        type: "RuntimeDefault"
+    affinity:
+      nodeAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+          nodeSelectorTerms:
+            - matchExpressions:
+                - key: "kubernetes.io/hostname"
+                  operator: "In"
+                  values:
+                    - "rusk"
+      podAntiAffinity:
+        preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            podAffinityTerm:
+              labelSelector:
+                matchLabels:
+                  "app.kubernetes.io/name": "penpot-exporter"
+                  "app.kubernetes.io/instance": "penpot"
+              topologyKey: "kubernetes.io/hostname"
+    resources:
+      requests:
+        cpu: "60m"
+        memory: "640Mi"
+      limits:
+        cpu: "2"
+        memory: "1536Mi"
+    extraEnvs:
+      - name: "NODE_OPTIONS"
+        value: "--max-old-space-size=384"
+    pdb:
+      enabled: true
+      maxUnavailable: 1
+    autoscaling:
+      hpa:
+        enabled: true
+        minReplicas: 1
+        maxReplicas: 1
+        metrics:
+          - type: "Resource"
+            resource:
+              name: "cpu"
+              target:
+                type: "Utilization"
+                averageUtilization: 70
+  mcp:
+    podSecurityContext:
+      fsGroup: 1001
+      seccompProfile:
+        type: "RuntimeDefault"
+    affinity:
+      nodeAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+          nodeSelectorTerms:
+            - matchExpressions:
+                - key: "kubernetes.io/hostname"
+                  operator: "In"
+                  values:
+                    - "rusk"
+      podAntiAffinity:
+        preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            podAffinityTerm:
+              labelSelector:
+                matchLabels:
+                  "app.kubernetes.io/name": "penpot-mcp"
+                  "app.kubernetes.io/instance": "penpot"
+              topologyKey: "kubernetes.io/hostname"
+    resources:
+      requests:
+        cpu: "10m"
+        memory: "64Mi"
+      limits:
+        cpu: "1"
+        memory: "512Mi"
+    pdb:
+      enabled: true
+      maxUnavailable: 1
+    autoscaling:
+      hpa:
+        enabled: true
+        minReplicas: 1
+        maxReplicas: 1
+        metrics:
+          - type: "Resource"
+            resource:
+              name: "cpu"
+              target:
+                type: "Utilization"
+                averageUtilization: 70

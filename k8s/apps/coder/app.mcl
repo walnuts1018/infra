@@ -1,11 +1,10 @@
 import "std:helm" as helm
-import "std:manifest" as manifest
 import "../../cluster.mcl" as fleet
 import "../../components/storage.mcl" as retention
+import "./params.mcl" as params
+import "./values.mcl" as helmValues
 
 param cluster: String
-
-export let namespace = manifest.loadOne("./app.json").namespace
 
 let chart =
   repository: "https://helm.coder.com/v2"
@@ -14,7 +13,7 @@ let chart =
 
 let options = fleet.helmOptions(fleet.clusters[cluster]) with:
   releaseName: "coder"
-  namespace: namespace
-  values: manifest.loadOne("./values.yaml")
+  namespace: params.namespace
+  values: helmValues.values
 
 emit each retention.protect(helm.render(chart, options))
