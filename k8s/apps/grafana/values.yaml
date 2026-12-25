@@ -91,7 +91,8 @@ grafana.ini:
     auto_sign_up: false
     url_login: false
     role_attribute_strict: true
-    role_attribute_path: "'Viewer'"
+    role_attribute_path: |
+      contains(roles[*], 'admin') && 'GrafanaAdmin' || contains(roles[*], 'grafana-editor') && 'Editor' || contains(roles[*], 'grafana-viewer') && 'Viewer'
     allow_assign_grafana_admin: true
   feature_toggles:
     provisioning: true
