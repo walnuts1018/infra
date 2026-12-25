@@ -18,15 +18,7 @@ resource "zitadel_user_grant" "walnuts_pomerium_user" {
   user_id    = local.zitadel_human_user_ids.walnuts
   role_keys = [
     zitadel_project_role.pomerium_user.role_key,
-    zitadel_project_role.grafana_mcp.role_key,
   ]
-}
-
-resource "zitadel_project_role" "grafana_mcp" {
-  org_id       = zitadel_org.ZITADEL.id
-  project_id   = zitadel_project.pomerium.id
-  role_key     = "grafana-mcp"
-  display_name = "Grafana MCP"
 }
 
 resource "zitadel_application_oidc" "pomerium" {
