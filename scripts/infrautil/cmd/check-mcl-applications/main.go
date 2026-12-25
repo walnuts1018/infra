@@ -236,7 +236,7 @@ func check(names []string) error {
 		snapshots = "k8s/snapshots"
 	}
 	base := filepath.Join(snapshots, "berry/clusters/berry")
-	argocd, err := readDocuments(filepath.Join(base, "argocd/main.yaml"))
+	argocd, err := readDocuments(filepath.Join(base, "argocd.yaml"))
 	if err != nil {
 		return err
 	}
@@ -274,7 +274,7 @@ func check(names []string) error {
 	if err := apply([]object{project}, "create", "-f", "-"); err != nil {
 		return err
 	}
-	resources, err := readDocuments(filepath.Join(base, "resources/main.yaml"))
+	resources, err := readDocuments(filepath.Join(base, "resources.yaml"))
 	if err != nil {
 		return err
 	}
