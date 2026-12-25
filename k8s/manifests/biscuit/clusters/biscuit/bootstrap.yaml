@@ -587,8 +587,8 @@ spec:
             limits:
               memory: "2Gi"
             requests:
-              cpu: "750m"
-              memory: "512Mi"
+              cpu: "1000m"
+              memory: "768Mi"
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
@@ -657,6 +657,10 @@ spec:
           configMap:
             name: "argocd-tls-certs-cm"
             optional: true
+      dnsConfig:
+        options:
+          - name: "ndots"
+            value: "1"
       dnsPolicy: "ClusterFirst"
 ---
 apiVersion: "apps/v1"
@@ -1683,9 +1687,10 @@ spec:
             failureThreshold: 3
           resources:
             limits:
+              cpu: "1000m"
               memory: "1Gi"
             requests:
-              cpu: "100m"
+              cpu: "250m"
               memory: "128Mi"
           securityContext:
             allowPrivilegeEscalation: false
@@ -1704,7 +1709,7 @@ spec:
             - name: "MCL_CACHE_DIRECTORY"
               value: "/tmp/mcl-cache"
             - name: "GOMAXPROCS"
-              value: "1"
+              value: "2"
             - name: "GOMEMLIMIT"
               value: "1200MiB"
           image: "ghcr.io/manifest-configuration-language/argocd-plugin:v0.5.2@sha256:03d03eb9b20b70f9baaa0d25e5732592ab6d289d42a96cf98aa0322c0ea058db"
@@ -1712,11 +1717,11 @@ spec:
           name: "mcl"
           resources:
             limits:
-              cpu: "1000m"
+              cpu: "2000m"
               memory: "3Gi"
             requests:
-              cpu: "50m"
-              memory: "128Mi"
+              cpu: "500m"
+              memory: "384Mi"
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
@@ -1746,9 +1751,10 @@ spec:
           name: "copyutil"
           resources:
             limits:
+              cpu: "1000m"
               memory: "1Gi"
             requests:
-              cpu: "100m"
+              cpu: "250m"
               memory: "128Mi"
           securityContext:
             allowPrivilegeEscalation: false
@@ -1814,6 +1820,10 @@ spec:
                 path: "tls.key"
               - key: "ca.crt"
                 path: "ca.crt"
+      dnsConfig:
+        options:
+          - name: "ndots"
+            value: "1"
       dnsPolicy: "ClusterFirst"
 ---
 apiVersion: "networking.k8s.io/v1"
