@@ -19,20 +19,6 @@ spec:
 apiVersion: "cert-manager.io/v1"
 kind: "Certificate"
 metadata:
-  name: "direct-ipv6"
-  namespace: "envoy-gateway-system"
-spec:
-  dnsNames:
-    - "ipv6.walnuts.dev"
-  issuerRef:
-    group: "cert-manager.io"
-    kind: "ClusterIssuer"
-    name: "letsencrypt-prod"
-  secretName: "direct-ipv6-cert"
----
-apiVersion: "cert-manager.io/v1"
-kind: "Certificate"
-metadata:
   name: "envoy-gateway-internal"
   namespace: "envoy-gateway-system"
 spec:
@@ -71,49 +57,12 @@ spec:
       - "h2"
       - "http/1.1"
 ---
-apiVersion: "gateway.envoyproxy.io/v1alpha1"
-kind: "ClientTrafficPolicy"
-metadata:
-  name: "direct-ipv6"
-  namespace: "envoy-gateway-system"
-spec:
-  targetRefs:
-    - group: "gateway.networking.k8s.io"
-      kind: "Gateway"
-      name: "direct-ipv6"
-  http3: {}
-  clientIPDetection:
-    directSourceIP: {}
-  headers:
-    earlyRequestHeaders:
-      remove:
-        - "Forwarded"
-        - "X-Forwarded-For"
-        - "X-Real-IP"
-        - "CF-Connecting-IP"
-        - "True-Client-IP"
-    lateResponseHeaders:
-      addIfAbsent:
-        - name: "Strict-Transport-Security"
-          value: "max-age=31536000"
-      remove:
-        - "Server"
-  tls:
-    alpnProtocols:
-      - "h2"
-      - "http/1.1"
----
 apiVersion: "gateway.networking.k8s.io/v1"
 kind: "Gateway"
 metadata:
   name: "envoy-gateway"
   namespace: "envoy-gateway-system"
-  annotations:
-    external-dns-cloudflare.alpha.kubernetes.io/target: "111.100.165.117"
 spec:
-  infrastructure:
-    annotations:
-      lbipam.cilium.io/ips: "192.168.12.138,fd7e:bc2d:5f4a:1300::138"
   gatewayClassName: "envoy-gateway"
   listeners:
     - name: "http"
@@ -254,49 +203,6 @@ spec:
       protocol: "TCP"
 ---
 apiVersion: "gateway.networking.k8s.io/v1"
-kind: "Gateway"
-metadata:
-  name: "direct-ipv6"
-  namespace: "envoy-gateway-system"
-spec:
-  gatewayClassName: "direct-ipv6"
-  listeners:
-    - name: "https"
-      hostname: "ipv6.walnuts.dev"
-      port: 443
-      protocol: "HTTPS"
-      allowedRoutes:
-        kinds:
-          - group: "gateway.networking.k8s.io"
-            kind: "HTTPRoute"
-        namespaces:
-          from: "Selector"
-          selector:
-            matchLabels:
-              kubernetes.io/metadata.name: "mcl-website"
-              walnuts.dev/direct-ipv6: "true"
-      tls:
-        mode: "Terminate"
-        certificateRefs:
-          - group: ""
-            kind: "Secret"
-            name: "direct-ipv6-cert"
-    - name: "http"
-      hostname: "ipv6.walnuts.dev"
-      port: 80
-      protocol: "HTTP"
-      allowedRoutes:
-        kinds:
-          - group: "gateway.networking.k8s.io"
-            kind: "HTTPRoute"
-        namespaces:
-          from: "Selector"
-          selector:
-            matchLabels:
-              kubernetes.io/metadata.name: "mcl-website"
-              walnuts.dev/direct-ipv6: "true"
----
-apiVersion: "gateway.networking.k8s.io/v1"
 kind: "GatewayClass"
 metadata:
   name: "envoy-gateway"
@@ -307,18 +213,6 @@ spec:
     name: "custom-config"
     namespace: "envoy-gateway-system"
     group: "gateway.envoyproxy.io"
----
-apiVersion: "gateway.networking.k8s.io/v1"
-kind: "GatewayClass"
-metadata:
-  name: "direct-ipv6"
-spec:
-  controllerName: "gateway.envoyproxy.io/gatewayclass-controller"
-  parametersRef:
-    group: "gateway.envoyproxy.io"
-    kind: "EnvoyProxy"
-    name: "direct-ipv6"
-    namespace: "envoy-gateway-system"
 ---
 apiVersion: "gateway.networking.k8s.io/v1"
 kind: "Gateway"
@@ -415,32 +309,6 @@ spec:
             port: 4317
         type: "OpenTelemetry"
       samplingRate: 100
----
-apiVersion: "gateway.envoyproxy.io/v1alpha1"
-kind: "EnvoyProxy"
-metadata:
-  name: "direct-ipv6"
-  namespace: "envoy-gateway-system"
-spec:
-  ipFamily: "PreferDualStack"
-  provider:
-    type: "Kubernetes"
-    kubernetes:
-      envoyDeployment:
-        replicas: 2
-        container:
-          resources:
-            requests:
-              cpu: "8m"
-              memory: "96Mi"
-            limits:
-              memory: "1Gi"
-      envoyService:
-        type: "LoadBalancer"
-        labels:
-          walnuts.dev/public-ipv6: "true"
-        externalTrafficPolicy: "Local"
-        allocateLoadBalancerNodePorts: false
 ---
 apiVersion: "gateway.networking.k8s.io/v1"
 kind: "HTTPRoute"

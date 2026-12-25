@@ -140,6 +140,24 @@ spec:
                           type: "object"
                           x-kubernetes-map-type: "atomic"
                       type: "object"
+                    gatewayAnnotation:
+                      description: "GatewayAnnotationConfig configures synchronizing derived IPv6 addresses into\nan annotation on a Gateway API Gateway without taking ownership of the\nGateway itself."
+                      properties:
+                        hostOffset:
+                          description: "HostOffset is ORed onto derived CIDR blocks to select a host address\n(e.g. \"::1\"). When omitted, the network address of the CIDR is used.\nIgnored for addressRange blocks."
+                          type: "string"
+                        key:
+                          description: "Key is the annotation key to manage on the target Gateway\n(e.g. \"external-dns-cloudflare.alpha.kubernetes.io/target\")."
+                          minLength: 1
+                          type: "string"
+                        staticTargets:
+                          description: "StaticTargets are prepended before the derived IPv6 addresses."
+                          items:
+                            type: "string"
+                          type: "array"
+                      required:
+                        - "key"
+                      type: "object"
                     metalLBIPAddressPool:
                       description: "MetalLBIPPoolConfig maps optional settings onto a MetalLB IPAddressPool."
                       properties:
@@ -155,7 +173,7 @@ spec:
                         - message: "name is immutable"
                           rule: "self == oldSelf"
                     namespace:
-                      description: "Namespace is the target namespace (required for MetalLBIPAddressPool only)."
+                      description: "Namespace is the target namespace (required for MetalLBIPAddressPool and GatewayAnnotation)."
                       type: "string"
                       x-kubernetes-validations:
                         - message: "namespace is immutable"
@@ -166,6 +184,7 @@ spec:
                         - "CiliumLoadBalancerIPPool"
                         - "CiliumCIDRGroup"
                         - "MetalLBIPAddressPool"
+                        - "GatewayAnnotation"
                       type: "string"
                       x-kubernetes-validations:
                         - message: "provider is immutable"
@@ -174,8 +193,8 @@ spec:
                     - "provider"
                   type: "object"
                   x-kubernetes-validations:
-                    - message: "namespace is required only for MetalLBIPAddressPool"
-                      rule: "self.provider == 'MetalLBIPAddressPool' ? (has(self.namespace) && size(self.namespace) > 0) : !has(self.namespace)"
+                    - message: "namespace is required only for MetalLBIPAddressPool and GatewayAnnotation"
+                      rule: "(self.provider == 'MetalLBIPAddressPool' || self.provider == 'GatewayAnnotation') ? (has(self.namespace) && size(self.namespace) > 0) : !has(self.namespace)"
               required:
                 - "derivation"
                 - "prefixRef"

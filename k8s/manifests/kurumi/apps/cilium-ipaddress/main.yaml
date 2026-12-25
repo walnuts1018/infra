@@ -79,6 +79,8 @@ metadata:
 spec:
   blocks:
     - start: "192.168.12.0"
+      stop: "192.168.12.137"
+    - start: "192.168.12.139"
       stop: "192.168.12.255"
     - start: "fd7e:bc2d:5f4a:1300::100"
       stop: "fd7e:bc2d:5f4a:1300::ffff"
@@ -88,6 +90,23 @@ spec:
         operator: "NotIn"
         values:
           - "true"
+      - key: "gateway.envoyproxy.io/owning-gateway-name"
+        operator: "NotIn"
+        values:
+          - "envoy-gateway"
+---
+apiVersion: "cilium.io/v2"
+kind: "CiliumLoadBalancerIPPool"
+metadata:
+  name: "envoy-gateway-ipv4"
+spec:
+  blocks:
+    - start: "192.168.12.138"
+      stop: "192.168.12.138"
+  serviceSelector:
+    matchLabels:
+      gateway.envoyproxy.io/owning-gateway-name: "envoy-gateway"
+      gateway.envoyproxy.io/owning-gateway-namespace: "envoy-gateway-system"
 ---
 apiVersion: "cilium.io/v2"
 kind: "CiliumClusterwideNetworkPolicy"

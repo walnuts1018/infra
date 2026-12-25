@@ -24,7 +24,7 @@ spec:
       dnsPolicy: "ClusterFirstWithHostNet"
       containers:
         - name: "manager"
-          image: "ghcr.io/walnuts1018/ipv6-prefix-operator/manager:v0.1.1"
+          image: "ghcr.io/walnuts1018/ipv6-prefix-operator/manager:v0.1.2"
           imagePullPolicy: "IfNotPresent"
           command:
             - "/manager"
@@ -94,6 +94,15 @@ rules:
       - "list"
       - "patch"
       - "update"
+      - "watch"
+  - apiGroups:
+      - "gateway.networking.k8s.io"
+    resources:
+      - "gateways"
+    verbs:
+      - "get"
+      - "list"
+      - "patch"
       - "watch"
   - apiGroups:
       - "prefix.walnuts.dev"
@@ -232,9 +241,9 @@ spec:
   prefixRef:
     name: "isp-ipv6"
   derivation:
-    subnet:
-      subnetID: 240
-      prefixLength: 64
+    addressRange:
+      startOffset: "::f0:0:0:0:1"
+      stopOffset: "::f0:0:0:0:1"
   target:
     provider: "CiliumLoadBalancerIPPool"
     name: "public-ipv6"
@@ -242,4 +251,28 @@ spec:
       allowFirstLastIPs: "No"
       serviceSelector:
         matchLabels:
-          walnuts.dev/public-ipv6: "true"
+          gateway.envoyproxy.io/owning-gateway-name: "envoy-gateway"
+          gateway.envoyproxy.io/owning-gateway-namespace: "envoy-gateway-system"
+---
+apiVersion: "prefix.walnuts.dev/v1alpha1"
+kind: "DynamicIPPool"
+metadata:
+  name: "envoy-gateway-external-dns-target"
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  prefixRef:
+    name: "isp-ipv6"
+  derivation:
+    subnet:
+      subnetID: 240
+      prefixLength: 64
+  target:
+    provider: "GatewayAnnotation"
+    name: "envoy-gateway"
+    namespace: "envoy-gateway-system"
+    gatewayAnnotation:
+      key: "external-dns-cloudflare.alpha.kubernetes.io/target"
+      staticTargets:
+        - "111.100.165.117"
+      hostOffset: "::1"
