@@ -253,6 +253,40 @@ spec:
 apiVersion: "networking.k8s.io/v1"
 kind: "NetworkPolicy"
 metadata:
+  name: "default-deny"
+  namespace: "visual-regression-tracker"
+spec:
+  podSelector: {}
+  policyTypes:
+    - "Ingress"
+    - "Egress"
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "kube-system"
+      ports:
+        - protocol: "UDP"
+          port: 53
+        - protocol: "TCP"
+          port: 53
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "databases"
+      ports:
+        - protocol: "TCP"
+          port: 5432
+    - to:
+        - ipBlock:
+            cidr: "192.168.12.0/24"
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "envoy-gateway-system"
+---
+apiVersion: "networking.k8s.io/v1"
+kind: "NetworkPolicy"
+metadata:
   name: "visual-regression-tracker-ui-ingress"
   namespace: "visual-regression-tracker"
 spec:

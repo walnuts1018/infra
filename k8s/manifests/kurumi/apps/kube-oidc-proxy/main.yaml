@@ -45,6 +45,16 @@ spec:
         - ports:
             - port: "443"
               protocol: "TCP"
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: "envoy-gateway-system"
+            k8s:app.kubernetes.io/component: "proxy"
+            k8s:app.kubernetes.io/managed-by: "envoy-gateway"
+            k8s:app.kubernetes.io/name: "envoy"
+      toPorts:
+        - ports:
+            - port: "10443"
+              protocol: "TCP"
   endpointSelector:
     matchLabels:
       k8s:app.kubernetes.io/name: "kube-oidc-proxy"

@@ -24,7 +24,7 @@ metadata:
     app.kubernetes.io/version: "2.5.1"
     app.kubernetes.io/managed-by: "Helm"
 data:
-  config.yaml: "storage:\n  backend: s3\n  s3:\n    bucket_name: pyroscope\n    endpoint: seaweedfs.local.walnuts.dev\n    force_path_style: true\n    native_aws_auth_enabled: true\n    region: us-east-1\n"
+  config.yaml: "storage:\n  backend: s3\n  s3:\n    bucket_name: pyroscope\n    endpoint: seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333\n    force_path_style: true\n    insecure: true\n    native_aws_auth_enabled: true\n    region: us-east-1\n"
 ---
 apiVersion: "apps/v1"
 kind: "StatefulSet"
@@ -50,7 +50,7 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/config: "1234092aaba128a8308d61278d6e099fde0e990f3cc1075a04b28d05a2673a3e"
+        checksum/config: "0ae38f26c66e32d709660f9019a9af320e98c5340aaedb3e844dcad0a3635dbb"
         profiles.grafana.com/service_repository: "https://github.com/grafana/pyroscope"
         profiles.grafana.com/service_git_ref: "v2.5.1"
         profiles.grafana.com/cpu.port_name: "http2"
@@ -105,7 +105,7 @@ spec:
             - name: "PYROSCOPE_METASTORE_SERVICE"
               value: "pyroscope-headless.pyroscope.svc.cluster.local.:9099"
             - name: "AWS_ENDPOINT_URL_STS"
-              value: "https://seaweedfs.walnuts.dev"
+              value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
             - name: "AWS_ROLE_ARN"
               value: "arn:aws:iam::role/pyroscope"
             - name: "AWS_WEB_IDENTITY_TOKEN_FILE"
@@ -407,3 +407,102 @@ spec:
       app.kubernetes.io/name: "pyroscope"
   policyTypes:
     - "Ingress"
+---
+apiVersion: "cilium.io/v2"
+kind: "CiliumNetworkPolicy"
+metadata:
+  name: "default-deny"
+  namespace: "pyroscope"
+spec:
+  endpointSelector: {}
+  ingress:
+    - fromEntities:
+        - "health"
+    - fromEndpoints:
+        - matchLabels:
+            k8s:app.kubernetes.io/component: "all"
+            k8s:app.kubernetes.io/instance: "pyroscope"
+            k8s:app.kubernetes.io/name: "pyroscope"
+            k8s:io.kubernetes.pod.namespace: "pyroscope"
+      toPorts:
+        - ports:
+            - port: "9095"
+              protocol: "TCP"
+            - port: "9099"
+              protocol: "TCP"
+            - port: "7946"
+              protocol: "TCP"
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: "opentelemetry-collector"
+            k8s:app.kubernetes.io/component: "opentelemetry-collector"
+            k8s:app.kubernetes.io/instance: "opentelemetry-collector.prometheus"
+      toPorts:
+        - ports:
+            - port: "4040"
+              protocol: "TCP"
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: "kube-system"
+            k8s:k8s-app: "kube-dns"
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: "UDP"
+            - port: "53"
+              protocol: "TCP"
+    - toEntities:
+        - "kube-apiserver"
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: "TCP"
+            - port: "6443"
+              protocol: "TCP"
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: "pyroscope"
+            k8s:app.kubernetes.io/component: "all"
+            k8s:app.kubernetes.io/instance: "pyroscope"
+            k8s:app.kubernetes.io/name: "pyroscope"
+      toPorts:
+        - ports:
+            - port: "9095"
+              protocol: "TCP"
+            - port: "9099"
+              protocol: "TCP"
+            - port: "7946"
+              protocol: "TCP"
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: "seaweedfs"
+            k8s:app.kubernetes.io/component: "s3"
+            k8s:app.kubernetes.io/instance: "seaweedfs-default"
+            k8s:app.kubernetes.io/name: "seaweedfs"
+      toPorts:
+        - ports:
+            - port: "8333"
+              protocol: "TCP"
+---
+apiVersion: "cilium.io/v2"
+kind: "CiliumClusterwideNetworkPolicy"
+metadata:
+  name: "grafana-to-pyroscope"
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:io.kubernetes.pod.namespace: "pyroscope"
+      k8s:app.kubernetes.io/component: "all"
+      k8s:app.kubernetes.io/instance: "pyroscope"
+      k8s:app.kubernetes.io/name: "pyroscope"
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: "monitoring"
+            k8s:app.kubernetes.io/instance: "grafana"
+            k8s:app.kubernetes.io/name: "grafana"
+      toPorts:
+        - ports:
+            - port: "4040"
+              protocol: "TCP"

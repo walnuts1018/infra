@@ -432,3 +432,104 @@ rules:
       - "valkeynodes/status"
     verbs:
       - "get"
+---
+apiVersion: "cilium.io/v2"
+kind: "CiliumClusterwideNetworkPolicy"
+metadata:
+  name: "valkey-operator-to-managed-clusters"
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:app.kubernetes.io/name: "valkey"
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:app.kubernetes.io/instance: "valkey-operator"
+            k8s:app.kubernetes.io/name: "valkey-operator"
+            k8s:io.kubernetes.pod.namespace: "valkey-operator-system"
+      toPorts:
+        - ports:
+            - port: "6379"
+              protocol: "TCP"
+            - port: "16379"
+              protocol: "TCP"
+    - fromEndpoints:
+        - matchLabels:
+            k8s:app.kubernetes.io/instance: "opentelemetry-collector.prometheus"
+            k8s:io.kubernetes.pod.namespace: "opentelemetry-collector"
+      toPorts:
+        - ports:
+            - port: "9121"
+              protocol: "TCP"
+---
+apiVersion: "cilium.io/v2"
+kind: "CiliumNetworkPolicy"
+metadata:
+  name: "default-deny"
+  namespace: "valkey-operator-system"
+spec:
+  endpointSelector: {}
+  ingress:
+    - fromEntities:
+        - "health"
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: "opentelemetry-collector"
+            k8s:app.kubernetes.io/instance: "opentelemetry-collector.prometheus"
+      toPorts:
+        - ports:
+            - port: "8443"
+              protocol: "TCP"
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: "kube-system"
+            k8s:k8s-app: "kube-dns"
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: "UDP"
+            - port: "53"
+              protocol: "TCP"
+    - toEntities:
+        - "kube-apiserver"
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: "TCP"
+            - port: "6443"
+              protocol: "TCP"
+    - toEndpoints:
+        - matchLabels:
+            k8s:app.kubernetes.io/name: "valkey"
+            k8s:io.kubernetes.pod.namespace: "agr"
+        - matchLabels:
+            k8s:app.kubernetes.io/name: "valkey"
+            k8s:io.kubernetes.pod.namespace: "envoy-gateway-system"
+        - matchLabels:
+            k8s:app.kubernetes.io/name: "valkey"
+            k8s:io.kubernetes.pod.namespace: "mcl-website"
+        - matchLabels:
+            k8s:app.kubernetes.io/name: "valkey"
+            k8s:io.kubernetes.pod.namespace: "misskey"
+        - matchLabels:
+            k8s:app.kubernetes.io/name: "valkey"
+            k8s:io.kubernetes.pod.namespace: "netbox"
+        - matchLabels:
+            k8s:app.kubernetes.io/name: "valkey"
+            k8s:io.kubernetes.pod.namespace: "picca"
+        - matchLabels:
+            k8s:app.kubernetes.io/name: "valkey"
+            k8s:io.kubernetes.pod.namespace: "picca-dev"
+        - matchLabels:
+            k8s:app.kubernetes.io/name: "valkey"
+            k8s:io.kubernetes.pod.namespace: "stalwart"
+        - matchLabels:
+            k8s:app.kubernetes.io/name: "valkey"
+            k8s:io.kubernetes.pod.namespace: "tempo"
+      toPorts:
+        - ports:
+            - port: "6379"
+              protocol: "TCP"
+            - port: "16379"
+              protocol: "TCP"

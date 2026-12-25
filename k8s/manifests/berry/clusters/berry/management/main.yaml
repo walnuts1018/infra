@@ -62,6 +62,8 @@ spec:
       namespace: "argocd"
       labels:
         argocd-agent: "{{.values.managed}}"
+      annotations:
+        argocd-agent-workaround.walnuts.dev/ensure-annotations: "true"
     spec:
       project: "{{.values.project}}"
       destination:
@@ -121,6 +123,8 @@ spec:
       namespace: "argocd"
       labels:
         argocd-agent: "true"
+      annotations:
+        argocd-agent-workaround.walnuts.dev/ensure-annotations: "true"
     spec:
       project: "{{.name}}"
       destination:
@@ -350,6 +354,8 @@ metadata:
   namespace: "argocd"
   labels:
     argocd-agent: "true"
+  annotations:
+    argocd-agent-workaround.walnuts.dev/ensure-annotations: "true"
 spec:
   project: "biscuit"
   destination:
@@ -378,6 +384,8 @@ metadata:
   namespace: "argocd"
   labels:
     argocd-agent: "true"
+  annotations:
+    argocd-agent-workaround.walnuts.dev/ensure-annotations: "true"
 spec:
   project: "biscuit"
   destination:
@@ -407,6 +415,8 @@ metadata:
   namespace: "argocd"
   labels:
     argocd-agent: "true"
+  annotations:
+    argocd-agent-workaround.walnuts.dev/ensure-annotations: "true"
 spec:
   project: "biscuit"
   destination:
@@ -436,6 +446,8 @@ metadata:
   namespace: "argocd"
   labels:
     argocd-agent: "true"
+  annotations:
+    argocd-agent-workaround.walnuts.dev/ensure-annotations: "true"
 spec:
   project: "biscuit"
   destination:
@@ -465,6 +477,8 @@ metadata:
   namespace: "argocd"
   labels:
     argocd-agent: "true"
+  annotations:
+    argocd-agent-workaround.walnuts.dev/ensure-annotations: "true"
 spec:
   project: "biscuit"
   destination:
@@ -494,6 +508,8 @@ metadata:
   namespace: "argocd"
   labels:
     argocd-agent: "true"
+  annotations:
+    argocd-agent-workaround.walnuts.dev/ensure-annotations: "true"
 spec:
   project: "biscuit"
   destination:
@@ -523,6 +539,8 @@ metadata:
   namespace: "argocd"
   labels:
     argocd-agent: "true"
+  annotations:
+    argocd-agent-workaround.walnuts.dev/ensure-annotations: "true"
 spec:
   project: "kurumi"
   destination:
@@ -565,12 +583,14 @@ spec:
               elementsYaml: "{{- $targets := list -}}{{- range $site, $_ := .clusters -}}{{- $targets = append $targets (dict \"cluster\" $site) -}}{{- end -}}{{ $targets | toJson }}"
   ignoreApplicationDifferences:
     - jsonPointers:
-        - "/spec/syncPolicy"
+        - "/spec/syncPolicy/syncOptions"
   template:
     metadata:
       name: "{{ if and (ne .cluster \"kurumi\") (gt (len .clusters) 1) }}{{.cluster}}-{{end}}{{.name}}"
       labels:
         argocd-agent: "{{ if eq .cluster \"berry\" }}false{{else}}true{{end}}"
+      annotations:
+        argocd-agent-workaround.walnuts.dev/ensure-annotations: "true"
     spec:
       project: "{{ if eq .cluster \"berry\" }}default{{else}}{{.cluster}}{{end}}"
       destination:
@@ -598,6 +618,6 @@ spec:
           - "ServerSideApply=true"
           - "RespectIgnoreDifferences=true"
           - "FailOnSharedResource=true"
-  templatePatch: "{{- with (dig \"annotations\" (dict) .) }}\nmetadata:\n  annotations: {{ . | toJson }}\n{{- end }}"
+  templatePatch: "{{- if eq .name \"burrito\" }}\nspec:\n  syncPolicy:\n    automated:\n      prune: false\n{{- end }}{{- with (dig \"annotations\" (dict) .) }}\nmetadata:\n  annotations: {{ . | toJson }}\n{{- end }}"
   goTemplateOptions:
     - "missingkey=error"

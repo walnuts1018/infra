@@ -11689,3 +11689,47 @@ metadata:
     app.kubernetes.io/managed-by: "Helm"
 spec:
   selfSigned: {}
+---
+apiVersion: "cilium.io/v2"
+kind: "CiliumNetworkPolicy"
+metadata:
+  name: "default-deny"
+  namespace: "moco-system"
+spec:
+  endpointSelector: {}
+  ingress:
+    - fromEntities:
+        - "health"
+    - fromEntities:
+        - "kube-apiserver"
+      toPorts:
+        - ports:
+            - port: "9443"
+              protocol: "TCP"
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: "opentelemetry-collector"
+            k8s:app.kubernetes.io/instance: "opentelemetry-collector.prometheus"
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: "TCP"
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: "kube-system"
+            k8s:k8s-app: "kube-dns"
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: "UDP"
+            - port: "53"
+              protocol: "TCP"
+    - toEntities:
+        - "kube-apiserver"
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: "TCP"
+            - port: "6443"
+              protocol: "TCP"

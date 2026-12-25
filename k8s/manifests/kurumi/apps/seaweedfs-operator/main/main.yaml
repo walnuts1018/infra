@@ -14507,7 +14507,6 @@ spec:
             - "--leader-elect"
             - "--metrics-bind-address=:8080"
             - "--health-probe-bind-address=:8081"
-            - "--watch-namespaces=seaweedfs-operator"
           env: null
           ports:
             - name: "http"
@@ -14612,11 +14611,10 @@ subjects:
     namespace: "seaweedfs-operator"
 ---
 apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "Role"
+kind: "ClusterRole"
 metadata:
   creationTimestamp: null
   name: "seaweedfs-operator-manager-role"
-  namespace: "seaweedfs-operator"
 rules:
   - apiGroups:
       - ""
@@ -14799,13 +14797,6 @@ rules:
       - "patch"
       - "update"
       - "watch"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "ClusterRole"
-metadata:
-  creationTimestamp: null
-  name: "seaweedfs-operator-manager-role"
-rules:
   - apiGroups:
       - ""
     resources:
@@ -14822,20 +14813,6 @@ rules:
       - "get"
       - "list"
       - "watch"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "RoleBinding"
-metadata:
-  name: "seaweedfs-operator-manager-rolebinding"
-  namespace: "seaweedfs-operator"
-roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "Role"
-  name: "seaweedfs-operator-manager-role"
-subjects:
-  - kind: "ServiceAccount"
-    name: "seaweedfs-operator"
-    namespace: "seaweedfs-operator"
 ---
 apiVersion: "rbac.authorization.k8s.io/v1"
 kind: "ClusterRoleBinding"
@@ -14962,12 +14939,6 @@ webhooks:
     name: "mseaweed.kb.io"
     failurePolicy: "Fail"
     sideEffects: "None"
-    namespaceSelector:
-      matchExpressions:
-        - key: "kubernetes.io/metadata.name"
-          operator: "In"
-          values:
-            - "seaweedfs-operator"
     admissionReviewVersions:
       - "v1"
     rules:
@@ -15019,12 +14990,6 @@ webhooks:
     name: "vseaweed.kb.io"
     failurePolicy: "Fail"
     sideEffects: "None"
-    namespaceSelector:
-      matchExpressions:
-        - key: "kubernetes.io/metadata.name"
-          operator: "In"
-          values:
-            - "seaweedfs-operator"
     admissionReviewVersions:
       - "v1"
     rules:
@@ -15046,12 +15011,6 @@ webhooks:
     name: "vadminscript.kb.io"
     failurePolicy: "Fail"
     sideEffects: "None"
-    namespaceSelector:
-      matchExpressions:
-        - key: "kubernetes.io/metadata.name"
-          operator: "In"
-          values:
-            - "seaweedfs-operator"
     admissionReviewVersions:
       - "v1"
     rules:
@@ -15064,3 +15023,82 @@ webhooks:
           - "UPDATE"
         resources:
           - "adminscripts"
+---
+apiVersion: "cilium.io/v2"
+kind: "CiliumNetworkPolicy"
+metadata:
+  name: "default-deny"
+  namespace: "seaweedfs-operator"
+spec:
+  endpointSelector: {}
+  ingress:
+    - fromEntities:
+        - "health"
+    - fromEntities:
+        - "kube-apiserver"
+        - "remote-node"
+      toPorts:
+        - ports:
+            - port: "9443"
+              protocol: "TCP"
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: "seaweedfs-operator"
+      toPorts:
+        - ports:
+            - port: "9443"
+              protocol: "TCP"
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: "opentelemetry-collector"
+            k8s:app.kubernetes.io/instance: "opentelemetry-collector.prometheus"
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: "TCP"
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: "kube-system"
+            k8s:k8s-app: "kube-dns"
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: "UDP"
+            - port: "53"
+              protocol: "TCP"
+    - toEntities:
+        - "kube-apiserver"
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: "TCP"
+            - port: "6443"
+              protocol: "TCP"
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: "seaweedfs"
+            k8s:app.kubernetes.io/component: "master"
+            k8s:app.kubernetes.io/instance: "seaweedfs-default"
+            k8s:app.kubernetes.io/name: "seaweedfs"
+      toPorts:
+        - ports:
+            - port: "19333"
+              protocol: "TCP"
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: "seaweedfs"
+            k8s:app.kubernetes.io/component: "filer"
+            k8s:app.kubernetes.io/instance: "seaweedfs-default"
+            k8s:app.kubernetes.io/name: "seaweedfs"
+      toPorts:
+        - ports:
+            - port: "18888"
+              protocol: "TCP"
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: "seaweedfs-operator"
+      toPorts:
+        - ports:
+            - port: "9443"
+              protocol: "TCP"

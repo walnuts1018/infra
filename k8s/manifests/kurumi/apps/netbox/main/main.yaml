@@ -701,6 +701,9 @@ spec:
                 - name: "secrets"
                   mountPath: "/run/secrets/netbox"
                   readOnly: true
+                - name: "extra-config-0"
+                  mountPath: "/run/config/extra/0"
+                  readOnly: true
                 - name: "netbox-tmp"
                   mountPath: "/tmp"
                 - name: "media"
@@ -745,6 +748,9 @@ spec:
                       items:
                         - key: "valkey_password"
                           path: "cache_password"
+            - name: "extra-config-0"
+              secret:
+                secretName: "netbox-oidc-config"
             - name: "netbox-tmp"
               emptyDir:
                 medium: "Memory"
@@ -853,7 +859,7 @@ spec:
                   name: "netbox"
                   key: "email"
             - name: "GRANIAN_WORKERS"
-              value: "1"
+              value: "2"
             - name: "POD_IP"
               valueFrom:
                 fieldRef:
@@ -876,7 +882,7 @@ spec:
             initialDelaySeconds: 0
             periodSeconds: 10
             successThreshold: 1
-            timeoutSeconds: 1
+            timeoutSeconds: 5
             httpGet:
               path: "/login/"
               port: "http"
@@ -905,6 +911,9 @@ spec:
               readOnly: true
             - name: "secrets"
               mountPath: "/run/secrets/netbox"
+              readOnly: true
+            - name: "extra-config-0"
+              mountPath: "/run/config/extra/0"
               readOnly: true
             - name: "netbox-tmp"
               mountPath: "/tmp"
@@ -976,6 +985,9 @@ spec:
                   items:
                     - key: "valkey_password"
                       path: "cache_password"
+        - name: "extra-config-0"
+          secret:
+            secretName: "netbox-oidc-config"
         - name: "netbox-tmp"
           emptyDir:
             medium: "Memory"
@@ -1231,6 +1243,9 @@ spec:
             - name: "secrets"
               mountPath: "/run/secrets/netbox"
               readOnly: true
+            - name: "extra-config-0"
+              mountPath: "/run/config/extra/0"
+              readOnly: true
             - name: "netbox-tmp"
               mountPath: "/tmp"
             - name: "media"
@@ -1289,6 +1304,9 @@ spec:
                   items:
                     - key: "valkey_password"
                       path: "cache_password"
+        - name: "extra-config-0"
+          secret:
+            secretName: "netbox-oidc-config"
         - name: "netbox-tmp"
           emptyDir:
             medium: "Memory"
@@ -1371,7 +1389,7 @@ spec:
     name: "netbox-oidc-config"
     template:
       data:
-        oidc.py: "SOCIAL_AUTH_OIDC_KEY = '{{ .client_id }}'\nSOCIAL_AUTH_OIDC_SECRET = '{{ .client_secret }}'\nSOCIAL_AUTH_OIDC_OIDC_ENDPOINT = 'https://auth.walnuts.dev'\n"
+        oidc.yaml: "SOCIAL_AUTH_OIDC_KEY: '{{ .client_id }}'\nSOCIAL_AUTH_OIDC_SECRET: '{{ .client_secret }}'\nSOCIAL_AUTH_OIDC_OIDC_ENDPOINT: 'https://auth.walnuts.dev'\n"
       engineVersion: "v2"
       type: "Opaque"
 ---

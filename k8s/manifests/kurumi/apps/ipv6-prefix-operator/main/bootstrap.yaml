@@ -1,0 +1,433 @@
+apiVersion: "apiextensions.k8s.io/v1"
+kind: "CustomResourceDefinition"
+metadata:
+  annotations:
+    controller-gen.kubebuilder.io/version: "v0.23.0"
+    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
+  name: "dynamicippools.prefix.walnuts.dev"
+spec:
+  group: "prefix.walnuts.dev"
+  names:
+    kind: "DynamicIPPool"
+    listKind: "DynamicIPPoolList"
+    plural: "dynamicippools"
+    shortNames:
+      - "dpool"
+    singular: "dynamicippool"
+  scope: "Cluster"
+  versions:
+    - additionalPrinterColumns:
+        - jsonPath: ".spec.target.provider"
+          name: "Provider"
+          type: "string"
+        - jsonPath: ".status.activeBlocks"
+          name: "Blocks"
+          type: "string"
+        - jsonPath: ".status.conditions[?(@.type==\"Ready\")].status"
+          name: "Ready"
+          type: "string"
+        - jsonPath: ".metadata.creationTimestamp"
+          name: "Age"
+          type: "date"
+      name: "v1alpha1"
+      schema:
+        openAPIV3Schema:
+          description: "DynamicIPPool derives address blocks from a DynamicPrefix and synchronizes\nthem into a CNI or load balancer IP pool resource."
+          properties:
+            apiVersion:
+              description: "APIVersion defines the versioned schema of this representation of an object.\nServers should convert recognized schemas to the latest internal value, and\nmay reject unrecognized values.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources"
+              type: "string"
+            kind:
+              description: "Kind is a string value representing the REST resource this object represents.\nServers may infer this from the endpoint the client submits requests to.\nCannot be updated.\nIn CamelCase.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds"
+              type: "string"
+            metadata:
+              type: "object"
+            spec:
+              description: "DynamicIPPoolSpec defines the desired state of DynamicIPPool."
+              properties:
+                derivation:
+                  description: "DerivationSpec selects exactly one way of deriving address blocks."
+                  properties:
+                    addressRange:
+                      description: "AddressRangeDerivation derives an address range from host-bit offsets."
+                      properties:
+                        startOffset:
+                          description: "StartOffset is a host-bit IPv6 offset (e.g. \"::f000:0:0:0\")."
+                          minLength: 2
+                          type: "string"
+                        stopOffset:
+                          description: "StopOffset is a host-bit IPv6 offset (e.g. \"::ffff:ffff:ffff:ffff\")."
+                          minLength: 2
+                          type: "string"
+                      required:
+                        - "startOffset"
+                        - "stopOffset"
+                      type: "object"
+                    subnet:
+                      description: "SubnetDerivation carves a subnet out of the parent prefix by subnet index."
+                      properties:
+                        prefixLength:
+                          default: 64
+                          description: "PrefixLength is the target prefix length (e.g. 64).\nMust be strictly greater than the parent prefix length."
+                          format: "int32"
+                          maximum: 128
+                          minimum: 2
+                          type: "integer"
+                        subnetID:
+                          description: "SubnetID is the zero-based subnet index carved from the parent prefix\n(e.g. 241 for 0xf1)."
+                          format: "int64"
+                          type: "integer"
+                      required:
+                        - "subnetID"
+                      type: "object"
+                  type: "object"
+                  x-kubernetes-validations:
+                    - message: "exactly one of subnet or addressRange must be set"
+                      rule: "has(self.subnet) != has(self.addressRange)"
+                prefixRef:
+                  description: "PrefixReference references the DynamicPrefix that provides the source prefix."
+                  properties:
+                    name:
+                      minLength: 1
+                      type: "string"
+                  required:
+                    - "name"
+                  type: "object"
+                target:
+                  description: "TargetSpec identifies the resource that receives the derived blocks."
+                  properties:
+                    ciliumLoadBalancerIPPool:
+                      description: "CiliumLBIPPoolConfig maps optional settings onto a CiliumLoadBalancerIPPool."
+                      properties:
+                        allowFirstLastIPs:
+                          enum:
+                            - "Yes"
+                            - "No"
+                          type: "string"
+                        disabled:
+                          type: "boolean"
+                        serviceSelector:
+                          description: "A label selector is a label query over a set of resources. The result of matchLabels and\nmatchExpressions are ANDed. An empty label selector matches all objects. A null\nlabel selector matches no objects."
+                          properties:
+                            matchExpressions:
+                              description: "matchExpressions is a list of label selector requirements. The requirements are ANDed."
+                              items:
+                                description: "A label selector requirement is a selector that contains values, a key, and an operator that\nrelates the key and values."
+                                properties:
+                                  key:
+                                    description: "key is the label key that the selector applies to."
+                                    type: "string"
+                                  operator:
+                                    description: "operator represents a key's relationship to a set of values.\nValid operators are In, NotIn, Exists and DoesNotExist."
+                                    type: "string"
+                                  values:
+                                    description: "values is an array of string values. If the operator is In or NotIn,\nthe values array must be non-empty. If the operator is Exists or DoesNotExist,\nthe values array must be empty. This array is replaced during a strategic\nmerge patch."
+                                    items:
+                                      type: "string"
+                                    type: "array"
+                                    x-kubernetes-list-type: "atomic"
+                                required:
+                                  - "key"
+                                  - "operator"
+                                type: "object"
+                              type: "array"
+                              x-kubernetes-list-type: "atomic"
+                            matchLabels:
+                              additionalProperties:
+                                type: "string"
+                              description: "matchLabels is a map of {key,value} pairs. A single {key,value} in the matchLabels\nmap is equivalent to an element of matchExpressions, whose key field is \"key\", the\noperator is \"In\", and the values array contains only \"value\". The requirements are ANDed."
+                              type: "object"
+                          type: "object"
+                          x-kubernetes-map-type: "atomic"
+                      type: "object"
+                    metalLBIPAddressPool:
+                      description: "MetalLBIPPoolConfig maps optional settings onto a MetalLB IPAddressPool."
+                      properties:
+                        autoAssign:
+                          type: "boolean"
+                        avoidBuggyIPs:
+                          type: "boolean"
+                      type: "object"
+                    name:
+                      description: "Name is the target resource name. Defaults to DynamicIPPool metadata.name."
+                      type: "string"
+                      x-kubernetes-validations:
+                        - message: "name is immutable"
+                          rule: "self == oldSelf"
+                    namespace:
+                      description: "Namespace is the target namespace (required for MetalLBIPAddressPool only)."
+                      type: "string"
+                      x-kubernetes-validations:
+                        - message: "namespace is immutable"
+                          rule: "self == oldSelf"
+                    provider:
+                      description: "TargetProvider is the kind of CNI or load balancer resource to synchronize."
+                      enum:
+                        - "CiliumLoadBalancerIPPool"
+                        - "CiliumCIDRGroup"
+                        - "MetalLBIPAddressPool"
+                      type: "string"
+                      x-kubernetes-validations:
+                        - message: "provider is immutable"
+                          rule: "self == oldSelf"
+                  required:
+                    - "provider"
+                  type: "object"
+                  x-kubernetes-validations:
+                    - message: "namespace is required only for MetalLBIPAddressPool"
+                      rule: "self.provider == 'MetalLBIPAddressPool' ? (has(self.namespace) && size(self.namespace) > 0) : !has(self.namespace)"
+              required:
+                - "derivation"
+                - "prefixRef"
+                - "target"
+              type: "object"
+            status:
+              description: "DynamicIPPoolStatus defines the observed state of DynamicIPPool."
+              properties:
+                activeBlocks:
+                  description: "ActiveBlocks lists the CIDR or start-stop blocks currently applied to the target."
+                  items:
+                    type: "string"
+                  type: "array"
+                conditions:
+                  items:
+                    description: "Condition contains details for one aspect of the current state of this API Resource."
+                    properties:
+                      lastTransitionTime:
+                        description: "lastTransitionTime is the last time the condition transitioned from one status to another.\nThis should be when the underlying condition changed.  If that is not known, then using the time when the API field changed is acceptable."
+                        format: "date-time"
+                        type: "string"
+                      message:
+                        description: "message is a human readable message indicating details about the transition.\nThis may be an empty string."
+                        maxLength: 32768
+                        type: "string"
+                      observedGeneration:
+                        description: "observedGeneration represents the .metadata.generation that the condition was set based upon.\nFor instance, if .metadata.generation is currently 12, but the .status.conditions[x].observedGeneration is 9, the condition is out of date\nwith respect to the current state of the instance."
+                        format: "int64"
+                        minimum: 0
+                        type: "integer"
+                      reason:
+                        description: "reason contains a programmatic identifier indicating the reason for the condition's last transition.\nProducers of specific condition types may define expected values and meanings for this field,\nand whether the values are considered a guaranteed API.\nThe value should be a CamelCase string.\nThis field may not be empty."
+                        maxLength: 1024
+                        minLength: 1
+                        pattern: "^[A-Za-z]([A-Za-z0-9_,:]*[A-Za-z0-9_])?$"
+                        type: "string"
+                      status:
+                        description: "status of the condition, one of True, False, Unknown."
+                        enum:
+                          - "True"
+                          - "False"
+                          - "Unknown"
+                        type: "string"
+                      type:
+                        description: "type of condition in CamelCase or in foo.example.com/CamelCase."
+                        maxLength: 316
+                        pattern: "^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*/)?(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])$"
+                        type: "string"
+                    required:
+                      - "lastTransitionTime"
+                      - "message"
+                      - "reason"
+                      - "status"
+                      - "type"
+                    type: "object"
+                  type: "array"
+                  x-kubernetes-list-map-keys:
+                    - "type"
+                  x-kubernetes-list-type: "map"
+                observedGeneration:
+                  format: "int64"
+                  type: "integer"
+              type: "object"
+          required:
+            - "spec"
+          type: "object"
+      served: true
+      storage: true
+      subresources:
+        status: {}
+---
+apiVersion: "apiextensions.k8s.io/v1"
+kind: "CustomResourceDefinition"
+metadata:
+  annotations:
+    controller-gen.kubebuilder.io/version: "v0.23.0"
+    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
+  name: "dynamicprefixes.prefix.walnuts.dev"
+spec:
+  group: "prefix.walnuts.dev"
+  names:
+    kind: "DynamicPrefix"
+    listKind: "DynamicPrefixList"
+    plural: "dynamicprefixes"
+    shortNames:
+      - "dpfx"
+    singular: "dynamicprefix"
+  scope: "Cluster"
+  versions:
+    - additionalPrinterColumns:
+        - jsonPath: ".status.currentPrefix"
+          name: "Prefix"
+          type: "string"
+        - jsonPath: ".status.drainingCount"
+          name: "Draining"
+          type: "integer"
+        - jsonPath: ".status.conditions[?(@.type==\"Ready\")].status"
+          name: "Ready"
+          type: "string"
+        - jsonPath: ".metadata.creationTimestamp"
+          name: "Age"
+          type: "date"
+      name: "v1alpha1"
+      schema:
+        openAPIV3Schema:
+          description: "DynamicPrefix observes a dynamic IPv6 prefix on the host and exposes it with\ndraining-aware status for downstream consumers."
+          properties:
+            apiVersion:
+              description: "APIVersion defines the versioned schema of this representation of an object.\nServers should convert recognized schemas to the latest internal value, and\nmay reject unrecognized values.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources"
+              type: "string"
+            kind:
+              description: "Kind is a string value representing the REST resource this object represents.\nServers may infer this from the endpoint the client submits requests to.\nCannot be updated.\nIn CamelCase.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds"
+              type: "string"
+            metadata:
+              type: "object"
+            spec:
+              description: "DynamicPrefixSpec defines the desired state of DynamicPrefix."
+              properties:
+                source:
+                  description: "PrefixSourceSpec configures how the dynamic prefix is observed on the host."
+                  properties:
+                    excludePrefixes:
+                      description: "ExcludePrefixes lists IPv6 CIDRs to ignore during observation\n(e.g. static management ranges)."
+                      items:
+                        type: "string"
+                      type: "array"
+                    interface:
+                      description: "Interface is the host network interface name to observe (e.g. \"eth0\", \"enp1s0\")."
+                      maxLength: 15
+                      minLength: 1
+                      type: "string"
+                    parentPrefixLength:
+                      description: "ParentPrefixLength masks the observed prefix up to a shorter parent prefix\n(e.g. set 56 when the host interface receives a /64 from an ISP-delegated /56).\nIf omitted, the observed prefix length is used as-is."
+                      format: "int32"
+                      maximum: 64
+                      minimum: 1
+                      type: "integer"
+                    type:
+                      default: "Netlink"
+                      description: "Type selects the observation mechanism."
+                      enum:
+                        - "Netlink"
+                        - "RouterAdvertisement"
+                      type: "string"
+                  required:
+                    - "interface"
+                  type: "object"
+                transition:
+                  description: "PrefixTransitionSpec configures how prefix changes are drained."
+                  properties:
+                    drainDuration:
+                      default: "10m"
+                      description: "DrainDuration keeps the previous prefix active alongside the new prefix for\ngraceful draining. Set \"0s\" to disable draining and switch immediately."
+                      type: "string"
+                    maxDrainingPrefixes:
+                      default: 2
+                      description: "MaxDrainingPrefixes caps how many historical prefixes are retained simultaneously."
+                      format: "int32"
+                      maximum: 5
+                      minimum: 0
+                      type: "integer"
+                  type: "object"
+              required:
+                - "source"
+              type: "object"
+            status:
+              description: "DynamicPrefixStatus defines the observed state of DynamicPrefix."
+              properties:
+                conditions:
+                  items:
+                    description: "Condition contains details for one aspect of the current state of this API Resource."
+                    properties:
+                      lastTransitionTime:
+                        description: "lastTransitionTime is the last time the condition transitioned from one status to another.\nThis should be when the underlying condition changed.  If that is not known, then using the time when the API field changed is acceptable."
+                        format: "date-time"
+                        type: "string"
+                      message:
+                        description: "message is a human readable message indicating details about the transition.\nThis may be an empty string."
+                        maxLength: 32768
+                        type: "string"
+                      observedGeneration:
+                        description: "observedGeneration represents the .metadata.generation that the condition was set based upon.\nFor instance, if .metadata.generation is currently 12, but the .status.conditions[x].observedGeneration is 9, the condition is out of date\nwith respect to the current state of the instance."
+                        format: "int64"
+                        minimum: 0
+                        type: "integer"
+                      reason:
+                        description: "reason contains a programmatic identifier indicating the reason for the condition's last transition.\nProducers of specific condition types may define expected values and meanings for this field,\nand whether the values are considered a guaranteed API.\nThe value should be a CamelCase string.\nThis field may not be empty."
+                        maxLength: 1024
+                        minLength: 1
+                        pattern: "^[A-Za-z]([A-Za-z0-9_,:]*[A-Za-z0-9_])?$"
+                        type: "string"
+                      status:
+                        description: "status of the condition, one of True, False, Unknown."
+                        enum:
+                          - "True"
+                          - "False"
+                          - "Unknown"
+                        type: "string"
+                      type:
+                        description: "type of condition in CamelCase or in foo.example.com/CamelCase."
+                        maxLength: 316
+                        pattern: "^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*/)?(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])$"
+                        type: "string"
+                    required:
+                      - "lastTransitionTime"
+                      - "message"
+                      - "reason"
+                      - "status"
+                      - "type"
+                    type: "object"
+                  type: "array"
+                  x-kubernetes-list-map-keys:
+                    - "type"
+                  x-kubernetes-list-type: "map"
+                currentPrefix:
+                  description: "CurrentPrefix is the canonical IPv6 prefix string (e.g. \"240b:10:abcd:1200::/56\")."
+                  type: "string"
+                drainingCount:
+                  format: "int32"
+                  type: "integer"
+                drainingPrefixes:
+                  items:
+                    description: "DrainingPrefix is a previously active prefix that is still served until it expires."
+                    properties:
+                      deprecatedAt:
+                        description: "DeprecatedAt is when the prefix stopped being the active prefix."
+                        format: "date-time"
+                        type: "string"
+                      expiresAt:
+                        description: "ExpiresAt is when the prefix may be removed from the targets."
+                        format: "date-time"
+                        type: "string"
+                      prefix:
+                        description: "Prefix is the canonical IPv6 prefix string."
+                        type: "string"
+                    required:
+                      - "deprecatedAt"
+                      - "expiresAt"
+                      - "prefix"
+                    type: "object"
+                  type: "array"
+                lastChangedTime:
+                  format: "date-time"
+                  type: "string"
+                observedGeneration:
+                  format: "int64"
+                  type: "integer"
+              type: "object"
+          required:
+            - "spec"
+          type: "object"
+      served: true
+      storage: true
+      subresources:
+        status: {}

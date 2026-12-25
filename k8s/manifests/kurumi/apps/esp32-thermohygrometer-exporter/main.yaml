@@ -118,3 +118,54 @@ spec:
         key: "esp32_thermohygrometer_exporter"
         property: "private_key_json"
       secretKey: "private_key_json"
+---
+apiVersion: "cilium.io/v2"
+kind: "CiliumNetworkPolicy"
+metadata:
+  name: "default-deny"
+  namespace: "esp32-thermohygrometer-exporter"
+spec:
+  endpointSelector: {}
+  ingress:
+    - fromEntities:
+        - "health"
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: "kube-system"
+            k8s:k8s-app: "kube-dns"
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: "UDP"
+            - port: "53"
+              protocol: "TCP"
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: "opentelemetry-collector"
+      toPorts:
+        - ports:
+            - port: "4317"
+              protocol: "TCP"
+    - toCIDR:
+        - "192.168.100.11/32"
+      toPorts:
+        - ports:
+            - port: "80"
+              protocol: "TCP"
+    - toFQDNs:
+        - matchName: "auth.walnuts.dev"
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: "TCP"
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: "envoy-gateway-system"
+            k8s:app.kubernetes.io/component: "proxy"
+            k8s:app.kubernetes.io/managed-by: "envoy-gateway"
+            k8s:app.kubernetes.io/name: "envoy"
+      toPorts:
+        - ports:
+            - port: "10443"
+              protocol: "TCP"

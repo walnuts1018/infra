@@ -499,3 +499,60 @@ spec:
     - kind: "HTTPRoute"
       name: "opencost-ui"
       group: "gateway.networking.k8s.io"
+---
+apiVersion: "cilium.io/v2"
+kind: "CiliumNetworkPolicy"
+metadata:
+  name: "default-deny"
+  namespace: "opencost"
+spec:
+  endpointSelector: {}
+  ingress:
+    - fromEntities:
+        - "health"
+    - fromEndpoints:
+        - matchLabels:
+            k8s:app.kubernetes.io/component: "proxy"
+            k8s:app.kubernetes.io/managed-by: "envoy-gateway"
+            k8s:app.kubernetes.io/name: "envoy"
+            k8s:gateway.envoyproxy.io/owning-gateway-name: "envoy-gateway"
+            k8s:io.kubernetes.pod.namespace: "envoy-gateway-system"
+      toPorts:
+        - ports:
+            - port: "9090"
+              protocol: "TCP"
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: "opentelemetry-collector"
+      toPorts:
+        - ports:
+            - port: "9003"
+              protocol: "TCP"
+            - port: "9090"
+              protocol: "TCP"
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: "kube-system"
+            k8s:k8s-app: "kube-dns"
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: "UDP"
+            - port: "53"
+              protocol: "TCP"
+    - toEntities:
+        - "kube-apiserver"
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: "TCP"
+            - port: "6443"
+              protocol: "TCP"
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: "victoria-metrics"
+      toPorts:
+        - ports:
+            - port: "8481"
+              protocol: "TCP"

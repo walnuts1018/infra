@@ -736,3 +736,44 @@ spec:
             requests:
               cpu: "100m"
               memory: "128Mi"
+---
+apiVersion: "cilium.io/v2"
+kind: "CiliumNetworkPolicy"
+metadata:
+  name: "default-deny"
+  namespace: "strimzi-system"
+spec:
+  endpointSelector: {}
+  ingress:
+    - fromEntities:
+        - "health"
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: "kube-system"
+            k8s:k8s-app: "kube-dns"
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: "UDP"
+            - port: "53"
+              protocol: "TCP"
+    - toEntities:
+        - "kube-apiserver"
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: "TCP"
+            - port: "6443"
+              protocol: "TCP"
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: "tempo"
+            k8s:strimzi.io/component-type: "kafka"
+            k8s:strimzi.io/kind: "Kafka"
+      toPorts:
+        - ports:
+            - port: "9090"
+              protocol: "TCP"
+            - port: "9091"
+              protocol: "TCP"

@@ -292,8 +292,12 @@ spec:
   ingress:
     - from:
         - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: "picca"
+            matchExpressions:
+              - key: "kubernetes.io/metadata.name"
+                operator: "In"
+                values:
+                  - "picca"
+                  - "picca-dev"
           podSelector:
             matchExpressions:
               - key: "app.kubernetes.io/name"
@@ -302,6 +306,9 @@ spec:
                   - "picca-apiserver"
                   - "picca-embedding-worker"
                   - "picca-index-commit-worker"
+                  - "picca-dev-apiserver"
+                  - "picca-dev-embedding-worker"
+                  - "picca-dev-index-commit-worker"
       ports:
         - port: 6334
           protocol: "TCP"
@@ -334,3 +341,25 @@ spec:
       app.kubernetes.io/name: "qdrant"
   policyTypes:
     - "Ingress"
+---
+apiVersion: "cilium.io/v2"
+kind: "CiliumNetworkPolicy"
+metadata:
+  name: "default-deny"
+  namespace: "qdrant"
+spec:
+  endpointSelector: {}
+  ingress:
+    - fromEntities:
+        - "health"
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: "kube-system"
+            k8s:k8s-app: "kube-dns"
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: "UDP"
+            - port: "53"
+              protocol: "TCP"

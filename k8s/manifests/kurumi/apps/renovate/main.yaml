@@ -139,6 +139,10 @@ spec:
   jobTemplate:
     spec:
       template:
+        metadata:
+          labels:
+            app: "renovate"
+            app.kubernetes.io/name: "renovate"
         spec:
           containers:
             - env:
@@ -183,10 +187,10 @@ spec:
               name: "renovate"
               resources:
                 limits:
-                  cpu: "1.5"
+                  cpu: "1500m"
                   memory: "8Gi"
                 requests:
-                  cpu: "1"
+                  cpu: "1250m"
                   memory: "2Gi"
               securityContext:
                 capabilities:
@@ -220,6 +224,15 @@ spec:
                   name: "scripts"
                   readOnly: true
           restartPolicy: "Never"
+          affinity:
+            nodeAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                nodeSelectorTerms:
+                  - matchExpressions:
+                      - key: "kubernetes.io/hostname"
+                        operator: "NotIn"
+                        values:
+                          - "lemon"
           securityContext:
             fsGroup: 12021
             fsGroupChangePolicy: "OnRootMismatch"
@@ -238,4 +251,4 @@ spec:
             - configMap:
                 name: "renovate-scripts-b52e1d"
               name: "scripts"
-  schedule: "*/5 * * * *"
+  schedule: "*/30 * * * *"

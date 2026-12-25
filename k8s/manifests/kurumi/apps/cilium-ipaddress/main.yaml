@@ -229,6 +229,8 @@ spec:
               protocol: "TCP"
             - port: "7979"
               protocol: "TCP"
+            - port: "9090"
+              protocol: "TCP"
 ---
 apiVersion: "cilium.io/v2"
 kind: "CiliumClusterwideNetworkPolicy"
@@ -291,7 +293,7 @@ specs:
           operator: "NotIn"
           values:
             - "kube-system"
-            - "ipv6-pd-sync"
+            - "ipv6-prefix-operator"
             - "monitoring"
             - "opentelemetry-collector"
     enableDefaultDeny:
@@ -447,39 +449,571 @@ specs:
   - endpointSelector:
       matchExpressions:
         - key: "k8s:io.kubernetes.pod.namespace"
-          operator: "In"
+          operator: "NotIn"
           values:
+            - "argocd"
+            - "argo-workflows"
             - "arc-runners"
-            - "coder-workspaces"
-            - "default"
-            - "dependency-track"
-            - "fitbit-manager"
-            - "horse"
-            - "ipu"
-            - "mcl-website"
-            - "netbird"
-            - "oekaki-dengon-game"
-            - "penpot"
-            - "qdrant"
-            - "renovate"
-            - "samba"
-            - "sandbox"
-            - "stalwart"
-            - "visual-regression-tracker"
-            - "walnuts-dev"
-            - "webtop"
+            - "arc-systems"
+            - "cert-manager"
+            - "cilium-system"
+            - "cloudnative-pg"
+            - "databases"
+            - "envoy-gateway-system"
+            - "external-dns-cloudflare"
+            - "external-dns-coredns"
+            - "external-secrets"
+            - "keda"
+            - "kube-system"
+            - "kube-oidc-proxy"
+            - "longhorn-system"
+            - "misskey"
+            - "monitoring"
+            - "moco-system"
+            - "nvidia-gpu-operator"
+            - "opencost"
+            - "opentelemetry-collector"
+            - "rabbitmq-operator"
+            - "reloader"
+            - "scylla-operator"
+            - "seaweedfs"
+            - "seaweedfs-operator"
+            - "strimzi-system"
+            - "terraform-runner-apps"
+            - "terraform-runner-aws-sso"
+            - "terraform-runner-cloudflare"
+            - "terraform-runner-google-cloud"
+            - "terraform-runner-horse"
+            - "terraform-runner-mcp-platform"
+            - "terraform-runner-netbird"
+            - "terraform-runner-seaweedfs"
+            - "terraform-runner-seaweedfs-biscuit"
+            - "terraform-runner-stalwart"
+            - "terraform-runner-zitadel"
+            - "terraform"
+            - "trivy-system"
+            - "valkey-operator-system"
+            - "victoria-metrics"
+            - "topolvm-system"
+            - "local-path-storage"
+            - "opentelemetry-operator-system"
+            - "clickhouse-operator-system"
+            - "tidb-operator"
+            - "elasticsearch"
+            - "velero"
+            - "onepassword"
+            - "tempo"
+        - key: "k8s:workflows.argoproj.io/workflow"
+          operator: "DoesNotExist"
     enableDefaultDeny:
       egress: false
     egressDeny:
       - toEntities:
-          - "host"
-          - "remote-node"
           - "kube-apiserver"
         toPorts:
           - ports:
               - port: "6443"
                 protocol: "TCP"
               - port: "443"
+                protocol: "TCP"
+              - port: "16443"
+                protocol: "TCP"
+      - toEntities:
+          - "host"
+          - "remote-node"
+        toPorts:
+          - ports:
+              - port: "6443"
+                protocol: "TCP"
+              - port: "16443"
+                protocol: "TCP"
+      - toCIDR:
+          - "192.168.0.17/32"
+        toPorts:
+          - ports:
+              - port: "6443"
+                protocol: "TCP"
+              - port: "16443"
+                protocol: "TCP"
+  - endpointSelector:
+      matchLabels:
+        k8s:io.kubernetes.pod.namespace: "agr"
+      matchExpressions:
+        - key: "k8s:io.cilium.k8s.policy.serviceaccount"
+          operator: "NotIn"
+          values:
+            - "agr-app-service"
+            - "agr-verify"
+            - "agr-workflow-executor"
+        - key: "k8s:workflows.argoproj.io/workflow"
+          operator: "DoesNotExist"
+    enableDefaultDeny:
+      egress: false
+    egressDeny:
+      - toEntities:
+          - "kube-apiserver"
+        toPorts:
+          - ports:
+              - port: "6443"
+                protocol: "TCP"
+              - port: "443"
+                protocol: "TCP"
+              - port: "16443"
+                protocol: "TCP"
+      - toEntities:
+          - "host"
+          - "remote-node"
+        toPorts:
+          - ports:
+              - port: "6443"
+                protocol: "TCP"
+              - port: "16443"
+                protocol: "TCP"
+      - toCIDR:
+          - "192.168.0.17/32"
+        toPorts:
+          - ports:
+              - port: "6443"
+                protocol: "TCP"
+              - port: "16443"
+                protocol: "TCP"
+  - endpointSelector:
+      matchLabels:
+        k8s:io.kubernetes.pod.namespace: "coder"
+      matchExpressions:
+        - key: "k8s:io.cilium.k8s.policy.serviceaccount"
+          operator: "NotIn"
+          values:
+            - "coder"
+        - key: "k8s:workflows.argoproj.io/workflow"
+          operator: "DoesNotExist"
+    enableDefaultDeny:
+      egress: false
+    egressDeny:
+      - toEntities:
+          - "kube-apiserver"
+        toPorts:
+          - ports:
+              - port: "6443"
+                protocol: "TCP"
+              - port: "443"
+                protocol: "TCP"
+              - port: "16443"
+                protocol: "TCP"
+      - toEntities:
+          - "host"
+          - "remote-node"
+        toPorts:
+          - ports:
+              - port: "6443"
+                protocol: "TCP"
+              - port: "16443"
+                protocol: "TCP"
+      - toCIDR:
+          - "192.168.0.17/32"
+        toPorts:
+          - ports:
+              - port: "6443"
+                protocol: "TCP"
+              - port: "16443"
+                protocol: "TCP"
+  - endpointSelector:
+      matchLabels:
+        k8s:io.kubernetes.pod.namespace: "maps"
+      matchExpressions:
+        - key: "k8s:io.cilium.k8s.policy.serviceaccount"
+          operator: "NotIn"
+          values:
+            - "maps-updater"
+        - key: "k8s:workflows.argoproj.io/workflow"
+          operator: "DoesNotExist"
+    enableDefaultDeny:
+      egress: false
+    egressDeny:
+      - toEntities:
+          - "kube-apiserver"
+        toPorts:
+          - ports:
+              - port: "6443"
+                protocol: "TCP"
+              - port: "443"
+                protocol: "TCP"
+              - port: "16443"
+                protocol: "TCP"
+      - toEntities:
+          - "host"
+          - "remote-node"
+        toPorts:
+          - ports:
+              - port: "6443"
+                protocol: "TCP"
+              - port: "16443"
+                protocol: "TCP"
+      - toCIDR:
+          - "192.168.0.17/32"
+        toPorts:
+          - ports:
+              - port: "6443"
+                protocol: "TCP"
+              - port: "16443"
+                protocol: "TCP"
+  - endpointSelector:
+      matchLabels:
+        k8s:io.kubernetes.pod.namespace: "netbox"
+      matchExpressions:
+        - key: "k8s:io.cilium.k8s.policy.serviceaccount"
+          operator: "NotIn"
+          values:
+            - "netbox"
+        - key: "k8s:workflows.argoproj.io/workflow"
+          operator: "DoesNotExist"
+    enableDefaultDeny:
+      egress: false
+    egressDeny:
+      - toEntities:
+          - "kube-apiserver"
+        toPorts:
+          - ports:
+              - port: "6443"
+                protocol: "TCP"
+              - port: "443"
+                protocol: "TCP"
+              - port: "16443"
+                protocol: "TCP"
+      - toEntities:
+          - "host"
+          - "remote-node"
+        toPorts:
+          - ports:
+              - port: "6443"
+                protocol: "TCP"
+              - port: "16443"
+                protocol: "TCP"
+      - toCIDR:
+          - "192.168.0.17/32"
+        toPorts:
+          - ports:
+              - port: "6443"
+                protocol: "TCP"
+              - port: "16443"
+                protocol: "TCP"
+  - endpointSelector:
+      matchLabels:
+        k8s:io.kubernetes.pod.namespace: "picca"
+      matchExpressions:
+        - key: "k8s:io.cilium.k8s.policy.serviceaccount"
+          operator: "NotIn"
+          values:
+            - "picca-scylla-secret-reader"
+        - key: "k8s:workflows.argoproj.io/workflow"
+          operator: "DoesNotExist"
+    enableDefaultDeny:
+      egress: false
+    egressDeny:
+      - toEntities:
+          - "kube-apiserver"
+        toPorts:
+          - ports:
+              - port: "6443"
+                protocol: "TCP"
+              - port: "443"
+                protocol: "TCP"
+              - port: "16443"
+                protocol: "TCP"
+      - toEntities:
+          - "host"
+          - "remote-node"
+        toPorts:
+          - ports:
+              - port: "6443"
+                protocol: "TCP"
+              - port: "16443"
+                protocol: "TCP"
+      - toCIDR:
+          - "192.168.0.17/32"
+        toPorts:
+          - ports:
+              - port: "6443"
+                protocol: "TCP"
+              - port: "16443"
+                protocol: "TCP"
+  - endpointSelector:
+      matchLabels:
+        k8s:io.kubernetes.pod.namespace: "picca-dev"
+      matchExpressions:
+        - key: "k8s:io.cilium.k8s.policy.serviceaccount"
+          operator: "NotIn"
+          values:
+            - "picca-dev-scylla-secret-reader"
+        - key: "k8s:workflows.argoproj.io/workflow"
+          operator: "DoesNotExist"
+    enableDefaultDeny:
+      egress: false
+    egressDeny:
+      - toEntities:
+          - "kube-apiserver"
+        toPorts:
+          - ports:
+              - port: "6443"
+                protocol: "TCP"
+              - port: "443"
+                protocol: "TCP"
+              - port: "16443"
+                protocol: "TCP"
+      - toEntities:
+          - "host"
+          - "remote-node"
+        toPorts:
+          - ports:
+              - port: "6443"
+                protocol: "TCP"
+              - port: "16443"
+                protocol: "TCP"
+      - toCIDR:
+          - "192.168.0.17/32"
+        toPorts:
+          - ports:
+              - port: "6443"
+                protocol: "TCP"
+              - port: "16443"
+                protocol: "TCP"
+  - endpointSelector:
+      matchLabels:
+        k8s:io.kubernetes.pod.namespace: "prfexample"
+      matchExpressions:
+        - key: "k8s:io.cilium.k8s.policy.serviceaccount"
+          operator: "NotIn"
+          values:
+            - "prfexample-scylla-secret-reader"
+        - key: "k8s:workflows.argoproj.io/workflow"
+          operator: "DoesNotExist"
+    enableDefaultDeny:
+      egress: false
+    egressDeny:
+      - toEntities:
+          - "kube-apiserver"
+        toPorts:
+          - ports:
+              - port: "6443"
+                protocol: "TCP"
+              - port: "443"
+                protocol: "TCP"
+              - port: "16443"
+                protocol: "TCP"
+      - toEntities:
+          - "host"
+          - "remote-node"
+        toPorts:
+          - ports:
+              - port: "6443"
+                protocol: "TCP"
+              - port: "16443"
+                protocol: "TCP"
+      - toCIDR:
+          - "192.168.0.17/32"
+        toPorts:
+          - ports:
+              - port: "6443"
+                protocol: "TCP"
+              - port: "16443"
+                protocol: "TCP"
+  - endpointSelector:
+      matchLabels:
+        k8s:io.kubernetes.pod.namespace: "pyroscope"
+      matchExpressions:
+        - key: "k8s:io.cilium.k8s.policy.serviceaccount"
+          operator: "NotIn"
+          values:
+            - "pyroscope"
+        - key: "k8s:workflows.argoproj.io/workflow"
+          operator: "DoesNotExist"
+    enableDefaultDeny:
+      egress: false
+    egressDeny:
+      - toEntities:
+          - "kube-apiserver"
+        toPorts:
+          - ports:
+              - port: "6443"
+                protocol: "TCP"
+              - port: "443"
+                protocol: "TCP"
+              - port: "16443"
+                protocol: "TCP"
+      - toEntities:
+          - "host"
+          - "remote-node"
+        toPorts:
+          - ports:
+              - port: "6443"
+                protocol: "TCP"
+              - port: "16443"
+                protocol: "TCP"
+      - toCIDR:
+          - "192.168.0.17/32"
+        toPorts:
+          - ports:
+              - port: "6443"
+                protocol: "TCP"
+              - port: "16443"
+                protocol: "TCP"
+  - endpointSelector:
+      matchLabels:
+        k8s:io.kubernetes.pod.namespace: "walnuk"
+      matchExpressions:
+        - key: "k8s:io.cilium.k8s.policy.serviceaccount"
+          operator: "NotIn"
+          values:
+            - "walnuk-scylla-secret-reader"
+        - key: "k8s:workflows.argoproj.io/workflow"
+          operator: "DoesNotExist"
+    enableDefaultDeny:
+      egress: false
+    egressDeny:
+      - toEntities:
+          - "kube-apiserver"
+        toPorts:
+          - ports:
+              - port: "6443"
+                protocol: "TCP"
+              - port: "443"
+                protocol: "TCP"
+              - port: "16443"
+                protocol: "TCP"
+      - toEntities:
+          - "host"
+          - "remote-node"
+        toPorts:
+          - ports:
+              - port: "6443"
+                protocol: "TCP"
+              - port: "16443"
+                protocol: "TCP"
+      - toCIDR:
+          - "192.168.0.17/32"
+        toPorts:
+          - ports:
+              - port: "6443"
+                protocol: "TCP"
+              - port: "16443"
+                protocol: "TCP"
+  - endpointSelector:
+      matchLabels:
+        k8s:io.kubernetes.pod.namespace: "onepassword"
+      matchExpressions:
+        - key: "k8s:io.cilium.k8s.policy.serviceaccount"
+          operator: "NotIn"
+          values:
+            - "onepassword-connect-operator"
+        - key: "k8s:workflows.argoproj.io/workflow"
+          operator: "DoesNotExist"
+    enableDefaultDeny:
+      egress: false
+    egressDeny:
+      - toEntities:
+          - "kube-apiserver"
+        toPorts:
+          - ports:
+              - port: "6443"
+                protocol: "TCP"
+              - port: "443"
+                protocol: "TCP"
+              - port: "16443"
+                protocol: "TCP"
+      - toEntities:
+          - "host"
+          - "remote-node"
+        toPorts:
+          - ports:
+              - port: "6443"
+                protocol: "TCP"
+              - port: "16443"
+                protocol: "TCP"
+      - toCIDR:
+          - "192.168.0.17/32"
+        toPorts:
+          - ports:
+              - port: "6443"
+                protocol: "TCP"
+              - port: "16443"
+                protocol: "TCP"
+  - endpointSelector:
+      matchLabels:
+        k8s:io.kubernetes.pod.namespace: "tempo"
+      matchExpressions:
+        - key: "k8s:io.cilium.k8s.policy.serviceaccount"
+          operator: "NotIn"
+          values:
+            - "tempo-kafka-entity-operator"
+        - key: "k8s:workflows.argoproj.io/workflow"
+          operator: "DoesNotExist"
+    enableDefaultDeny:
+      egress: false
+    egressDeny:
+      - toEntities:
+          - "kube-apiserver"
+        toPorts:
+          - ports:
+              - port: "6443"
+                protocol: "TCP"
+              - port: "443"
+                protocol: "TCP"
+              - port: "16443"
+                protocol: "TCP"
+      - toEntities:
+          - "host"
+          - "remote-node"
+        toPorts:
+          - ports:
+              - port: "6443"
+                protocol: "TCP"
+              - port: "16443"
+                protocol: "TCP"
+      - toCIDR:
+          - "192.168.0.17/32"
+        toPorts:
+          - ports:
+              - port: "6443"
+                protocol: "TCP"
+              - port: "16443"
+                protocol: "TCP"
+  - endpointSelector:
+      matchLabels:
+        k8s:io.kubernetes.pod.namespace: "seaweedfs"
+      matchExpressions:
+        - key: "k8s:app.kubernetes.io/component"
+          operator: "NotIn"
+          values:
+            - "s3"
+    enableDefaultDeny:
+      egress: false
+    egressDeny:
+      - toEntities:
+          - "kube-apiserver"
+        toPorts:
+          - ports:
+              - port: "6443"
+                protocol: "TCP"
+              - port: "443"
+                protocol: "TCP"
+              - port: "16443"
+                protocol: "TCP"
+      - toEntities:
+          - "host"
+          - "remote-node"
+        toPorts:
+          - ports:
+              - port: "6443"
+                protocol: "TCP"
+              - port: "16443"
+                protocol: "TCP"
+      - toCIDR:
+          - "192.168.0.17/32"
+        toPorts:
+          - ports:
+              - port: "6443"
+                protocol: "TCP"
+              - port: "16443"
                 protocol: "TCP"
   - endpointSelector:
       matchLabels:
@@ -493,12 +1027,29 @@ specs:
       egress: false
     egressDeny:
       - toEntities:
-          - "host"
-          - "remote-node"
           - "kube-apiserver"
         toPorts:
           - ports:
               - port: "6443"
                 protocol: "TCP"
               - port: "443"
+                protocol: "TCP"
+              - port: "16443"
+                protocol: "TCP"
+      - toEntities:
+          - "host"
+          - "remote-node"
+        toPorts:
+          - ports:
+              - port: "6443"
+                protocol: "TCP"
+              - port: "16443"
+                protocol: "TCP"
+      - toCIDR:
+          - "192.168.0.17/32"
+        toPorts:
+          - ports:
+              - port: "6443"
+                protocol: "TCP"
+              - port: "16443"
                 protocol: "TCP"

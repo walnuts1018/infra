@@ -439,6 +439,34 @@ spec:
         - name: "stalwart"
           port: 993
 ---
+apiVersion: "cilium.io/v2"
+kind: "CiliumClusterwideNetworkPolicy"
+metadata:
+  name: "stalwart-valkey"
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:valkey.io/cluster: "stalwart-valkey"
+      k8s:io.kubernetes.pod.namespace: "stalwart"
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: "stalwart"
+      toPorts:
+        - ports:
+            - port: "6379"
+              protocol: "TCP"
+            - port: "16379"
+              protocol: "TCP"
+    - fromEndpoints:
+        - matchLabels:
+            k8s:app.kubernetes.io/name: "stalwart"
+            k8s:io.kubernetes.pod.namespace: "stalwart"
+      toPorts:
+        - ports:
+            - port: "6379"
+              protocol: "TCP"
+---
 apiVersion: "v1"
 kind: "ConfigMap"
 data:

@@ -397,11 +397,14 @@ spec:
               cpu: "500m"
               memory: "512Mi"
             requests:
-              cpu: "50m"
-              memory: "128Mi"
+              cpu: "25m"
+              memory: "64Mi"
           volumeMounts:
             - name: "userpass-passwd"
               mountPath: "/app/config/creds"
+              readOnly: true
+            - name: "redis-tls"
+              mountPath: "/app/config/redis-tls"
               readOnly: true
       volumes:
         - name: "userpass-passwd"
@@ -411,6 +414,12 @@ spec:
               - key: "credentials"
                 path: "userpass.creds"
             optional: true
+        - name: "redis-tls"
+          secret:
+            secretName: "argocd-redis-tls"
+            items:
+              - key: "ca.crt"
+                path: "ca.crt"
 ---
 apiVersion: "v1"
 kind: "Service"
@@ -494,7 +503,7 @@ data:
   agent.server.port: "30443"
   agent.metrics.port: "8181"
   agent.healthz.port: "8002"
-  agent.redis.address: "valkey-argocd-valkey.argocd.svc.cluster.local:6379"
+  agent.redis.address: "argocd-redis.argocd.svc.cluster.local:6379"
   agent.redis.username: ""
   agent.keep-alive.interval: "50s"
   agent.heartbeat.interval: ""
@@ -510,8 +519,8 @@ data:
   agent.allowed-namespaces: "argocd"
   agent.tls.insecure-plaintext: "false"
   agent.label-selector: "argocd-agent=true"
-  agent.redis.tls.enabled: "false"
-  agent.redis.tls.ca-path: ""
+  agent.redis.tls.enabled: "true"
+  agent.redis.tls.ca-path: "/app/config/redis-tls/ca.crt"
   agent.redis.tls.insecure: "false"
   agent.spire.socket-path: ""
   agent.spire.auth-method: ""

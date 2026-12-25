@@ -568,7 +568,7 @@ spec:
       cpu: "500m"
     requests:
       cpu: "100m"
-      memory: "150Mi"
+      memory: "384Mi"
   securityContext:
     runAsGroup: 0
     runAsUser: 0
@@ -1529,6 +1529,14 @@ spec:
       ports:
         - port: 5514
           protocol: "UDP"
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/instance: "opentelemetry-collector.prometheus"
+              app.kubernetes.io/name: "prometheus-collector"
+      ports:
+        - port: 8888
+          protocol: "TCP"
   podSelector:
     matchLabels:
       app.kubernetes.io/component: "opentelemetry-collector"

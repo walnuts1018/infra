@@ -35258,6 +35258,7 @@ spec:
         app.kubernetes.io/component: "principal"
         app.kubernetes.io/instance: "argocd-agent-principal"
       annotations:
+        configmap.reloader.stakater.com/reload: "argocd-agent-principal-identity,argocd-agent-principal-params"
         secret.reloader.stakater.com/reload: "argocd-agent-principal-tls,argocd-agent-resource-proxy-tls,argocd-redis-proxy-tls,argocd-redis-tls"
     spec:
       serviceAccountName: "argocd-agent-principal"
@@ -35892,12 +35893,12 @@ data:
   principal.resource-proxy.secret-name: "argocd-agent-resource-proxy-tls"
   principal.resource-proxy.tls.cert-path: ""
   principal.resource-proxy.tls.key-path: ""
-  principal.resource-proxy.ca.secret-name: "argocd-agent-ca"
+  principal.resource-proxy.ca.secret-name: "argocd-agent-resource-ca"
   principal.resource-proxy.ca.path: ""
   principal.jwt.allow-generate: "false"
   principal.jwt.secret-name: "argocd-agent-jwt"
   principal.jwt.key-path: ""
-  principal.auth: "mtls:CN=([^.,]+)$"
+  principal.auth: "mtls:^CN=([^.]+)$"
   principal.websocket.enable: "false"
   principal.redis.compression.type: "gzip"
   principal.resource-proxy.enable: "true"

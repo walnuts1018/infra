@@ -325,7 +325,7 @@ metadata:
     app.kubernetes.io/managed-by: "Helm"
     app.kubernetes.io/part-of: "argo-workflows"
 data:
-  config: "executor:\n  imagePullPolicy: IfNotPresent\n  resources:\n    limits:\n      cpu: 100m\n      ephemeral-storage: 256Mi\n      memory: 128Mi\n    requests:\n      cpu: 50m\n      ephemeral-storage: 64Mi\n      memory: 64Mi\nmetricsConfig:\n  enabled: true\n  path: /metrics\n  port: 9090\n  ignoreErrors: false\n  secure: false\npersistence:\n  archive: true\n  archiveTTL: 90d\n  nodeStatusOffLoad: true\n  postgresql:\n    database: argo_workflows\n    host: postgresql-default-rw.databases.svc.cluster.local\n    passwordSecret:\n      key: password\n      name: argo-workflows-postgres-config\n    port: 5432\n    tableName: argo_workflows\n    userNameSecret:\n      key: username\n      name: argo-workflows-postgres-config\nworkflowDefaults:\n  spec:\n    podGC:\n      strategy: OnWorkflowCompletion\n    ttlStrategy:\n      secondsAfterCompletion: 604800\nsso:\n  issuer: https://auth.walnuts.dev\n  clientId:\n    name: argo-workflows-sso\n    key: client-id\n  clientSecret:\n    name: argo-workflows-sso\n    key: client-secret\n  redirectUrl: \"https://argoworkflows.walnuts.dev/oauth2/callback\"\n  rbac:\n    enabled: true\n  scopes:\n    - openid\n    - profile\n    - email\n  sessionExpiry: 24h\nnodeEvents:\n  enabled: true\nworkflowEvents:\n  enabled: true\nfailedPodRestart:\n  enabled: false\n  maxRestarts: 3\n"
+  config: "executor:\n  imagePullPolicy: IfNotPresent\n  resources:\n    limits:\n      cpu: 100m\n      ephemeral-storage: 256Mi\n      memory: 128Mi\n    requests:\n      cpu: 50m\n      ephemeral-storage: 64Mi\n      memory: 64Mi\n  securityContext:\n    allowPrivilegeEscalation: false\n    capabilities:\n      drop:\n      - ALL\n    runAsGroup: 8737\n    runAsNonRoot: true\n    runAsUser: 8737\n    seccompProfile:\n      type: RuntimeDefault\nmetricsConfig:\n  enabled: true\n  path: /metrics\n  port: 9090\n  ignoreErrors: false\n  secure: false\npersistence:\n  archive: true\n  archiveTTL: 90d\n  nodeStatusOffLoad: true\n  postgresql:\n    database: argo_workflows\n    host: postgresql-default-rw.databases.svc.cluster.local\n    passwordSecret:\n      key: password\n      name: argo-workflows-postgres-config\n    port: 5432\n    tableName: argo_workflows\n    userNameSecret:\n      key: username\n      name: argo-workflows-postgres-config\nworkflowDefaults:\n  spec:\n    podGC:\n      strategy: OnWorkflowCompletion\n    ttlStrategy:\n      secondsAfterCompletion: 604800\nsso:\n  issuer: https://auth.walnuts.dev\n  clientId:\n    name: argo-workflows-sso\n    key: client-id\n  clientSecret:\n    name: argo-workflows-sso\n    key: client-secret\n  redirectUrl: \"https://argoworkflows.walnuts.dev/oauth2/callback\"\n  rbac:\n    enabled: true\n  scopes:\n    - openid\n    - profile\n    - email\n  sessionExpiry: 24h\nnodeEvents:\n  enabled: true\nworkflowEvents:\n  enabled: true\nfailedPodRestart:\n  enabled: false\n  maxRestarts: 3\n"
 ---
 apiVersion: "rbac.authorization.k8s.io/v1"
 kind: "ClusterRoleBinding"
@@ -734,7 +734,7 @@ spec:
         app.kubernetes.io/part-of: "argo-workflows"
         app.kubernetes.io/version: "v4.1.7"
       annotations:
-        checksum/cm: "f4600e8cdb448cbead6d04c4db2e3b42455b68790a1d578b62eeec0b959759c9"
+        checksum/cm: "a765b6c39c45c95a2d7cd615e234090e81d119dc6917ec5504132eb3b93b240d"
     spec:
       serviceAccountName: "argo-workflows-server"
       containers:
@@ -937,10 +937,52 @@ spec:
         - ports:
             - port: "443"
               protocol: "TCP"
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: "envoy-gateway-system"
+            k8s:app.kubernetes.io/component: "proxy"
+            k8s:app.kubernetes.io/managed-by: "envoy-gateway"
+            k8s:app.kubernetes.io/name: "envoy"
+      toPorts:
+        - ports:
+            - port: "10443"
+              protocol: "TCP"
   endpointSelector:
     matchLabels:
       k8s:app.kubernetes.io/component: "server"
       k8s:io.kubernetes.pod.namespace: "argo-workflows"
+---
+apiVersion: "networking.k8s.io/v1"
+kind: "NetworkPolicy"
+metadata:
+  name: "argo-workflows-controller-apiserver-egress"
+  namespace: "argo-workflows"
+spec:
+  egress:
+    - ports:
+        - port: 443
+          protocol: "TCP"
+        - port: 6443
+          protocol: "TCP"
+      to:
+        - ipBlock:
+            cidr: "10.96.0.1/32"
+        - ipBlock:
+            cidr: "192.168.0.19/32"
+        - ipBlock:
+            cidr: "192.168.0.25/32"
+        - ipBlock:
+            cidr: "192.168.0.26/32"
+  podSelector:
+    matchExpressions:
+      - key: "app.kubernetes.io/component"
+        operator: "In"
+        values:
+          - "crds"
+          - "server"
+          - "workflow-controller"
+  policyTypes:
+    - "Egress"
 ---
 apiVersion: "networking.k8s.io/v1"
 kind: "NetworkPolicy"

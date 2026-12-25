@@ -1,0 +1,245 @@
+apiVersion: "apps/v1"
+kind: "Deployment"
+metadata:
+  name: "ipv6-prefix-operator"
+  labels:
+    app.kubernetes.io/name: "ipv6-prefix-operator"
+    app.kubernetes.io/instance: "ipv6-prefix-operator"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: "ipv6-prefix-operator"
+      app.kubernetes.io/instance: "ipv6-prefix-operator"
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: "ipv6-prefix-operator"
+        app.kubernetes.io/instance: "ipv6-prefix-operator"
+    spec:
+      serviceAccountName: "ipv6-prefix-operator"
+      securityContext:
+        runAsNonRoot: true
+      hostNetwork: true
+      dnsPolicy: "ClusterFirstWithHostNet"
+      containers:
+        - name: "manager"
+          image: "ghcr.io/walnuts1018/ipv6-prefix-operator/manager:v0.1.1"
+          imagePullPolicy: "IfNotPresent"
+          command:
+            - "/manager"
+          args:
+            - "--leader-elect"
+            - "--health-probe-bind-address=:8081"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - "ALL"
+          resources:
+            limits:
+              cpu: "500m"
+              memory: "128Mi"
+            requests:
+              cpu: "10m"
+              memory: "64Mi"
+          env:
+            - name: "OTEL_METRICS_EXPORTER"
+              value: "none"
+          livenessProbe:
+            httpGet:
+              path: "/healthz"
+              port: 8081
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          readinessProbe:
+            httpGet:
+              path: "/readyz"
+              port: 8081
+            initialDelaySeconds: 5
+            periodSeconds: 10
+      nodeSelector:
+        kubernetes.io/hostname: "cake"
+---
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRole"
+metadata:
+  name: "ipv6-prefix-operator-manager-role"
+  labels:
+    app.kubernetes.io/name: "ipv6-prefix-operator"
+    app.kubernetes.io/instance: "ipv6-prefix-operator"
+rules:
+  - apiGroups:
+      - "cilium.io"
+    resources:
+      - "ciliumcidrgroups"
+      - "ciliumloadbalancerippools"
+    verbs:
+      - "create"
+      - "delete"
+      - "get"
+      - "list"
+      - "patch"
+      - "update"
+      - "watch"
+  - apiGroups:
+      - "metallb.io"
+    resources:
+      - "ipaddresspools"
+    verbs:
+      - "create"
+      - "delete"
+      - "get"
+      - "list"
+      - "patch"
+      - "update"
+      - "watch"
+  - apiGroups:
+      - "prefix.walnuts.dev"
+    resources:
+      - "dynamicippools"
+      - "dynamicprefixes"
+    verbs:
+      - "create"
+      - "delete"
+      - "get"
+      - "list"
+      - "patch"
+      - "update"
+      - "watch"
+  - apiGroups:
+      - "prefix.walnuts.dev"
+    resources:
+      - "dynamicippools/finalizers"
+      - "dynamicprefixes/finalizers"
+    verbs:
+      - "update"
+  - apiGroups:
+      - "prefix.walnuts.dev"
+    resources:
+      - "dynamicippools/status"
+      - "dynamicprefixes/status"
+    verbs:
+      - "get"
+      - "patch"
+      - "update"
+---
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRoleBinding"
+metadata:
+  name: "ipv6-prefix-operator-manager-rolebinding"
+  labels:
+    app.kubernetes.io/name: "ipv6-prefix-operator"
+    app.kubernetes.io/instance: "ipv6-prefix-operator"
+roleRef:
+  apiGroup: "rbac.authorization.k8s.io"
+  kind: "ClusterRole"
+  name: "ipv6-prefix-operator-manager-role"
+subjects:
+  - kind: "ServiceAccount"
+    name: "ipv6-prefix-operator"
+    namespace: "ipv6-prefix-operator"
+---
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "Role"
+metadata:
+  name: "ipv6-prefix-operator-leader-election-role"
+  namespace: "ipv6-prefix-operator"
+  labels:
+    app.kubernetes.io/name: "ipv6-prefix-operator"
+    app.kubernetes.io/instance: "ipv6-prefix-operator"
+rules:
+  - apiGroups:
+      - ""
+    resources:
+      - "configmaps"
+    verbs:
+      - "get"
+      - "list"
+      - "watch"
+      - "create"
+      - "update"
+      - "patch"
+      - "delete"
+  - apiGroups:
+      - "coordination.k8s.io"
+    resources:
+      - "leases"
+    verbs:
+      - "get"
+      - "list"
+      - "watch"
+      - "create"
+      - "update"
+      - "patch"
+      - "delete"
+  - apiGroups:
+      - ""
+    resources:
+      - "events"
+    verbs:
+      - "create"
+      - "patch"
+---
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "RoleBinding"
+metadata:
+  name: "ipv6-prefix-operator-leader-election-rolebinding"
+  namespace: "ipv6-prefix-operator"
+  labels:
+    app.kubernetes.io/name: "ipv6-prefix-operator"
+    app.kubernetes.io/instance: "ipv6-prefix-operator"
+roleRef:
+  apiGroup: "rbac.authorization.k8s.io"
+  kind: "Role"
+  name: "ipv6-prefix-operator-leader-election-role"
+subjects:
+  - kind: "ServiceAccount"
+    name: "ipv6-prefix-operator"
+    namespace: "ipv6-prefix-operator"
+---
+apiVersion: "v1"
+kind: "ServiceAccount"
+metadata:
+  name: "ipv6-prefix-operator"
+  labels:
+    app.kubernetes.io/name: "ipv6-prefix-operator"
+    app.kubernetes.io/instance: "ipv6-prefix-operator"
+---
+apiVersion: "prefix.walnuts.dev/v1alpha1"
+kind: "DynamicPrefix"
+metadata:
+  name: "isp-ipv6"
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  source:
+    type: "Netlink"
+    interface: "enp0s31f6"
+    parentPrefixLength: 56
+  transition:
+    drainDuration: "10m"
+    maxDrainingPrefixes: 2
+---
+apiVersion: "prefix.walnuts.dev/v1alpha1"
+kind: "DynamicIPPool"
+metadata:
+  name: "public-ipv6"
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  prefixRef:
+    name: "isp-ipv6"
+  derivation:
+    subnet:
+      subnetID: 240
+      prefixLength: 64
+  target:
+    provider: "CiliumLoadBalancerIPPool"
+    name: "public-ipv6"
+    ciliumLoadBalancerIPPool:
+      allowFirstLastIPs: "No"
+      serviceSelector:
+        matchLabels:
+          walnuts.dev/public-ipv6: "true"

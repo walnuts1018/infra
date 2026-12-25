@@ -157,3 +157,39 @@ spec:
   startingDeadlineSeconds: 21600
   successfulJobsHistoryLimit: 3
   timeZone: "Asia/Tokyo"
+---
+apiVersion: "cilium.io/v2"
+kind: "CiliumNetworkPolicy"
+metadata:
+  name: "default-deny"
+  namespace: "seaweedfs"
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:app.kubernetes.io/name: "seaweedfs-default-backup"
+  enableDefaultDeny:
+    ingress: true
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: "kube-system"
+            k8s:k8s-app: "kube-dns"
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: "UDP"
+            - port: "53"
+              protocol: "TCP"
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: "seaweedfs"
+      toPorts:
+        - ports:
+            - port: "8333"
+              protocol: "TCP"
+    - toCIDR:
+        - "192.168.16.10/32"
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: "TCP"
