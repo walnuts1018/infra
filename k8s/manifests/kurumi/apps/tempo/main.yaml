@@ -16,17 +16,20 @@ spec:
   kafka:
     config:
       auto.create.topics.enable: false
-      default.replication.factor: 3
+      default.replication.factor: 1
       message.max.bytes: 16000000
-      min.insync.replicas: 2
-      offsets.topic.replication.factor: 3
-      transaction.state.log.min.isr: 2
-      transaction.state.log.replication.factor: 3
+      min.insync.replicas: 1
+      offsets.topic.replication.factor: 1
+      transaction.state.log.min.isr: 1
+      transaction.state.log.replication.factor: 1
     listeners:
       - name: "plain"
         port: 9092
         tls: false
         type: "internal"
+    template:
+      podDisruptionBudget:
+        maxUnavailable: 1
     version: "4.3.2"
 ---
 apiVersion: "kafka.strimzi.io/v1"
@@ -38,49 +41,26 @@ metadata:
     app: "tempo-kafka"
     app.kubernetes.io/name: "tempo-kafka"
     strimzi.io/cluster: "tempo-kafka"
-  name: "tempo-kafka-controllers"
+  name: "tempo-kafka-combined"
   namespace: "tempo"
 spec:
-  replicas: 3
+  jvmOptions:
+    -Xms: "256m"
+    -Xmx: "512m"
+  replicas: 1
   resources:
     limits:
-      memory: "1Gi"
+      memory: "1536Mi"
     requests:
       cpu: "100m"
-      memory: "512Mi"
+      memory: "768Mi"
   roles:
     - "controller"
-  storage:
-    class: "longhorn"
-    deleteClaim: false
-    kraftMetadata: "shared"
-    size: "2Gi"
-    type: "persistent-claim"
----
-apiVersion: "kafka.strimzi.io/v1"
-kind: "KafkaNodePool"
-metadata:
-  annotations:
-    argocd.argoproj.io/sync-options: "SkipDryRunOnMissingResource=true"
-  labels:
-    app: "tempo-kafka"
-    app.kubernetes.io/name: "tempo-kafka"
-    strimzi.io/cluster: "tempo-kafka"
-  name: "tempo-kafka-brokers"
-  namespace: "tempo"
-spec:
-  replicas: 3
-  resources:
-    limits:
-      memory: "4Gi"
-    requests:
-      cpu: "500m"
-      memory: "2Gi"
-  roles:
     - "broker"
   storage:
     class: "longhorn"
     deleteClaim: false
+    kraftMetadata: "shared"
     size: "20Gi"
     type: "persistent-claim"
 ---
@@ -99,10 +79,10 @@ spec:
   config:
     cleanup.policy: "delete"
     max.message.bytes: "16000000"
-    min.insync.replicas: "2"
+    min.insync.replicas: "1"
     retention.ms: "86400000"
   partitions: 3
-  replicas: 3
+  replicas: 1
 ---
 apiVersion: "valkey.io/v1alpha1"
 kind: "ValkeyCluster"
@@ -575,27 +555,6 @@ spec:
                   expirationSeconds: 3600
                   path: "token"
 ---
-apiVersion: "policy/v1"
-kind: "PodDisruptionBudget"
-metadata:
-  name: "tempo-block-builder"
-  labels:
-    helm.sh/chart: "tempo-distributed-4.6.3"
-    app.kubernetes.io/name: "tempo"
-    app.kubernetes.io/instance: "tempo"
-    app.kubernetes.io/component: "block-builder"
-    app.kubernetes.io/part-of: "memberlist"
-    app.kubernetes.io/version: "3.1.2"
-    app.kubernetes.io/managed-by: "Helm"
-  namespace: "tempo"
-spec:
-  selector:
-    matchLabels:
-      app.kubernetes.io/name: "tempo"
-      app.kubernetes.io/instance: "tempo"
-      app.kubernetes.io/component: "block-builder"
-  maxUnavailable: 1
----
 apiVersion: "v1"
 kind: "Service"
 metadata:
@@ -675,7 +634,7 @@ metadata:
     app.kubernetes.io/version: "3.1.2"
     app.kubernetes.io/managed-by: "Helm"
 spec:
-  replicas: 3
+  replicas: 1
   revisionHistoryLimit: 10
   selector:
     matchLabels:
@@ -728,7 +687,7 @@ spec:
             - name: "AWS_ROLE_ARN"
               value: "arn:aws:iam::role/tempo"
             - name: "GOMEMLIMIT"
-              value: "1740MiB"
+              value: "870MiB"
             - name: "GOGC"
               value: "80"
           livenessProbe:
@@ -745,10 +704,10 @@ spec:
             timeoutSeconds: 1
           resources:
             limits:
-              memory: "2Gi"
+              memory: "1Gi"
             requests:
-              cpu: "50m"
-              memory: "256Mi"
+              cpu: "20m"
+              memory: "96Mi"
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
@@ -858,6 +817,7 @@ metadata:
     app.kubernetes.io/managed-by: "Helm"
 spec:
   minReadySeconds: 10
+  replicas: 1
   revisionHistoryLimit: 10
   selector:
     matchLabels:
@@ -1010,54 +970,6 @@ spec:
                   expirationSeconds: 3600
                   path: "token"
 ---
-apiVersion: "autoscaling/v2"
-kind: "HorizontalPodAutoscaler"
-metadata:
-  name: "tempo-distributor"
-  namespace: "tempo"
-  labels:
-    helm.sh/chart: "tempo-distributed-4.6.3"
-    app.kubernetes.io/name: "tempo"
-    app.kubernetes.io/instance: "tempo"
-    app.kubernetes.io/component: "distributor"
-    app.kubernetes.io/version: "3.1.2"
-    app.kubernetes.io/managed-by: "Helm"
-spec:
-  scaleTargetRef:
-    apiVersion: "apps/v1"
-    kind: "Deployment"
-    name: "tempo-distributor"
-  minReplicas: 1
-  maxReplicas: 3
-  metrics:
-    - type: "Resource"
-      resource:
-        name: "cpu"
-        target:
-          type: "Utilization"
-          averageUtilization: 100
----
-apiVersion: "policy/v1"
-kind: "PodDisruptionBudget"
-metadata:
-  name: "tempo-distributor"
-  namespace: "tempo"
-  labels:
-    helm.sh/chart: "tempo-distributed-4.6.3"
-    app.kubernetes.io/name: "tempo"
-    app.kubernetes.io/instance: "tempo"
-    app.kubernetes.io/component: "distributor"
-    app.kubernetes.io/part-of: "memberlist"
-    app.kubernetes.io/version: "3.1.2"
-    app.kubernetes.io/managed-by: "Helm"
-spec:
-  selector:
-    matchLabels:
-      app.kubernetes.io/name: "tempo"
-      app.kubernetes.io/instance: "tempo"
-      app.kubernetes.io/component: "distributor"
-  maxUnavailable: 1
----
 apiVersion: "v1"
 kind: "Service"
 metadata:
@@ -1204,6 +1116,7 @@ metadata:
     app.kubernetes.io/managed-by: "Helm"
 spec:
   minReadySeconds: 10
+  replicas: 1
   revisionHistoryLimit: 10
   selector:
     matchLabels:
@@ -1319,33 +1232,6 @@ spec:
         - name: "docker-entrypoint-d-override"
           emptyDir: {}
 ---
-apiVersion: "autoscaling/v2"
-kind: "HorizontalPodAutoscaler"
-metadata:
-  name: "tempo-gateway"
-  namespace: "tempo"
-  labels:
-    helm.sh/chart: "tempo-distributed-4.6.3"
-    app.kubernetes.io/name: "tempo"
-    app.kubernetes.io/instance: "tempo"
-    app.kubernetes.io/component: "gateway"
-    app.kubernetes.io/version: "3.1.2"
-    app.kubernetes.io/managed-by: "Helm"
-spec:
-  scaleTargetRef:
-    apiVersion: "apps/v1"
-    kind: "Deployment"
-    name: "tempo-gateway"
-  minReplicas: 1
-  maxReplicas: 3
-  metrics:
-    - type: "Resource"
-      resource:
-        name: "cpu"
-        target:
-          type: "Utilization"
-          averageUtilization: 100
----
 apiVersion: "v1"
 kind: "Service"
 metadata:
@@ -1406,27 +1292,6 @@ spec:
     app.kubernetes.io/name: "tempo"
     app.kubernetes.io/instance: "tempo"
     app.kubernetes.io/part-of: "memberlist"
----
-apiVersion: "policy/v1"
-kind: "PodDisruptionBudget"
-metadata:
-  name: "tempo-live-store"
-  labels:
-    helm.sh/chart: "tempo-distributed-4.6.3"
-    app.kubernetes.io/name: "tempo"
-    app.kubernetes.io/instance: "tempo"
-    app.kubernetes.io/component: "live-store"
-    app.kubernetes.io/part-of: "memberlist"
-    app.kubernetes.io/version: "3.1.2"
-    app.kubernetes.io/managed-by: "Helm"
-  namespace: "tempo"
-spec:
-  selector:
-    matchLabels:
-      app.kubernetes.io/name: "tempo"
-      app.kubernetes.io/instance: "tempo"
-      app.kubernetes.io/component: "live-store"
-  maxUnavailable: 1
 ---
 apiVersion: "v1"
 kind: "Service"
@@ -1507,7 +1372,7 @@ metadata:
     app.kubernetes.io/version: "3.1.2"
     app.kubernetes.io/managed-by: "Helm"
 spec:
-  replicas: 3
+  replicas: 1
   revisionHistoryLimit: 10
   selector:
     matchLabels:
@@ -1560,7 +1425,7 @@ spec:
             - name: "AWS_ROLE_ARN"
               value: "arn:aws:iam::role/tempo"
             - name: "GOMEMLIMIT"
-              value: "1740MiB"
+              value: "870MiB"
             - name: "GOGC"
               value: "80"
           livenessProbe:
@@ -1577,10 +1442,10 @@ spec:
             timeoutSeconds: 1
           resources:
             limits:
-              memory: "2Gi"
+              memory: "1Gi"
             requests:
-              cpu: "50m"
-              memory: "256Mi"
+              cpu: "30m"
+              memory: "160Mi"
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
@@ -1661,6 +1526,7 @@ metadata:
     app.kubernetes.io/managed-by: "Helm"
 spec:
   minReadySeconds: 10
+  replicas: 1
   revisionHistoryLimit: 10
   selector:
     matchLabels:
@@ -1807,33 +1673,6 @@ spec:
                   expirationSeconds: 3600
                   path: "token"
 ---
-apiVersion: "autoscaling/v2"
-kind: "HorizontalPodAutoscaler"
-metadata:
-  name: "tempo-querier"
-  namespace: "tempo"
-  labels:
-    helm.sh/chart: "tempo-distributed-4.6.3"
-    app.kubernetes.io/name: "tempo"
-    app.kubernetes.io/instance: "tempo"
-    app.kubernetes.io/component: "querier"
-    app.kubernetes.io/version: "3.1.2"
-    app.kubernetes.io/managed-by: "Helm"
-spec:
-  scaleTargetRef:
-    apiVersion: "apps/v1"
-    kind: "Deployment"
-    name: "tempo-querier"
-  minReplicas: 1
-  maxReplicas: 3
-  metrics:
-    - type: "Resource"
-      resource:
-        name: "cpu"
-        target:
-          type: "Utilization"
-          averageUtilization: 100
----
 apiVersion: "v1"
 kind: "Service"
 metadata:
@@ -1915,6 +1754,7 @@ metadata:
     app.kubernetes.io/managed-by: "Helm"
 spec:
   minReadySeconds: 10
+  replicas: 1
   revisionHistoryLimit: 10
   selector:
     matchLabels:
@@ -2064,33 +1904,6 @@ spec:
                   audience: "sts.seaweedfs.com"
                   expirationSeconds: 3600
                   path: "token"
----
-apiVersion: "autoscaling/v2"
-kind: "HorizontalPodAutoscaler"
-metadata:
-  name: "tempo-query-frontend"
-  namespace: "tempo"
-  labels:
-    helm.sh/chart: "tempo-distributed-4.6.3"
-    app.kubernetes.io/name: "tempo"
-    app.kubernetes.io/instance: "tempo"
-    app.kubernetes.io/component: "query-frontend"
-    app.kubernetes.io/version: "3.1.2"
-    app.kubernetes.io/managed-by: "Helm"
-spec:
-  scaleTargetRef:
-    apiVersion: "apps/v1"
-    kind: "Deployment"
-    name: "tempo-query-frontend"
-  minReplicas: 1
-  maxReplicas: 3
-  metrics:
-    - type: "Resource"
-      resource:
-        name: "cpu"
-        target:
-          type: "Utilization"
-          averageUtilization: 100
 ---
 apiVersion: "v1"
 kind: "Service"

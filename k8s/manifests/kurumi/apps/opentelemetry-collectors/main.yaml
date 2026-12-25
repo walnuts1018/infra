@@ -109,7 +109,7 @@ spec:
         tls:
           insecure: true
       prometheus_remote_write/victoriametrics:
-        endpoint: "http://vmagent-victoria-metrics-agent.victoria-metrics.svc.cluster.local:8429/api/v1/write"
+        endpoint: "http://vm-short-victoria-metrics-cluster-vminsert.victoria-metrics.svc.cluster.local:8480/insert/0/prometheus/api/v1/write"
         resource_to_telemetry_conversion:
           enabled: true
         timeout: "30s"
@@ -344,7 +344,7 @@ spec:
         tls:
           insecure: true
       prometheus_remote_write/victoriametrics:
-        endpoint: "http://vmagent-victoria-metrics-agent.victoria-metrics.svc.cluster.local:8429/api/v1/write"
+        endpoint: "http://vm-short-victoria-metrics-cluster-vminsert.victoria-metrics.svc.cluster.local:8480/insert/0/prometheus/api/v1/write"
         resource_to_telemetry_conversion:
           enabled: true
         timeout: "30s"
@@ -621,7 +621,7 @@ spec:
         tls:
           insecure: true
       prometheus_remote_write/victoriametrics:
-        endpoint: "http://vmagent-victoria-metrics-agent.victoria-metrics.svc.cluster.local:8429/api/v1/write"
+        endpoint: "http://vm-short-victoria-metrics-cluster-vminsert.victoria-metrics.svc.cluster.local:8480/insert/0/prometheus/api/v1/write"
         resource_to_telemetry_conversion:
           enabled: true
         timeout: "30s"
@@ -897,7 +897,7 @@ spec:
         tls:
           insecure: true
       prometheus_remote_write/victoriametrics:
-        endpoint: "http://vmagent-victoria-metrics-agent.victoria-metrics.svc.cluster.local:8429/api/v1/write"
+        endpoint: "http://vm-short-victoria-metrics-cluster-vminsert.victoria-metrics.svc.cluster.local:8480/insert/0/prometheus/api/v1/write"
         resource_to_telemetry_conversion:
           enabled: false
         timeout: "30s"
@@ -1132,7 +1132,7 @@ spec:
         tls:
           insecure: true
       prometheus_remote_write/victoriametrics:
-        endpoint: "http://vmagent-victoria-metrics-agent.victoria-metrics.svc.cluster.local:8429/api/v1/write"
+        endpoint: "http://vm-short-victoria-metrics-cluster-vminsert.victoria-metrics.svc.cluster.local:8480/insert/0/prometheus/api/v1/write"
         resource_to_telemetry_conversion:
           enabled: true
         timeout: "30s"
@@ -1293,7 +1293,7 @@ spec:
         - ipBlock:
             cidr: "192.168.0.1/32"
     - ports:
-        - port: 8429
+        - port: 8480
           protocol: "TCP"
       to:
         - namespaceSelector:
@@ -1301,8 +1301,9 @@ spec:
               kubernetes.io/metadata.name: "victoria-metrics"
           podSelector:
             matchLabels:
-              app.kubernetes.io/instance: "vmagent"
-              app.kubernetes.io/name: "victoria-metrics-agent"
+              app: "vminsert"
+              app.kubernetes.io/instance: "vm-short"
+              app.kubernetes.io/name: "victoria-metrics-cluster"
     - ports:
         - port: 8080
           protocol: "TCP"
