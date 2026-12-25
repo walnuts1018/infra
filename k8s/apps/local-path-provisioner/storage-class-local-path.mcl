@@ -1,0 +1,13 @@
+emit resource "storage.k8s.io/v1/StorageClass":
+  metadata:
+    name: "local-path"
+    annotations:
+      "argocd.argoproj.io/sync-options": "Prune=confirm,Delete=confirm"
+  provisioner: "rancher.io/local-path"
+  reclaimPolicy: "Delete"
+  volumeBindingMode: "WaitForFirstConsumer"
+  allowedTopologies:
+    - matchLabelExpressions:
+        - key: "storage.walnuts.dev/fast"
+          values:
+            - "true"

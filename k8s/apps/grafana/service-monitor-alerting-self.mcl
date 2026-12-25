@@ -1,0 +1,15 @@
+import "./app.mcl" as app
+
+emit resource "monitoring.coreos.com/v1/ServiceMonitor":
+  metadata:
+    name: "grafana-alerting-self"
+    namespace: app.namespace
+  spec:
+    endpoints:
+      - interval: "30s"
+        path: "/metrics"
+        port: "service"
+    selector:
+      matchLabels:
+        "app.kubernetes.io/instance": "grafana"
+        "app.kubernetes.io/name": "grafana"

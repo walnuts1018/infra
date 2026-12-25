@@ -1,0 +1,78 @@
+import "./app.mcl" as app
+
+# pyroscopeはプロファイルの保存先S3と、プロファイルを送るクラスタ内クライアントだけと通信する。
+emit resource "cilium.io/v2/CiliumNetworkPolicy":
+  metadata:
+    name: "default-deny"
+    namespace: app.namespace
+  spec:
+    endpointSelector: {}
+    ingress:
+      - fromEntities:
+          - "health"
+      - fromEndpoints:
+          - matchLabels:
+              "k8s:app.kubernetes.io/component": "all"
+              "k8s:app.kubernetes.io/instance": "pyroscope"
+              "k8s:app.kubernetes.io/name": "pyroscope"
+              "k8s:io.kubernetes.pod.namespace": "pyroscope"
+        toPorts:
+          - ports:
+              - port: "9095"
+                protocol: "TCP"
+              - port: "9099"
+                protocol: "TCP"
+              - port: "7946"
+                protocol: "TCP"
+      - fromEndpoints:
+          - matchLabels:
+              "k8s:io.kubernetes.pod.namespace": "opentelemetry-collector"
+              "k8s:app.kubernetes.io/component": "opentelemetry-collector"
+              "k8s:app.kubernetes.io/instance": "opentelemetry-collector.prometheus"
+        toPorts:
+          - ports:
+              - port: "4040"
+                protocol: "TCP"
+    egress:
+      - toEndpoints:
+          - matchLabels:
+              "k8s:io.kubernetes.pod.namespace": "kube-system"
+              "k8s:k8s-app": "kube-dns"
+        toPorts:
+          - ports:
+              - port: "53"
+                protocol: "UDP"
+              - port: "53"
+                protocol: "TCP"
+      - toEntities:
+          - "kube-apiserver"
+        toPorts:
+          - ports:
+              - port: "443"
+                protocol: "TCP"
+              - port: "6443"
+                protocol: "TCP"
+      - toEndpoints:
+          - matchLabels:
+              "k8s:io.kubernetes.pod.namespace": "pyroscope"
+              "k8s:app.kubernetes.io/component": "all"
+              "k8s:app.kubernetes.io/instance": "pyroscope"
+              "k8s:app.kubernetes.io/name": "pyroscope"
+        toPorts:
+          - ports:
+              - port: "9095"
+                protocol: "TCP"
+              - port: "9099"
+                protocol: "TCP"
+              - port: "7946"
+                protocol: "TCP"
+      - toEndpoints:
+          - matchLabels:
+              "k8s:io.kubernetes.pod.namespace": "seaweedfs"
+              "k8s:app.kubernetes.io/component": "s3"
+              "k8s:app.kubernetes.io/instance": "seaweedfs-default"
+              "k8s:app.kubernetes.io/name": "seaweedfs"
+        toPorts:
+          - ports:
+              - port: "8333"
+                protocol: "TCP"

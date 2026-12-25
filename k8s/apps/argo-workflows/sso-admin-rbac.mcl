@@ -1,0 +1,77 @@
+import "./app.mcl" as app
+
+emit resource "v1/ServiceAccount":
+  metadata:
+    name: "argo-workflows-sso-admin"
+    namespace: app.namespace
+    annotations:
+      "workflows.argoproj.io/rbac-rule": "sub == '237477703714865517'"
+      "workflows.argoproj.io/rbac-rule-precedence": "1"
+  automountServiceAccountToken: false
+
+emit resource "v1/Secret":
+  metadata:
+    name: "argo-workflows-sso-admin.service-account-token"
+    namespace: app.namespace
+    annotations:
+      "kubernetes.io/service-account.name": "argo-workflows-sso-admin"
+  type: "kubernetes.io/service-account-token"
+
+emit resource "rbac.authorization.k8s.io/v1/ClusterRole":
+  metadata:
+    name: "argo-workflows-sso-admin"
+  rules:
+    - apiGroups:
+        - "argoproj.io"
+      resources:
+        - "workflows"
+        - "workflows/finalizers"
+        - "workfloweventbindings"
+        - "workflowtemplates"
+        - "workflowtemplates/finalizers"
+        - "cronworkflows"
+        - "cronworkflows/finalizers"
+        - "clusterworkflowtemplates"
+        - "clusterworkflowtemplates/finalizers"
+        - "workflowtasksets"
+        - "workflowtaskresults"
+        - "workflowartifactgctasks"
+      verbs:
+        - "get"
+        - "list"
+        - "watch"
+        - "create"
+        - "update"
+        - "patch"
+        - "delete"
+    - apiGroups:
+        - ""
+      resources:
+        - "events"
+        - "pods"
+        - "pods/log"
+      verbs:
+        - "get"
+        - "list"
+        - "watch"
+    - apiGroups:
+        - ""
+      resources:
+        - "configmaps"
+        - "namespaces"
+      verbs:
+        - "get"
+        - "list"
+        - "watch"
+
+emit resource "rbac.authorization.k8s.io/v1/ClusterRoleBinding":
+  metadata:
+    name: "argo-workflows-sso-admin"
+  roleRef:
+    kind: "ClusterRole"
+    name: "argo-workflows-sso-admin"
+    apiGroup: "rbac.authorization.k8s.io"
+  subjects:
+    - kind: "ServiceAccount"
+      name: "argo-workflows-sso-admin"
+      namespace: app.namespace

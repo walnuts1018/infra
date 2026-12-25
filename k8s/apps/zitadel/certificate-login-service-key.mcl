@@ -1,0 +1,18 @@
+import "./app.mcl" as app
+
+emit resource "cert-manager.io/v1/Certificate":
+  metadata:
+    name: "zitadel-login-service-key"
+    namespace: app.namespace
+  spec:
+    commonName: "login-service"
+    duration: "87600h"
+    issuerRef:
+      kind: "ClusterIssuer"
+      name: "selfsigned"
+      group: "cert-manager.io"
+    privateKey:
+      algorithm: "RSA"
+      rotationPolicy: "Never"
+      size: 2048
+    secretName: "zitadel-login-service-key"

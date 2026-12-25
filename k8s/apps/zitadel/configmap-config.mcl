@@ -1,0 +1,12 @@
+import text "./config/config.yaml" as configConfigConfigYaml
+import "./app.mcl" as app
+
+emit resource "v1/ConfigMap":
+  metadata:
+    name: "zitadel-config"
+    namespace: app.namespace
+    labels:
+      app: "zitadel"
+      "app.kubernetes.io/name": "zitadel"
+  data:
+    "config.yaml": configConfigConfigYaml

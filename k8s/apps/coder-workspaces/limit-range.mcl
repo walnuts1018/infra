@@ -1,0 +1,21 @@
+import "./app.mcl" as app
+
+emit resource "v1/LimitRange":
+  metadata:
+    name: "coder-workspaces"
+    namespace: app.namespace
+  spec:
+    limits:
+      - default:
+          cpu: "100m"
+          memory: "128Mi"
+        defaultRequest:
+          cpu: "50m"
+          memory: "64Mi"
+        max:
+          cpu: "8"
+          memory: "16Gi"
+        type: "Container"
+      - max:
+          storage: "128Gi"
+        type: "PersistentVolumeClaim"

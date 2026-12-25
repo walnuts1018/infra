@@ -1,0 +1,9 @@
+emit resource "v1/ConfigMap":
+  data:
+    "config.json": "{\n  \"nodePathMap\": [\n    {\n      \"node\": \"DEFAULT_PATH_FOR_NON_LISTED_NODES\",\n      \"paths\": [\"/opt/local-path-provisioner\"]\n    },\n    {\n      \"node\": \"rusk\",\n      \"paths\": []\n    }\n  ]\n}"
+    "helperPod.yaml": "apiVersion: v1\nkind: Pod\nmetadata:\n  name: helper-pod\nspec:\n  priorityClassName: system-node-critical\n  tolerations:\n    - key: node.kubernetes.io/disk-pressure\n      operator: Exists\n      effect: NoSchedule\n  containers:\n  - name: helper-pod\n    image: busybox\n    imagePullPolicy: IfNotPresent"
+    setup: "#!/bin/sh\nset -eu\nmkdir -m 0777 -p \"$VOL_DIR\""
+    teardown: "#!/bin/sh\nset -eu\nrm -rf \"$VOL_DIR\""
+  metadata:
+    name: "local-path-config"
+    namespace: "local-path-storage"
