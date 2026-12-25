@@ -1,7 +1,6 @@
 import "../../components/security.mcl" as security
 import "./mcp.mcl" as mcp
-
-param namespace: String
+import "./app.mcl" as app
 
 let apiName = "horse-api"
 let webName = "horse-web"
@@ -11,7 +10,7 @@ let webImage = "ghcr.io/walnuts1018/horse-web:v0.0.2095@sha256:b28f32f7a15655c24
 emit resource "apps/v1/Deployment":
   metadata:
     name: apiName
-    namespace: namespace
+    namespace: app.namespace
     labels:
       app: apiName
       "app.kubernetes.io/name": apiName
@@ -189,7 +188,7 @@ emit resource "apps/v1/Deployment":
 emit resource "apps/v1/Deployment":
   metadata:
     name: webName
-    namespace: namespace
+    namespace: app.namespace
     labels:
       app: webName
       "app.kubernetes.io/name": webName

@@ -1,8 +1,8 @@
-param namespace: String
+import "./app.mcl" as app
 
 emit resource "external-secrets.io/v1/ExternalSecret":
   metadata:
-    namespace: namespace
+    namespace: app.namespace
     name: "ipu-6e9593"
     annotations:
       "argocd.argoproj.io/sync-wave": "-2"
@@ -29,4 +29,4 @@ emit resource "external-secrets.io/v1/ExternalSecret":
 emit resource "v1/Secret":
   metadata:
     name: "ipu-s3-credentials"
-    namespace: namespace
+    namespace: app.namespace

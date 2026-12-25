@@ -26,9 +26,9 @@ wait_condition() {
   return 1
 }
 k get nodes -o wide
-mcl render k8s/clusters/berry/namespaces/main.mcl --parameter 'cluster="berry"' |
+mcl render k8s/clusters/berry/namespaces --parameter 'cluster="berry"' |
   k apply --server-side --field-manager=argocd-controller -f -
-mcl render k8s/clusters/berry/cert-manager/main.mcl --parameter 'cluster="berry"' --operation create --output-dir "$workdir/cert-manager"
+mcl render k8s/clusters/berry/cert-manager --parameter 'cluster="berry"' --operation create --output-dir "$workdir/cert-manager"
 test ! -s "$workdir/cert-manager/before.yaml"
 test ! -s "$workdir/cert-manager/after.yaml"
 if [ -s "$workdir/cert-manager/bootstrap.yaml" ]; then
@@ -80,7 +80,7 @@ wait_condition Established 120 crd/certificates.cert-manager.io crd/issuers.cert
 )
 k apply --server-side --field-manager=argocd-controller -f k8s/bootstrap/berry/certificates.yaml
 wait_condition Ready 300 -f k8s/bootstrap/berry/certificates.yaml
-mcl render k8s/clusters/berry/argocd/main.mcl --parameter 'cluster="berry"' --operation create --output-dir "$workdir/argocd"
+mcl render k8s/clusters/berry/argocd --parameter 'cluster="berry"' --operation create --output-dir "$workdir/argocd"
 test ! -s "$workdir/argocd/before.yaml"
 test ! -s "$workdir/argocd/after.yaml"
 if [ -s "$workdir/argocd/bootstrap.yaml" ]; then

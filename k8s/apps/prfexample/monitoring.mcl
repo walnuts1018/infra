@@ -1,9 +1,9 @@
-param namespace: String
+import "./app.mcl" as app
 
 emit resource "keda.sh/v1alpha1/ScaledObject":
   metadata:
     name: "prfexample"
-    namespace: namespace
+    namespace: app.namespace
     labels:
       app: "prfexample"
       "app.kubernetes.io/name": "prfexample"
@@ -28,7 +28,7 @@ emit resource "keda.sh/v1alpha1/ScaledObject":
 emit resource "autoscaling.k8s.io/v1/VerticalPodAutoscaler":
   metadata:
     name: "prfexample"
-    namespace: namespace
+    namespace: app.namespace
     labels:
       app: "prfexample"
       "app.kubernetes.io/name": "prfexample"

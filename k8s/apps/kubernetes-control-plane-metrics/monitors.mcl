@@ -1,4 +1,4 @@
-param namespace: String
+import "./app.mcl" as app
 
 fn servicemonitorApiserver(namespace: String) -> Map<String, Any>:
   resource "monitoring.coreos.com/v1/ServiceMonitor":
@@ -7,7 +7,7 @@ fn servicemonitorApiserver(namespace: String) -> Map<String, Any>:
         app: "kubernetes-control-plane-metrics"
         "app.kubernetes.io/name": "kubernetes-control-plane-metrics"
       name: "kube-apiserver"
-      namespace: namespace
+      namespace: app.namespace
     spec:
       endpoints:
         - authorization:
@@ -47,7 +47,7 @@ fn servicemonitorControllerManager(namespace: String) -> Map<String, Any>:
         app: "kubernetes-control-plane-metrics"
         "app.kubernetes.io/name": "kubernetes-control-plane-metrics"
       name: "kube-controller-manager"
-      namespace: namespace
+      namespace: app.namespace
     spec:
       endpoints:
         - authorization:
@@ -79,7 +79,7 @@ fn servicemonitorCoredns(namespace: String) -> Map<String, Any>:
         app: "kubernetes-control-plane-metrics"
         "app.kubernetes.io/name": "kubernetes-control-plane-metrics"
       name: "kubernetes-coredns"
-      namespace: namespace
+      namespace: app.namespace
     spec:
       endpoints:
         - authorization:
@@ -104,7 +104,7 @@ fn servicemonitorEtcd(namespace: String) -> Map<String, Any>:
         app: "kubernetes-control-plane-metrics"
         "app.kubernetes.io/name": "kubernetes-control-plane-metrics"
       name: "kube-etcd"
-      namespace: namespace
+      namespace: app.namespace
     spec:
       endpoints:
         - authorization:
@@ -129,7 +129,7 @@ fn servicemonitorKubelet(namespace: String) -> Map<String, Any>:
         app: "kubernetes-control-plane-metrics"
         "app.kubernetes.io/name": "kubernetes-control-plane-metrics"
       name: "kubelet"
-      namespace: namespace
+      namespace: app.namespace
     spec:
       endpoints:
         - authorization:
@@ -264,7 +264,7 @@ fn servicemonitorScheduler(namespace: String) -> Map<String, Any>:
         app: "kubernetes-control-plane-metrics"
         "app.kubernetes.io/name": "kubernetes-control-plane-metrics"
       name: "kube-scheduler"
-      namespace: namespace
+      namespace: app.namespace
     spec:
       endpoints:
         - authorization:
@@ -289,14 +289,14 @@ fn servicemonitorScheduler(namespace: String) -> Map<String, Any>:
           app: "kube-scheduler-metrics-proxy"
       serviceDiscoveryRole: "EndpointSlice"
 
-emit servicemonitorApiserver(namespace)
+emit servicemonitorApiserver(app.namespace)
 
-emit servicemonitorControllerManager(namespace)
+emit servicemonitorControllerManager(app.namespace)
 
-emit servicemonitorCoredns(namespace)
+emit servicemonitorCoredns(app.namespace)
 
-emit servicemonitorEtcd(namespace)
+emit servicemonitorEtcd(app.namespace)
 
-emit servicemonitorKubelet(namespace)
+emit servicemonitorKubelet(app.namespace)
 
-emit servicemonitorScheduler(namespace)
+emit servicemonitorScheduler(app.namespace)

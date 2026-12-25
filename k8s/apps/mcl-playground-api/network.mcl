@@ -1,9 +1,9 @@
-param namespace: String
+import "./app.mcl" as app
 
 emit resource "networking.k8s.io/v1/NetworkPolicy":
   metadata:
     name: "mcl-playground-api-egress"
-    namespace: namespace
+    namespace: app.namespace
   spec:
     egress:
       - ports:
@@ -58,7 +58,7 @@ emit resource "networking.k8s.io/v1/NetworkPolicy":
 emit resource "networking.k8s.io/v1/NetworkPolicy":
   metadata:
     name: "mcl-playground-api-ingress"
-    namespace: namespace
+    namespace: app.namespace
   spec:
     ingress:
       - from:
@@ -90,7 +90,7 @@ emit resource "networking.k8s.io/v1/NetworkPolicy":
 emit resource "seaweed.seaweedfs.com/v1/S3PolicyBinding":
   metadata:
     name: "mcl-playground"
-    namespace: namespace
+    namespace: app.namespace
   spec:
     policyRef:
       name: "mcl-playground-access-key"
@@ -105,7 +105,7 @@ emit resource "seaweed.seaweedfs.com/v1/S3PolicyBinding":
 emit resource "v1/Service":
   metadata:
     name: "mcl-playground-api"
-    namespace: namespace
+    namespace: app.namespace
     labels:
       app: "mcl-playground-api"
       "app.kubernetes.io/name": "mcl-playground-api"

@@ -1,9 +1,9 @@
-param namespace: String
+import "./app.mcl" as app
 
 emit resource "gateway.envoyproxy.io/v1alpha1/ClientTrafficPolicy":
   metadata:
     name: "enable-http3"
-    namespace: namespace
+    namespace: app.namespace
   spec:
     headers:
       lateResponseHeaders:
@@ -28,7 +28,7 @@ emit resource "gateway.envoyproxy.io/v1alpha1/ClientTrafficPolicy":
 emit resource "gateway.networking.k8s.io/v1/Gateway":
   metadata:
     name: "envoy-gateway"
-    namespace: namespace
+    namespace: app.namespace
   spec:
     gatewayClassName: "envoy-gateway"
     listeners:
@@ -177,13 +177,13 @@ emit resource "gateway.networking.k8s.io/v1/GatewayClass":
     parametersRef:
       kind: "EnvoyProxy"
       name: "custom-config"
-      namespace: namespace
+      namespace: app.namespace
       group: "gateway.envoyproxy.io"
 
 emit resource "gateway.networking.k8s.io/v1/Gateway":
   metadata:
     name: "envoy-gateway-internal"
-    namespace: namespace
+    namespace: app.namespace
     annotations:
       "external-dns-local.alpha.kubernetes.io/target": "192.168.12.137,fd7e:bc2d:5f4a:1300::137"
   spec:

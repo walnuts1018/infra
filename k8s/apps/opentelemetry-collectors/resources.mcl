@@ -1,10 +1,10 @@
-param namespace: String
+import "./app.mcl" as app
 
 fn servicemonitorSelf(namespace: String) -> Map<String, Any>:
   resource "monitoring.coreos.com/v1/ServiceMonitor":
     metadata:
       name: "otel-collector-self"
-      namespace: namespace
+      namespace: app.namespace
     spec:
       endpoints:
         - interval: "30s"
@@ -19,7 +19,7 @@ fn servicemonitorTargetallocator(namespace: String) -> Map<String, Any>:
   resource "monitoring.coreos.com/v1/ServiceMonitor":
     metadata:
       name: "otel-targetallocator-self"
-      namespace: namespace
+      namespace: app.namespace
     spec:
       endpoints:
         - interval: "30s"
@@ -29,6 +29,6 @@ fn servicemonitorTargetallocator(namespace: String) -> Map<String, Any>:
         matchLabels:
           "app.kubernetes.io/name": "prometheus-targetallocator"
 
-emit servicemonitorSelf(namespace)
+emit servicemonitorSelf(app.namespace)
 
-emit servicemonitorTargetallocator(namespace)
+emit servicemonitorTargetallocator(app.namespace)

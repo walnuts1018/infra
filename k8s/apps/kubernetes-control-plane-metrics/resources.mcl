@@ -1,4 +1,4 @@
-param namespace: String
+import "./app.mcl" as app
 
 fn scraperClusterRoleBinding(namespace: String) -> Map<String, Any>:
   resource "rbac.authorization.k8s.io/v1/ClusterRoleBinding":
@@ -11,7 +11,7 @@ fn scraperClusterRoleBinding(namespace: String) -> Map<String, Any>:
     subjects:
       - kind: "ServiceAccount"
         name: "kubernetes-control-plane-metrics-scraper"
-        namespace: namespace
+        namespace: app.namespace
 
 let scraperClusterRole = resource "rbac.authorization.k8s.io/v1/ClusterRole":
   metadata:
@@ -34,7 +34,7 @@ fn scraperServiceAccount(namespace: String) -> Map<String, Any>:
     automountServiceAccountToken: false
     metadata:
       name: "kubernetes-control-plane-metrics-scraper"
-      namespace: namespace
+      namespace: app.namespace
 
 fn scraperTokenSecret(namespace: String) -> Map<String, Any>:
   resource "v1/Secret":
@@ -42,14 +42,14 @@ fn scraperTokenSecret(namespace: String) -> Map<String, Any>:
       annotations:
         "kubernetes.io/service-account.name": "kubernetes-control-plane-metrics-scraper"
       name: "kubernetes-control-plane-metrics-scrape-token"
-      namespace: namespace
+      namespace: app.namespace
     type: "kubernetes.io/service-account-token"
 
 fn targetallocatorSecretRoleBinding(namespace: String) -> Map<String, Any>:
   resource "rbac.authorization.k8s.io/v1/RoleBinding":
     metadata:
       name: "kubernetes-control-plane-metrics-targetallocator-secret-reader"
-      namespace: namespace
+      namespace: app.namespace
     roleRef:
       apiGroup: "rbac.authorization.k8s.io"
       kind: "Role"
@@ -63,7 +63,7 @@ fn targetallocatorSecretRole(namespace: String) -> Map<String, Any>:
   resource "rbac.authorization.k8s.io/v1/Role":
     metadata:
       name: "kubernetes-control-plane-metrics-targetallocator-secret-reader"
-      namespace: namespace
+      namespace: app.namespace
     rules:
       - apiGroups:
           - ""
@@ -74,14 +74,14 @@ fn targetallocatorSecretRole(namespace: String) -> Map<String, Any>:
           - "list"
           - "watch"
 
-emit scraperClusterRoleBinding(namespace)
+emit scraperClusterRoleBinding(app.namespace)
 
 emit scraperClusterRole
 
-emit scraperServiceAccount(namespace)
+emit scraperServiceAccount(app.namespace)
 
-emit scraperTokenSecret(namespace)
+emit scraperTokenSecret(app.namespace)
 
-emit targetallocatorSecretRoleBinding(namespace)
+emit targetallocatorSecretRoleBinding(app.namespace)
 
-emit targetallocatorSecretRole(namespace)
+emit targetallocatorSecretRole(app.namespace)

@@ -1,10 +1,10 @@
 import "../../components/network.mcl" as network
-param namespace: String
+import "./app.mcl" as app
 
 let service = resource "v1/Service":
   metadata:
     name: "kube-oidc-proxy"
-    namespace: namespace
+    namespace: app.namespace
   spec:
     ports:
       - name: "https"
@@ -18,7 +18,7 @@ let service = resource "v1/Service":
 let route = resource "gateway.networking.k8s.io/v1/HTTPRoute":
   metadata:
     name: "kube-oidc-proxy"
-    namespace: namespace
+    namespace: app.namespace
   spec:
     hostnames:
       - "kurumi-oidc-proxy.local.walnuts.dev"
@@ -37,7 +37,7 @@ let route = resource "gateway.networking.k8s.io/v1/HTTPRoute":
 emit resource "gateway.networking.k8s.io/v1alpha3/BackendTLSPolicy":
   metadata:
     name: "kube-oidc-proxy"
-    namespace: namespace
+    namespace: app.namespace
   spec:
     targetRefs:
       - kind: "Service"
@@ -53,7 +53,7 @@ emit resource "gateway.networking.k8s.io/v1alpha3/BackendTLSPolicy":
 emit resource "cilium.io/v2/CiliumNetworkPolicy":
   metadata:
     name: "kube-oidc-proxy-egress"
-    namespace: namespace
+    namespace: app.namespace
   spec:
     egress:
       - toEndpoints:
@@ -89,7 +89,7 @@ emit route
 emit resource "networking.k8s.io/v1/NetworkPolicy":
   metadata:
     name: "kube-oidc-proxy"
-    namespace: namespace
+    namespace: app.namespace
   spec:
     ingress:
       - from:
@@ -115,7 +115,7 @@ emit resource "networking.k8s.io/v1/NetworkPolicy":
 emit resource "gateway.envoyproxy.io/v1alpha1/SecurityPolicy":
   metadata:
     name: ref(route).metadata.name
-    namespace: namespace
+    namespace: app.namespace
   spec:
     authorization:
       defaultAction: "Deny"

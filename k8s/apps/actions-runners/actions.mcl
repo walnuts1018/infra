@@ -1,6 +1,5 @@
 import "./values.mcl" as runnerConfig
-
-param namespace: String
+import "./app.mcl" as app
 
 let runnerHooksData = runnerConfig.runnerHooksData
 
@@ -14,14 +13,14 @@ emit resource "v1/ConfigMap":
   immutable: true
   metadata:
     name: runnerHooksConfigMapName
-    namespace: namespace
+    namespace: app.namespace
     labels: appLabels
   data: runnerHooksData
 
 emit resource "external-secrets.io/v1/ExternalSecret":
   metadata:
     name: "github-app-secret"
-    namespace: namespace
+    namespace: app.namespace
   spec:
     data:
       - remoteRef:
@@ -53,7 +52,7 @@ emit resource "external-secrets.io/v1/ExternalSecret":
 emit resource "networking.k8s.io/v1/NetworkPolicy":
   metadata:
     name: "actions-runners"
-    namespace: namespace
+    namespace: app.namespace
   spec:
     egress:
       - to:
@@ -157,7 +156,7 @@ emit resource "monitoring.coreos.com/v1/PodMonitor":
       app: "actions-runners"
       "app.kubernetes.io/name": "actions-runners"
     name: "arc-runner-set-listener"
-    namespace: namespace
+    namespace: app.namespace
   spec:
     namespaceSelector:
       matchNames:

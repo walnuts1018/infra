@@ -1,7 +1,5 @@
 import "./common.mcl" as common
-
-param namespace: String
-param cluster: String
+import "./app.mcl" as app
 
 fn clusterRoleBinding(namespace: String) -> Map<String, Any>:
   resource "rbac.authorization.k8s.io/v1/ClusterRoleBinding":
@@ -14,7 +12,7 @@ fn clusterRoleBinding(namespace: String) -> Map<String, Any>:
     subjects:
       - kind: "ServiceAccount"
         name: "otel-default-collector"
-        namespace: namespace
+        namespace: app.namespace
 
 let clusterRole = resource "rbac.authorization.k8s.io/v1/ClusterRole":
   metadata:
@@ -33,7 +31,7 @@ fn collector(clusterName: String, namespace: String) -> Map<String, Any>:
   resource "opentelemetry.io/v1beta1/OpenTelemetryCollector":
     metadata:
       name: "default"
-      namespace: namespace
+      namespace: app.namespace
     spec:
       autoscaler:
         maxReplicas: 5
@@ -172,12 +170,12 @@ fn sa(namespace: String) -> Map<String, Any>:
   resource "v1/ServiceAccount":
     metadata:
       name: "otel-default-collector"
-      namespace: namespace
+      namespace: app.namespace
 
-emit clusterRoleBinding(namespace)
+emit clusterRoleBinding(app.namespace)
 
 emit clusterRole
 
-emit collector(cluster, namespace)
+emit collector(app.cluster, app.namespace)
 
-emit sa(namespace)
+emit sa(app.namespace)

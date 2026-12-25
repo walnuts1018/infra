@@ -1,11 +1,10 @@
 import "../../components/security.mcl" as security
-
-param namespace: String
+import "./app.mcl" as app
 
 emit resource "apps/v1/Deployment":
   metadata:
     name: "penpot-valkey"
-    namespace: namespace
+    namespace: app.namespace
     labels:
       app: "penpot-valkey"
       "app.kubernetes.io/instance": "penpot"
@@ -102,7 +101,7 @@ emit resource "apps/v1/Deployment":
 emit resource "v1/Service":
   metadata:
     name: "penpot-valkey"
-    namespace: namespace
+    namespace: app.namespace
     labels:
       app: "penpot-valkey"
       "app.kubernetes.io/instance": "penpot"

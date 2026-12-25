@@ -1,9 +1,9 @@
-param namespace: String
+import "./app.mcl" as app
 
 emit resource "external-secrets.io/v1/ExternalSecret":
   metadata:
     name: "penpot-secrets"
-    namespace: namespace
+    namespace: app.namespace
   spec:
     refreshInterval: "1m"
     secretStoreRef:
@@ -53,5 +53,5 @@ emit resource "external-secrets.io/v1/ExternalSecret":
 emit resource "v1/ServiceAccount":
   metadata:
     name: "penpot"
-    namespace: namespace
+    namespace: app.namespace
   automountServiceAccountToken: false
