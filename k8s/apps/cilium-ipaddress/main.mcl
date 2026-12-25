@@ -539,6 +539,20 @@ let workloadBoundaries = resource "cilium.io/v2/CiliumClusterwideNetworkPolicy":
               - "velero"
               - "webtop"
               - "zitadel"
+              - "onepassword"
+          - key: "k8s:workflows.argoproj.io/workflow"
+            operator: "DoesNotExist"
+      enableDefaultDeny:
+        egress: false
+      egressDeny: apiPortDeny
+    - endpointSelector:
+        matchLabels:
+          "k8s:io.kubernetes.pod.namespace": "onepassword"
+        matchExpressions:
+          - key: "k8s:io.cilium.k8s.policy.serviceaccount"
+            operator: "NotIn"
+            values:
+              - "onepassword-connect-operator"
           - key: "k8s:workflows.argoproj.io/workflow"
             operator: "DoesNotExist"
       enableDefaultDeny:
