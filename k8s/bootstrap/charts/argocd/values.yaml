@@ -30,6 +30,10 @@ argo-cd:
     params:
       reposerver.plugin.tar.exclusions: "terraform/**;scripts/**;network/**;nix/**;static/**;images/**;.mise/**;.github/**;.vscode/**;*.jsonnet;*.libsonnet"
   repoServer:
+    dnsConfig:
+      options:
+        - name: ndots
+          value: "1"
     volumes:
       - name: mcl-tmp
         emptyDir:
@@ -40,8 +44,8 @@ argo-cd:
         imagePullPolicy: IfNotPresent
         command: ["/var/run/argocd/argocd-cmp-server"]
         resources:
-          requests: {cpu: 50m, memory: 128Mi}
-          limits: {cpu: 1000m, memory: 3Gi}
+          requests: {cpu: 500m, memory: 384Mi}
+          limits: {cpu: 2000m, memory: 3Gi}
         securityContext:
           runAsNonRoot: true
           runAsUser: 999
@@ -65,6 +69,6 @@ argo-cd:
           - name: MCL_CACHE_DIRECTORY
             value: /tmp/mcl-cache
           - name: GOMAXPROCS
-            value: "1"
+            value: "2"
           - name: GOMEMLIMIT
             value: "1200MiB"

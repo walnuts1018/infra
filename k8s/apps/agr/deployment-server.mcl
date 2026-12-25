@@ -18,6 +18,10 @@ emit resource "apps/v1/Deployment":
           "app.kubernetes.io/name": "agr-server"
       spec:
         automountServiceAccountToken: false
+        dnsConfig:
+          options:
+            - name: "ndots"
+              value: "1"
         containers:
           - env:
               - name: "SERVICE_LISTEN_ADDR"
@@ -82,7 +86,7 @@ emit resource "apps/v1/Deployment":
                 protocol: "TCP"
             resources:
               limits:
-                cpu: "200m"
+                cpu: "1"
                 memory: "2Gi"
               requests:
                 cpu: "50m"
