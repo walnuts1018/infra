@@ -1,5 +1,9 @@
 let datasource = "P4169E866C3094E38"
 
+let seaweedfsBackupLastSuccess = "(max(kube_cronjob_status_last_successful_time{job=\"kube-state-metrics\",exported_namespace=\"seaweedfs\",cronjob=\"seaweedfs-default-backup\"}) or vector(0))"
+
+let seaweedfsBackupLastFailure = "(max(kube_job_status_start_time{job=\"kube-state-metrics\",exported_namespace=\"seaweedfs\",job_name=~\"seaweedfs-default-backup-[0-9]+\"} and on(exported_namespace,job_name) (kube_job_failed{job=\"kube-state-metrics\",exported_namespace=\"seaweedfs\",job_name=~\"seaweedfs-default-backup-[0-9]+\",condition=\"true\"} == 1)) or vector(0))"
+
 fn alert(uid: String, title: String, severity: String, expression: String, summary: String) -> Map<String, Any>:
   uid: uid
   title: title
@@ -110,8 +114,8 @@ export let rules =
         )
         - alert(
           "biscuit-native-jobs",
-          "Object sync or Qdrant snapshot failed or missing",
+          "SeaweedFS backup failed or missing",
           "critical",
-          "(count(count by (namespace,cronjob) (kube_cronjob_status_last_successful_time{namespace=~\"qdrant|seaweedfs\",cronjob=~\"biscuit-(qdrant-backup|s3-.+)\"})) != bool 9) + (time() - min(kube_cronjob_status_last_successful_time{namespace=~\"qdrant|seaweedfs\",cronjob=~\"biscuit-(qdrant-backup|s3-.+)\"}) > bool 129600) + (max(kube_job_status_failed{namespace=~\"qdrant|seaweedfs\",job_name=~\"biscuit-(qdrant-backup|s3-.+)-[0-9]+\"} and on(namespace,job_name) (time() - kube_job_status_start_time < 7200)) > bool 0 or vector(0))",
-          "Inspect daily object jobs and Qdrant export/check/cleanup. Do not bypass delete limits or disable versioning.",
+          "(time() - " + seaweedfsBackupLastSuccess + " > bool 129600) + (" + seaweedfsBackupLastFailure + " > bool " + seaweedfsBackupLastSuccess + ")",
+          "Check the seaweedfs-default-backup Job conditions and rclone logs. The alert fires after a failed Job newer than the last success or after 36h without a successful backup.",
         )
