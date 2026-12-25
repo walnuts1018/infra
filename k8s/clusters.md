@@ -128,4 +128,4 @@
 - ネットワークは有線`eth0`(`bcmgenet`、1GbE)と無線`wlan0`(`brcmfmac`、未使用)で、固定アドレスは`192.168.110.14/24`と`fd7e:bc2d:5f4a:110::14/64`です。
 - `kubelet`の予約は`system-reserved=cpu=300m,memory=512Mi`、`kube-reserved=cpu=200m,memory=256Mi`です。
 - `k3s`では`traefik`、`servicelb`、`metrics-server`、`local-storage`を無効化しており、StorageClassはありません。
-- `nftables`とNixOSファイアウォールにより、SSH(`22`)、API(`6443`)、およびArgo CD principal等のNodePort(`30443`、`30444`、`30445`)へのアクセス元IPを制限しています。
+- `nftables`とNixOSファイアウォールにより、SSH(`22`)、API(`6443`)、およびArgo CD principal等のNodePort(`30443`、`30444`、`30445`、`30446`)へのアクセス元IPを制限しています。

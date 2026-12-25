@@ -395,7 +395,27 @@ firewall {
                         address "192.168.110.14/32"
                     }
                 }
-                                rule 300 {
+                rule 260 {
+                    action "accept"
+                    description "kurumi to berry argocd-agent/ui/metrics/webhook"
+                    destination {
+                        address "192.168.110.14"
+                        port "30443,30444,30445,30446"
+                    }
+                    inbound-interface {
+                        name "eth0.100"
+                    }
+                    outbound-interface {
+                        name "eth0.110"
+                    }
+                    protocol "tcp"
+                    source {
+                        group {
+                            address-group "KURUMI-NODES"
+                        }
+                    }
+                }
+                rule 300 {
                     action "accept"
                     description "fixed IPv4 WEB to ingress"
                     destination {
