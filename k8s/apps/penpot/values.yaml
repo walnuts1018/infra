@@ -128,10 +128,10 @@ backend:
   resources:
     requests:
       cpu: 50m
-      memory: 1Gi
+      memory: 768Mi
     limits:
       cpu: "2"
-      memory: 4Gi
+      memory: 1536Mi
   pdb:
     enabled: true
     maxUnavailable: 1
@@ -161,6 +161,8 @@ backend:
       secretKeyRef:
         name: penpot-secrets
         key: oidc-required-role
+  - name: JDK_JAVA_OPTIONS
+    value: "-Xms256m -Xmx768m -XX:+UseG1GC -XX:+UseStringDeduplication -XX:MinHeapFreeRatio=15 -XX:MaxHeapFreeRatio=35 -XX:G1PeriodicGCInterval=60000"
   volumes:
   - name: seaweedfs-sts-token
     projected:
@@ -200,10 +202,13 @@ exporter:
   resources:
     requests:
       cpu: 60m
-      memory: 1152Mi
+      memory: 640Mi
     limits:
       cpu: "2"
-      memory: 2Gi
+      memory: 1536Mi
+  extraEnvs:
+  - name: NODE_OPTIONS
+    value: "--max-old-space-size=384"
   pdb:
     enabled: true
     maxUnavailable: 1

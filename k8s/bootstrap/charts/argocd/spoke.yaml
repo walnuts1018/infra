@@ -7,6 +7,74 @@ argo-cd:
     cm:
       application.resourceTrackingMethod: annotation
       timeout.reconciliation: "900s"
+      # デフォルトの除外項目を維持したまま、高頻度で更新されるVPAとLonghornの動的CRを追加して不要なrefreshを抑える。
+      resource.exclusions: |
+        - apiGroups:
+          - ""
+          - discovery.k8s.io
+          kinds:
+          - Endpoints
+          - EndpointSlice
+        - apiGroups:
+          - coordination.k8s.io
+          kinds:
+          - Lease
+        - apiGroups:
+          - authentication.k8s.io
+          - authorization.k8s.io
+          kinds:
+          - SelfSubjectReview
+          - TokenReview
+          - LocalSubjectAccessReview
+          - SelfSubjectAccessReview
+          - SelfSubjectRulesReview
+          - SubjectAccessReview
+        - apiGroups:
+          - certificates.k8s.io
+          kinds:
+          - CertificateSigningRequest
+        - apiGroups:
+          - cert-manager.io
+          kinds:
+          - CertificateRequest
+        - apiGroups:
+          - cilium.io
+          kinds:
+          - CiliumIdentity
+          - CiliumEndpoint
+          - CiliumEndpointSlice
+        - apiGroups:
+          - kyverno.io
+          - reports.kyverno.io
+          - wgpolicyk8s.io
+          kinds:
+          - PolicyReport
+          - ClusterPolicyReport
+          - EphemeralReport
+          - ClusterEphemeralReport
+          - AdmissionReport
+          - ClusterAdmissionReport
+          - BackgroundScanReport
+          - ClusterBackgroundScanReport
+          - UpdateRequest
+        - apiGroups:
+          - autoscaling.k8s.io
+          kinds:
+          - VerticalPodAutoscalerCheckpoint
+        - apiGroups:
+          - longhorn.io
+          kinds:
+          - Engine
+          - Volume
+          - Replica
+          - Snapshot
+          - Backup
+          - BackingImage
+          - InstanceManager
+          - ShareManager
+          - EngineImage
+          - Orphan
+          - SupportBundle
       # Envoy Gateway reports acceptance under status.ancestors, which the
       # generic health check does not read, so SecurityPolicies showed as Degraded.
       resource.customizations.health.gateway.envoyproxy.io_SecurityPolicy: |
