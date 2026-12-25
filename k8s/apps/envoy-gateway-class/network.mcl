@@ -25,37 +25,6 @@ emit resource "gateway.envoyproxy.io/v1alpha1/ClientTrafficPolicy":
         - "h2"
         - "http/1.1"
 
-emit resource "gateway.envoyproxy.io/v1alpha1/ClientTrafficPolicy":
-  metadata:
-    name: "direct-ipv6"
-    namespace: namespace
-  spec:
-    targetRefs:
-      - group: "gateway.networking.k8s.io"
-        kind: "Gateway"
-        name: "direct-ipv6"
-    http3: {}
-    clientIPDetection:
-      directSourceIP: {}
-    headers:
-      earlyRequestHeaders:
-        remove:
-          - "Forwarded"
-          - "X-Forwarded-For"
-          - "X-Real-IP"
-          - "CF-Connecting-IP"
-          - "True-Client-IP"
-      lateResponseHeaders:
-        addIfAbsent:
-          - name: "Strict-Transport-Security"
-            value: "max-age=31536000"
-        remove:
-          - "Server"
-    tls:
-      alpnProtocols:
-        - "h2"
-        - "http/1.1"
-
 emit resource "gateway.networking.k8s.io/v1/Gateway":
   metadata:
     name: "envoy-gateway"
@@ -205,48 +174,6 @@ emit resource "gateway.networking.k8s.io/v1/Gateway":
         port: 993
         protocol: "TCP"
 
-emit resource "gateway.networking.k8s.io/v1/Gateway":
-  metadata:
-    name: "direct-ipv6"
-    namespace: namespace
-  spec:
-    gatewayClassName: "direct-ipv6"
-    listeners:
-      - name: "https"
-        hostname: "ipv6.walnuts.dev"
-        port: 443
-        protocol: "HTTPS"
-        allowedRoutes:
-          kinds:
-            - group: "gateway.networking.k8s.io"
-              kind: "HTTPRoute"
-          namespaces:
-            from: "Selector"
-            selector:
-              matchLabels:
-                "kubernetes.io/metadata.name": "mcl-website"
-                "walnuts.dev/direct-ipv6": "true"
-        tls:
-          mode: "Terminate"
-          certificateRefs:
-            - group: ""
-              kind: "Secret"
-              name: "direct-ipv6-cert"
-      - name: "http"
-        hostname: "ipv6.walnuts.dev"
-        port: 80
-        protocol: "HTTP"
-        allowedRoutes:
-          kinds:
-            - group: "gateway.networking.k8s.io"
-              kind: "HTTPRoute"
-          namespaces:
-            from: "Selector"
-            selector:
-              matchLabels:
-                "kubernetes.io/metadata.name": "mcl-website"
-                "walnuts.dev/direct-ipv6": "true"
-
 emit resource "gateway.networking.k8s.io/v1/GatewayClass":
   metadata:
     name: "envoy-gateway"
@@ -257,17 +184,6 @@ emit resource "gateway.networking.k8s.io/v1/GatewayClass":
       name: "custom-config"
       namespace: namespace
       group: "gateway.envoyproxy.io"
-
-emit resource "gateway.networking.k8s.io/v1/GatewayClass":
-  metadata:
-    name: "direct-ipv6"
-  spec:
-    controllerName: "gateway.envoyproxy.io/gatewayclass-controller"
-    parametersRef:
-      group: "gateway.envoyproxy.io"
-      kind: "EnvoyProxy"
-      name: "direct-ipv6"
-      namespace: namespace
 
 emit resource "gateway.networking.k8s.io/v1/Gateway":
   metadata:

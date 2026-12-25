@@ -41,32 +41,6 @@ emit resource "gateway.envoyproxy.io/v1alpha1/EnvoyProxy":
           type: "OpenTelemetry"
         samplingRate: 100
 
-emit resource "gateway.envoyproxy.io/v1alpha1/EnvoyProxy":
-  metadata:
-    name: "direct-ipv6"
-    namespace: namespace
-  spec:
-    # クラスタのService CIDRはIPv4がプライマリのため、IPv6単一スタックのServiceはAPIサーバーに拒否される。DualStackにしてIPv6のLBアドレスも割り当てる。
-    ipFamily: "PreferDualStack"
-    provider:
-      type: "Kubernetes"
-      kubernetes:
-        envoyDeployment:
-          replicas: 2
-          container:
-            resources:
-              requests:
-                cpu: "8m"
-                memory: "96Mi"
-              limits:
-                memory: "1Gi"
-        envoyService:
-          type: "LoadBalancer"
-          labels:
-            "walnuts.dev/public-ipv6": "true"
-          externalTrafficPolicy: "Local"
-          allocateLoadBalancerNodePorts: false
-
 emit resource "gateway.networking.k8s.io/v1/HTTPRoute":
   metadata:
     name: "envoy-gateway-http-redirect"
