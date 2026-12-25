@@ -553,6 +553,18 @@ let workloadBoundaries = resource "cilium.io/v2/CiliumClusterwideNetworkPolicy":
               - "velero"
               - "onepassword"
               - "tempo"
+              # 下のnamespace別specでServiceAccount単位の例外を作るnamespaceは、
+              # この全体向けdenyからも外す。deny policyは合算されるため、
+              # ここに残すと例外対象のServiceAccountまでAPIへ接続できない。
+              - "agr"
+              - "coder"
+              - "maps"
+              - "netbox"
+              - "picca"
+              - "picca-dev"
+              - "prfexample"
+              - "pyroscope"
+              - "walnuk"
           - key: "k8s:workflows.argoproj.io/workflow"
             operator: "DoesNotExist"
       enableDefaultDeny:
