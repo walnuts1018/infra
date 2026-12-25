@@ -1,0 +1,48 @@
+import "./app.mcl" as app
+
+emit resource "networking.k8s.io/v1/NetworkPolicy":
+  metadata:
+    name: "horse-web-network"
+    namespace: app.namespace
+  spec:
+    podSelector:
+      matchLabels:
+        app: "horse-web"
+        "app.kubernetes.io/name": "horse-web"
+    policyTypes:
+      - "Ingress"
+      - "Egress"
+    ingress:
+      - from:
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "envoy-gateway-system"
+            podSelector:
+              matchLabels:
+                "app.kubernetes.io/component": "proxy"
+                "app.kubernetes.io/managed-by": "envoy-gateway"
+                "app.kubernetes.io/name": "envoy"
+        ports:
+          - protocol: "TCP"
+            port: 3000
+    egress:
+      - to:
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "kube-system"
+            podSelector:
+              matchLabels:
+                "k8s-app": "kube-dns"
+        ports:
+          - protocol: "UDP"
+            port: 53
+          - protocol: "TCP"
+            port: 53
+      - to:
+          - podSelector:
+              matchLabels:
+                app: "horse-api"
+                "app.kubernetes.io/name": "horse-api"
+        ports:
+          - protocol: "TCP"
+            port: 8080

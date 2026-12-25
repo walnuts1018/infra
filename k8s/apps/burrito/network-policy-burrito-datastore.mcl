@@ -1,0 +1,93 @@
+emit resource "networking.k8s.io/v1/NetworkPolicy":
+  metadata:
+    name: "burrito-datastore"
+    namespace: "terraform"
+  spec:
+    ingress:
+      - from:
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "terraform-runner-apps"
+            podSelector:
+              matchLabels:
+                "burrito/component": "runner"
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "terraform-runner-aws-sso"
+            podSelector:
+              matchLabels:
+                "burrito/component": "runner"
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "terraform-runner-cloudflare"
+            podSelector:
+              matchLabels:
+                "burrito/component": "runner"
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "terraform-runner-google-cloud"
+            podSelector:
+              matchLabels:
+                "burrito/component": "runner"
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "terraform-runner-horse"
+            podSelector:
+              matchLabels:
+                "burrito/component": "runner"
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "terraform-runner-mcp-platform"
+            podSelector:
+              matchLabels:
+                "burrito/component": "runner"
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "terraform-runner-seaweedfs-biscuit"
+            podSelector:
+              matchLabels:
+                "burrito/component": "runner"
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "terraform-runner-netbird"
+            podSelector:
+              matchLabels:
+                "burrito/component": "runner"
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "terraform-runner-seaweedfs"
+            podSelector:
+              matchLabels:
+                "burrito/component": "runner"
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "terraform-runner-stalwart"
+            podSelector:
+              matchLabels:
+                "burrito/component": "runner"
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "terraform-runner-zitadel"
+            podSelector:
+              matchLabels:
+                "burrito/component": "runner"
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "terraform"
+            podSelector:
+              matchLabels:
+                "app.kubernetes.io/name": "burrito-controllers"
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "terraform"
+            podSelector:
+              matchLabels:
+                "app.kubernetes.io/name": "burrito-server"
+        ports:
+          - port: 8080
+            protocol: "TCP"
+    podSelector:
+      matchLabels:
+        "app.kubernetes.io/name": "burrito-datastore"
+    policyTypes:
+      - "Ingress"

@@ -1,0 +1,21 @@
+import "./app.mcl" as app
+import "./service-ipu.mcl" as svc
+
+export let route = resource "gateway.networking.k8s.io/v1/HTTPRoute":
+  metadata:
+    name: "ipu"
+    namespace: app.namespace
+    annotations:
+      "argocd.argoproj.io/sync-wave": "0"
+  spec:
+    hostnames:
+      - "ipu.walnuts.dev"
+    parentRefs:
+      - name: "envoy-gateway"
+        namespace: "envoy-gateway-system"
+    rules:
+      - backendRefs:
+          - name: ref(svc.service).metadata.name
+            port: 8080
+
+emit route

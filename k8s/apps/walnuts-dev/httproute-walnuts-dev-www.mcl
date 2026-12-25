@@ -1,0 +1,21 @@
+import "./app.mcl" as app
+
+emit resource "gateway.networking.k8s.io/v1/HTTPRoute":
+  metadata:
+    name: "walnuts-dev-www"
+    namespace: app.namespace
+    annotations:
+      "external-dns-cloudflare.alpha.kubernetes.io/cloudflare-proxied": "true"
+  spec:
+    hostnames:
+      - "www.walnuts.dev"
+    parentRefs:
+      - name: "envoy-gateway"
+        namespace: "envoy-gateway-system"
+    rules:
+      - filters:
+          - requestRedirect:
+              hostname: "walnuts.dev"
+              scheme: "https"
+              statusCode: 301
+            type: "RequestRedirect"

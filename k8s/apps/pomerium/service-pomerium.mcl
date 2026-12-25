@@ -1,0 +1,17 @@
+import "./app.mcl" as app
+
+emit resource "v1/Service":
+  metadata:
+    name: "pomerium"
+    namespace: app.namespace
+    labels:
+      app: "pomerium"
+      "app.kubernetes.io/name": "pomerium"
+  spec:
+    selector:
+      app: "pomerium"
+      "app.kubernetes.io/name": "pomerium"
+    ports:
+      - name: "http"
+        port: 8080
+        targetPort: "http"

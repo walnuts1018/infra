@@ -1,0 +1,20 @@
+import "./app.mcl" as app
+
+export let service = resource "v1/Service":
+  metadata:
+    name: "maps-versatiles-server"
+    namespace: app.namespace
+    labels:
+      app: "maps-versatiles-server"
+      "app.kubernetes.io/name": "maps-versatiles-server"
+  spec:
+    ports:
+      - name: "http"
+        port: 80
+        targetPort: 8080
+    selector:
+      app: "maps-versatiles-server"
+      "app.kubernetes.io/name": "maps-versatiles-server"
+    type: "ClusterIP"
+
+emit service

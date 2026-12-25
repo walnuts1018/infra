@@ -1,0 +1,19 @@
+import "./mcp.mcl" as mcp
+import "./app.mcl" as app
+
+emit resource "v1/Service":
+  metadata:
+    name: mcp.backendServiceName
+    namespace: app.namespace
+    labels:
+      app: mcp.backendServiceName
+      "app.kubernetes.io/name": mcp.backendServiceName
+  spec:
+    type: "ClusterIP"
+    selector:
+      app: "horse-api"
+      "app.kubernetes.io/name": "horse-api"
+    ports:
+      - name: "mcp"
+        port: mcp.backendPort
+        targetPort: mcp.backendPort

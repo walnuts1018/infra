@@ -1,0 +1,21 @@
+import "./app.mcl" as app
+
+emit resource "gateway.networking.k8s.io/v1/HTTPRoute":
+  metadata:
+    name: "pomerium-auth"
+    namespace: app.namespace
+  spec:
+    parentRefs:
+      - name: "envoy-gateway"
+        namespace: "envoy-gateway-system"
+        sectionName: "https"
+    hostnames:
+      - "mcp-auth.walnuts.dev"
+    rules:
+      - matches:
+          - path:
+              type: "PathPrefix"
+              value: "/"
+        backendRefs:
+          - name: "pomerium"
+            port: 8080

@@ -1,0 +1,19 @@
+import "./app.mcl" as app
+
+emit resource "cilium.io/v2/CiliumNetworkPolicy":
+  metadata:
+    name: "maps-update-apiserver-egress"
+    namespace: app.namespace
+  spec:
+    egress:
+      - toEntities:
+          - "kube-apiserver"
+        toPorts:
+          - ports:
+              - port: "443"
+                protocol: "TCP"
+              - port: "6443"
+                protocol: "TCP"
+    endpointSelector:
+      matchLabels:
+        "k8s:app.kubernetes.io/name": "maps-update"

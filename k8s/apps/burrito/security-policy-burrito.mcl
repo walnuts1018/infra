@@ -1,0 +1,27 @@
+emit resource "gateway.envoyproxy.io/v1alpha1/SecurityPolicy":
+  metadata:
+    annotations:
+      "argocd.argoproj.io/sync-wave": "-1"
+    name: "burrito"
+    namespace: "terraform"
+  spec:
+    oidc:
+      clientIDRef:
+        name: "burrito-oidc-gateway-14ea70"
+      clientSecret:
+        name: "burrito-oidc-gateway-14ea70"
+      forwardAccessToken: false
+      logoutPath: "/oauth2/logout"
+      passThroughAuthHeader: false
+      provider:
+        issuer: "https://auth.walnuts.dev"
+      redirectURL: "https://burrito.walnuts.dev/oauth2/callback"
+      refreshToken: false
+      scopes:
+        - "openid"
+        - "profile"
+        - "email"
+    targetRefs:
+      - group: "gateway.networking.k8s.io"
+        kind: "HTTPRoute"
+        name: "burrito"

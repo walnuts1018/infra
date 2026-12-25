@@ -1,0 +1,18 @@
+import "./app.mcl" as app
+
+emit resource "v1/Service":
+  metadata:
+    name: "horse-api"
+    namespace: app.namespace
+    labels:
+      app: "horse-api"
+      "app.kubernetes.io/name": "horse-api"
+  spec:
+    type: "ClusterIP"
+    selector:
+      app: "horse-api"
+      "app.kubernetes.io/name": "horse-api"
+    ports:
+      - name: "http"
+        port: 8080
+        targetPort: 8080

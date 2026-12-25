@@ -1,0 +1,26 @@
+import "./app.mcl" as app
+
+emit resource "networking.k8s.io/v1/NetworkPolicy":
+  metadata:
+    name: "walnuts-dev-ingress"
+    namespace: app.namespace
+  spec:
+    ingress:
+      - from:
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "envoy-gateway-system"
+            podSelector:
+              matchLabels:
+                "app.kubernetes.io/component": "proxy"
+                "app.kubernetes.io/managed-by": "envoy-gateway"
+                "app.kubernetes.io/name": "envoy"
+        ports:
+          - port: 3000
+            protocol: "TCP"
+    podSelector:
+      matchLabels:
+        app: "walnuts-dev"
+        "app.kubernetes.io/name": "walnuts-dev"
+    policyTypes:
+      - "Ingress"
