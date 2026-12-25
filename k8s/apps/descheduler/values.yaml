@@ -65,10 +65,11 @@ deschedulerPolicy:
       args:
         useDeviationThresholds: false
         thresholds:
-          cpu: 60
+          # hotateはCPU requestが95%でもmemory requestは60%で、CPU閾値がメモリの受け入れ先判定を妨げる。Pod単位のCPU可否はDefaultEvictorのnodeFitで確認する。
+          cpu: 99
           memory: 70
         targetThresholds:
-          cpu: 75
+          cpu: 100
           memory: 80
     - name: RemovePodsViolatingInterPodAntiAffinity
     - name: RemovePodsViolatingNodeAffinity
