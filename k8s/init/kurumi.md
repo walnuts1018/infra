@@ -345,12 +345,12 @@ sudo systemctl restart kubelet
 
 ## kube-apiserver memory
 
-APIサーバーのメモリ使用量を抑えるため、`/etc/kubernetes/manifests/kube-apiserver.yaml`の`env`に`GOGC=50`と`GOMEMLIMIT`を設定している。
+APIサーバーのGo heapとschedulerの配置判断を調整するため、`/etc/kubernetes/manifests/kube-apiserver.yaml`に`GOGC`、`GOMEMLIMIT`、メモリrequestを設定している。`GOMEMLIMIT`はGo runtimeのsoft limitであり、Podのメモリlimitではない。
 
 - cakeとhotate: `GOMEMLIMIT=5GiB`
-- lemon: `GOMEMLIMIT=2GiB`。lemonはRAMが15GiBしかなく、`kubeReserved`3GiB・`systemReserved`1GiB・退避1GiBを引くとallocatableが約10GiBになる。3GiBでもRSSが3.8GiBまで育って`MemoryPressure`が再発し、PVのノード親和性でlemonに固定されたCNPGのインスタンスがPendingになったため、2GiBまで下げている。
+- lemon: `GOMEMLIMIT=4GiB`、`resources.requests.memory=5Gi`。メモリlimitは設定しない。requestはGo runtime外のメモリ使用量を含むscheduler向けの予約値で、Nodeに固定されたDBやstorage Podの余裕を残しつつ、他のPodをlemonへ過剰配置しないために設定する。
 
-`kubeadm upgrade`は静的Podのマニフェストを`kubeadm-config` ConfigMapから再生成する。このConfigMapには`extraEnvs`が入っていないので、アップグレード後は各ノードの`env`を再設定し、特にlemonが2GiBであることを確認する。
+`kubeadm upgrade`は静的Podのマニフェストを`kubeadm-config` ConfigMapから再生成する。このConfigMapには`GOGC`、`GOMEMLIMIT`、リソースrequestの設定が入っていないため、アップグレード後は各ノードの値を再設定し、lemonが`GOMEMLIMIT=4GiB`とメモリrequest`5Gi`になっていることを確認する。
 
 ## ノードのIPv6アドレス
 
