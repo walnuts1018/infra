@@ -16,6 +16,9 @@ let options = fleet.helmOptions(fleet.clusters[cluster]) with:
   values:
     config:
       burrito:
+        runner:
+          image:
+            pullPolicy: "IfNotPresent"
         controller:
           commitStatus:
             enabled: false
@@ -93,7 +96,13 @@ let options = fleet.helmOptions(fleet.clusters[cluster]) with:
                     path: "token"
       tls:
         enabled: false
+    global:
+      deployment:
+        image:
+          pullPolicy: "IfNotPresent"
     hermitcrab:
+      image:
+        pullPolicy: "IfNotPresent"
       deployment:
         securityContext:
           capabilities:
