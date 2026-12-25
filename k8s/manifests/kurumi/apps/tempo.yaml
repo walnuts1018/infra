@@ -1,0 +1,2095 @@
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  name: "tempo-backend-scheduler"
+  namespace: "tempo"
+  labels:
+    helm.sh/chart: "tempo-distributed-4.6.3"
+    app.kubernetes.io/name: "tempo"
+    app.kubernetes.io/instance: "tempo"
+    app.kubernetes.io/component: "backend-scheduler"
+    app.kubernetes.io/version: "3.1.2"
+    app.kubernetes.io/managed-by: "Helm"
+spec:
+  type: "ClusterIP"
+  clusterIP: "None"
+  ports:
+    - name: "http-metrics"
+      port: 3200
+      targetPort: "http-metrics"
+      protocol: "TCP"
+    - name: "grpc"
+      port: 9095
+      targetPort: 9095
+  selector:
+    app.kubernetes.io/name: "tempo"
+    app.kubernetes.io/instance: "tempo"
+    app.kubernetes.io/component: "backend-scheduler"
+  ipFamilies:
+    - "IPv4"
+  ipFamilyPolicy: "SingleStack"
+---
+apiVersion: "monitoring.coreos.com/v1"
+kind: "ServiceMonitor"
+metadata:
+  name: "tempo-backend-scheduler"
+  namespace: "tempo"
+  labels:
+    helm.sh/chart: "tempo-distributed-4.6.3"
+    app.kubernetes.io/name: "tempo"
+    app.kubernetes.io/instance: "tempo"
+    app.kubernetes.io/component: "backend-scheduler"
+    app.kubernetes.io/part-of: "memberlist"
+    app.kubernetes.io/version: "3.1.2"
+    app.kubernetes.io/managed-by: "Helm"
+spec:
+  namespaceSelector:
+    matchNames:
+      - "tempo"
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: "tempo"
+      app.kubernetes.io/instance: "tempo"
+      app.kubernetes.io/component: "backend-scheduler"
+    matchExpressions:
+      - key: "prometheus.io/service-monitor"
+        operator: "NotIn"
+        values:
+          - "false"
+  endpoints:
+    - port: "http-metrics"
+      relabelings:
+        - action: "replace"
+          sourceLabels:
+            - "job"
+          replacement: "tempo/backend-scheduler"
+          targetLabel: "job"
+      scheme: "http"
+---
+apiVersion: "apps/v1"
+kind: "StatefulSet"
+metadata:
+  name: "tempo-backend-scheduler"
+  namespace: "tempo"
+  labels:
+    helm.sh/chart: "tempo-distributed-4.6.3"
+    app.kubernetes.io/name: "tempo"
+    app.kubernetes.io/instance: "tempo"
+    app.kubernetes.io/component: "backend-scheduler"
+    app.kubernetes.io/part-of: "memberlist"
+    app.kubernetes.io/version: "3.1.2"
+    app.kubernetes.io/managed-by: "Helm"
+spec:
+  replicas: 1
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: "tempo"
+      app.kubernetes.io/instance: "tempo"
+      app.kubernetes.io/component: "backend-scheduler"
+  serviceName: "backend-scheduler"
+  podManagementPolicy: "Parallel"
+  updateStrategy:
+    rollingUpdate:
+      partition: 0
+  template:
+    metadata:
+      annotations:
+        checksum/config: "12562ab346b4cae8a1b382677818bf20505e262e92cd22e62860cfe1ef3f0582"
+      labels:
+        app.kubernetes.io/name: "tempo"
+        app.kubernetes.io/instance: "tempo"
+        app.kubernetes.io/managed-by: "Helm"
+        app.kubernetes.io/component: "backend-scheduler"
+        app.kubernetes.io/part-of: "memberlist"
+    spec:
+      serviceAccountName: "tempo"
+      enableServiceLinks: false
+      securityContext:
+        fsGroup: 1000
+        runAsNonRoot: true
+        seccompProfile:
+          type: "RuntimeDefault"
+      containers:
+        - name: "backend-scheduler"
+          image: "docker.io/grafana/tempo:3.1.2"
+          imagePullPolicy: "IfNotPresent"
+          args:
+            - "-target=backend-scheduler"
+            - "-config.file=/conf/tempo.yaml"
+            - "-config.expand-env=true"
+          ports:
+            - containerPort: 7946
+              name: "http-memberlist"
+              protocol: "TCP"
+            - containerPort: 3200
+              name: "http-metrics"
+              protocol: "TCP"
+            - containerPort: 9095
+              name: "grpc"
+              protocol: "TCP"
+          env:
+            - name: "AWS_WEB_IDENTITY_TOKEN_FILE"
+              value: "/var/run/secrets/sts.seaweedfs.com/serviceaccount/token"
+            - name: "TEST_IAM_ENDPOINT"
+              value: "https://seaweedfs.local.walnuts.dev"
+            - name: "AWS_ROLE_ARN"
+              value: "arn:aws:iam::role/tempo"
+            - name: "GOGC"
+              value: "80"
+          livenessProbe:
+            httpGet:
+              path: "/status/version"
+              port: "http-metrics"
+            initialDelaySeconds: 60
+            timeoutSeconds: 5
+          readinessProbe:
+            httpGet:
+              path: "/ready"
+              port: "http-metrics"
+            initialDelaySeconds: 30
+            timeoutSeconds: 1
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - "ALL"
+            readOnlyRootFilesystem: true
+            runAsGroup: 1000
+            runAsNonRoot: true
+            runAsUser: 1000
+            seccompProfile:
+              type: "RuntimeDefault"
+          volumeMounts:
+            - mountPath: "/conf"
+              name: "config"
+            - mountPath: "/runtime-config"
+              name: "runtime-config"
+            - mountPath: "/var/tempo"
+              name: "data"
+            - mountPath: "/var/run/secrets/sts.seaweedfs.com/serviceaccount"
+              name: "seaweedfs-sts-token"
+              readOnly: true
+      terminationGracePeriodSeconds: 30
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: "topology.kubernetes.io/zone"
+          whenUnsatisfiable: "ScheduleAnyway"
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: "tempo"
+              app.kubernetes.io/instance: "tempo"
+              app.kubernetes.io/component: "backend-scheduler"
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/name: "tempo"
+                    app.kubernetes.io/instance: "tempo"
+                    app.kubernetes.io/component: "backend-scheduler"
+                topologyKey: "kubernetes.io/hostname"
+            - weight: 75
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/name: "tempo"
+                    app.kubernetes.io/instance: "tempo"
+                    app.kubernetes.io/component: "backend-scheduler"
+                topologyKey: "topology.kubernetes.io/zone"
+      volumes:
+        - name: "config"
+          configMap:
+            name: "tempo-config"
+            items:
+              - key: "tempo.yaml"
+                path: "tempo.yaml"
+        - name: "runtime-config"
+          configMap:
+            name: "tempo-runtime"
+            items:
+              - key: "overrides.yaml"
+                path: "overrides.yaml"
+        - name: "data"
+          emptyDir: {}
+        - name: "seaweedfs-sts-token"
+          projected:
+            sources:
+              - serviceAccountToken:
+                  audience: "sts.seaweedfs.com"
+                  expirationSeconds: 3600
+                  path: "token"
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  name: "tempo-backend-worker"
+  namespace: "tempo"
+  labels:
+    helm.sh/chart: "tempo-distributed-4.6.3"
+    app.kubernetes.io/name: "tempo"
+    app.kubernetes.io/instance: "tempo"
+    app.kubernetes.io/component: "backend-worker"
+    app.kubernetes.io/version: "3.1.2"
+    app.kubernetes.io/managed-by: "Helm"
+spec:
+  type: "ClusterIP"
+  clusterIP: "None"
+  ports:
+    - name: "http-metrics"
+      port: 3200
+      targetPort: "http-metrics"
+      protocol: "TCP"
+  selector:
+    app.kubernetes.io/name: "tempo"
+    app.kubernetes.io/instance: "tempo"
+    app.kubernetes.io/component: "backend-worker"
+  ipFamilies:
+    - "IPv4"
+  ipFamilyPolicy: "SingleStack"
+---
+apiVersion: "monitoring.coreos.com/v1"
+kind: "ServiceMonitor"
+metadata:
+  name: "tempo-backend-worker"
+  namespace: "tempo"
+  labels:
+    helm.sh/chart: "tempo-distributed-4.6.3"
+    app.kubernetes.io/name: "tempo"
+    app.kubernetes.io/instance: "tempo"
+    app.kubernetes.io/component: "backend-worker"
+    app.kubernetes.io/part-of: "memberlist"
+    app.kubernetes.io/version: "3.1.2"
+    app.kubernetes.io/managed-by: "Helm"
+spec:
+  namespaceSelector:
+    matchNames:
+      - "tempo"
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: "tempo"
+      app.kubernetes.io/instance: "tempo"
+      app.kubernetes.io/component: "backend-worker"
+    matchExpressions:
+      - key: "prometheus.io/service-monitor"
+        operator: "NotIn"
+        values:
+          - "false"
+  endpoints:
+    - port: "http-metrics"
+      relabelings:
+        - action: "replace"
+          sourceLabels:
+            - "job"
+          replacement: "tempo/backend-worker"
+          targetLabel: "job"
+      scheme: "http"
+---
+apiVersion: "apps/v1"
+kind: "StatefulSet"
+metadata:
+  name: "tempo-backend-worker"
+  namespace: "tempo"
+  labels:
+    helm.sh/chart: "tempo-distributed-4.6.3"
+    app.kubernetes.io/name: "tempo"
+    app.kubernetes.io/instance: "tempo"
+    app.kubernetes.io/component: "backend-worker"
+    app.kubernetes.io/part-of: "memberlist"
+    app.kubernetes.io/version: "3.1.2"
+    app.kubernetes.io/managed-by: "Helm"
+spec:
+  replicas: 1
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: "tempo"
+      app.kubernetes.io/instance: "tempo"
+      app.kubernetes.io/component: "backend-worker"
+  serviceName: "backend-worker"
+  podManagementPolicy: "Parallel"
+  updateStrategy:
+    rollingUpdate:
+      partition: 0
+  template:
+    metadata:
+      annotations:
+        checksum/config: "12562ab346b4cae8a1b382677818bf20505e262e92cd22e62860cfe1ef3f0582"
+      labels:
+        app.kubernetes.io/name: "tempo"
+        app.kubernetes.io/instance: "tempo"
+        app.kubernetes.io/managed-by: "Helm"
+        app.kubernetes.io/component: "backend-worker"
+        app.kubernetes.io/part-of: "memberlist"
+    spec:
+      serviceAccountName: "tempo"
+      enableServiceLinks: false
+      securityContext:
+        fsGroup: 1000
+        runAsNonRoot: true
+        seccompProfile:
+          type: "RuntimeDefault"
+      containers:
+        - name: "backend-worker"
+          image: "docker.io/grafana/tempo:3.1.2"
+          imagePullPolicy: "IfNotPresent"
+          args:
+            - "-target=backend-worker"
+            - "-config.file=/conf/tempo.yaml"
+            - "-config.expand-env=true"
+          ports:
+            - containerPort: 7946
+              name: "http-memberlist"
+              protocol: "TCP"
+            - containerPort: 3200
+              name: "http-metrics"
+              protocol: "TCP"
+          env:
+            - name: "AWS_WEB_IDENTITY_TOKEN_FILE"
+              value: "/var/run/secrets/sts.seaweedfs.com/serviceaccount/token"
+            - name: "TEST_IAM_ENDPOINT"
+              value: "https://seaweedfs.local.walnuts.dev"
+            - name: "AWS_ROLE_ARN"
+              value: "arn:aws:iam::role/tempo"
+            - name: "GOGC"
+              value: "80"
+          livenessProbe:
+            httpGet:
+              path: "/status/version"
+              port: "http-metrics"
+            initialDelaySeconds: 60
+            timeoutSeconds: 5
+          readinessProbe:
+            httpGet:
+              path: "/ready"
+              port: "http-metrics"
+            initialDelaySeconds: 30
+            timeoutSeconds: 1
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - "ALL"
+            readOnlyRootFilesystem: true
+            runAsGroup: 1000
+            runAsNonRoot: true
+            runAsUser: 1000
+            seccompProfile:
+              type: "RuntimeDefault"
+          volumeMounts:
+            - mountPath: "/conf"
+              name: "config"
+            - mountPath: "/runtime-config"
+              name: "runtime-config"
+            - mountPath: "/var/tempo"
+              name: "tempo-backend-worker-store"
+            - mountPath: "/var/run/secrets/sts.seaweedfs.com/serviceaccount"
+              name: "seaweedfs-sts-token"
+              readOnly: true
+      terminationGracePeriodSeconds: 30
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: "topology.kubernetes.io/zone"
+          whenUnsatisfiable: "ScheduleAnyway"
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: "tempo"
+              app.kubernetes.io/instance: "tempo"
+              app.kubernetes.io/component: "backend-worker"
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/name: "tempo"
+                    app.kubernetes.io/instance: "tempo"
+                    app.kubernetes.io/component: "backend-worker"
+                topologyKey: "kubernetes.io/hostname"
+            - weight: 75
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/name: "tempo"
+                    app.kubernetes.io/instance: "tempo"
+                    app.kubernetes.io/component: "backend-worker"
+                topologyKey: "topology.kubernetes.io/zone"
+      volumes:
+        - name: "config"
+          configMap:
+            name: "tempo-config"
+            items:
+              - key: "tempo.yaml"
+                path: "tempo.yaml"
+        - name: "runtime-config"
+          configMap:
+            name: "tempo-runtime"
+            items:
+              - key: "overrides.yaml"
+                path: "overrides.yaml"
+        - name: "tempo-backend-worker-store"
+          emptyDir: {}
+        - name: "seaweedfs-sts-token"
+          projected:
+            sources:
+              - serviceAccountToken:
+                  audience: "sts.seaweedfs.com"
+                  expirationSeconds: 3600
+                  path: "token"
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  name: "tempo-block-builder"
+  namespace: "tempo"
+  labels:
+    helm.sh/chart: "tempo-distributed-4.6.3"
+    app.kubernetes.io/name: "tempo"
+    app.kubernetes.io/instance: "tempo"
+    app.kubernetes.io/component: "block-builder"
+    app.kubernetes.io/version: "3.1.2"
+    app.kubernetes.io/managed-by: "Helm"
+spec:
+  type: "ClusterIP"
+  clusterIP: "None"
+  ports:
+    - name: "http-metrics"
+      port: 3200
+      targetPort: "http-metrics"
+      protocol: "TCP"
+  selector:
+    app.kubernetes.io/name: "tempo"
+    app.kubernetes.io/instance: "tempo"
+    app.kubernetes.io/component: "block-builder"
+  ipFamilies:
+    - "IPv4"
+  ipFamilyPolicy: "SingleStack"
+---
+apiVersion: "monitoring.coreos.com/v1"
+kind: "ServiceMonitor"
+metadata:
+  name: "tempo-block-builder"
+  namespace: "tempo"
+  labels:
+    helm.sh/chart: "tempo-distributed-4.6.3"
+    app.kubernetes.io/name: "tempo"
+    app.kubernetes.io/instance: "tempo"
+    app.kubernetes.io/component: "block-builder"
+    app.kubernetes.io/part-of: "memberlist"
+    app.kubernetes.io/version: "3.1.2"
+    app.kubernetes.io/managed-by: "Helm"
+spec:
+  namespaceSelector:
+    matchNames:
+      - "tempo"
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: "tempo"
+      app.kubernetes.io/instance: "tempo"
+      app.kubernetes.io/component: "block-builder"
+    matchExpressions:
+      - key: "prometheus.io/service-monitor"
+        operator: "NotIn"
+        values:
+          - "false"
+  endpoints:
+    - port: "http-metrics"
+      relabelings:
+        - action: "replace"
+          sourceLabels:
+            - "job"
+          replacement: "tempo/block-builder"
+          targetLabel: "job"
+      scheme: "http"
+---
+apiVersion: "apps/v1"
+kind: "StatefulSet"
+metadata:
+  name: "tempo-block-builder"
+  namespace: "tempo"
+  labels:
+    helm.sh/chart: "tempo-distributed-4.6.3"
+    app.kubernetes.io/name: "tempo"
+    app.kubernetes.io/instance: "tempo"
+    app.kubernetes.io/component: "block-builder"
+    app.kubernetes.io/part-of: "memberlist"
+    app.kubernetes.io/version: "3.1.2"
+    app.kubernetes.io/managed-by: "Helm"
+spec:
+  replicas: 1
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: "tempo"
+      app.kubernetes.io/instance: "tempo"
+      app.kubernetes.io/component: "block-builder"
+  serviceName: "block-builder"
+  podManagementPolicy: "Parallel"
+  updateStrategy:
+    rollingUpdate:
+      partition: 0
+  template:
+    metadata:
+      annotations:
+        checksum/config: "12562ab346b4cae8a1b382677818bf20505e262e92cd22e62860cfe1ef3f0582"
+      labels:
+        app.kubernetes.io/name: "tempo"
+        app.kubernetes.io/instance: "tempo"
+        app.kubernetes.io/managed-by: "Helm"
+        app.kubernetes.io/component: "block-builder"
+        app.kubernetes.io/part-of: "memberlist"
+    spec:
+      serviceAccountName: "tempo"
+      enableServiceLinks: false
+      securityContext:
+        fsGroup: 1000
+        runAsNonRoot: true
+        seccompProfile:
+          type: "RuntimeDefault"
+      containers:
+        - name: "block-builder"
+          image: "docker.io/grafana/tempo:3.1.2"
+          imagePullPolicy: "IfNotPresent"
+          args:
+            - "-target=block-builder"
+            - "-config.file=/conf/tempo.yaml"
+            - "-config.expand-env=true"
+          ports:
+            - containerPort: 7946
+              name: "http-memberlist"
+              protocol: "TCP"
+            - containerPort: 3200
+              name: "http-metrics"
+              protocol: "TCP"
+          env:
+            - name: "AWS_WEB_IDENTITY_TOKEN_FILE"
+              value: "/var/run/secrets/sts.seaweedfs.com/serviceaccount/token"
+            - name: "TEST_IAM_ENDPOINT"
+              value: "https://seaweedfs.local.walnuts.dev"
+            - name: "AWS_ROLE_ARN"
+              value: "arn:aws:iam::role/tempo"
+            - name: "GOMEMLIMIT"
+              value: "870MiB"
+            - name: "GOGC"
+              value: "80"
+          livenessProbe:
+            httpGet:
+              path: "/status/version"
+              port: "http-metrics"
+            initialDelaySeconds: 60
+            timeoutSeconds: 5
+          readinessProbe:
+            httpGet:
+              path: "/ready"
+              port: "http-metrics"
+            initialDelaySeconds: 30
+            timeoutSeconds: 1
+          resources:
+            limits:
+              memory: "1Gi"
+            requests:
+              cpu: "20m"
+              memory: "96Mi"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - "ALL"
+            readOnlyRootFilesystem: true
+            runAsGroup: 1000
+            runAsNonRoot: true
+            runAsUser: 1000
+            seccompProfile:
+              type: "RuntimeDefault"
+          volumeMounts:
+            - mountPath: "/conf"
+              name: "config"
+            - mountPath: "/runtime-config"
+              name: "runtime-config"
+            - mountPath: "/var/tempo"
+              name: "tempo-block-builder-store"
+            - mountPath: "/var/run/secrets/sts.seaweedfs.com/serviceaccount"
+              name: "seaweedfs-sts-token"
+              readOnly: true
+      terminationGracePeriodSeconds: 300
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: "topology.kubernetes.io/zone"
+          whenUnsatisfiable: "ScheduleAnyway"
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: "tempo"
+              app.kubernetes.io/instance: "tempo"
+              app.kubernetes.io/component: "block-builder"
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/name: "tempo"
+                    app.kubernetes.io/instance: "tempo"
+                    app.kubernetes.io/component: "block-builder"
+                topologyKey: "kubernetes.io/hostname"
+      volumes:
+        - name: "config"
+          configMap:
+            name: "tempo-config"
+            items:
+              - key: "tempo.yaml"
+                path: "tempo.yaml"
+        - name: "runtime-config"
+          configMap:
+            name: "tempo-runtime"
+            items:
+              - key: "overrides.yaml"
+                path: "overrides.yaml"
+        - name: "tempo-block-builder-store"
+          emptyDir: {}
+        - name: "seaweedfs-sts-token"
+          projected:
+            sources:
+              - serviceAccountToken:
+                  audience: "sts.seaweedfs.com"
+                  expirationSeconds: 3600
+                  path: "token"
+---
+apiVersion: "v1"
+kind: "ConfigMap"
+metadata:
+  name: "tempo-runtime"
+  labels:
+    helm.sh/chart: "tempo-distributed-4.6.3"
+    app.kubernetes.io/name: "tempo"
+    app.kubernetes.io/instance: "tempo"
+    app.kubernetes.io/version: "3.1.2"
+    app.kubernetes.io/managed-by: "Helm"
+  namespace: "tempo"
+data:
+  overrides.yaml: "\noverrides:\n  null\n"
+---
+apiVersion: "v1"
+kind: "ConfigMap"
+metadata:
+  name: "tempo-config"
+  labels:
+    helm.sh/chart: "tempo-distributed-4.6.3"
+    app.kubernetes.io/name: "tempo"
+    app.kubernetes.io/instance: "tempo"
+    app.kubernetes.io/version: "3.1.2"
+    app.kubernetes.io/managed-by: "Helm"
+  namespace: "tempo"
+data:
+  tempo-query.yaml: "backend: 127.0.0.1:3200\n"
+  tempo.yaml: "\nbackend_scheduler:\n  backend_flush_interval: 1m\n  job_timeout: 15s\n  local_work_path: /var/tempo\n  maintenance_interval: 1m\n  provider:\n    compaction:\n      compaction:\n        block_retention: 48h\n        compacted_block_retention: 1h\n        compaction_window: 1h\n        max_block_bytes: 107374182400\n        max_compaction_objects: 6000000\n        retention_concurrency: 10\n      max_compaction_level: 0\n      max_input_blocks: 4\n      max_jobs_per_tenant: 1000\n      min_cycle_interval: 30s\n      min_input_blocks: 2\n    retention:\n      interval: 1h\n  work:\n    dead_job_timeout: 24h\n    prune_age: 1h\nbackend_worker:\n  backend_scheduler_addr: tempo-backend-scheduler:9095\n  backoff:\n    max_period: 1m\n    max_retries: 0\n    min_period: 100ms\n  compaction:\n    block_retention: 48h\n    compacted_block_retention: 1h\n    compaction_window: 1h\n    max_block_bytes: 107374182400\n    max_compaction_objects: 6000000\n    retention_concurrency: 10\n  finish_on_shutdown_timeout: 30s\n  ring:\n    kvstore:\n      store: memberlist\nblock_builder:\n  partitions_per_instance: 1\ncache:\n  caches: []\ndistributor:\n  receivers:\n    otlp:\n      protocols:\n        grpc:\n          endpoint: 0.0.0.0:4317\n        http:\n          endpoint: 0.0.0.0:4318\n  ring:\n    kvstore:\n      store: memberlist\ningest:\n  kafka:\n    address: tempo-kafka-kafka-bootstrap.tempo.svc.cluster.local:9092\n    auto_create_topic_default_partitions: 3\n    auto_create_topic_enabled: false\n    topic: tempo-traces\nlive_store:\n  ring:\n    kvstore:\n      store: memberlist\nmemberlist:\n  abort_if_cluster_join_fails: false\n  bind_addr: []\n  bind_port: 7946\n  cluster_label: 'tempo.tempo'\n  gossip_interval: 1s\n  gossip_nodes: 2\n  gossip_to_dead_nodes_time: 30s\n  join_members:\n  - dns+tempo-gossip-ring:7946\n  leave_timeout: 5s\n  left_ingesters_timeout: 5m\n  max_join_backoff: 1m\n  max_join_retries: 10\n  min_join_backoff: 1s\n  node_name: \"\"\n  packet_dial_timeout: 5s\n  packet_write_timeout: 5s\n  pull_push_interval: 30s\n  randomize_node_name: true\n  rejoin_interval: 0s\n  retransmit_factor: 2\n  stream_timeout: 10s\nmultitenancy_enabled: false\noverrides:\n  defaults: {}\n  per_tenant_override_config: /runtime-config/overrides.yaml\nquerier:\n  frontend_worker:\n    frontend_address: tempo-query-frontend-discovery:9095\n  max_concurrent_queries: 20\n  search:\n    query_timeout: 30s\n  trace_by_id:\n    query_timeout: 10s\nquery_frontend:\n  max_outstanding_per_tenant: 2000\n  max_retries: 2\n  mcp_server:\n    enabled: false\n  metrics:\n    concurrent_jobs: 1000\n    duration_slo: 0s\n    interval: 5m\n    max_duration: 3h\n    query_backend_after: 15m\n    target_bytes_per_job: 104857600\n    throughput_bytes_slo: 0\n  search:\n    concurrent_jobs: 1000\n    max_spans_per_span_set: 100\n    target_bytes_per_job: 104857600\n  trace_by_id:\n    query_shards: 50\nserver:\n  grpc_server_max_recv_msg_size: 16777216\n  grpc_server_max_send_msg_size: 16777216\n  http_listen_port: 3200\n  http_server_read_timeout: 30s\n  http_server_write_timeout: 30s\n  log_format: logfmt\n  log_level: info\nstorage:\n  trace:\n    backend: s3\n    blocklist_poll: 5m\n    local:\n      path: /var/tempo/traces\n    pool:\n      max_workers: 400\n      queue_depth: 20000\n    s3:\n      bucket: tempo\n      endpoint: seaweedfs.local.walnuts.dev\n      forcepathstyle: true\n      region: us-east-1\n    search:\n      prefetch_trace_count: 1000\n    wal:\n      path: /var/tempo/wal\nstream_over_http_enabled: true\nusage_report:\n  reporting_enabled: true\n"
+---
+apiVersion: "apps/v1"
+kind: "Deployment"
+metadata:
+  name: "tempo-distributor"
+  namespace: "tempo"
+  labels:
+    helm.sh/chart: "tempo-distributed-4.6.3"
+    app.kubernetes.io/name: "tempo"
+    app.kubernetes.io/instance: "tempo"
+    app.kubernetes.io/component: "distributor"
+    app.kubernetes.io/part-of: "memberlist"
+    app.kubernetes.io/version: "3.1.2"
+    app.kubernetes.io/managed-by: "Helm"
+spec:
+  minReadySeconds: 10
+  replicas: 1
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: "tempo"
+      app.kubernetes.io/instance: "tempo"
+      app.kubernetes.io/component: "distributor"
+  strategy:
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
+  template:
+    metadata:
+      annotations:
+        checksum/config: "12562ab346b4cae8a1b382677818bf20505e262e92cd22e62860cfe1ef3f0582"
+      labels:
+        app.kubernetes.io/name: "tempo"
+        app.kubernetes.io/instance: "tempo"
+        app.kubernetes.io/managed-by: "Helm"
+        app.kubernetes.io/component: "distributor"
+        app.kubernetes.io/part-of: "memberlist"
+    spec:
+      serviceAccountName: "tempo"
+      enableServiceLinks: false
+      securityContext:
+        fsGroup: 1000
+        runAsNonRoot: true
+        seccompProfile:
+          type: "RuntimeDefault"
+      containers:
+        - name: "distributor"
+          image: "docker.io/grafana/tempo:3.1.2"
+          imagePullPolicy: "IfNotPresent"
+          args:
+            - "-target=distributor"
+            - "-config.file=/conf/tempo.yaml"
+            - "-config.expand-env=true"
+          ports:
+            - containerPort: 7946
+              name: "http-memberlist"
+              protocol: "TCP"
+            - containerPort: 3200
+              name: "http-metrics"
+              protocol: "TCP"
+            - containerPort: 4318
+              name: "otlp-http"
+              protocol: "TCP"
+            - containerPort: 4317
+              name: "grpc-otlp"
+              protocol: "TCP"
+          env:
+            - name: "AWS_WEB_IDENTITY_TOKEN_FILE"
+              value: "/var/run/secrets/sts.seaweedfs.com/serviceaccount/token"
+            - name: "TEST_IAM_ENDPOINT"
+              value: "https://seaweedfs.local.walnuts.dev"
+            - name: "AWS_ROLE_ARN"
+              value: "arn:aws:iam::role/tempo"
+            - name: "GOMEMLIMIT"
+              value: "217MiB"
+            - name: "GOGC"
+              value: "80"
+          livenessProbe:
+            httpGet:
+              path: "/status/version"
+              port: "http-metrics"
+            initialDelaySeconds: 60
+            timeoutSeconds: 5
+          readinessProbe:
+            httpGet:
+              path: "/ready"
+              port: "http-metrics"
+            initialDelaySeconds: 30
+            timeoutSeconds: 1
+          resources:
+            limits:
+              cpu: "500m"
+              memory: "256Mi"
+            requests:
+              cpu: "10m"
+              memory: "36Mi"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - "ALL"
+            readOnlyRootFilesystem: true
+            runAsGroup: 1000
+            runAsNonRoot: true
+            runAsUser: 1000
+            seccompProfile:
+              type: "RuntimeDefault"
+          volumeMounts:
+            - mountPath: "/conf"
+              name: "config"
+            - mountPath: "/runtime-config"
+              name: "runtime-config"
+            - mountPath: "/var/tempo"
+              name: "tempo-distributor-store"
+            - mountPath: "/var/run/secrets/sts.seaweedfs.com/serviceaccount"
+              name: "seaweedfs-sts-token"
+              readOnly: true
+      terminationGracePeriodSeconds: 30
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: "topology.kubernetes.io/zone"
+          whenUnsatisfiable: "ScheduleAnyway"
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: "tempo"
+              app.kubernetes.io/instance: "tempo"
+              app.kubernetes.io/component: "distributor"
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/name: "tempo"
+                    app.kubernetes.io/instance: "tempo"
+                    app.kubernetes.io/component: "distributor"
+                topologyKey: "kubernetes.io/hostname"
+            - weight: 75
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/name: "tempo"
+                    app.kubernetes.io/instance: "tempo"
+                    app.kubernetes.io/component: "distributor"
+                topologyKey: "topology.kubernetes.io/zone"
+      volumes:
+        - name: "config"
+          configMap:
+            name: "tempo-config"
+            items:
+              - key: "tempo.yaml"
+                path: "tempo.yaml"
+        - name: "runtime-config"
+          configMap:
+            name: "tempo-runtime"
+            items:
+              - key: "overrides.yaml"
+                path: "overrides.yaml"
+        - name: "tempo-distributor-store"
+          emptyDir: {}
+        - name: "seaweedfs-sts-token"
+          projected:
+            sources:
+              - serviceAccountToken:
+                  audience: "sts.seaweedfs.com"
+                  expirationSeconds: 3600
+                  path: "token"
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  name: "tempo-distributor-discovery"
+  namespace: "tempo"
+  labels:
+    helm.sh/chart: "tempo-distributed-4.6.3"
+    app.kubernetes.io/name: "tempo"
+    app.kubernetes.io/instance: "tempo"
+    app.kubernetes.io/component: "distributor"
+    app.kubernetes.io/version: "3.1.2"
+    app.kubernetes.io/managed-by: "Helm"
+    prometheus.io/service-monitor: "false"
+spec:
+  type: "ClusterIP"
+  clusterIP: "None"
+  ports:
+    - name: "http-metrics"
+      port: 3200
+      targetPort: "http-metrics"
+    - name: "distributor-otlp-http"
+      port: 4318
+      protocol: "TCP"
+      targetPort: "otlp-http"
+    - name: "grpc-distributor-otlp"
+      port: 4317
+      protocol: "TCP"
+      targetPort: "grpc-otlp"
+    - name: "distributor-otlp-legacy"
+      port: 55680
+      protocol: "TCP"
+      targetPort: "grpc-otlp"
+  selector:
+    app.kubernetes.io/name: "tempo"
+    app.kubernetes.io/instance: "tempo"
+    app.kubernetes.io/component: "distributor"
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  name: "tempo-distributor"
+  namespace: "tempo"
+  labels:
+    helm.sh/chart: "tempo-distributed-4.6.3"
+    app.kubernetes.io/name: "tempo"
+    app.kubernetes.io/instance: "tempo"
+    app.kubernetes.io/component: "distributor"
+    app.kubernetes.io/version: "3.1.2"
+    app.kubernetes.io/managed-by: "Helm"
+spec:
+  internalTrafficPolicy: "Cluster"
+  type: "ClusterIP"
+  ipFamilies:
+    - "IPv4"
+  ipFamilyPolicy: "SingleStack"
+  ports:
+    - name: "http-metrics"
+      port: 3200
+      targetPort: "http-metrics"
+    - name: "grpc"
+      port: 9095
+      protocol: "TCP"
+      targetPort: 9095
+    - name: "distributor-otlp-http"
+      port: 4318
+      protocol: "TCP"
+      targetPort: "otlp-http"
+    - name: "grpc-distributor-otlp"
+      port: 4317
+      protocol: "TCP"
+      targetPort: "grpc-otlp"
+    - name: "distributor-otlp-legacy"
+      port: 55680
+      protocol: "TCP"
+      targetPort: "grpc-otlp"
+  selector:
+    app.kubernetes.io/name: "tempo"
+    app.kubernetes.io/instance: "tempo"
+    app.kubernetes.io/component: "distributor"
+---
+apiVersion: "monitoring.coreos.com/v1"
+kind: "ServiceMonitor"
+metadata:
+  name: "tempo-distributor"
+  namespace: "tempo"
+  labels:
+    helm.sh/chart: "tempo-distributed-4.6.3"
+    app.kubernetes.io/name: "tempo"
+    app.kubernetes.io/instance: "tempo"
+    app.kubernetes.io/component: "distributor"
+    app.kubernetes.io/part-of: "memberlist"
+    app.kubernetes.io/version: "3.1.2"
+    app.kubernetes.io/managed-by: "Helm"
+spec:
+  namespaceSelector:
+    matchNames:
+      - "tempo"
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: "tempo"
+      app.kubernetes.io/instance: "tempo"
+      app.kubernetes.io/component: "distributor"
+    matchExpressions:
+      - key: "prometheus.io/service-monitor"
+        operator: "NotIn"
+        values:
+          - "false"
+  endpoints:
+    - port: "http-metrics"
+      relabelings:
+        - action: "replace"
+          sourceLabels:
+            - "job"
+          replacement: "tempo/distributor"
+          targetLabel: "job"
+      scheme: "http"
+---
+apiVersion: "v1"
+kind: "ConfigMap"
+metadata:
+  name: "tempo-gateway"
+  namespace: "tempo"
+  labels:
+    helm.sh/chart: "tempo-distributed-4.6.3"
+    app.kubernetes.io/name: "tempo"
+    app.kubernetes.io/instance: "tempo"
+    app.kubernetes.io/component: "gateway"
+    app.kubernetes.io/version: "3.1.2"
+    app.kubernetes.io/managed-by: "Helm"
+data:
+  nginx.conf: "worker_processes  5;  ## Default: 1\nerror_log  /dev/stderr;\npid        /tmp/nginx.pid;\nworker_rlimit_nofile 8192;\n\nevents {\n  worker_connections  4096;  ## Default: 1024\n}\n\nhttp {\n  client_body_temp_path /tmp/client_temp;\n  proxy_temp_path       /tmp/proxy_temp_path;\n  fastcgi_temp_path     /tmp/fastcgi_temp;\n  uwsgi_temp_path       /tmp/uwsgi_temp;\n  scgi_temp_path        /tmp/scgi_temp;\n\n  proxy_http_version    1.1;\n\n  default_type application/octet-stream;\n  log_format   main '$remote_addr - $remote_user [$time_local]  $status '\n        '\"$request\" $body_bytes_sent \"$http_referer\" '\n        '\"$http_user_agent\" \"$http_x_forwarded_for\"';\n  access_log   /dev/stderr  main;\n\n  sendfile     on;\n  tcp_nopush   on;\n  resolver kube-dns.kube-system.svc.cluster.local;\n\n  server {\n    listen             8080;\n    http2 on;\n    location /tempopb.StreamingQuerier/ {\n      set $query_frontend tempo-query-frontend.tempo.svc.cluster.local;\n      grpc_pass   grpc://$query_frontend:3200;\n    }\n\n    location = / {\n      return 200 'OK';\n      auth_basic off;\n    }\n\n    location = /jaeger/api/traces {\n      set $distributor tempo-distributor.tempo.svc.cluster.local;\n      proxy_pass       http://$distributor:14268/api/traces;\n    }\n\n    location = /zipkin/spans {\n      set $distributor tempo-distributor.tempo.svc.cluster.local;\n      proxy_pass       http://$distributor:9411/spans;\n    }\n\n    location = /v1/traces {\n      set $distributor tempo-distributor.tempo.svc.cluster.local;\n      proxy_pass       http://$distributor:4318/v1/traces;\n    }\n\n    location = /otlp/v1/traces {\n      set $distributor tempo-distributor.tempo.svc.cluster.local;\n      proxy_pass       http://$distributor:4318/v1/traces;\n    }\n\n    location ^~ /api {\n      set $query_frontend tempo-query-frontend.tempo.svc.cluster.local;\n      proxy_pass       http://$query_frontend:3200$request_uri;\n    }\n\n    location = /flush {\n      set $ingester tempo-ingester.tempo.svc.cluster.local;\n      proxy_pass       http://$ingester:3200$request_uri;\n    }\n\n    location = /shutdown {\n      set $ingester tempo-ingester.tempo.svc.cluster.local;\n      proxy_pass       http://$ingester:3200$request_uri;\n    }\n\n    location = /distributor/ring {\n      set $distributor tempo-distributor.tempo.svc.cluster.local;\n      proxy_pass       http://$distributor:3200$request_uri;\n    }\n\n    location = /ingester/ring {\n      set $distributor tempo-distributor.tempo.svc.cluster.local;\n      proxy_pass       http://$distributor:3200$request_uri;\n    }\n\n    location = /compactor/ring {\n      set $compactor tempo-compactor.tempo.svc.cluster.local;\n      proxy_pass       http://$compactor:3200$request_uri;\n    }\n    location = /backend-worker/ring {\n      set $backend_worker tempo-backend-worker.tempo.svc.cluster.local;\n      proxy_pass       http://$backend_worker:3200$request_uri;\n    }\n  }\n  # OTLP gRPC\n  server {\n    listen               4317 http2;\n\n    location = /opentelemetry.proto.collector.trace.v1.TraceService/Export {\n      set $distributor  tempo-distributor.tempo.svc.cluster.local;\n      grpc_pass         grpc://$distributor:4317;\n    }\n\n    location ~ /opentelemetry {\n      set $distributor  tempo-distributor.tempo.svc.cluster.local;\n      grpc_pass         grpc://$distributor:4317;\n    }\n  }\n}\n"
+---
+apiVersion: "apps/v1"
+kind: "Deployment"
+metadata:
+  name: "tempo-gateway"
+  namespace: "tempo"
+  labels:
+    helm.sh/chart: "tempo-distributed-4.6.3"
+    app.kubernetes.io/name: "tempo"
+    app.kubernetes.io/instance: "tempo"
+    app.kubernetes.io/component: "gateway"
+    app.kubernetes.io/version: "3.1.2"
+    app.kubernetes.io/managed-by: "Helm"
+spec:
+  minReadySeconds: 10
+  replicas: 1
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: "tempo"
+      app.kubernetes.io/instance: "tempo"
+      app.kubernetes.io/component: "gateway"
+  template:
+    metadata:
+      annotations:
+        checksum/config: "8499bf8f322554ec47b26aeea5361a2ec83263d793a13e3d5cb2b8dca8c7834a"
+      labels:
+        app.kubernetes.io/name: "tempo"
+        app.kubernetes.io/instance: "tempo"
+        app.kubernetes.io/component: "gateway"
+    spec:
+      serviceAccountName: "tempo"
+      securityContext:
+        fsGroup: 1000
+        runAsNonRoot: true
+        seccompProfile:
+          type: "RuntimeDefault"
+      terminationGracePeriodSeconds: 30
+      enableServiceLinks: false
+      containers:
+        - name: "nginx"
+          image: "docker.io/nginx/nginx-unprivileged:1.31.11-alpine3.24"
+          imagePullPolicy: "IfNotPresent"
+          ports:
+            - name: "http-metrics"
+              containerPort: 8080
+              protocol: "TCP"
+            - name: "grpc-otlp"
+              containerPort: 4317
+              protocol: "TCP"
+          env:
+            - name: "AWS_WEB_IDENTITY_TOKEN_FILE"
+              value: "/var/run/secrets/sts.seaweedfs.com/serviceaccount/token"
+            - name: "TEST_IAM_ENDPOINT"
+              value: "https://seaweedfs.local.walnuts.dev"
+            - name: "AWS_ROLE_ARN"
+              value: "arn:aws:iam::role/tempo"
+          livenessProbe:
+            httpGet:
+              path: "/"
+              port: "http-metrics"
+            initialDelaySeconds: 30
+            timeoutSeconds: 5
+          readinessProbe:
+            httpGet:
+              path: "/"
+              port: "http-metrics"
+            initialDelaySeconds: 15
+            timeoutSeconds: 1
+          volumeMounts:
+            - name: "config"
+              mountPath: "/etc/nginx"
+            - name: "tmp"
+              mountPath: "/tmp"
+            - name: "docker-entrypoint-d-override"
+              mountPath: "/docker-entrypoint.d"
+          resources:
+            limits:
+              cpu: "500m"
+              memory: "256Mi"
+            requests:
+              cpu: "5m"
+              memory: "15Mi"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - "ALL"
+            readOnlyRootFilesystem: true
+            runAsGroup: 1000
+            runAsNonRoot: true
+            runAsUser: 1000
+            seccompProfile:
+              type: "RuntimeDefault"
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: "topology.kubernetes.io/zone"
+          whenUnsatisfiable: "ScheduleAnyway"
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: "tempo"
+              app.kubernetes.io/instance: "tempo"
+              app.kubernetes.io/component: "gateway"
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/name: "tempo"
+                    app.kubernetes.io/instance: "tempo"
+                    app.kubernetes.io/component: "gateway"
+                topologyKey: "kubernetes.io/hostname"
+            - weight: 75
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/name: "tempo"
+                    app.kubernetes.io/instance: "tempo"
+                    app.kubernetes.io/component: "gateway"
+                topologyKey: "topology.kubernetes.io/zone"
+      volumes:
+        - name: "config"
+          configMap:
+            name: "tempo-gateway"
+        - name: "tmp"
+          emptyDir: {}
+        - name: "docker-entrypoint-d-override"
+          emptyDir: {}
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  name: "tempo-gateway"
+  namespace: "tempo"
+  labels:
+    helm.sh/chart: "tempo-distributed-4.6.3"
+    app.kubernetes.io/name: "tempo"
+    app.kubernetes.io/instance: "tempo"
+    app.kubernetes.io/component: "gateway"
+    app.kubernetes.io/version: "3.1.2"
+    app.kubernetes.io/managed-by: "Helm"
+spec:
+  type: "ClusterIP"
+  ipFamilies:
+    - "IPv4"
+  ipFamilyPolicy: "SingleStack"
+  ports:
+    - name: "http-metrics"
+      port: 80
+      targetPort: "http-metrics"
+      protocol: "TCP"
+    - name: "grpc-otlp"
+      port: 4317
+      targetPort: "grpc-otlp"
+      protocol: "TCP"
+  selector:
+    app.kubernetes.io/name: "tempo"
+    app.kubernetes.io/instance: "tempo"
+    app.kubernetes.io/component: "gateway"
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  name: "tempo-gossip-ring"
+  namespace: "tempo"
+  labels:
+    helm.sh/chart: "tempo-distributed-4.6.3"
+    app.kubernetes.io/name: "tempo"
+    app.kubernetes.io/instance: "tempo"
+    app.kubernetes.io/component: "gossip-ring"
+    app.kubernetes.io/version: "3.1.2"
+    app.kubernetes.io/managed-by: "Helm"
+  annotations: null
+spec:
+  type: "ClusterIP"
+  clusterIP: "None"
+  ipFamilies:
+    - "IPv4"
+  ipFamilyPolicy: "SingleStack"
+  ports:
+    - name: "gossip-ring"
+      port: 7946
+      protocol: "TCP"
+      targetPort: 7946
+  publishNotReadyAddresses: true
+  selector:
+    app.kubernetes.io/name: "tempo"
+    app.kubernetes.io/instance: "tempo"
+    app.kubernetes.io/part-of: "memberlist"
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  name: "tempo-live-store"
+  namespace: "tempo"
+  labels:
+    helm.sh/chart: "tempo-distributed-4.6.3"
+    app.kubernetes.io/name: "tempo"
+    app.kubernetes.io/instance: "tempo"
+    app.kubernetes.io/component: "live-store"
+    app.kubernetes.io/version: "3.1.2"
+    app.kubernetes.io/managed-by: "Helm"
+spec:
+  type: "ClusterIP"
+  clusterIP: "None"
+  ports:
+    - name: "http-metrics"
+      port: 3200
+      targetPort: "http-metrics"
+      protocol: "TCP"
+  selector:
+    app.kubernetes.io/name: "tempo"
+    app.kubernetes.io/instance: "tempo"
+    app.kubernetes.io/component: "live-store"
+  ipFamilies:
+    - "IPv4"
+  ipFamilyPolicy: "SingleStack"
+---
+apiVersion: "monitoring.coreos.com/v1"
+kind: "ServiceMonitor"
+metadata:
+  name: "tempo-live-store"
+  namespace: "tempo"
+  labels:
+    helm.sh/chart: "tempo-distributed-4.6.3"
+    app.kubernetes.io/name: "tempo"
+    app.kubernetes.io/instance: "tempo"
+    app.kubernetes.io/component: "live-store"
+    app.kubernetes.io/part-of: "memberlist"
+    app.kubernetes.io/version: "3.1.2"
+    app.kubernetes.io/managed-by: "Helm"
+spec:
+  namespaceSelector:
+    matchNames:
+      - "tempo"
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: "tempo"
+      app.kubernetes.io/instance: "tempo"
+      app.kubernetes.io/component: "live-store"
+    matchExpressions:
+      - key: "prometheus.io/service-monitor"
+        operator: "NotIn"
+        values:
+          - "false"
+  endpoints:
+    - port: "http-metrics"
+      relabelings:
+        - action: "replace"
+          sourceLabels:
+            - "job"
+          replacement: "tempo/live-store"
+          targetLabel: "job"
+      scheme: "http"
+---
+apiVersion: "apps/v1"
+kind: "StatefulSet"
+metadata:
+  name: "tempo-live-store"
+  namespace: "tempo"
+  labels:
+    helm.sh/chart: "tempo-distributed-4.6.3"
+    app.kubernetes.io/name: "tempo"
+    app.kubernetes.io/instance: "tempo"
+    app.kubernetes.io/component: "live-store"
+    app.kubernetes.io/part-of: "memberlist"
+    app.kubernetes.io/version: "3.1.2"
+    app.kubernetes.io/managed-by: "Helm"
+spec:
+  replicas: 1
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: "tempo"
+      app.kubernetes.io/instance: "tempo"
+      app.kubernetes.io/component: "live-store"
+  serviceName: "live-store"
+  podManagementPolicy: "Parallel"
+  updateStrategy:
+    rollingUpdate:
+      partition: 0
+  template:
+    metadata:
+      annotations:
+        checksum/config: "12562ab346b4cae8a1b382677818bf20505e262e92cd22e62860cfe1ef3f0582"
+      labels:
+        app.kubernetes.io/name: "tempo"
+        app.kubernetes.io/instance: "tempo"
+        app.kubernetes.io/managed-by: "Helm"
+        app.kubernetes.io/component: "live-store"
+        app.kubernetes.io/part-of: "memberlist"
+    spec:
+      serviceAccountName: "tempo"
+      enableServiceLinks: false
+      securityContext:
+        fsGroup: 1000
+        runAsNonRoot: true
+        seccompProfile:
+          type: "RuntimeDefault"
+      containers:
+        - name: "live-store"
+          image: "docker.io/grafana/tempo:3.1.2"
+          imagePullPolicy: "IfNotPresent"
+          args:
+            - "-target=live-store"
+            - "-config.file=/conf/tempo.yaml"
+            - "-config.expand-env=true"
+          ports:
+            - containerPort: 7946
+              name: "http-memberlist"
+              protocol: "TCP"
+            - containerPort: 3200
+              name: "http-metrics"
+              protocol: "TCP"
+          env:
+            - name: "AWS_WEB_IDENTITY_TOKEN_FILE"
+              value: "/var/run/secrets/sts.seaweedfs.com/serviceaccount/token"
+            - name: "TEST_IAM_ENDPOINT"
+              value: "https://seaweedfs.local.walnuts.dev"
+            - name: "AWS_ROLE_ARN"
+              value: "arn:aws:iam::role/tempo"
+            - name: "GOMEMLIMIT"
+              value: "870MiB"
+            - name: "GOGC"
+              value: "80"
+          livenessProbe:
+            httpGet:
+              path: "/status/version"
+              port: "http-metrics"
+            initialDelaySeconds: 60
+            timeoutSeconds: 5
+          readinessProbe:
+            httpGet:
+              path: "/ready"
+              port: "http-metrics"
+            initialDelaySeconds: 30
+            timeoutSeconds: 1
+          resources:
+            limits:
+              memory: "1Gi"
+            requests:
+              cpu: "30m"
+              memory: "160Mi"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - "ALL"
+            readOnlyRootFilesystem: true
+            runAsGroup: 1000
+            runAsNonRoot: true
+            runAsUser: 1000
+            seccompProfile:
+              type: "RuntimeDefault"
+          volumeMounts:
+            - mountPath: "/conf"
+              name: "config"
+            - mountPath: "/runtime-config"
+              name: "runtime-config"
+            - mountPath: "/var/tempo"
+              name: "data"
+            - mountPath: "/var/run/secrets/sts.seaweedfs.com/serviceaccount"
+              name: "seaweedfs-sts-token"
+              readOnly: true
+      terminationGracePeriodSeconds: 60
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: "topology.kubernetes.io/zone"
+          whenUnsatisfiable: "ScheduleAnyway"
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: "tempo"
+              app.kubernetes.io/instance: "tempo"
+              app.kubernetes.io/component: "live-store"
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/name: "tempo"
+                    app.kubernetes.io/instance: "tempo"
+                    app.kubernetes.io/component: "live-store"
+                topologyKey: "kubernetes.io/hostname"
+      volumes:
+        - name: "config"
+          configMap:
+            name: "tempo-config"
+            items:
+              - key: "tempo.yaml"
+                path: "tempo.yaml"
+        - name: "runtime-config"
+          configMap:
+            name: "tempo-runtime"
+            items:
+              - key: "overrides.yaml"
+                path: "overrides.yaml"
+        - name: "data"
+          emptyDir: {}
+        - name: "seaweedfs-sts-token"
+          projected:
+            sources:
+              - serviceAccountToken:
+                  audience: "sts.seaweedfs.com"
+                  expirationSeconds: 3600
+                  path: "token"
+---
+apiVersion: "apps/v1"
+kind: "Deployment"
+metadata:
+  name: "tempo-querier"
+  namespace: "tempo"
+  labels:
+    helm.sh/chart: "tempo-distributed-4.6.3"
+    app.kubernetes.io/name: "tempo"
+    app.kubernetes.io/instance: "tempo"
+    app.kubernetes.io/component: "querier"
+    app.kubernetes.io/part-of: "memberlist"
+    app.kubernetes.io/version: "3.1.2"
+    app.kubernetes.io/managed-by: "Helm"
+spec:
+  minReadySeconds: 10
+  replicas: 1
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: "tempo"
+      app.kubernetes.io/instance: "tempo"
+      app.kubernetes.io/component: "querier"
+  strategy:
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
+  template:
+    metadata:
+      annotations:
+        checksum/config: "12562ab346b4cae8a1b382677818bf20505e262e92cd22e62860cfe1ef3f0582"
+      labels:
+        app.kubernetes.io/name: "tempo"
+        app.kubernetes.io/instance: "tempo"
+        app.kubernetes.io/managed-by: "Helm"
+        app.kubernetes.io/component: "querier"
+        app.kubernetes.io/part-of: "memberlist"
+    spec:
+      serviceAccountName: "tempo"
+      enableServiceLinks: false
+      securityContext:
+        fsGroup: 1000
+        runAsNonRoot: true
+        seccompProfile:
+          type: "RuntimeDefault"
+      containers:
+        - name: "querier"
+          image: "docker.io/grafana/tempo:3.1.2"
+          imagePullPolicy: "IfNotPresent"
+          args:
+            - "-target=querier"
+            - "-config.file=/conf/tempo.yaml"
+            - "-config.expand-env=true"
+          ports:
+            - containerPort: 7946
+              name: "http-memberlist"
+              protocol: "TCP"
+            - containerPort: 3200
+              name: "http-metrics"
+              protocol: "TCP"
+          env:
+            - name: "AWS_WEB_IDENTITY_TOKEN_FILE"
+              value: "/var/run/secrets/sts.seaweedfs.com/serviceaccount/token"
+            - name: "TEST_IAM_ENDPOINT"
+              value: "https://seaweedfs.local.walnuts.dev"
+            - name: "AWS_ROLE_ARN"
+              value: "arn:aws:iam::role/tempo"
+            - name: "GOMEMLIMIT"
+              value: "217MiB"
+            - name: "GOGC"
+              value: "80"
+          livenessProbe:
+            httpGet:
+              path: "/status/version"
+              port: "http-metrics"
+            initialDelaySeconds: 60
+            timeoutSeconds: 5
+          readinessProbe:
+            httpGet:
+              path: "/ready"
+              port: "http-metrics"
+            initialDelaySeconds: 30
+            timeoutSeconds: 1
+          resources:
+            limits:
+              cpu: "500m"
+              memory: "256Mi"
+            requests:
+              cpu: "15m"
+              memory: "32Mi"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - "ALL"
+            readOnlyRootFilesystem: true
+            runAsGroup: 1000
+            runAsNonRoot: true
+            runAsUser: 1000
+            seccompProfile:
+              type: "RuntimeDefault"
+          volumeMounts:
+            - mountPath: "/conf"
+              name: "config"
+            - mountPath: "/runtime-config"
+              name: "runtime-config"
+            - mountPath: "/var/tempo"
+              name: "tempo-querier-store"
+            - mountPath: "/var/run/secrets/sts.seaweedfs.com/serviceaccount"
+              name: "seaweedfs-sts-token"
+              readOnly: true
+      terminationGracePeriodSeconds: 30
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: "topology.kubernetes.io/zone"
+          whenUnsatisfiable: "ScheduleAnyway"
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: "tempo"
+              app.kubernetes.io/instance: "tempo"
+              app.kubernetes.io/component: "querier"
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/name: "tempo"
+                    app.kubernetes.io/instance: "tempo"
+                    app.kubernetes.io/component: "querier"
+                topologyKey: "kubernetes.io/hostname"
+            - weight: 75
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/name: "tempo"
+                    app.kubernetes.io/instance: "tempo"
+                    app.kubernetes.io/component: "querier"
+                topologyKey: "topology.kubernetes.io/zone"
+      volumes:
+        - name: "config"
+          configMap:
+            name: "tempo-config"
+            items:
+              - key: "tempo.yaml"
+                path: "tempo.yaml"
+        - name: "runtime-config"
+          configMap:
+            name: "tempo-runtime"
+            items:
+              - key: "overrides.yaml"
+                path: "overrides.yaml"
+        - name: "tempo-querier-store"
+          emptyDir: {}
+        - name: "seaweedfs-sts-token"
+          projected:
+            sources:
+              - serviceAccountToken:
+                  audience: "sts.seaweedfs.com"
+                  expirationSeconds: 3600
+                  path: "token"
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  name: "tempo-querier"
+  namespace: "tempo"
+  labels:
+    helm.sh/chart: "tempo-distributed-4.6.3"
+    app.kubernetes.io/name: "tempo"
+    app.kubernetes.io/instance: "tempo"
+    app.kubernetes.io/component: "querier"
+    app.kubernetes.io/version: "3.1.2"
+    app.kubernetes.io/managed-by: "Helm"
+spec:
+  ipFamilies:
+    - "IPv4"
+  ipFamilyPolicy: "SingleStack"
+  ports:
+    - name: "http-metrics"
+      port: 3200
+      protocol: "TCP"
+      targetPort: "http-metrics"
+    - name: "grpc"
+      port: 9095
+      protocol: "TCP"
+      targetPort: 9095
+  selector:
+    app.kubernetes.io/name: "tempo"
+    app.kubernetes.io/instance: "tempo"
+    app.kubernetes.io/component: "querier"
+---
+apiVersion: "monitoring.coreos.com/v1"
+kind: "ServiceMonitor"
+metadata:
+  name: "tempo-querier"
+  namespace: "tempo"
+  labels:
+    helm.sh/chart: "tempo-distributed-4.6.3"
+    app.kubernetes.io/name: "tempo"
+    app.kubernetes.io/instance: "tempo"
+    app.kubernetes.io/component: "querier"
+    app.kubernetes.io/part-of: "memberlist"
+    app.kubernetes.io/version: "3.1.2"
+    app.kubernetes.io/managed-by: "Helm"
+spec:
+  namespaceSelector:
+    matchNames:
+      - "tempo"
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: "tempo"
+      app.kubernetes.io/instance: "tempo"
+      app.kubernetes.io/component: "querier"
+    matchExpressions:
+      - key: "prometheus.io/service-monitor"
+        operator: "NotIn"
+        values:
+          - "false"
+  endpoints:
+    - port: "http-metrics"
+      relabelings:
+        - action: "replace"
+          sourceLabels:
+            - "job"
+          replacement: "tempo/querier"
+          targetLabel: "job"
+      scheme: "http"
+---
+apiVersion: "apps/v1"
+kind: "Deployment"
+metadata:
+  name: "tempo-query-frontend"
+  namespace: "tempo"
+  labels:
+    helm.sh/chart: "tempo-distributed-4.6.3"
+    app.kubernetes.io/name: "tempo"
+    app.kubernetes.io/instance: "tempo"
+    app.kubernetes.io/component: "query-frontend"
+    app.kubernetes.io/version: "3.1.2"
+    app.kubernetes.io/managed-by: "Helm"
+spec:
+  minReadySeconds: 10
+  replicas: 1
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: "tempo"
+      app.kubernetes.io/instance: "tempo"
+      app.kubernetes.io/component: "query-frontend"
+  strategy:
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
+  template:
+    metadata:
+      annotations:
+        checksum/config: "12562ab346b4cae8a1b382677818bf20505e262e92cd22e62860cfe1ef3f0582"
+      labels:
+        app.kubernetes.io/name: "tempo"
+        app.kubernetes.io/instance: "tempo"
+        app.kubernetes.io/managed-by: "Helm"
+        app.kubernetes.io/component: "query-frontend"
+        app.kubernetes.io/part-of: "memberlist"
+    spec:
+      serviceAccountName: "tempo"
+      enableServiceLinks: false
+      securityContext:
+        fsGroup: 1000
+        runAsNonRoot: true
+        seccompProfile:
+          type: "RuntimeDefault"
+      containers:
+        - name: "query-frontend"
+          image: "docker.io/grafana/tempo:3.1.2"
+          imagePullPolicy: "IfNotPresent"
+          args:
+            - "-target=query-frontend"
+            - "-config.file=/conf/tempo.yaml"
+            - "-config.expand-env=true"
+          ports:
+            - containerPort: 7946
+              name: "http-memberlist"
+              protocol: "TCP"
+            - containerPort: 3200
+              name: "http-metrics"
+              protocol: "TCP"
+            - containerPort: 9095
+              name: "grpc"
+              protocol: "TCP"
+          env:
+            - name: "AWS_WEB_IDENTITY_TOKEN_FILE"
+              value: "/var/run/secrets/sts.seaweedfs.com/serviceaccount/token"
+            - name: "TEST_IAM_ENDPOINT"
+              value: "https://seaweedfs.local.walnuts.dev"
+            - name: "AWS_ROLE_ARN"
+              value: "arn:aws:iam::role/tempo"
+            - name: "GOMEMLIMIT"
+              value: "217MiB"
+            - name: "GOGC"
+              value: "80"
+          livenessProbe:
+            initialDelaySeconds: 60
+            periodSeconds: 10
+            tcpSocket:
+              port: "http-metrics"
+            timeoutSeconds: 5
+          readinessProbe:
+            httpGet:
+              path: "/ready"
+              port: "http-metrics"
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            timeoutSeconds: 5
+          resources:
+            limits:
+              cpu: "500m"
+              memory: "256Mi"
+            requests:
+              cpu: "10m"
+              memory: "22Mi"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - "ALL"
+            readOnlyRootFilesystem: true
+            runAsGroup: 1000
+            runAsNonRoot: true
+            runAsUser: 1000
+            seccompProfile:
+              type: "RuntimeDefault"
+          volumeMounts:
+            - mountPath: "/conf"
+              name: "config"
+            - mountPath: "/runtime-config"
+              name: "runtime-config"
+            - mountPath: "/var/tempo"
+              name: "tempo-query-frontend-store"
+            - mountPath: "/var/run/secrets/sts.seaweedfs.com/serviceaccount"
+              name: "seaweedfs-sts-token"
+              readOnly: true
+      terminationGracePeriodSeconds: 30
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: "topology.kubernetes.io/zone"
+          whenUnsatisfiable: "ScheduleAnyway"
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: "tempo"
+              app.kubernetes.io/instance: "tempo"
+              app.kubernetes.io/component: "query-frontend"
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/name: "tempo"
+                    app.kubernetes.io/instance: "tempo"
+                    app.kubernetes.io/component: "query-frontend"
+                topologyKey: "kubernetes.io/hostname"
+            - weight: 75
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/name: "tempo"
+                    app.kubernetes.io/instance: "tempo"
+                    app.kubernetes.io/component: "query-frontend"
+                topologyKey: "topology.kubernetes.io/zone"
+      volumes:
+        - name: "config"
+          configMap:
+            name: "tempo-config"
+            items:
+              - key: "tempo.yaml"
+                path: "tempo.yaml"
+        - name: "runtime-config"
+          configMap:
+            name: "tempo-runtime"
+            items:
+              - key: "overrides.yaml"
+                path: "overrides.yaml"
+        - name: "tempo-query-frontend-store"
+          emptyDir: {}
+        - name: "seaweedfs-sts-token"
+          projected:
+            sources:
+              - serviceAccountToken:
+                  audience: "sts.seaweedfs.com"
+                  expirationSeconds: 3600
+                  path: "token"
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  name: "tempo-query-frontend-discovery"
+  namespace: "tempo"
+  labels:
+    helm.sh/chart: "tempo-distributed-4.6.3"
+    app.kubernetes.io/name: "tempo"
+    app.kubernetes.io/instance: "tempo"
+    app.kubernetes.io/component: "query-frontend"
+    app.kubernetes.io/version: "3.1.2"
+    app.kubernetes.io/managed-by: "Helm"
+spec:
+  type: "ClusterIP"
+  clusterIP: "None"
+  ports:
+    - name: "http"
+      port: 3200
+      targetPort: "http-metrics"
+    - name: "grpc"
+      port: 9095
+      protocol: "TCP"
+      targetPort: "grpc"
+    - name: "grpclb"
+      port: 9096
+      protocol: "TCP"
+      targetPort: "grpc"
+  publishNotReadyAddresses: true
+  selector:
+    app.kubernetes.io/name: "tempo"
+    app.kubernetes.io/instance: "tempo"
+    app.kubernetes.io/component: "query-frontend"
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  name: "tempo-query-frontend"
+  namespace: "tempo"
+  labels:
+    helm.sh/chart: "tempo-distributed-4.6.3"
+    app.kubernetes.io/name: "tempo"
+    app.kubernetes.io/instance: "tempo"
+    app.kubernetes.io/component: "query-frontend"
+    app.kubernetes.io/version: "3.1.2"
+    app.kubernetes.io/managed-by: "Helm"
+spec:
+  type: "ClusterIP"
+  ipFamilies:
+    - "IPv4"
+  ipFamilyPolicy: "SingleStack"
+  ports:
+    - name: "http-metrics"
+      port: 3200
+      targetPort: "http-metrics"
+    - name: "grpc"
+      port: 9095
+      protocol: "TCP"
+      targetPort: "grpc"
+  selector:
+    app.kubernetes.io/name: "tempo"
+    app.kubernetes.io/instance: "tempo"
+    app.kubernetes.io/component: "query-frontend"
+---
+apiVersion: "monitoring.coreos.com/v1"
+kind: "ServiceMonitor"
+metadata:
+  name: "tempo-query-frontend"
+  namespace: "tempo"
+  labels:
+    helm.sh/chart: "tempo-distributed-4.6.3"
+    app.kubernetes.io/name: "tempo"
+    app.kubernetes.io/instance: "tempo"
+    app.kubernetes.io/component: "query-frontend"
+    app.kubernetes.io/version: "3.1.2"
+    app.kubernetes.io/managed-by: "Helm"
+spec:
+  namespaceSelector:
+    matchNames:
+      - "tempo"
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: "tempo"
+      app.kubernetes.io/instance: "tempo"
+      app.kubernetes.io/component: "query-frontend"
+    matchExpressions:
+      - key: "prometheus.io/service-monitor"
+        operator: "NotIn"
+        values:
+          - "false"
+  endpoints:
+    - port: "http-metrics"
+      relabelings:
+        - action: "replace"
+          sourceLabels:
+            - "job"
+          replacement: "tempo/query-frontend"
+          targetLabel: "job"
+      scheme: "http"
+---
+apiVersion: "v1"
+kind: "ServiceAccount"
+metadata:
+  name: "tempo"
+  namespace: "tempo"
+  labels:
+    helm.sh/chart: "tempo-distributed-4.6.3"
+    app.kubernetes.io/name: "tempo"
+    app.kubernetes.io/instance: "tempo"
+    app.kubernetes.io/version: "3.1.2"
+    app.kubernetes.io/managed-by: "Helm"
+automountServiceAccountToken: false
+---
+apiVersion: "kafka.strimzi.io/v1"
+kind: "Kafka"
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-options: "SkipDryRunOnMissingResource=true"
+    strimzi.io/kraft: "enabled"
+    strimzi.io/node-pools: "enabled"
+  labels:
+    app: "tempo-kafka"
+    app.kubernetes.io/name: "tempo-kafka"
+  name: "tempo-kafka"
+  namespace: "tempo"
+spec:
+  entityOperator:
+    topicOperator: {}
+  kafka:
+    config:
+      auto.create.topics.enable: false
+      default.replication.factor: 1
+      message.max.bytes: 16000000
+      min.insync.replicas: 1
+      offsets.topic.replication.factor: 1
+      transaction.state.log.min.isr: 1
+      transaction.state.log.replication.factor: 1
+    listeners:
+      - name: "plain"
+        port: 9092
+        tls: false
+        type: "internal"
+    template:
+      podDisruptionBudget:
+        maxUnavailable: 1
+    version: "4.3.2"
+---
+apiVersion: "kafka.strimzi.io/v1"
+kind: "KafkaNodePool"
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-options: "SkipDryRunOnMissingResource=true"
+  labels:
+    app: "tempo-kafka"
+    app.kubernetes.io/name: "tempo-kafka"
+    strimzi.io/cluster: "tempo-kafka"
+  name: "tempo-kafka-combined"
+  namespace: "tempo"
+spec:
+  jvmOptions:
+    -Xms: "256m"
+    -Xmx: "512m"
+  replicas: 1
+  resources:
+    limits:
+      memory: "1536Mi"
+    requests:
+      cpu: "100m"
+      memory: "768Mi"
+  roles:
+    - "controller"
+    - "broker"
+  storage:
+    class: "longhorn"
+    deleteClaim: false
+    kraftMetadata: "shared"
+    size: "20Gi"
+    type: "persistent-claim"
+---
+apiVersion: "kafka.strimzi.io/v1"
+kind: "KafkaTopic"
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-options: "SkipDryRunOnMissingResource=true"
+  labels:
+    app: "tempo-kafka"
+    app.kubernetes.io/name: "tempo-kafka"
+    strimzi.io/cluster: "tempo-kafka"
+  name: "tempo-traces"
+  namespace: "tempo"
+spec:
+  config:
+    cleanup.policy: "delete"
+    max.message.bytes: "16000000"
+    min.insync.replicas: "1"
+    retention.ms: "86400000"
+  partitions: 3
+  replicas: 1
+---
+apiVersion: "valkey.io/v1alpha1"
+kind: "ValkeyCluster"
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-options: "SkipDryRunOnMissingResource=true"
+  labels:
+    app: "tempo-valkey"
+    app.kubernetes.io/name: "tempo-valkey"
+  name: "tempo-valkey"
+  namespace: "tempo"
+spec:
+  resources:
+    limits:
+      cpu: "1"
+      memory: "1Gi"
+    requests:
+      cpu: "5m"
+      memory: "5Mi"
+  scheduling:
+    affinity:
+      nodeAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+          nodeSelectorTerms:
+            - matchExpressions:
+                - key: "storage.walnuts.dev/slow"
+                  operator: "DoesNotExist"
+  shards: 1
+  replicasPerShard: 0
+---
+apiVersion: "cilium.io/v2"
+kind: "CiliumClusterwideNetworkPolicy"
+metadata:
+  name: "tempo-valkey"
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:app.kubernetes.io/name: "valkey"
+      k8s:io.kubernetes.pod.namespace: "tempo"
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: "tempo"
+      toPorts:
+        - ports:
+            - port: "6379"
+              protocol: "TCP"
+            - port: "16379"
+              protocol: "TCP"
+    - fromEndpoints:
+        - matchLabels:
+            k8s:app.kubernetes.io/name: "tempo"
+            k8s:io.kubernetes.pod.namespace: "tempo"
+      toPorts:
+        - ports:
+            - port: "6379"
+              protocol: "TCP"
+    - fromEndpoints:
+        - matchLabels:
+            k8s:app.kubernetes.io/instance: "valkey-operator"
+            k8s:app.kubernetes.io/name: "valkey-operator"
+            k8s:io.kubernetes.pod.namespace: "valkey-operator-system"
+      toPorts:
+        - ports:
+            - port: "6379"
+              protocol: "TCP"
+            - port: "16379"
+              protocol: "TCP"
+---
+apiVersion: "networking.k8s.io/v1"
+kind: "NetworkPolicy"
+metadata:
+  name: "tempo-gateway-ingress"
+  namespace: "tempo"
+spec:
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "monitoring"
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/instance: "grafana"
+              app.kubernetes.io/name: "grafana"
+      ports:
+        - port: 8080
+          protocol: "TCP"
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "opentelemetry-collector"
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: "opentelemetry-collector"
+              app.kubernetes.io/instance: "opentelemetry-collector.default"
+              app.kubernetes.io/name: "default-collector"
+      ports:
+        - port: 4317
+          protocol: "TCP"
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/component: "gateway"
+      app.kubernetes.io/instance: "tempo"
+      app.kubernetes.io/name: "tempo"
+  policyTypes:
+    - "Ingress"
