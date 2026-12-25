@@ -12,7 +12,13 @@ fn publicManagement(item: Map<String, Any>) -> Bool:
   else:
     false
 
+fn legacyIngress(item: Map<String, Any>) -> Bool:
+  item.kind == "Ingress"
+
 export rule ownership(bundle: List<Any>):
   require len(
     lists.filter(bundle, publicManagement),
   ) == 0 message "Only the IPv6 site and its HTTPS redirect can bind to the direct public gateway"
+  require len(
+    lists.filter(bundle, legacyIngress),
+  ) == 0 message "Use Gateway API resources instead of legacy Ingress"

@@ -674,6 +674,16 @@ firewall {
                         address "!2000::/3"
                     }
                 }
+                rule 42 {
+                    action "drop"
+                    description "drop external traffic destined for ULA"
+                    destination {
+                        address "fc00::/7"
+                    }
+                    inbound-interface {
+                        name "eth0.20"
+                    }
+                }
                 rule 45 {
                     action "drop"
                     outbound-interface {
@@ -708,32 +718,12 @@ firewall {
                         address "fd7e:bc2d:5f4a:2300::/64"
                     }
                 }
-                rule 56 {
-                    action "accept"
-                    description "k8s public IPv6 LB https"
-                    destination {
-                        port "443"
-                    }
-                    outbound-interface {
-                        name "eth0.100"
-                    }
-                    protocol "tcp"
-                }
-                rule 57 {
-                    action "accept"
-                    description "k8s public IPv6 LB http"
-                    destination {
-                        port "80"
-                    }
-                    outbound-interface {
-                        name "eth0.100"
-                    }
-                    protocol "tcp"
-                }
                 rule 60 {
                     action "accept"
+                    description "user VLAN to internal gateway HTTP/HTTPS"
                     destination {
-                        address "fd7e:bc2d:5f4a:1300::/112"
+                        address "fd7e:bc2d:5f4a:1300::137"
+                        port "80,443"
                     }
                     inbound-interface {
                         name "eth0.200"
@@ -741,6 +731,61 @@ firewall {
                     outbound-interface {
                         name "eth0.100"
                     }
+                    protocol "tcp"
+                    source {
+                        address "fd7e:bc2d:5f4a:200::/64"
+                    }
+                }
+                rule 62 {
+                    action "accept"
+                    description "user VLAN to internal gateway HTTP/3"
+                    destination {
+                        address "fd7e:bc2d:5f4a:1300::137"
+                        port "443"
+                    }
+                    inbound-interface {
+                        name "eth0.200"
+                    }
+                    outbound-interface {
+                        name "eth0.100"
+                    }
+                    protocol "udp"
+                    source {
+                        address "fd7e:bc2d:5f4a:200::/64"
+                    }
+                }
+                rule 63 {
+                    action "accept"
+                    description "user VLAN to public gateway HTTP/HTTPS"
+                    destination {
+                        address "fd7e:bc2d:5f4a:1300::138"
+                        port "80,443"
+                    }
+                    inbound-interface {
+                        name "eth0.200"
+                    }
+                    outbound-interface {
+                        name "eth0.100"
+                    }
+                    protocol "tcp"
+                    source {
+                        address "fd7e:bc2d:5f4a:200::/64"
+                    }
+                }
+                rule 64 {
+                    action "accept"
+                    description "user VLAN to public gateway HTTP/3"
+                    destination {
+                        address "fd7e:bc2d:5f4a:1300::138"
+                        port "443"
+                    }
+                    inbound-interface {
+                        name "eth0.200"
+                    }
+                    outbound-interface {
+                        name "eth0.100"
+                    }
+                    protocol "udp"
                     source {
                         address "fd7e:bc2d:5f4a:200::/64"
                     }

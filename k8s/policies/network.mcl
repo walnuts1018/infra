@@ -59,6 +59,31 @@ fn isNamespaceUnscopedWorkloadPolicy(item: Map<String, Any>) -> Bool:
   else:
     false
 
+fn isTcp443(port: Map<String, Any>) -> Bool:
+  port?.port == "443" and (port?.protocol ?? "TCP") == "TCP"
+
+fn portRuleDeniesTcp443(portRule: Map<String, Any>) -> Bool:
+  let ports: List<Map<String, Any>> = portRule?.ports ?? []
+  len(lists.filter(ports, isTcp443)) > 0
+
+fn deniesNodeTcp443(rule: Map<String, Any>) -> Bool:
+  let entities: List<String> = rule?.toEntities ?? []
+  let ports: List<Map<String, Any>> = rule?.toPorts ?? []
+  ("host" in entities or "remote-node" in entities) and len(
+    lists.filter(ports, portRuleDeniesTcp443),
+  ) > 0
+
+fn specDeniesNodeTcp443(spec: Map<String, Any>) -> Bool:
+  let denyRules: List<Map<String, Any>> = spec?.egressDeny ?? []
+  len(lists.filter(denyRules, deniesNodeTcp443)) > 0
+
+fn hasNodeTcp443DenyInWorkloadBoundaries(item: Map<String, Any>) -> Bool:
+  let specs: List<Map<String, Any>> = item?.specs ?? []
+  if item.kind == "CiliumClusterwideNetworkPolicy" and item.metadata?.name == "workload-boundaries":
+    len(lists.filter(specs, specDeniesNodeTcp443)) > 0 or specDeniesNodeTcp443(item?.spec ?? {})
+  else:
+    false
+
 export rule network(bundle: List<Any>):
   require len(
     lists.filter(bundle, hasForbiddenClusterEgress),
@@ -69,3 +94,6 @@ export rule network(bundle: List<Any>):
   require len(
     lists.filter(bundle, hasInvalidEgress),
   ) == 0 message "Do not use empty toFQDNs, pod CIDRs, or DNS L7 rules without toFQDNs"
+  require len(
+    lists.filter(bundle, hasNodeTcp443DenyInWorkloadBoundaries),
+  ) == 0 message "Do not deny TCP 443 to host or remote-node in workload-boundaries"

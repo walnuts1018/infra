@@ -31,21 +31,7 @@ resources:
   limits:
     memory: 2Gi
 ingressController:
-  enabled: true
-  loadbalancerMode: shared
-  default: true
-  enforceHttps: true
-  service:
-    annotations:
-      lbipam.cilium.io/ips: 192.168.12.129
-  defaultSecretName: cloudflare-origin-cert
-  defaultSecretNamespace: cilium-system
-  secretsNamespace:
-    create: false
-    name: cilium-secrets
-    # -- Enable secret sync, which will make sure all TLS secrets used by Ingress are synced to secretsNamespace.name.
-    # If disabled, TLS secrets must be maintained externally.
-    sync: true
+  enabled: false
 nodePort:
   enabled: true
 hubble:
@@ -126,14 +112,7 @@ prometheus:
     enabled: true
     trustCRDsExist: true
 envoyConfig:
-  enabled: true
-  secretsNamespace:
-    create: false
-    name: cilium-secrets
-tls:
-  secretsNamespace:
-    create: false
-    name: cilium-secrets
+  enabled: false
 
 # Dual-stack Service/LoadBalancer support. The IPv6 pod CIDR matches the ULA
 # range declared for kurumi in cluster.mcl; nodes receive a /64 each.

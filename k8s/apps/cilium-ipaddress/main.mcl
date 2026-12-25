@@ -238,8 +238,6 @@ let ingress = resource "cilium.io/v2/CiliumClusterwideNetworkPolicy":
 
 let apiPortDeny =
   - toEntities:
-      - "host"
-      - "remote-node"
       - "kube-apiserver"
     toPorts:
       - ports:
@@ -249,12 +247,19 @@ let apiPortDeny =
             protocol: "TCP"
           - port: "16443"
             protocol: "TCP"
+  - toEntities:
+      - "host"
+      - "remote-node"
+    toPorts:
+      - ports:
+          - port: "6443"
+            protocol: "TCP"
+          - port: "16443"
+            protocol: "TCP"
   - toCIDR:
       - "192.168.0.17/32"
     toPorts:
       - ports:
-          - port: "443"
-            protocol: "TCP"
           - port: "6443"
             protocol: "TCP"
           - port: "16443"
@@ -490,21 +495,16 @@ let workloadBoundaries = resource "cilium.io/v2/CiliumClusterwideNetworkPolicy":
               - "external-dns-cloudflare"
               - "external-dns-coredns"
               - "external-secrets"
-              - "agr"
-              - "coder"
               - "keda"
               - "kube-system"
               - "kube-oidc-proxy"
               - "longhorn-system"
-              - "maps"
               - "misskey"
               - "monitoring"
               - "moco-system"
               - "nvidia-gpu-operator"
-              - "netbox"
               - "opencost"
               - "opentelemetry-collector"
-              - "pyroscope"
               - "rabbitmq-operator"
               - "reloader"
               - "scylla-operator"
@@ -532,14 +532,127 @@ let workloadBoundaries = resource "cilium.io/v2/CiliumClusterwideNetworkPolicy":
               - "clickhouse-operator-system"
               - "tidb-operator"
               - "elasticsearch"
-              - "picca"
-              - "picca-dev"
-              - "prfexample"
-              - "walnuk"
               - "velero"
-              - "webtop"
-              - "zitadel"
               - "onepassword"
+          - key: "k8s:workflows.argoproj.io/workflow"
+            operator: "DoesNotExist"
+      enableDefaultDeny:
+        egress: false
+      egressDeny: apiPortDeny
+    - endpointSelector:
+        matchLabels:
+          "k8s:io.kubernetes.pod.namespace": "agr"
+        matchExpressions:
+          - key: "k8s:io.cilium.k8s.policy.serviceaccount"
+            operator: "NotIn"
+            values:
+              - "agr-app-service"
+              - "agr-verify"
+              - "agr-workflow-executor"
+          - key: "k8s:workflows.argoproj.io/workflow"
+            operator: "DoesNotExist"
+      enableDefaultDeny:
+        egress: false
+      egressDeny: apiPortDeny
+    - endpointSelector:
+        matchLabels:
+          "k8s:io.kubernetes.pod.namespace": "coder"
+        matchExpressions:
+          - key: "k8s:io.cilium.k8s.policy.serviceaccount"
+            operator: "NotIn"
+            values:
+              - "coder"
+          - key: "k8s:workflows.argoproj.io/workflow"
+            operator: "DoesNotExist"
+      enableDefaultDeny:
+        egress: false
+      egressDeny: apiPortDeny
+    - endpointSelector:
+        matchLabels:
+          "k8s:io.kubernetes.pod.namespace": "maps"
+        matchExpressions:
+          - key: "k8s:io.cilium.k8s.policy.serviceaccount"
+            operator: "NotIn"
+            values:
+              - "maps-updater"
+          - key: "k8s:workflows.argoproj.io/workflow"
+            operator: "DoesNotExist"
+      enableDefaultDeny:
+        egress: false
+      egressDeny: apiPortDeny
+    - endpointSelector:
+        matchLabels:
+          "k8s:io.kubernetes.pod.namespace": "netbox"
+        matchExpressions:
+          - key: "k8s:io.cilium.k8s.policy.serviceaccount"
+            operator: "NotIn"
+            values:
+              - "netbox"
+          - key: "k8s:workflows.argoproj.io/workflow"
+            operator: "DoesNotExist"
+      enableDefaultDeny:
+        egress: false
+      egressDeny: apiPortDeny
+    - endpointSelector:
+        matchLabels:
+          "k8s:io.kubernetes.pod.namespace": "picca"
+        matchExpressions:
+          - key: "k8s:io.cilium.k8s.policy.serviceaccount"
+            operator: "NotIn"
+            values:
+              - "picca-scylla-secret-reader"
+          - key: "k8s:workflows.argoproj.io/workflow"
+            operator: "DoesNotExist"
+      enableDefaultDeny:
+        egress: false
+      egressDeny: apiPortDeny
+    - endpointSelector:
+        matchLabels:
+          "k8s:io.kubernetes.pod.namespace": "picca-dev"
+        matchExpressions:
+          - key: "k8s:io.cilium.k8s.policy.serviceaccount"
+            operator: "NotIn"
+            values:
+              - "picca-dev-scylla-secret-reader"
+          - key: "k8s:workflows.argoproj.io/workflow"
+            operator: "DoesNotExist"
+      enableDefaultDeny:
+        egress: false
+      egressDeny: apiPortDeny
+    - endpointSelector:
+        matchLabels:
+          "k8s:io.kubernetes.pod.namespace": "prfexample"
+        matchExpressions:
+          - key: "k8s:io.cilium.k8s.policy.serviceaccount"
+            operator: "NotIn"
+            values:
+              - "prfexample-scylla-secret-reader"
+          - key: "k8s:workflows.argoproj.io/workflow"
+            operator: "DoesNotExist"
+      enableDefaultDeny:
+        egress: false
+      egressDeny: apiPortDeny
+    - endpointSelector:
+        matchLabels:
+          "k8s:io.kubernetes.pod.namespace": "pyroscope"
+        matchExpressions:
+          - key: "k8s:io.cilium.k8s.policy.serviceaccount"
+            operator: "NotIn"
+            values:
+              - "pyroscope"
+          - key: "k8s:workflows.argoproj.io/workflow"
+            operator: "DoesNotExist"
+      enableDefaultDeny:
+        egress: false
+      egressDeny: apiPortDeny
+    - endpointSelector:
+        matchLabels:
+          "k8s:io.kubernetes.pod.namespace": "walnuk"
+        matchExpressions:
+          - key: "k8s:io.cilium.k8s.policy.serviceaccount"
+            operator: "NotIn"
+            values:
+              - "walnuk-scylla-secret-reader"
           - key: "k8s:workflows.argoproj.io/workflow"
             operator: "DoesNotExist"
       enableDefaultDeny:
