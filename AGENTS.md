@@ -1,0 +1,10 @@
+# Kubernetesリソース割り当てとスケジューリング
+
+- `resources.requests`は実測した通常時とピーク時の使用量を基に設定してください。過小なrequestはschedulerがNodeの空き容量を誤認し、複数のPodが同じNodeに配置されてresource pressureを起こす原因になります。
+- メモリ制限を設定するときは、アプリケーションの最低限必要なlive setとruntime overheadを収容できる値にしてください。Goアプリケーションではheap live bytes、GC頻度、GC CPU、RSS、応答性を確認し、live setを下回る`GOMEMLIMIT`でGCを連続させないでください。
+- MemoryPressureを調査するときは、各Nodeのcapacityとallocatable、Podのrequestと実使用量、eviction、重要Podの配置を照合してください。requestやmemory limitを下げて逼迫を隠すのではなく、実測に合う割り当てとPod配置を直してください。
+- schedulerが空きNodeを選べるよう、Node間のresource requestと使用量を確認してください。配置先を指定するnodeAffinityやNode taintを、pressure回避だけを目的に追加しないでください。
+- 特定Nodeが必要なPodは、local PVやlocal path storage、利用可能なデバイスなど、配置を制約する実際の要件を確認した場合に限り、その要件に沿って配置してください。Node固有要件のないPodはschedulerに配置を任せてください。
+- resource requestの修正は既存Podを自動で移動しません。Podを再配置するときは、PDB、replica数、volumeのNode制約、依存関係、サービス停止時間を確認し、ローリング更新などで安全にschedulerへ再配置させてください。Podを無計画にevictしないでください。
+- API server、DaemonSet、Node固有のstorageを使うPodなど、継続稼働が必要なPodのresource headroomを確保してください。ワークロードを移動した後は全Nodeのrequest、実使用量、pressure、重要Podのhealthを確認し、逼迫が別Nodeへ移っただけでないことを検証してください。
+- resource値は段階的に調整し、各段階でGC負荷、RSS、eviction、Podのhealth、schedulerの配置を確認してください。正常性を確認せずに複数Nodeへ一括適用しないでください。
