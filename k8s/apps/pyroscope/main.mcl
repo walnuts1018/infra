@@ -133,3 +133,24 @@ emit resource "cilium.io/v2/CiliumNetworkPolicy":
           - ports:
               - port: "8333"
                 protocol: "TCP"
+
+emit resource "cilium.io/v2/CiliumClusterwideNetworkPolicy":
+  metadata:
+    name: "grafana-to-pyroscope"
+  spec:
+    endpointSelector:
+      matchLabels:
+        "k8s:io.kubernetes.pod.namespace": "pyroscope"
+        "k8s:app.kubernetes.io/component": "all"
+        "k8s:app.kubernetes.io/instance": "pyroscope"
+        "k8s:app.kubernetes.io/name": "pyroscope"
+    ingress:
+      - fromEndpoints:
+          - matchLabels:
+              "k8s:io.kubernetes.pod.namespace": "monitoring"
+              "k8s:app.kubernetes.io/instance": "grafana"
+              "k8s:app.kubernetes.io/name": "grafana"
+        toPorts:
+          - ports:
+              - port: "4040"
+                protocol: "TCP"
