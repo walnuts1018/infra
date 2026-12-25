@@ -231,6 +231,9 @@ if [ -z "$secret" ]; then
   jq -n --arg s "$secret" '{data:{"webhook.github.secret":($s|@base64)}}' |
     hub patch secret argocd-secret --type=merge --patch-file=/dev/stdin >/dev/null
   echo "Updated webhook.github.secret in berry argocd-secret"
+  # argocd-applicationset-controllerは起動時にwebhook.github.secretを読み込むため、更新後は再起動して反映させる。
+  hub rollout restart deploy/argocd-applicationset-controller >/dev/null
+  hub rollout status deploy/argocd-applicationset-controller --timeout=120s
 else
   echo "Reusing existing webhook.github.secret from berry argocd-secret"
 fi
