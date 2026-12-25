@@ -1,0 +1,50 @@
+emit resource "seaweed.seaweedfs.com/v1/S3Credentials":
+  metadata:
+    name: "oekaki-dengon-game"
+    namespace: "seaweedfs"
+  spec:
+    identityRef:
+      name: "oekaki-dengon-game"
+    reclaimPolicy: "Retain"
+    seaweedRef:
+      name: "seaweedfs-default"
+    secretRef:
+      accessKeyField: "minio-access-key"
+      name: "oekaki-dengon-game-s3-credentials"
+      namespace: "oekaki-dengon-game"
+      secretKeyField: "minio-secret-key"
+
+emit resource "seaweed.seaweedfs.com/v1/S3Identity":
+  metadata:
+    name: "oekaki-dengon-game"
+    namespace: "seaweedfs"
+  spec:
+    name: "oekaki_dengon_game"
+    reclaimPolicy: "Retain"
+    seaweedRef:
+      name: "seaweedfs-default"
+
+emit resource "seaweed.seaweedfs.com/v1/S3Policy":
+  metadata:
+    name: "oekaki-dengon-game-access-key"
+    namespace: "seaweedfs"
+  spec:
+    name: "oekaki-dengon-game-access-key"
+    policyDocument: "{\n    \"Statement\": [\n        {\n            \"Action\": [\n                \"s3:Get*\",\n                \"s3:Put*\",\n                \"s3:Delete*\",\n                \"s3:AbortMultipartUpload\",\n                \"s3:List*\",\n                \"s3:*Tagging\"\n            ],\n            \"Effect\": \"Allow\",\n            \"Resource\": [\n                \"arn:aws:s3:::oekaki-dengon-game\",\n                \"arn:aws:s3:::oekaki-dengon-game/*\"\n            ]\n        }\n    ],\n    \"Version\": \"2012-10-17\"\n}"
+    reclaimPolicy: "Retain"
+    seaweedRef:
+      name: "seaweedfs-default"
+
+emit resource "seaweed.seaweedfs.com/v1/S3PolicyBinding":
+  metadata:
+    name: "oekaki-dengon-game"
+    namespace: "seaweedfs"
+  spec:
+    policyRef:
+      name: "oekaki-dengon-game-access-key"
+    reclaimPolicy: "Retain"
+    seaweedRef:
+      name: "seaweedfs-default"
+    subjects:
+      - kind: "S3Identity"
+        name: "oekaki-dengon-game"

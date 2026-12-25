@@ -1,0 +1,30 @@
+emit resource "kafka.strimzi.io/v1/KafkaNodePool":
+  metadata:
+    annotations:
+      "argocd.argoproj.io/sync-options": "SkipDryRunOnMissingResource=true"
+    labels:
+      app: "tempo-kafka"
+      "app.kubernetes.io/name": "tempo-kafka"
+      "strimzi.io/cluster": "tempo-kafka"
+    name: "tempo-kafka-combined"
+    namespace: "tempo"
+  spec:
+    jvmOptions:
+      "-Xms": "256m"
+      "-Xmx": "512m"
+    replicas: 1
+    resources:
+      limits:
+        memory: "1536Mi"
+      requests:
+        cpu: "100m"
+        memory: "768Mi"
+    roles:
+      - "controller"
+      - "broker"
+    storage:
+      class: "longhorn"
+      deleteClaim: false
+      kraftMetadata: "shared"
+      size: "20Gi"
+      type: "persistent-claim"

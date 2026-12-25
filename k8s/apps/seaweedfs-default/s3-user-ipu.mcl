@@ -1,0 +1,50 @@
+emit resource "seaweed.seaweedfs.com/v1/S3Credentials":
+  metadata:
+    name: "ipu"
+    namespace: "seaweedfs"
+  spec:
+    identityRef:
+      name: "ipu"
+    reclaimPolicy: "Retain"
+    seaweedRef:
+      name: "seaweedfs-default"
+    secretRef:
+      accessKeyField: "AWS_ACCESS_KEY_ID"
+      name: "ipu-s3-credentials"
+      namespace: "ipu"
+      secretKeyField: "AWS_SECRET_ACCESS_KEY"
+
+emit resource "seaweed.seaweedfs.com/v1/S3Identity":
+  metadata:
+    name: "ipu"
+    namespace: "seaweedfs"
+  spec:
+    name: "ipu"
+    reclaimPolicy: "Retain"
+    seaweedRef:
+      name: "seaweedfs-default"
+
+emit resource "seaweed.seaweedfs.com/v1/S3Policy":
+  metadata:
+    name: "ipu-access-key"
+    namespace: "seaweedfs"
+  spec:
+    name: "ipu-access-key"
+    policyDocument: "{\n    \"Statement\": [\n        {\n            \"Action\": [\n                \"s3:GetObject\"\n            ],\n            \"Effect\": \"Allow\",\n            \"Resource\": [\n                \"arn:aws:s3:::ipu/*\"\n            ]\n        }\n    ],\n    \"Version\": \"2012-10-17\"\n}"
+    reclaimPolicy: "Retain"
+    seaweedRef:
+      name: "seaweedfs-default"
+
+emit resource "seaweed.seaweedfs.com/v1/S3PolicyBinding":
+  metadata:
+    name: "ipu"
+    namespace: "seaweedfs"
+  spec:
+    policyRef:
+      name: "ipu-access-key"
+    reclaimPolicy: "Retain"
+    seaweedRef:
+      name: "seaweedfs-default"
+    subjects:
+      - kind: "S3Identity"
+        name: "ipu"

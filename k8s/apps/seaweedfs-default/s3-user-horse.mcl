@@ -1,0 +1,50 @@
+emit resource "seaweed.seaweedfs.com/v1/S3Credentials":
+  metadata:
+    name: "horse"
+    namespace: "seaweedfs"
+  spec:
+    identityRef:
+      name: "horse"
+    reclaimPolicy: "Retain"
+    seaweedRef:
+      name: "seaweedfs-default"
+    secretRef:
+      accessKeyField: "AWS_ACCESS_KEY_ID"
+      name: "horse-s3-credentials"
+      namespace: "horse"
+      secretKeyField: "AWS_SECRET_ACCESS_KEY"
+
+emit resource "seaweed.seaweedfs.com/v1/S3Identity":
+  metadata:
+    name: "horse"
+    namespace: "seaweedfs"
+  spec:
+    name: "horse"
+    reclaimPolicy: "Retain"
+    seaweedRef:
+      name: "seaweedfs-default"
+
+emit resource "seaweed.seaweedfs.com/v1/S3Policy":
+  metadata:
+    name: "horse-access-key"
+    namespace: "seaweedfs"
+  spec:
+    name: "horse-access-key"
+    policyDocument: "{\n    \"Statement\": [\n        {\n            \"Action\": [\n                \"s3:Get*\",\n                \"s3:Put*\",\n                \"s3:Delete*\",\n                \"s3:AbortMultipartUpload\",\n                \"s3:List*\",\n                \"s3:*Tagging\"\n            ],\n            \"Effect\": \"Allow\",\n            \"Resource\": [\n                \"arn:aws:s3:::horse\",\n                \"arn:aws:s3:::horse/*\"\n            ]\n        }\n    ],\n    \"Version\": \"2012-10-17\"\n}"
+    reclaimPolicy: "Retain"
+    seaweedRef:
+      name: "seaweedfs-default"
+
+emit resource "seaweed.seaweedfs.com/v1/S3PolicyBinding":
+  metadata:
+    name: "horse"
+    namespace: "seaweedfs"
+  spec:
+    policyRef:
+      name: "horse-access-key"
+    reclaimPolicy: "Retain"
+    seaweedRef:
+      name: "seaweedfs-default"
+    subjects:
+      - kind: "S3Identity"
+        name: "horse"

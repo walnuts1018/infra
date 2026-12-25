@@ -1,0 +1,50 @@
+emit resource "seaweed.seaweedfs.com/v1/S3Credentials":
+  metadata:
+    name: "maps-read"
+    namespace: "seaweedfs"
+  spec:
+    identityRef:
+      name: "maps-read"
+    reclaimPolicy: "Retain"
+    seaweedRef:
+      name: "seaweedfs-default"
+    secretRef:
+      accessKeyField: "AWS_ACCESS_KEY_ID"
+      name: "maps-s3-credentials"
+      namespace: "maps"
+      secretKeyField: "AWS_SECRET_ACCESS_KEY"
+
+emit resource "seaweed.seaweedfs.com/v1/S3Identity":
+  metadata:
+    name: "maps-read"
+    namespace: "seaweedfs"
+  spec:
+    name: "maps_read"
+    reclaimPolicy: "Retain"
+    seaweedRef:
+      name: "seaweedfs-default"
+
+emit resource "seaweed.seaweedfs.com/v1/S3Policy":
+  metadata:
+    name: "maps-read-access-key"
+    namespace: "seaweedfs"
+  spec:
+    name: "maps-read-access-key"
+    policyDocument: "{\n    \"Statement\": [\n        {\n            \"Action\": [\n                \"s3:Get*\"\n            ],\n            \"Effect\": \"Allow\",\n            \"Resource\": [\n                \"arn:aws:s3:::maps\",\n                \"arn:aws:s3:::maps/*\"\n            ]\n        }\n    ],\n    \"Version\": \"2012-10-17\"\n}"
+    reclaimPolicy: "Retain"
+    seaweedRef:
+      name: "seaweedfs-default"
+
+emit resource "seaweed.seaweedfs.com/v1/S3PolicyBinding":
+  metadata:
+    name: "maps-read"
+    namespace: "seaweedfs"
+  spec:
+    policyRef:
+      name: "maps-read-access-key"
+    reclaimPolicy: "Retain"
+    seaweedRef:
+      name: "seaweedfs-default"
+    subjects:
+      - kind: "S3Identity"
+        name: "maps-read"

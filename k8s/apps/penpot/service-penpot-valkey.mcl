@@ -1,0 +1,21 @@
+import "./app.mcl" as app
+
+emit resource "v1/Service":
+  metadata:
+    name: "penpot-valkey"
+    namespace: app.namespace
+    labels:
+      app: "penpot-valkey"
+      "app.kubernetes.io/instance": "penpot"
+      "app.kubernetes.io/name": "penpot-valkey"
+  spec:
+    ports:
+      - name: "valkey"
+        port: 6379
+        protocol: "TCP"
+        targetPort: "valkey"
+    selector:
+      app: "penpot-valkey"
+      "app.kubernetes.io/instance": "penpot"
+      "app.kubernetes.io/name": "penpot-valkey"
+    type: "ClusterIP"

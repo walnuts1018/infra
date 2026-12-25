@@ -1,0 +1,14 @@
+emit resource "v1/PersistentVolumeClaim":
+  metadata:
+    labels:
+      "biscuit-backup/exclude": "true"
+    name: "movies"
+    annotations:
+      "argocd.argoproj.io/sync-options": "Prune=confirm,Delete=confirm"
+  spec:
+    accessModes:
+      - "ReadWriteOnce"
+    resources:
+      requests:
+        storage: "248Gi"
+    storageClassName: "longhorn-single"

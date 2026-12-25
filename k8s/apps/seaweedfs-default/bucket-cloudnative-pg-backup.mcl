@@ -1,0 +1,16 @@
+emit resource "seaweed.seaweedfs.com/v1/Bucket":
+  metadata:
+    name: "cloudnative-pg-backup"
+    namespace: "seaweedfs"
+    annotations:
+      "argocd.argoproj.io/sync-options": "Prune=confirm,Delete=confirm"
+  spec:
+    adoptExisting: true
+    clusterRef:
+      name: "seaweedfs-default"
+    objectLock: false
+    placement:
+      diskType: "ssd"
+      replication: "001"
+    reclaimPolicy: "Retain"
+    versioning: "Off"

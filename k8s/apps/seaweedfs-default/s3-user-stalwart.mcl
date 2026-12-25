@@ -1,0 +1,50 @@
+emit resource "seaweed.seaweedfs.com/v1/S3Credentials":
+  metadata:
+    name: "stalwart"
+    namespace: "seaweedfs"
+  spec:
+    identityRef:
+      name: "stalwart"
+    reclaimPolicy: "Retain"
+    seaweedRef:
+      name: "seaweedfs-default"
+    secretRef:
+      accessKeyField: "s3_access_key"
+      name: "stalwart-s3-credentials"
+      namespace: "stalwart"
+      secretKeyField: "s3_secret_access_key"
+
+emit resource "seaweed.seaweedfs.com/v1/S3Identity":
+  metadata:
+    name: "stalwart"
+    namespace: "seaweedfs"
+  spec:
+    name: "stalwart"
+    reclaimPolicy: "Retain"
+    seaweedRef:
+      name: "seaweedfs-default"
+
+emit resource "seaweed.seaweedfs.com/v1/S3Policy":
+  metadata:
+    name: "stalwart-access-key"
+    namespace: "seaweedfs"
+  spec:
+    name: "stalwart-access-key"
+    policyDocument: "{\n    \"Statement\": [\n        {\n            \"Action\": [\n                \"s3:Get*\",\n                \"s3:Put*\",\n                \"s3:Delete*\",\n                \"s3:AbortMultipartUpload\",\n                \"s3:List*\",\n                \"s3:*Tagging\"\n            ],\n            \"Effect\": \"Allow\",\n            \"Resource\": [\n                \"arn:aws:s3:::stalwart\",\n                \"arn:aws:s3:::stalwart/*\"\n            ]\n        }\n    ],\n    \"Version\": \"2012-10-17\"\n}"
+    reclaimPolicy: "Retain"
+    seaweedRef:
+      name: "seaweedfs-default"
+
+emit resource "seaweed.seaweedfs.com/v1/S3PolicyBinding":
+  metadata:
+    name: "stalwart"
+    namespace: "seaweedfs"
+  spec:
+    policyRef:
+      name: "stalwart-access-key"
+    reclaimPolicy: "Retain"
+    seaweedRef:
+      name: "seaweedfs-default"
+    subjects:
+      - kind: "S3Identity"
+        name: "stalwart"

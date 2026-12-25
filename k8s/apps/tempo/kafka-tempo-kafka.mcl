@@ -1,0 +1,32 @@
+emit resource "kafka.strimzi.io/v1/Kafka":
+  metadata:
+    annotations:
+      "argocd.argoproj.io/sync-options": "SkipDryRunOnMissingResource=true"
+      "strimzi.io/kraft": "enabled"
+      "strimzi.io/node-pools": "enabled"
+    labels:
+      app: "tempo-kafka"
+      "app.kubernetes.io/name": "tempo-kafka"
+    name: "tempo-kafka"
+    namespace: "tempo"
+  spec:
+    entityOperator:
+      topicOperator: {}
+    kafka:
+      config:
+        "auto.create.topics.enable": false
+        "default.replication.factor": 1
+        "message.max.bytes": 16000000
+        "min.insync.replicas": 1
+        "offsets.topic.replication.factor": 1
+        "transaction.state.log.min.isr": 1
+        "transaction.state.log.replication.factor": 1
+      listeners:
+        - name: "plain"
+          port: 9092
+          tls: false
+          type: "internal"
+      template:
+        podDisruptionBudget:
+          maxUnavailable: 1
+      version: "4.3.2"

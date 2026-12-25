@@ -1,0 +1,50 @@
+emit resource "seaweed.seaweedfs.com/v1/S3Credentials":
+  metadata:
+    name: "mac-hatena"
+    namespace: "seaweedfs"
+  spec:
+    identityRef:
+      name: "mac-hatena"
+    reclaimPolicy: "Retain"
+    seaweedRef:
+      name: "seaweedfs-default"
+    secretRef:
+      accessKeyField: "accesskey"
+      name: "seaweedfs-default-mac-hatena-credentials"
+      namespace: "seaweedfs"
+      secretKeyField: "secretkey"
+
+emit resource "seaweed.seaweedfs.com/v1/S3Identity":
+  metadata:
+    name: "mac-hatena"
+    namespace: "seaweedfs"
+  spec:
+    name: "mac_hatena"
+    reclaimPolicy: "Retain"
+    seaweedRef:
+      name: "seaweedfs-default"
+
+emit resource "seaweed.seaweedfs.com/v1/S3Policy":
+  metadata:
+    name: "mac-hatena-access-key"
+    namespace: "seaweedfs"
+  spec:
+    name: "mac-hatena-access-key"
+    policyDocument: "{\n    \"Statement\": [\n        {\n            \"Action\": [\n                \"s3:*\"\n            ],\n            \"Effect\": \"Allow\",\n            \"Resource\": [\n                \"*\"\n            ]\n        }\n    ],\n    \"Version\": \"2012-10-17\"\n}"
+    reclaimPolicy: "Retain"
+    seaweedRef:
+      name: "seaweedfs-default"
+
+emit resource "seaweed.seaweedfs.com/v1/S3PolicyBinding":
+  metadata:
+    name: "mac-hatena"
+    namespace: "seaweedfs"
+  spec:
+    policyRef:
+      name: "mac-hatena-access-key"
+    reclaimPolicy: "Retain"
+    seaweedRef:
+      name: "seaweedfs-default"
+    subjects:
+      - kind: "S3Identity"
+        name: "mac-hatena"
