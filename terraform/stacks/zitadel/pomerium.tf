@@ -1,42 +1,8 @@
 resource "zitadel_project" "pomerium" {
   org_id                 = zitadel_org.ZITADEL.id
   name                   = "Pomerium"
-  project_role_check     = true
-  project_role_assertion = true
-}
-
-resource "zitadel_project_role" "pomerium_user" {
-  org_id       = zitadel_org.ZITADEL.id
-  project_id   = zitadel_project.pomerium.id
-  role_key     = "pomerium-user"
-  display_name = "Pomerium User"
-}
-
-resource "zitadel_user_grant" "walnuts_pomerium_user" {
-  org_id     = zitadel_org.ZITADEL.id
-  project_id = zitadel_project.pomerium.id
-  user_id    = local.zitadel_human_user_ids.walnuts
-  role_keys = [
-    zitadel_project_role.pomerium_user.role_key,
-  ]
-}
-
-resource "zitadel_user_grant" "tawara_ryota_pomerium_user" {
-  org_id     = zitadel_org.ZITADEL.id
-  project_id = zitadel_project.pomerium.id
-  user_id    = local.zitadel_human_user_ids.tawara_ryota
-  role_keys = [
-    zitadel_project_role.pomerium_user.role_key,
-  ]
-}
-
-resource "zitadel_user_grant" "junya_pomerium_user" {
-  org_id     = zitadel_org.ZITADEL.id
-  project_id = zitadel_project.pomerium.id
-  user_id    = local.zitadel_human_user_ids.junya
-  role_keys = [
-    zitadel_project_role.pomerium_user.role_key,
-  ]
+  project_role_check     = false
+  project_role_assertion = false
 }
 
 resource "zitadel_application_oidc" "pomerium" {
