@@ -64,7 +64,7 @@ emit resource "argoproj.io/v1alpha1/CronWorkflow":
                   secretKeyRef:
                     key: "SERVICE_GATEWAY_TOKEN"
                     name: "agr-learning-token"
-            image: "ghcr.io/walnuts1018/agr-training:0.1.161@sha256:6f2e7b73999e735ebbc25c53060e68dd5246366ffca80ba720929756a5e2b417"
+            image: "ghcr.io/walnuts1018/agr-training:0.1.162@sha256:92d40bbdd5dc7cae3e7a57cf13cba7b9cb0ae8ddac182da0da599797c0b43ad1"
             resources:
               limits:
                 cpu: "500m"
@@ -184,7 +184,7 @@ emit resource "apps/v1/Deployment":
                   name: "agr"
               - secretRef:
                   name: "agr-valkey-credential"
-            image: "ghcr.io/walnuts1018/agr-server:0.1.161@sha256:2b95e512184595fafeb57e3a08dadbf6c5cce54ab6e8f531d82a2e61d28b2354"
+            image: "ghcr.io/walnuts1018/agr-server:0.1.162@sha256:b6958e32b4dcb689e68c7e8a5596637f1738e6a31c8a2eb209ea91e4e92e1bb4"
             imagePullPolicy: "IfNotPresent"
             livenessProbe:
               httpGet:
@@ -219,7 +219,7 @@ emit resource "apps/v1/Deployment":
                 add:
                   - "NET_BIND_SERVICE"
                 drop:
-                  - "all"
+                  - "ALL"
               readOnlyRootFilesystem: true
               runAsNonRoot: true
               seccompProfile:
@@ -331,7 +331,7 @@ emit resource "apps/v1/Deployment":
                   name: "agr"
               - secretRef:
                   name: "agr-valkey-credential"
-            image: "ghcr.io/walnuts1018/agr-server:0.1.161@sha256:2b95e512184595fafeb57e3a08dadbf6c5cce54ab6e8f531d82a2e61d28b2354"
+            image: "ghcr.io/walnuts1018/agr-server:0.1.162@sha256:b6958e32b4dcb689e68c7e8a5596637f1738e6a31c8a2eb209ea91e4e92e1bb4"
             imagePullPolicy: "IfNotPresent"
             name: "app-service"
             ports:
@@ -347,14 +347,14 @@ emit resource "apps/v1/Deployment":
                 memory: "2Gi"
               requests:
                 cpu: "50m"
-                memory: "384Mi"
+                memory: "1Gi"
             securityContext:
               allowPrivilegeEscalation: false
               capabilities:
                 add:
                   - "NET_BIND_SERVICE"
                 drop:
-                  - "all"
+                  - "ALL"
               readOnlyRootFilesystem: true
               runAsNonRoot: true
               seccompProfile:
@@ -472,7 +472,7 @@ emit resource "apps/v1/Deployment":
                 add:
                   - "NET_BIND_SERVICE"
                 drop:
-                  - "all"
+                  - "ALL"
               readOnlyRootFilesystem: true
               runAsNonRoot: true
               seccompProfile:
@@ -822,12 +822,12 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
             - name: "ARGO_WORKFLOW_NAME"
               value: "{{workflow.name}}"
             - name: "AGR_TRAINING_IMAGE_REFERENCE"
-              value: "ghcr.io/walnuts1018/agr-training:0.1.161@sha256:6f2e7b73999e735ebbc25c53060e68dd5246366ffca80ba720929756a5e2b417"
+              value: "ghcr.io/walnuts1018/agr-training:0.1.162@sha256:92d40bbdd5dc7cae3e7a57cf13cba7b9cb0ae8ddac182da0da599797c0b43ad1"
             - name: "AGR_WORKFLOW_TRIGGER"
               value: "{{inputs.parameters.trigger}}"
             - name: "AGR_WORKFLOW_RETRY_GENERATION_ID"
               value: "{{inputs.parameters.retry-generation-id}}"
-          image: "ghcr.io/walnuts1018/agr-training:0.1.161@sha256:6f2e7b73999e735ebbc25c53060e68dd5246366ffca80ba720929756a5e2b417"
+          image: "ghcr.io/walnuts1018/agr-training:0.1.162@sha256:92d40bbdd5dc7cae3e7a57cf13cba7b9cb0ae8ddac182da0da599797c0b43ad1"
           resources:
             limits:
               cpu: "500m"
@@ -923,14 +923,14 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
             - name: "ARGO_WORKFLOW_NAME"
               value: "{{workflow.name}}"
             - name: "AGR_TRAINING_IMAGE_REFERENCE"
-              value: "ghcr.io/walnuts1018/agr-training:0.1.161@sha256:6f2e7b73999e735ebbc25c53060e68dd5246366ffca80ba720929756a5e2b417"
+              value: "ghcr.io/walnuts1018/agr-training:0.1.162@sha256:92d40bbdd5dc7cae3e7a57cf13cba7b9cb0ae8ddac182da0da599797c0b43ad1"
             - name: "AGR_WORKFLOW_GENERATION_ID"
               value: "{{inputs.parameters.generation-id}}"
             - name: "AGR_PIPELINE_BASELINE_MODEL_KEY"
               value: "{{inputs.parameters.baseline-model-key}}"
             - name: "AGR_BEHAVIOR_POLICY"
               value: "{{workflow.parameters.behavior-policy}}"
-          image: "ghcr.io/walnuts1018/agr-training:0.1.161@sha256:6f2e7b73999e735ebbc25c53060e68dd5246366ffca80ba720929756a5e2b417"
+          image: "ghcr.io/walnuts1018/agr-training:0.1.162@sha256:92d40bbdd5dc7cae3e7a57cf13cba7b9cb0ae8ddac182da0da599797c0b43ad1"
           resources:
             limits:
               cpu: "1200m"
@@ -1078,12 +1078,12 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
                   key: "SERVICE_GATEWAY_TOKEN"
                   name: "agr-learning-token"
             - name: "AGR_WORKER_IMAGE_REFERENCE"
-              value: "ghcr.io/walnuts1018/agr-worker:0.1.161@sha256:013e6fbb64b7be22feb55e2c852ab6f8d1f131b2e82bb0ad6ad12cb769348632"
+              value: "ghcr.io/walnuts1018/agr-worker:0.1.162@sha256:cc39c871c942f1eb60864a200827d10be65c2742e2a81dcf8a8703698f15cc73"
             - name: "WORKER_S3_ENDPOINT"
               value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
             - name: "OMP_NUM_THREADS"
               value: "1"
-          image: "ghcr.io/walnuts1018/agr-worker:0.1.161@sha256:013e6fbb64b7be22feb55e2c852ab6f8d1f131b2e82bb0ad6ad12cb769348632"
+          image: "ghcr.io/walnuts1018/agr-worker:0.1.162@sha256:cc39c871c942f1eb60864a200827d10be65c2742e2a81dcf8a8703698f15cc73"
           resources:
             limits:
               cpu: "1750m"
@@ -1173,14 +1173,14 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
             - name: "AGR_WORKFLOW_UID"
               value: "{{workflow.uid}}"
             - name: "AGR_TRAINING_IMAGE_REFERENCE"
-              value: "ghcr.io/walnuts1018/agr-training:0.1.161@sha256:6f2e7b73999e735ebbc25c53060e68dd5246366ffca80ba720929756a5e2b417"
+              value: "ghcr.io/walnuts1018/agr-training:0.1.162@sha256:92d40bbdd5dc7cae3e7a57cf13cba7b9cb0ae8ddac182da0da599797c0b43ad1"
             - name: "AGR_WORKFLOW_GENERATION_ID"
               value: "{{inputs.parameters.generation-id}}"
             - name: "AGR_WORKFLOW_PLAN_URI"
               value: "{{inputs.parameters.plan-uri}}"
             - name: "AGR_WORKFLOW_PLAN_SHA256"
               value: "{{inputs.parameters.plan-sha256}}"
-          image: "ghcr.io/walnuts1018/agr-training:0.1.161@sha256:6f2e7b73999e735ebbc25c53060e68dd5246366ffca80ba720929756a5e2b417"
+          image: "ghcr.io/walnuts1018/agr-training:0.1.162@sha256:92d40bbdd5dc7cae3e7a57cf13cba7b9cb0ae8ddac182da0da599797c0b43ad1"
           resources:
             limits:
               cpu: "1"
@@ -1264,14 +1264,14 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
             - name: "MKL_NUM_THREADS"
               value: "1"
             - name: "AGR_TRAINING_IMAGE_REFERENCE"
-              value: "ghcr.io/walnuts1018/agr-training:0.1.161@sha256:6f2e7b73999e735ebbc25c53060e68dd5246366ffca80ba720929756a5e2b417"
+              value: "ghcr.io/walnuts1018/agr-training:0.1.162@sha256:92d40bbdd5dc7cae3e7a57cf13cba7b9cb0ae8ddac182da0da599797c0b43ad1"
             - name: "AGR_WORKFLOW_GENERATION_ID"
               value: "{{inputs.parameters.generation-id}}"
             - name: "AGR_WORKFLOW_PLAN_URI"
               value: "{{inputs.parameters.plan-uri}}"
             - name: "AGR_WORKFLOW_PLAN_SHA256"
               value: "{{inputs.parameters.plan-sha256}}"
-          image: "ghcr.io/walnuts1018/agr-training:0.1.161@sha256:6f2e7b73999e735ebbc25c53060e68dd5246366ffca80ba720929756a5e2b417"
+          image: "ghcr.io/walnuts1018/agr-training:0.1.162@sha256:92d40bbdd5dc7cae3e7a57cf13cba7b9cb0ae8ddac182da0da599797c0b43ad1"
           resources:
             limits:
               cpu: "1"
@@ -1356,7 +1356,7 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
               value: "{{inputs.parameters.generation-id}}"
             - name: "AGR_WORKFLOW_PLAN_URI"
               value: "{{inputs.parameters.plan-uri}}"
-          image: "ghcr.io/walnuts1018/agr-training:0.1.161@sha256:6f2e7b73999e735ebbc25c53060e68dd5246366ffca80ba720929756a5e2b417"
+          image: "ghcr.io/walnuts1018/agr-training:0.1.162@sha256:92d40bbdd5dc7cae3e7a57cf13cba7b9cb0ae8ddac182da0da599797c0b43ad1"
           resources:
             limits:
               cpu: "1"
@@ -1470,7 +1470,7 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
             - name: "MALLOC_ARENA_MAX"
               value: "2"
             - name: "AGR_TRAINING_IMAGE_REFERENCE"
-              value: "ghcr.io/walnuts1018/agr-training:0.1.161@sha256:6f2e7b73999e735ebbc25c53060e68dd5246366ffca80ba720929756a5e2b417"
+              value: "ghcr.io/walnuts1018/agr-training:0.1.162@sha256:92d40bbdd5dc7cae3e7a57cf13cba7b9cb0ae8ddac182da0da599797c0b43ad1"
             - name: "AGR_WORKFLOW_GENERATION_ID"
               value: "{{inputs.parameters.generation-id}}"
             - name: "AGR_WORKFLOW_PLAN_URI"
@@ -1485,7 +1485,7 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
               value: "{{inputs.parameters.learner-sha256}}"
             - name: "AGR_WORKFLOW_BEHAVIOR_POLICY_SHA256"
               value: "{{inputs.parameters.learner-sha256}}"
-          image: "ghcr.io/walnuts1018/agr-training:0.1.161@sha256:6f2e7b73999e735ebbc25c53060e68dd5246366ffca80ba720929756a5e2b417"
+          image: "ghcr.io/walnuts1018/agr-training:0.1.162@sha256:92d40bbdd5dc7cae3e7a57cf13cba7b9cb0ae8ddac182da0da599797c0b43ad1"
           resources:
             limits:
               cpu: "5900m"
@@ -1586,12 +1586,12 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
                   key: "SERVICE_GATEWAY_TOKEN"
                   name: "agr-learning-token"
             - name: "AGR_TRAINING_IMAGE_REFERENCE"
-              value: "ghcr.io/walnuts1018/agr-training:0.1.161@sha256:6f2e7b73999e735ebbc25c53060e68dd5246366ffca80ba720929756a5e2b417"
+              value: "ghcr.io/walnuts1018/agr-training:0.1.162@sha256:92d40bbdd5dc7cae3e7a57cf13cba7b9cb0ae8ddac182da0da599797c0b43ad1"
             - name: "AGR_WORKFLOW_GENERATION_ID"
               value: "{{inputs.parameters.generation-id}}"
             - name: "AGR_WORKFLOW_PLAN_URI"
               value: "{{inputs.parameters.plan-uri}}"
-          image: "ghcr.io/walnuts1018/agr-training:0.1.161@sha256:6f2e7b73999e735ebbc25c53060e68dd5246366ffca80ba720929756a5e2b417"
+          image: "ghcr.io/walnuts1018/agr-training:0.1.162@sha256:92d40bbdd5dc7cae3e7a57cf13cba7b9cb0ae8ddac182da0da599797c0b43ad1"
           resources:
             limits:
               cpu: "2"
@@ -1839,7 +1839,7 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
               valueFrom:
                 default: "false"
                 parameter: "{{tasks.verify-look-4.outputs.parameters.rejected}}"
-        parallelism: 8
+        parallelism: 1
       - container:
           args:
             - "work-unit"
@@ -1884,14 +1884,14 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
                   key: "SERVICE_GATEWAY_TOKEN"
                   name: "agr-learning-token"
             - name: "AGR_WORKER_IMAGE_REFERENCE"
-              value: "ghcr.io/walnuts1018/agr-worker:0.1.161@sha256:013e6fbb64b7be22feb55e2c852ab6f8d1f131b2e82bb0ad6ad12cb769348632"
+              value: "ghcr.io/walnuts1018/agr-worker:0.1.162@sha256:cc39c871c942f1eb60864a200827d10be65c2742e2a81dcf8a8703698f15cc73"
             - name: "AGR_CANDIDATE_VALIDATION_URI"
               value: "{{inputs.parameters.validation-uri}}"
             - name: "WORKER_S3_ENDPOINT"
               value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
             - name: "OMP_NUM_THREADS"
               value: "1"
-          image: "ghcr.io/walnuts1018/agr-worker:0.1.161@sha256:013e6fbb64b7be22feb55e2c852ab6f8d1f131b2e82bb0ad6ad12cb769348632"
+          image: "ghcr.io/walnuts1018/agr-worker:0.1.162@sha256:cc39c871c942f1eb60864a200827d10be65c2742e2a81dcf8a8703698f15cc73"
           resources:
             limits:
               cpu: "2"
@@ -1985,14 +1985,14 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
             - name: "AGR_WORKFLOW_UID"
               value: "{{workflow.uid}}"
             - name: "AGR_TRAINING_IMAGE_REFERENCE"
-              value: "ghcr.io/walnuts1018/agr-training:0.1.161@sha256:6f2e7b73999e735ebbc25c53060e68dd5246366ffca80ba720929756a5e2b417"
+              value: "ghcr.io/walnuts1018/agr-training:0.1.162@sha256:92d40bbdd5dc7cae3e7a57cf13cba7b9cb0ae8ddac182da0da599797c0b43ad1"
             - name: "AGR_WORKFLOW_GENERATION_ID"
               value: "{{inputs.parameters.generation-id}}"
             - name: "AGR_WORKFLOW_PLAN_URI"
               value: "{{inputs.parameters.plan-uri}}"
             - name: "AGR_WORKFLOW_PLAN_SHA256"
               value: "{{inputs.parameters.plan-sha256}}"
-          image: "ghcr.io/walnuts1018/agr-training:0.1.161@sha256:6f2e7b73999e735ebbc25c53060e68dd5246366ffca80ba720929756a5e2b417"
+          image: "ghcr.io/walnuts1018/agr-training:0.1.162@sha256:92d40bbdd5dc7cae3e7a57cf13cba7b9cb0ae8ddac182da0da599797c0b43ad1"
           resources:
             limits:
               cpu: "1"
@@ -2078,7 +2078,7 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
                   key: "SERVICE_GATEWAY_TOKEN"
                   name: "agr-learning-token"
             - name: "AGR_TRAINING_IMAGE_REFERENCE"
-              value: "ghcr.io/walnuts1018/agr-training:0.1.161@sha256:6f2e7b73999e735ebbc25c53060e68dd5246366ffca80ba720929756a5e2b417"
+              value: "ghcr.io/walnuts1018/agr-training:0.1.162@sha256:92d40bbdd5dc7cae3e7a57cf13cba7b9cb0ae8ddac182da0da599797c0b43ad1"
             - name: "AGR_WORKFLOW_GENERATION_ID"
               value: "{{inputs.parameters.generation-id}}"
             - name: "AGR_WORKFLOW_PLAN_URI"
@@ -2087,7 +2087,7 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
               value: "{{inputs.parameters.plan-sha256}}"
             - name: "AGR_CANDIDATE_VALIDATION_URI"
               value: "{{inputs.parameters.validation-uri}}"
-          image: "ghcr.io/walnuts1018/agr-training:0.1.161@sha256:6f2e7b73999e735ebbc25c53060e68dd5246366ffca80ba720929756a5e2b417"
+          image: "ghcr.io/walnuts1018/agr-training:0.1.162@sha256:92d40bbdd5dc7cae3e7a57cf13cba7b9cb0ae8ddac182da0da599797c0b43ad1"
           resources:
             limits:
               cpu: "1"
@@ -2170,14 +2170,14 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
                   key: "SERVICE_GATEWAY_TOKEN"
                   name: "agr-learning-token"
             - name: "AGR_TRAINING_IMAGE_REFERENCE"
-              value: "ghcr.io/walnuts1018/agr-training:0.1.161@sha256:6f2e7b73999e735ebbc25c53060e68dd5246366ffca80ba720929756a5e2b417"
+              value: "ghcr.io/walnuts1018/agr-training:0.1.162@sha256:92d40bbdd5dc7cae3e7a57cf13cba7b9cb0ae8ddac182da0da599797c0b43ad1"
             - name: "AGR_WORKFLOW_GENERATION_ID"
               value: "{{inputs.parameters.generation-id}}"
             - name: "AGR_WORKFLOW_PLAN_URI"
               value: "{{inputs.parameters.plan-uri}}"
             - name: "AGR_EVALUATION_REPORT_URI"
               value: "{{inputs.parameters.report-uri}}"
-          image: "ghcr.io/walnuts1018/agr-training:0.1.161@sha256:6f2e7b73999e735ebbc25c53060e68dd5246366ffca80ba720929756a5e2b417"
+          image: "ghcr.io/walnuts1018/agr-training:0.1.162@sha256:92d40bbdd5dc7cae3e7a57cf13cba7b9cb0ae8ddac182da0da599797c0b43ad1"
           resources:
             limits:
               cpu: "500m"
@@ -2266,7 +2266,7 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
                   key: "SERVICE_GATEWAY_TOKEN"
                   name: "agr-learning-token"
             - name: "AGR_TRAINING_IMAGE_REFERENCE"
-              value: "ghcr.io/walnuts1018/agr-training:0.1.161@sha256:6f2e7b73999e735ebbc25c53060e68dd5246366ffca80ba720929756a5e2b417"
+              value: "ghcr.io/walnuts1018/agr-training:0.1.162@sha256:92d40bbdd5dc7cae3e7a57cf13cba7b9cb0ae8ddac182da0da599797c0b43ad1"
             - name: "AGR_WORKFLOW_GENERATION_ID"
               value: "{{inputs.parameters.generation-id}}"
             - name: "AGR_WORKFLOW_PLAN_URI"
@@ -2281,7 +2281,7 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
               value: "{{inputs.parameters.look-3-rejected}}"
             - name: "AGR_EVALUATION_LOOK_4_REJECTED"
               value: "{{inputs.parameters.look-4-rejected}}"
-          image: "ghcr.io/walnuts1018/agr-training:0.1.161@sha256:6f2e7b73999e735ebbc25c53060e68dd5246366ffca80ba720929756a5e2b417"
+          image: "ghcr.io/walnuts1018/agr-training:0.1.162@sha256:92d40bbdd5dc7cae3e7a57cf13cba7b9cb0ae8ddac182da0da599797c0b43ad1"
           resources:
             limits:
               cpu: "1800m"
@@ -2372,14 +2372,14 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
                   key: "SERVICE_GATEWAY_TOKEN"
                   name: "agr-learning-token"
             - name: "AGR_TRAINING_IMAGE_REFERENCE"
-              value: "ghcr.io/walnuts1018/agr-training:0.1.161@sha256:6f2e7b73999e735ebbc25c53060e68dd5246366ffca80ba720929756a5e2b417"
+              value: "ghcr.io/walnuts1018/agr-training:0.1.162@sha256:92d40bbdd5dc7cae3e7a57cf13cba7b9cb0ae8ddac182da0da599797c0b43ad1"
             - name: "AGR_EVALUATION_REPORT_URI"
               value: "{{inputs.parameters.report-uri}}"
             - name: "AGR_WORKFLOW_GENERATION_ID"
               value: "{{inputs.parameters.generation-id}}"
             - name: "AGR_WORKFLOW_PLAN_URI"
               value: "{{inputs.parameters.plan-uri}}"
-          image: "ghcr.io/walnuts1018/agr-training:0.1.161@sha256:6f2e7b73999e735ebbc25c53060e68dd5246366ffca80ba720929756a5e2b417"
+          image: "ghcr.io/walnuts1018/agr-training:0.1.162@sha256:92d40bbdd5dc7cae3e7a57cf13cba7b9cb0ae8ddac182da0da599797c0b43ad1"
           resources:
             limits:
               cpu: "500m"
@@ -2455,7 +2455,7 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
                   key: "SERVICE_GATEWAY_TOKEN"
                   name: "agr-learning-token"
             - name: "AGR_TRAINING_IMAGE_REFERENCE"
-              value: "ghcr.io/walnuts1018/agr-training:0.1.161@sha256:6f2e7b73999e735ebbc25c53060e68dd5246366ffca80ba720929756a5e2b417"
+              value: "ghcr.io/walnuts1018/agr-training:0.1.162@sha256:92d40bbdd5dc7cae3e7a57cf13cba7b9cb0ae8ddac182da0da599797c0b43ad1"
             - name: "AGR_WORKFLOW_GENERATION_ID"
               value: "{{inputs.parameters.generation-id}}"
             - name: "AGR_WORKFLOW_PLAN_URI"
@@ -2464,7 +2464,7 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
               value: "http://agr-server.agr.svc.cluster.local:8081"
             - name: "AGR_AGENT_SERVICE_HEALTH_URL"
               value: "http://agr-agent.agr.svc.cluster.local:8081"
-          image: "ghcr.io/walnuts1018/agr-training:0.1.161@sha256:6f2e7b73999e735ebbc25c53060e68dd5246366ffca80ba720929756a5e2b417"
+          image: "ghcr.io/walnuts1018/agr-training:0.1.162@sha256:92d40bbdd5dc7cae3e7a57cf13cba7b9cb0ae8ddac182da0da599797c0b43ad1"
           resources:
             limits:
               cpu: "500m"
@@ -2546,7 +2546,7 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
                 secretKeyRef:
                   key: "SERVICE_GATEWAY_TOKEN"
                   name: "agr-learning-token"
-          image: "ghcr.io/walnuts1018/agr-training:0.1.161@sha256:6f2e7b73999e735ebbc25c53060e68dd5246366ffca80ba720929756a5e2b417"
+          image: "ghcr.io/walnuts1018/agr-training:0.1.162@sha256:92d40bbdd5dc7cae3e7a57cf13cba7b9cb0ae8ddac182da0da599797c0b43ad1"
           resources:
             limits:
               cpu: "100m"
@@ -2657,7 +2657,7 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
                 secretKeyRef:
                   key: "SERVICE_GATEWAY_TOKEN"
                   name: "agr-learning-token"
-          image: "ghcr.io/walnuts1018/agr-training:0.1.161@sha256:6f2e7b73999e735ebbc25c53060e68dd5246366ffca80ba720929756a5e2b417"
+          image: "ghcr.io/walnuts1018/agr-training:0.1.162@sha256:92d40bbdd5dc7cae3e7a57cf13cba7b9cb0ae8ddac182da0da599797c0b43ad1"
           resources:
             limits:
               cpu: "400m"

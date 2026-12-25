@@ -479,6 +479,7 @@ let workloadBoundaries = resource "cilium.io/v2/CiliumClusterwideNetworkPolicy":
             operator: "NotIn"
             values:
               - "argocd"
+              - "argo-workflows"
               - "arc-runners"
               - "arc-systems"
               - "cert-manager"
@@ -490,7 +491,6 @@ let workloadBoundaries = resource "cilium.io/v2/CiliumClusterwideNetworkPolicy":
               - "external-dns-coredns"
               - "external-secrets"
               - "agr"
-              - "argo-workflows"
               - "coder"
               - "keda"
               - "kube-system"
@@ -508,6 +508,7 @@ let workloadBoundaries = resource "cilium.io/v2/CiliumClusterwideNetworkPolicy":
               - "rabbitmq-operator"
               - "reloader"
               - "scylla-operator"
+              - "seaweedfs"
               - "seaweedfs-operator"
               - "strimzi-system"
               - "terraform-runner-apps"
@@ -538,6 +539,19 @@ let workloadBoundaries = resource "cilium.io/v2/CiliumClusterwideNetworkPolicy":
               - "velero"
               - "webtop"
               - "zitadel"
+          - key: "k8s:workflows.argoproj.io/workflow"
+            operator: "DoesNotExist"
+      enableDefaultDeny:
+        egress: false
+      egressDeny: apiPortDeny
+    - endpointSelector:
+        matchLabels:
+          "k8s:io.kubernetes.pod.namespace": "seaweedfs"
+        matchExpressions:
+          - key: "k8s:app.kubernetes.io/component"
+            operator: "NotIn"
+            values:
+              - "s3"
       enableDefaultDeny:
         egress: false
       egressDeny: apiPortDeny

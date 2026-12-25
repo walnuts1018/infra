@@ -7,6 +7,12 @@ resource "netbird_identity_provider" "zitadel" {
 
 }
 
+resource "netbird_account_settings" "default" {
+  peer_login_expiration_enabled      = true
+  peer_login_expiration              = 1209600 # 14d (14 * 24 * 60 * 60)
+  peer_inactivity_expiration_enabled = false
+}
+
 resource "netbird_group" "vyos_routers" {
   name = "vyos-routers"
 }
