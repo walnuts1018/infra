@@ -1,0 +1,33 @@
+schedule: "*/5 * * * *"
+
+deschedulerPolicy:
+  maxNoOfPodsToEvictPerNode: 10
+  profiles:
+  - name: cleanup-failed-pods
+    plugins:
+      deschedule:
+        enabled:
+        - PodLifeTime
+    pluginConfig:
+    - name: DefaultEvictor
+      args:
+        nodeFit: false
+        podProtections:
+          defaultDisabled:
+          - PodsWithLocalStorage
+          - FailedBarePods
+    - name: PodLifeTime
+      args:
+        includingInitContainers: true
+        states:
+        - Succeeded
+        - Completed
+        - Failed
+        - Unknown
+        - Error
+        - OOMKilled
+        - Evicted
+        conditions:
+        - type: Ready
+          status: "False"
+          minTimeSinceLastTransitionSeconds: 21600

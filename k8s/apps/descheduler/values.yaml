@@ -136,33 +136,3 @@ deschedulerPolicy:
         targetThresholds:
           cpu: 90
           memory: 90
-
-  - name: cleanup-failed-pods
-    plugins:
-      deschedule:
-        enabled:
-        - PodLifeTime
-    pluginConfig:
-    - name: DefaultEvictor
-      args:
-        # 終了済みPodの削除目的なので他ノードへの収容チェックは不要
-        nodeFit: false
-        podProtections:
-          defaultDisabled:
-          - PodsWithLocalStorage
-          - FailedBarePods
-    - name: PodLifeTime
-      args:
-        includingInitContainers: true
-        states:
-        - Succeeded
-        - Completed
-        - Failed
-        - Unknown
-        - Error
-        - OOMKilled
-        - Evicted
-        conditions:
-        - type: Ready
-          status: "False"
-          minTimeSinceLastTransitionSeconds: 21600 # 6h

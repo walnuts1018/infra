@@ -17,4 +17,12 @@ let options = fleet.helmOptions(fleet.clusters[cluster]) with:
   namespace: namespace
   values: manifest.loadOne("./values.yaml")
 
+# PodLifeTimeのevictionは全strategy共通のNode単位上限を消費するため、request balanceのeviction枠を確保できるようPod掃除を別CronJobに分ける。
+let cleanupOptions = fleet.helmOptions(fleet.clusters[cluster]) with:
+  releaseName: "descheduler-cleanup"
+  namespace: namespace
+  values: manifest.loadOne("./cleanup-values.yaml")
+
 emit each retention.protect(helm.render(chart, options))
+
+emit each retention.protect(helm.render(chart, cleanupOptions))
