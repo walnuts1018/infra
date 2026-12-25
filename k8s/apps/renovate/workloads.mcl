@@ -117,6 +117,15 @@ emit resource "batch/v1/CronJob":
                     name: "scripts"
                     readOnly: true
             restartPolicy: "Never"
+            affinity:
+              nodeAffinity:
+                requiredDuringSchedulingIgnoredDuringExecution:
+                  nodeSelectorTerms:
+                    - matchExpressions:
+                        - key: "kubernetes.io/hostname"
+                          operator: "NotIn"
+                          values:
+                            - "lemon"
             securityContext:
               fsGroup: 12021
               fsGroupChangePolicy: "OnRootMismatch"
@@ -135,4 +144,4 @@ emit resource "batch/v1/CronJob":
               - configMap:
                   name: "renovate-scripts-b52e1d"
                 name: "scripts"
-    schedule: "*/5 * * * *"
+    schedule: "*/30 * * * *"
