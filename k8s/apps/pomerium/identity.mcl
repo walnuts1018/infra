@@ -20,6 +20,7 @@ emit resource "external-secrets.io/v1/ExternalSecret":
           SIGNING_KEY: "{{ index . \"signing-key\" }}"
           IDP_CLIENT_ID: "{{ index . \"client-id\" }}"
           IDP_CLIENT_SECRET: "{{ index . \"client-secret\" }}"
+          MCP_GRAFANA_SERVER_TOKEN: "{{ index . \"mcp-grafana-server-token\" }}"
           DATABROKER_STORAGE_CONNECTION_STRING: "postgresql://pomerium:{{ index . \"database-password\" }}@postgresql-default-rw.databases.svc.cluster.local:5432/pomerium?sslmode=require"
     data:
       - secretKey: "shared-secret"
@@ -46,3 +47,7 @@ emit resource "external-secrets.io/v1/ExternalSecret":
         remoteRef:
           key: "terraform-oidc-pomerium"
           property: "client-secret"
+      - secretKey: "mcp-grafana-server-token"
+        remoteRef:
+          key: "terraform-mcp-grafana-server-token"
+          property: "password"

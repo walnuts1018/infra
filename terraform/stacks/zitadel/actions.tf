@@ -7,12 +7,15 @@ function flatRoles(ctx, api) {
     return;
   }
   let grants = [];
+  let roles = [];
   ctx.v1.user.grants.grants.forEach(claim => {
     claim.roles.forEach(role => {
-        grants.push(claim.projectId+':'+role)  
+        grants.push(claim.projectId+':'+role);
+        roles.push(role);
     })
   })
   api.v1.claims.setClaim('my:zitadel:grants', grants)
+  api.v1.claims.setClaim('roles', roles)
 }
   EOT
   timeout         = "10s"

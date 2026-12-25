@@ -81,6 +81,19 @@ grafana.ini:
       "urn:zitadel:iam:org:project:roles"."admin"  && 'GrafanaAdmin' || "urn:zitadel:iam:org:project:roles"."grafana-editor" && 'Editor' || "urn:zitadel:iam:org:project:roles"."grafana-viewer" && 'Viewer'
     allow_assign_grafana_admin: true
     use_pkce: true
+  auth.jwt:
+    enabled: true
+    header_name: X-Pomerium-Jwt-Assertion
+    jwk_set_url: http://pomerium.pomerium.svc.cluster.local:8080/.well-known/pomerium/jwks.json
+    expect_claims: '{"iss":"https://grafana-mcp.walnuts.dev"}'
+    email_claim: email
+    username_claim: email
+    auto_sign_up: false
+    url_login: false
+    role_attribute_strict: true
+    role_attribute_path: |
+      contains(roles[*], 'admin') && 'GrafanaAdmin' || contains(roles[*], 'grafana-editor') && 'Editor' || contains(roles[*], 'grafana-viewer') && 'Viewer' || contains(roles[*], 'grafana-mcp') && 'Viewer'
+    allow_assign_grafana_admin: true
   feature_toggles:
     provisioning: true
     kubernetesDashboards: true
@@ -147,6 +160,12 @@ datasources:
         streamingEnabled:
           search: true
           metrics: true
+    - name: Pyroscope
+      uid: pyroscope
+      type: pyroscope
+      url: http://pyroscope.pyroscope.svc.cluster.local:4040
+      access: proxy
+      isDefault: false
     - name: influxdb
       type: influxdb
       url: http://influxdb-influxdb2.databases.svc.cluster.local

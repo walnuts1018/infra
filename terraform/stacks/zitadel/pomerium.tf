@@ -1,7 +1,8 @@
 resource "zitadel_project" "pomerium" {
-  org_id             = zitadel_org.ZITADEL.id
-  name               = "Pomerium"
-  project_role_check = true
+  org_id                 = zitadel_org.ZITADEL.id
+  name                   = "Pomerium"
+  project_role_check     = true
+  project_role_assertion = true
 }
 
 resource "zitadel_project_role" "pomerium_user" {
@@ -18,6 +19,20 @@ resource "zitadel_user_grant" "walnuts_pomerium_user" {
   role_keys  = [zitadel_project_role.pomerium_user.role_key]
 }
 
+resource "zitadel_project_role" "grafana_mcp" {
+  org_id       = zitadel_org.ZITADEL.id
+  project_id   = zitadel_project.pomerium.id
+  role_key     = "grafana-mcp"
+  display_name = "Grafana MCP"
+}
+
+resource "zitadel_user_grant" "walnuts_grafana_mcp" {
+  org_id     = zitadel_org.ZITADEL.id
+  project_id = zitadel_project.pomerium.id
+  user_id    = local.zitadel_human_user_ids.walnuts
+  role_keys  = [zitadel_project_role.grafana_mcp.role_key]
+}
+
 resource "zitadel_application_oidc" "pomerium" {
   org_id     = zitadel_org.ZITADEL.id
   project_id = zitadel_project.pomerium.id
@@ -30,6 +45,7 @@ resource "zitadel_application_oidc" "pomerium" {
   auth_method_type            = "OIDC_AUTH_METHOD_TYPE_BASIC"
   version                     = "OIDC_VERSION_1_0"
   access_token_type           = "OIDC_TOKEN_TYPE_JWT"
+  id_token_role_assertion     = true
   id_token_userinfo_assertion = true
 
   login_version {

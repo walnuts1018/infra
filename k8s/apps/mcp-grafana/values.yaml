@@ -1,0 +1,54 @@
+grafana:
+  url: http://grafana.monitoring.svc.cluster.local:80
+serverAuth:
+  tokenSecret:
+    name: mcp-grafana-secret
+    key: server-token
+disableWrite: true
+allowedHosts:
+  service: false
+  ingress: false
+  extra:
+    - grafana-mcp.walnuts.dev
+extraArgs:
+  - -t=streamable-http
+  - --address=0.0.0.0:8000
+  - --healthz-address=:8080
+  - --server-auth-header=X-MCP-Auth
+  - --require-user-credentials
+  - --user-identity-headers=X-Pomerium-Jwt-Assertion
+  - --enabled-tools=datasource,prometheus,loki,tempo,alerting,pyroscope
+  - --prometheus-guardrail-mode=shadow
+  - --prometheus-guardrail-max-range=192h
+  - --prometheus-guardrail-max-points=11000
+  - --loki-guardrail-mode=shadow
+  - --loki-guardrail-max-range=24h
+  - --log-tool-calls
+  - --usage-stats=disabled
+env:
+  GRAFANA_FORWARD_HEADERS: X-Pomerium-Jwt-Assertion
+livenessProbe:
+  httpGet:
+    path: /healthz
+    port: 8080
+  periodSeconds: 20
+readinessProbe:
+  tcpSocket: null
+  httpGet:
+    path: /healthz
+    port: 8080
+  periodSeconds: 10
+metrics:
+  enabled: true
+  port: 9090
+serviceMonitor:
+  enabled: true
+  interval: 30s
+  port: metrics
+resources:
+  requests:
+    cpu: 25m
+    memory: 128Mi
+  limits:
+    memory: 512Mi
+automountServiceAccountToken: false
