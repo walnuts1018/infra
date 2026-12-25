@@ -9,7 +9,7 @@ let namespace = manifest.loadOne("./app.json").namespace
 
 let chart = "oci://ghcr.io/walnuts1018/charts/ipv6-prefix-operator"
 
-let chartVersion = "0.1.1"
+let chartVersion = "0.1.2"
 
 let options = fleet.helmOptions(fleet.clusters[cluster]) with:
   version: chartVersion
@@ -45,9 +45,10 @@ emit resource "prefix.walnuts.dev/v1alpha1/DynamicIPPool":
     prefixRef:
       name: "isp-ipv6"
     derivation:
-      subnet:
-        subnetID: 240
-        prefixLength: 64
+      addressRange:
+        # VyOSのrule 70-75が2000:0:0:f0::1のみを許可するため、envoy-gatewayのLBアドレスを::1に固定する。
+        startOffset: "::f0:0:0:0:1"
+        stopOffset: "::f0:0:0:0:1"
     target:
       provider: "CiliumLoadBalancerIPPool"
       name: "public-ipv6"
@@ -55,4 +56,27 @@ emit resource "prefix.walnuts.dev/v1alpha1/DynamicIPPool":
         allowFirstLastIPs: "No"
         serviceSelector:
           matchLabels:
-            "walnuts.dev/public-ipv6": "true"
+            "gateway.envoyproxy.io/owning-gateway-name": "envoy-gateway"
+            "gateway.envoyproxy.io/owning-gateway-namespace": "envoy-gateway-system"
+
+emit resource "prefix.walnuts.dev/v1alpha1/DynamicIPPool":
+  metadata:
+    name: "envoy-gateway-external-dns-target"
+    annotations:
+      "argocd.argoproj.io/sync-wave": "1"
+  spec:
+    prefixRef:
+      name: "isp-ipv6"
+    derivation:
+      subnet:
+        subnetID: 240
+        prefixLength: 64
+    target:
+      provider: "GatewayAnnotation"
+      name: "envoy-gateway"
+      namespace: "envoy-gateway-system"
+      gatewayAnnotation:
+        key: "external-dns-cloudflare.alpha.kubernetes.io/target"
+        staticTargets:
+          - "111.100.165.117"
+        hostOffset: "::1"
