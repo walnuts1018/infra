@@ -85,6 +85,7 @@ jobs:
           # eclair.yaml is a templatefile template; substitute dummy disk
           # identity values so talosctl can validate the rendered patch.
           patch="$(mktemp)"
+          # shellcheck disable=SC2016
           sed -e 's/${disk_wwid}/ci-dummy-wwid/' -e 's/${disk_size_bytes}/240057409536/' \
             terraform/stacks/talos-biscuit/patches/eclair.yaml > "$patch"
           talosctl gen config biscuit https://192.0.2.1:6443 --output-types controlplane --output - \
