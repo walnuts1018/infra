@@ -243,6 +243,8 @@ spec:
                 secretKeyRef:
                   key: "oidc-required-role"
                   name: "penpot-secrets"
+            - name: "JDK_JAVA_OPTIONS"
+              value: "-Xms256m -Xmx768m -XX:+UseG1GC -XX:+UseStringDeduplication -XX:MinHeapFreeRatio=15 -XX:MaxHeapFreeRatio=35 -XX:G1PeriodicGCInterval=60000"
           volumeMounts:
             - mountPath: "/opt/data/assets"
               name: "app-data"
@@ -257,10 +259,10 @@ spec:
           resources:
             limits:
               cpu: "2"
-              memory: "4Gi"
+              memory: "1536Mi"
             requests:
               cpu: "50m"
-              memory: "1Gi"
+              memory: "768Mi"
           startupProbe:
             failureThreshold: 30
             httpGet:
@@ -420,6 +422,8 @@ spec:
                   key: "redis-uri"
             - name: "PENPOT_TEMPDIR"
               value: "/tmp/penpot-exporter"
+            - name: "NODE_OPTIONS"
+              value: "--max-old-space-size=384"
           volumeMounts: null
           ports:
             - name: "http"
@@ -428,10 +432,10 @@ spec:
           resources:
             limits:
               cpu: "2"
-              memory: "2Gi"
+              memory: "1536Mi"
             requests:
               cpu: "60m"
-              memory: "1152Mi"
+              memory: "640Mi"
           readinessProbe:
             httpGet:
               path: "/readyz"
@@ -835,219 +839,17 @@ spec:
     app.kubernetes.io/name: "penpot-mcp"
     app.kubernetes.io/instance: "penpot"
 ---
-apiVersion: "apps/v1"
-kind: "Deployment"
-metadata:
-  name: "penpot-valkey"
-  namespace: "penpot"
-  labels:
-    app: "penpot-valkey"
-    app.kubernetes.io/instance: "penpot"
-    app.kubernetes.io/name: "penpot-valkey"
-spec:
-  revisionHistoryLimit: 2
-  replicas: 1
-  selector:
-    matchLabels:
-      app: "penpot-valkey"
-      app.kubernetes.io/instance: "penpot"
-      app.kubernetes.io/name: "penpot-valkey"
-  strategy:
-    type: "Recreate"
-  template:
-    metadata:
-      labels:
-        app: "penpot-valkey"
-        app.kubernetes.io/instance: "penpot"
-        app.kubernetes.io/name: "penpot-valkey"
-    spec:
-      automountServiceAccountToken: false
-      containers:
-        - name: "valkey"
-          args:
-            - "--maxmemory"
-            - "256mb"
-            - "--maxmemory-policy"
-            - "volatile-lfu"
-            - "--appendonly"
-            - "no"
-            - "--save"
-            - ""
-            - "--requirepass"
-            - "$(REDIS_PASSWORD)"
-          command:
-            - "valkey-server"
-          env:
-            - name: "REDIS_PASSWORD"
-              valueFrom:
-                secretKeyRef:
-                  name: "penpot-secrets"
-                  key: "redis-password"
-          image: "valkey/valkey:9.2.2@sha256:1789cb9924bde095461d6d1f4543deefa5929aaff7808a86f4b8f0f275a60b91"
-          imagePullPolicy: "IfNotPresent"
-          livenessProbe:
-            exec:
-              command:
-                - "sh"
-                - "-c"
-                - "valkey-cli -a \"$REDIS_PASSWORD\" ping"
-            initialDelaySeconds: 15
-            periodSeconds: 10
-          ports:
-            - name: "valkey"
-              containerPort: 6379
-              protocol: "TCP"
-          readinessProbe:
-            exec:
-              command:
-                - "sh"
-                - "-c"
-                - "valkey-cli -a \"$REDIS_PASSWORD\" ping"
-            initialDelaySeconds: 5
-            periodSeconds: 5
-          resources:
-            limits:
-              cpu: "100m"
-              memory: "256Mi"
-            requests:
-              cpu: "5m"
-              memory: "16Mi"
-          securityContext:
-            allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: true
-            capabilities:
-              drop:
-                - "ALL"
-            runAsGroup: 10001
-            runAsNonRoot: true
-            runAsUser: 10001
-          volumeMounts:
-            - name: "data"
-              mountPath: "/data"
-      nodeSelector:
-        kubernetes.io/hostname: "rusk"
-      securityContext:
-        fsGroup: 10001
-        runAsGroup: 10001
-        runAsNonRoot: true
-        runAsUser: 10001
-        seccompProfile:
-          type: "RuntimeDefault"
-      serviceAccountName: "penpot"
-      volumes:
-        - name: "data"
-          emptyDir: {}
----
-apiVersion: "v1"
-kind: "Service"
-metadata:
-  name: "penpot-valkey"
-  namespace: "penpot"
-  labels:
-    app: "penpot-valkey"
-    app.kubernetes.io/instance: "penpot"
-    app.kubernetes.io/name: "penpot-valkey"
-spec:
-  ports:
-    - name: "valkey"
-      port: 6379
-      protocol: "TCP"
-      targetPort: "valkey"
-  selector:
-    app: "penpot-valkey"
-    app.kubernetes.io/instance: "penpot"
-    app.kubernetes.io/name: "penpot-valkey"
-  type: "ClusterIP"
----
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
-metadata:
-  name: "penpot-secrets"
-  namespace: "penpot"
-spec:
-  refreshInterval: "1m"
-  secretStoreRef:
-    kind: "ClusterSecretStore"
-    name: "onepassword"
-  target:
-    name: "penpot-secrets"
-    template:
-      engineVersion: "v2"
-      type: "Opaque"
-      data:
-        api-secret-key: "{{ .apiSecretKey }}"
-        database-uri: "postgresql://postgresql-default-rw.databases.svc.cluster.local:5432/penpot"
-        oidc-client-id: "{{ .oidcClientID }}"
-        oidc-client-secret: "{{ .oidcClientSecret }}"
-        oidc-required-role: "{{ .oidcRequiredRole }}"
-        password: "{{ .databasePassword }}"
-        redis-password: "{{ .redisPassword }}"
-        redis-uri: "redis://:{{ .redisPassword }}@penpot-valkey.penpot.svc.cluster.local:6379/0"
-        username: "penpot"
-  data:
-    - remoteRef:
-        key: "terraform-oidc-penpot"
-        property: "penpot-client-id"
-      secretKey: "oidcClientID"
-    - remoteRef:
-        key: "terraform-oidc-penpot"
-        property: "penpot-client-secret"
-      secretKey: "oidcClientSecret"
-    - remoteRef:
-        key: "terraform-oidc-penpot"
-        property: "penpot-oidc-required-role"
-      secretKey: "oidcRequiredRole"
-    - remoteRef:
-        key: "terraform-external-secrets"
-        property: "penpot-api-secret-key"
-      secretKey: "apiSecretKey"
-    - remoteRef:
-        key: "terraform-runtime-penpot-database-password"
-        property: "password"
-      secretKey: "databasePassword"
-    - remoteRef:
-        key: "terraform-runtime-penpot-redis-password"
-        property: "password"
-      secretKey: "redisPassword"
----
-apiVersion: "v1"
-kind: "ServiceAccount"
-metadata:
-  name: "penpot"
-  namespace: "penpot"
-automountServiceAccountToken: false
----
-apiVersion: "monitoring.coreos.com/v1"
-kind: "ServiceMonitor"
-metadata:
-  name: "penpot-backend"
-  namespace: "penpot"
-  labels:
-    app: "penpot-backend"
-    app.kubernetes.io/name: "penpot-backend"
-spec:
-  endpoints:
-    - path: "/metrics"
-      port: "http"
-      relabelings:
-        - action: "keep"
-          regex: "penpot-backend"
-          sourceLabels:
-            - "__meta_kubernetes_service_name"
-  namespaceSelector:
-    matchNames:
-      - "penpot"
-  selector:
-    matchLabels:
-      app.kubernetes.io/instance: "penpot"
-      app.kubernetes.io/name: "penpot"
----
 apiVersion: "cilium.io/v2"
 kind: "CiliumNetworkPolicy"
 metadata:
-  name: "penpot-frontend"
+  name: "penpot-admin-console"
   namespace: "penpot"
 spec:
+  endpointSelector:
+    matchLabels:
+      k8s:app.kubernetes.io/instance: "penpot"
+      k8s:app.kubernetes.io/name: "penpot-admin-console"
+      k8s:io.kubernetes.pod.namespace: "penpot"
   egress:
     - toEndpoints:
         - matchLabels:
@@ -1059,102 +861,38 @@ spec:
               protocol: "UDP"
             - port: "53"
               protocol: "TCP"
-          rules:
-            dns:
-              - matchPattern: "*"
     - toEndpoints:
         - matchLabels:
-            k8s:app.kubernetes.io/instance: "penpot"
-            k8s:app.kubernetes.io/name: "penpot-backend"
-            k8s:io.kubernetes.pod.namespace: "penpot"
+            k8s:cnpg.io/cluster: "postgresql-default"
+            k8s:cnpg.io/instanceRole: "primary"
+            k8s:io.kubernetes.pod.namespace: "databases"
       toPorts:
         - ports:
-            - port: "6060"
-              protocol: "TCP"
-    - toEndpoints:
-        - matchLabels:
-            k8s:app.kubernetes.io/instance: "penpot"
-            k8s:app.kubernetes.io/name: "penpot-admin-console"
-            k8s:io.kubernetes.pod.namespace: "penpot"
-      toPorts:
-        - ports:
-            - port: "3000"
+            - port: "5432"
               protocol: "TCP"
     - toEndpoints:
         - matchLabels:
             k8s:app.kubernetes.io/instance: "penpot"
-            k8s:app.kubernetes.io/name: "penpot-exporter"
+            k8s:app.kubernetes.io/name: "penpot-frontend"
             k8s:io.kubernetes.pod.namespace: "penpot"
       toPorts:
         - ports:
-            - port: "6061"
+            - port: "8080"
               protocol: "TCP"
-    - toEndpoints:
-        - matchLabels:
-            k8s:app.kubernetes.io/instance: "penpot"
-            k8s:app.kubernetes.io/name: "penpot-mcp"
-            k8s:io.kubernetes.pod.namespace: "penpot"
-      toPorts:
-        - ports:
-            - port: "4401"
-              protocol: "TCP"
-            - port: "4402"
-              protocol: "TCP"
-    - toEndpoints:
-        - matchLabels:
-            k8s:app.kubernetes.io/component: "s3"
-            k8s:app.kubernetes.io/instance: "seaweedfs-default"
-            k8s:app.kubernetes.io/name: "seaweedfs"
-            k8s:io.kubernetes.pod.namespace: "seaweedfs"
-      toPorts:
-        - ports:
-            - port: "8333"
-              protocol: "TCP"
-    - toFQDNs:
-        - matchName: "fonts.googleapis.com"
-      toPorts:
-        - ports:
-            - port: "443"
-              protocol: "TCP"
-    - toFQDNs:
-        - matchName: "fonts.gstatic.com"
-      toPorts:
-        - ports:
-            - port: "443"
-              protocol: "TCP"
-  endpointSelector:
-    matchLabels:
-      k8s:app.kubernetes.io/instance: "penpot"
-      k8s:app.kubernetes.io/name: "penpot-frontend"
-      k8s:io.kubernetes.pod.namespace: "penpot"
   ingress:
     - fromEndpoints:
         - matchLabels:
-            k8s:app.kubernetes.io/component: "proxy"
-            k8s:app.kubernetes.io/managed-by: "envoy-gateway"
-            k8s:app.kubernetes.io/name: "envoy"
-            k8s:io.kubernetes.pod.namespace: "envoy-gateway-system"
-      toPorts:
-        - ports:
-            - port: "8080"
-              protocol: "TCP"
-    - fromEndpoints:
-        - matchLabels:
             k8s:app.kubernetes.io/instance: "penpot"
-            k8s:app.kubernetes.io/name: "penpot-exporter"
             k8s:io.kubernetes.pod.namespace: "penpot"
+          matchExpressions:
+            - key: "k8s:app.kubernetes.io/name"
+              operator: "In"
+              values:
+                - "penpot-frontend"
+                - "penpot-backend"
       toPorts:
         - ports:
-            - port: "8080"
-              protocol: "TCP"
-    - fromEndpoints:
-        - matchLabels:
-            k8s:app.kubernetes.io/instance: "penpot"
-            k8s:app.kubernetes.io/name: "penpot-admin-console"
-            k8s:io.kubernetes.pod.namespace: "penpot"
-      toPorts:
-        - ports:
-            - port: "8080"
+            - port: "3000"
               protocol: "TCP"
 ---
 apiVersion: "cilium.io/v2"
@@ -1324,6 +1062,121 @@ spec:
 apiVersion: "cilium.io/v2"
 kind: "CiliumNetworkPolicy"
 metadata:
+  name: "penpot-frontend"
+  namespace: "penpot"
+spec:
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: "kube-system"
+            k8s:k8s-app: "kube-dns"
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: "UDP"
+            - port: "53"
+              protocol: "TCP"
+          rules:
+            dns:
+              - matchPattern: "*"
+    - toEndpoints:
+        - matchLabels:
+            k8s:app.kubernetes.io/instance: "penpot"
+            k8s:app.kubernetes.io/name: "penpot-backend"
+            k8s:io.kubernetes.pod.namespace: "penpot"
+      toPorts:
+        - ports:
+            - port: "6060"
+              protocol: "TCP"
+    - toEndpoints:
+        - matchLabels:
+            k8s:app.kubernetes.io/instance: "penpot"
+            k8s:app.kubernetes.io/name: "penpot-admin-console"
+            k8s:io.kubernetes.pod.namespace: "penpot"
+      toPorts:
+        - ports:
+            - port: "3000"
+              protocol: "TCP"
+    - toEndpoints:
+        - matchLabels:
+            k8s:app.kubernetes.io/instance: "penpot"
+            k8s:app.kubernetes.io/name: "penpot-exporter"
+            k8s:io.kubernetes.pod.namespace: "penpot"
+      toPorts:
+        - ports:
+            - port: "6061"
+              protocol: "TCP"
+    - toEndpoints:
+        - matchLabels:
+            k8s:app.kubernetes.io/instance: "penpot"
+            k8s:app.kubernetes.io/name: "penpot-mcp"
+            k8s:io.kubernetes.pod.namespace: "penpot"
+      toPorts:
+        - ports:
+            - port: "4401"
+              protocol: "TCP"
+            - port: "4402"
+              protocol: "TCP"
+    - toEndpoints:
+        - matchLabels:
+            k8s:app.kubernetes.io/component: "s3"
+            k8s:app.kubernetes.io/instance: "seaweedfs-default"
+            k8s:app.kubernetes.io/name: "seaweedfs"
+            k8s:io.kubernetes.pod.namespace: "seaweedfs"
+      toPorts:
+        - ports:
+            - port: "8333"
+              protocol: "TCP"
+    - toFQDNs:
+        - matchName: "fonts.googleapis.com"
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: "TCP"
+    - toFQDNs:
+        - matchName: "fonts.gstatic.com"
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: "TCP"
+  endpointSelector:
+    matchLabels:
+      k8s:app.kubernetes.io/instance: "penpot"
+      k8s:app.kubernetes.io/name: "penpot-frontend"
+      k8s:io.kubernetes.pod.namespace: "penpot"
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:app.kubernetes.io/component: "proxy"
+            k8s:app.kubernetes.io/managed-by: "envoy-gateway"
+            k8s:app.kubernetes.io/name: "envoy"
+            k8s:io.kubernetes.pod.namespace: "envoy-gateway-system"
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: "TCP"
+    - fromEndpoints:
+        - matchLabels:
+            k8s:app.kubernetes.io/instance: "penpot"
+            k8s:app.kubernetes.io/name: "penpot-exporter"
+            k8s:io.kubernetes.pod.namespace: "penpot"
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: "TCP"
+    - fromEndpoints:
+        - matchLabels:
+            k8s:app.kubernetes.io/instance: "penpot"
+            k8s:app.kubernetes.io/name: "penpot-admin-console"
+            k8s:io.kubernetes.pod.namespace: "penpot"
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: "TCP"
+---
+apiVersion: "cilium.io/v2"
+kind: "CiliumNetworkPolicy"
+metadata:
   name: "penpot-mcp"
   namespace: "penpot"
 spec:
@@ -1371,6 +1224,235 @@ spec:
         - ports:
             - port: "4402"
               protocol: "TCP"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "penpot-secrets"
+  namespace: "penpot"
+spec:
+  refreshInterval: "1m"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword"
+  target:
+    name: "penpot-secrets"
+    template:
+      engineVersion: "v2"
+      type: "Opaque"
+      data:
+        api-secret-key: "{{ .apiSecretKey }}"
+        database-uri: "postgresql://postgresql-default-rw.databases.svc.cluster.local:5432/penpot"
+        oidc-client-id: "{{ .oidcClientID }}"
+        oidc-client-secret: "{{ .oidcClientSecret }}"
+        oidc-required-role: "{{ .oidcRequiredRole }}"
+        password: "{{ .databasePassword }}"
+        redis-password: "{{ .redisPassword }}"
+        redis-uri: "redis://:{{ .redisPassword }}@penpot-valkey.penpot.svc.cluster.local:6379/0"
+        username: "penpot"
+  data:
+    - remoteRef:
+        key: "terraform-oidc-penpot"
+        property: "penpot-client-id"
+      secretKey: "oidcClientID"
+    - remoteRef:
+        key: "terraform-oidc-penpot"
+        property: "penpot-client-secret"
+      secretKey: "oidcClientSecret"
+    - remoteRef:
+        key: "terraform-oidc-penpot"
+        property: "penpot-oidc-required-role"
+      secretKey: "oidcRequiredRole"
+    - remoteRef:
+        key: "terraform-external-secrets"
+        property: "penpot-api-secret-key"
+      secretKey: "apiSecretKey"
+    - remoteRef:
+        key: "terraform-runtime-penpot-database-password"
+        property: "password"
+      secretKey: "databasePassword"
+    - remoteRef:
+        key: "terraform-runtime-penpot-redis-password"
+        property: "password"
+      secretKey: "redisPassword"
+---
+apiVersion: "gateway.networking.k8s.io/v1"
+kind: "HTTPRoute"
+metadata:
+  name: "penpot"
+  namespace: "penpot"
+  labels:
+    app: "penpot"
+    app.kubernetes.io/name: "penpot"
+spec:
+  hostnames:
+    - "penpot.walnuts.dev"
+  parentRefs:
+    - name: "envoy-gateway"
+      namespace: "envoy-gateway-system"
+  rules:
+    - backendRefs:
+        - name: "penpot"
+          port: 8080
+      timeouts:
+        backendRequest: "0s"
+        request: "0s"
+---
+apiVersion: "monitoring.coreos.com/v1"
+kind: "ServiceMonitor"
+metadata:
+  name: "penpot-backend"
+  namespace: "penpot"
+  labels:
+    app: "penpot-backend"
+    app.kubernetes.io/name: "penpot-backend"
+spec:
+  endpoints:
+    - path: "/metrics"
+      port: "http"
+      relabelings:
+        - action: "keep"
+          regex: "penpot-backend"
+          sourceLabels:
+            - "__meta_kubernetes_service_name"
+  namespaceSelector:
+    matchNames:
+      - "penpot"
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: "penpot"
+      app.kubernetes.io/name: "penpot"
+---
+apiVersion: "v1"
+kind: "ServiceAccount"
+metadata:
+  name: "penpot"
+  namespace: "penpot"
+automountServiceAccountToken: false
+---
+apiVersion: "apps/v1"
+kind: "Deployment"
+metadata:
+  name: "penpot-valkey"
+  namespace: "penpot"
+  labels:
+    app: "penpot-valkey"
+    app.kubernetes.io/instance: "penpot"
+    app.kubernetes.io/name: "penpot-valkey"
+spec:
+  revisionHistoryLimit: 2
+  replicas: 1
+  selector:
+    matchLabels:
+      app: "penpot-valkey"
+      app.kubernetes.io/instance: "penpot"
+      app.kubernetes.io/name: "penpot-valkey"
+  strategy:
+    type: "Recreate"
+  template:
+    metadata:
+      labels:
+        app: "penpot-valkey"
+        app.kubernetes.io/instance: "penpot"
+        app.kubernetes.io/name: "penpot-valkey"
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: "valkey"
+          args:
+            - "--maxmemory"
+            - "256mb"
+            - "--maxmemory-policy"
+            - "volatile-lfu"
+            - "--appendonly"
+            - "no"
+            - "--save"
+            - ""
+            - "--requirepass"
+            - "$(REDIS_PASSWORD)"
+          command:
+            - "valkey-server"
+          env:
+            - name: "REDIS_PASSWORD"
+              valueFrom:
+                secretKeyRef:
+                  name: "penpot-secrets"
+                  key: "redis-password"
+          image: "valkey/valkey:9.2.2@sha256:1789cb9924bde095461d6d1f4543deefa5929aaff7808a86f4b8f0f275a60b91"
+          imagePullPolicy: "IfNotPresent"
+          livenessProbe:
+            exec:
+              command:
+                - "sh"
+                - "-c"
+                - "valkey-cli -a \"$REDIS_PASSWORD\" ping"
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          ports:
+            - name: "valkey"
+              containerPort: 6379
+              protocol: "TCP"
+          readinessProbe:
+            exec:
+              command:
+                - "sh"
+                - "-c"
+                - "valkey-cli -a \"$REDIS_PASSWORD\" ping"
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          resources:
+            limits:
+              cpu: "100m"
+              memory: "256Mi"
+            requests:
+              cpu: "5m"
+              memory: "16Mi"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - "ALL"
+            runAsGroup: 10001
+            runAsNonRoot: true
+            runAsUser: 10001
+          volumeMounts:
+            - name: "data"
+              mountPath: "/data"
+      nodeSelector:
+        kubernetes.io/hostname: "rusk"
+      securityContext:
+        fsGroup: 10001
+        runAsGroup: 10001
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: "RuntimeDefault"
+      serviceAccountName: "penpot"
+      volumes:
+        - name: "data"
+          emptyDir: {}
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  name: "penpot-valkey"
+  namespace: "penpot"
+  labels:
+    app: "penpot-valkey"
+    app.kubernetes.io/instance: "penpot"
+    app.kubernetes.io/name: "penpot-valkey"
+spec:
+  ports:
+    - name: "valkey"
+      port: 6379
+      protocol: "TCP"
+      targetPort: "valkey"
+  selector:
+    app: "penpot-valkey"
+    app.kubernetes.io/instance: "penpot"
+    app.kubernetes.io/name: "penpot-valkey"
+  type: "ClusterIP"
 ---
 apiVersion: "cilium.io/v2"
 kind: "CiliumNetworkPolicy"
@@ -1422,81 +1504,3 @@ spec:
         - ports:
             - port: "6379"
               protocol: "TCP"
----
-apiVersion: "cilium.io/v2"
-kind: "CiliumNetworkPolicy"
-metadata:
-  name: "penpot-admin-console"
-  namespace: "penpot"
-spec:
-  endpointSelector:
-    matchLabels:
-      k8s:app.kubernetes.io/instance: "penpot"
-      k8s:app.kubernetes.io/name: "penpot-admin-console"
-      k8s:io.kubernetes.pod.namespace: "penpot"
-  egress:
-    - toEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: "kube-system"
-            k8s:k8s-app: "kube-dns"
-      toPorts:
-        - ports:
-            - port: "53"
-              protocol: "UDP"
-            - port: "53"
-              protocol: "TCP"
-    - toEndpoints:
-        - matchLabels:
-            k8s:cnpg.io/cluster: "postgresql-default"
-            k8s:cnpg.io/instanceRole: "primary"
-            k8s:io.kubernetes.pod.namespace: "databases"
-      toPorts:
-        - ports:
-            - port: "5432"
-              protocol: "TCP"
-    - toEndpoints:
-        - matchLabels:
-            k8s:app.kubernetes.io/instance: "penpot"
-            k8s:app.kubernetes.io/name: "penpot-frontend"
-            k8s:io.kubernetes.pod.namespace: "penpot"
-      toPorts:
-        - ports:
-            - port: "8080"
-              protocol: "TCP"
-  ingress:
-    - fromEndpoints:
-        - matchLabels:
-            k8s:app.kubernetes.io/instance: "penpot"
-            k8s:io.kubernetes.pod.namespace: "penpot"
-          matchExpressions:
-            - key: "k8s:app.kubernetes.io/name"
-              operator: "In"
-              values:
-                - "penpot-frontend"
-                - "penpot-backend"
-      toPorts:
-        - ports:
-            - port: "3000"
-              protocol: "TCP"
----
-apiVersion: "gateway.networking.k8s.io/v1"
-kind: "HTTPRoute"
-metadata:
-  name: "penpot"
-  namespace: "penpot"
-  labels:
-    app: "penpot"
-    app.kubernetes.io/name: "penpot"
-spec:
-  hostnames:
-    - "penpot.walnuts.dev"
-  parentRefs:
-    - name: "envoy-gateway"
-      namespace: "envoy-gateway-system"
-  rules:
-    - backendRefs:
-        - name: "penpot"
-          port: 8080
-      timeouts:
-        backendRequest: "0s"
-        request: "0s"

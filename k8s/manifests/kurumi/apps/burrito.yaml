@@ -8983,14 +8983,6 @@ subjects:
     namespace: "terraform"
 ---
 apiVersion: "cert-manager.io/v1"
-kind: "Issuer"
-metadata:
-  name: "terraform-selfsigned"
-  namespace: "cert-manager"
-spec:
-  selfSigned: {}
----
-apiVersion: "cert-manager.io/v1"
 kind: "Certificate"
 metadata:
   name: "terraform-ca"
@@ -9012,236 +9004,117 @@ spec:
     - "cert sign"
     - "crl sign"
 ---
-apiVersion: "cert-manager.io/v1"
-kind: "Certificate"
+apiVersion: "cilium.io/v2"
+kind: "CiliumNetworkPolicy"
 metadata:
-  name: "terraform-apps"
-  namespace: "terraform-runner-apps"
+  name: "burrito-server-egress"
+  namespace: "terraform"
 spec:
-  commonName: "terraform-apps"
-  duration: "24h"
-  issuerRef:
-    kind: "ClusterIssuer"
-    name: "terraform-ca"
-  privateKey:
-    algorithm: "ECDSA"
-    rotationPolicy: "Always"
-    size: 256
-  renewBefore: "8h"
-  secretName: "terraform-apps-certificate"
-  usages:
-    - "digital signature"
-    - "client auth"
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: "kube-system"
+            k8s:k8s-app: "kube-dns"
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: "UDP"
+            - port: "53"
+              protocol: "TCP"
+          rules:
+            dns:
+              - matchPattern: "*"
+    - toEntities:
+        - "kube-apiserver"
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: "TCP"
+            - port: "6443"
+              protocol: "TCP"
+    - toEndpoints:
+        - matchLabels:
+            k8s:app.kubernetes.io/name: "burrito-datastore"
+            k8s:io.kubernetes.pod.namespace: "terraform"
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: "TCP"
+    - toFQDNs:
+        - matchName: "auth.walnuts.dev"
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: "TCP"
+    - toEndpoints:
+        - matchLabels:
+            k8s:app.kubernetes.io/component: "proxy"
+            k8s:app.kubernetes.io/managed-by: "envoy-gateway"
+            k8s:app.kubernetes.io/name: "envoy"
+            k8s:gateway.envoyproxy.io/owning-gateway-name: "envoy-gateway"
+            k8s:gateway.envoyproxy.io/owning-gateway-namespace: "envoy-gateway-system"
+            k8s:io.kubernetes.pod.namespace: "envoy-gateway-system"
+      toPorts:
+        - ports:
+            - port: "10443"
+              protocol: "TCP"
+  endpointSelector:
+    matchLabels:
+      k8s:app.kubernetes.io/name: "burrito-server"
 ---
 apiVersion: "cert-manager.io/v1"
-kind: "Certificate"
+kind: "ClusterIssuer"
 metadata:
-  name: "terraform-aws-sso"
-  namespace: "terraform-runner-aws-sso"
+  name: "terraform-ca"
 spec:
-  commonName: "terraform-aws-sso"
-  duration: "24h"
-  issuerRef:
-    kind: "ClusterIssuer"
-    name: "terraform-ca"
-  privateKey:
-    algorithm: "ECDSA"
-    rotationPolicy: "Always"
-    size: 256
-  renewBefore: "8h"
-  secretName: "terraform-aws-sso-certificate"
-  usages:
-    - "digital signature"
-    - "client auth"
+  ca:
+    secretName: "terraform-ca"
 ---
-apiVersion: "cert-manager.io/v1"
-kind: "Certificate"
+apiVersion: "external-secrets.io/v1"
+kind: "ClusterSecretStore"
 metadata:
-  name: "terraform-cloudflare"
-  namespace: "terraform-runner-cloudflare"
+  name: "onepassword-terraform-runner"
 spec:
-  commonName: "terraform-cloudflare"
-  duration: "24h"
-  issuerRef:
-    kind: "ClusterIssuer"
-    name: "terraform-ca"
-  privateKey:
-    algorithm: "ECDSA"
-    rotationPolicy: "Always"
-    size: 256
-  renewBefore: "8h"
-  secretName: "terraform-cloudflare-certificate"
-  usages:
-    - "digital signature"
-    - "client auth"
+  conditions:
+    - namespaces:
+        - "terraform-runner-apps"
+        - "terraform-runner-aws-sso"
+        - "terraform-runner-cloudflare"
+        - "terraform-runner-google-cloud"
+        - "terraform-runner-horse"
+        - "terraform-runner-mcp-platform"
+        - "terraform-runner-seaweedfs-biscuit"
+        - "terraform-runner-netbird"
+        - "terraform-runner-seaweedfs"
+        - "terraform-runner-stalwart"
+        - "terraform-runner-zitadel"
+        - "terraform"
+  provider:
+    onepassword:
+      auth:
+        secretRef:
+          connectTokenSecretRef:
+            key: "token"
+            name: "terraform-runner-connect-token"
+            namespace: "onepassword"
+      connectHost: "http://onepassword-connect.onepassword.svc.cluster.local:8080"
+      vaults:
+        Terraform Runner: 1
 ---
-apiVersion: "cert-manager.io/v1"
-kind: "Certificate"
+apiVersion: "v1"
+kind: "ConfigMap"
+data:
+  AWS_EC2_METADATA_DISABLED: "true"
+  AWS_ENDPOINT_URL_S3: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
+  AWS_ENDPOINT_URL_STS: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
+  AWS_REGION: "us-east-1"
+  AWS_REQUEST_CHECKSUM_CALCULATION: "WHEN_REQUIRED"
+  AWS_RESPONSE_CHECKSUM_VALIDATION: "WHEN_REQUIRED"
+  AWS_ROLE_ARN: "arn:aws:iam:::role/burrito-datastore"
+  AWS_WEB_IDENTITY_TOKEN_FILE: "/var/run/seaweedfs-identity/token"
 metadata:
-  name: "terraform-google-cloud"
-  namespace: "terraform-runner-google-cloud"
-spec:
-  commonName: "terraform-google-cloud"
-  duration: "24h"
-  issuerRef:
-    kind: "ClusterIssuer"
-    name: "terraform-ca"
-  privateKey:
-    algorithm: "ECDSA"
-    rotationPolicy: "Always"
-    size: 256
-  renewBefore: "8h"
-  secretName: "terraform-google-cloud-certificate"
-  usages:
-    - "digital signature"
-    - "client auth"
----
-apiVersion: "cert-manager.io/v1"
-kind: "Certificate"
-metadata:
-  name: "terraform-horse"
-  namespace: "terraform-runner-horse"
-spec:
-  commonName: "terraform-horse"
-  duration: "24h"
-  issuerRef:
-    kind: "ClusterIssuer"
-    name: "terraform-ca"
-  privateKey:
-    algorithm: "ECDSA"
-    rotationPolicy: "Always"
-    size: 256
-  renewBefore: "8h"
-  secretName: "terraform-horse-certificate"
-  usages:
-    - "digital signature"
-    - "client auth"
----
-apiVersion: "cert-manager.io/v1"
-kind: "Certificate"
-metadata:
-  name: "terraform-mcp-platform"
-  namespace: "terraform-runner-mcp-platform"
-spec:
-  commonName: "terraform-mcp-platform"
-  duration: "24h"
-  issuerRef:
-    kind: "ClusterIssuer"
-    name: "terraform-ca"
-  privateKey:
-    algorithm: "ECDSA"
-    rotationPolicy: "Always"
-    size: 256
-  renewBefore: "8h"
-  secretName: "terraform-mcp-platform-certificate"
-  usages:
-    - "digital signature"
-    - "client auth"
----
-apiVersion: "cert-manager.io/v1"
-kind: "Certificate"
-metadata:
-  name: "terraform-seaweedfs-biscuit"
-  namespace: "terraform-runner-seaweedfs-biscuit"
-spec:
-  commonName: "terraform-seaweedfs-biscuit"
-  duration: "24h"
-  issuerRef:
-    kind: "ClusterIssuer"
-    name: "terraform-ca"
-  privateKey:
-    algorithm: "ECDSA"
-    rotationPolicy: "Always"
-    size: 256
-  renewBefore: "8h"
-  secretName: "terraform-seaweedfs-biscuit-certificate"
-  usages:
-    - "digital signature"
-    - "client auth"
----
-apiVersion: "cert-manager.io/v1"
-kind: "Certificate"
-metadata:
-  name: "terraform-netbird"
-  namespace: "terraform-runner-netbird"
-spec:
-  commonName: "terraform-netbird"
-  duration: "24h"
-  issuerRef:
-    kind: "ClusterIssuer"
-    name: "terraform-ca"
-  privateKey:
-    algorithm: "ECDSA"
-    rotationPolicy: "Always"
-    size: 256
-  renewBefore: "8h"
-  secretName: "terraform-netbird-certificate"
-  usages:
-    - "digital signature"
-    - "client auth"
----
-apiVersion: "cert-manager.io/v1"
-kind: "Certificate"
-metadata:
-  name: "terraform-seaweedfs"
-  namespace: "terraform-runner-seaweedfs"
-spec:
-  commonName: "terraform-seaweedfs"
-  duration: "24h"
-  issuerRef:
-    kind: "ClusterIssuer"
-    name: "terraform-ca"
-  privateKey:
-    algorithm: "ECDSA"
-    rotationPolicy: "Always"
-    size: 256
-  renewBefore: "8h"
-  secretName: "terraform-seaweedfs-certificate"
-  usages:
-    - "digital signature"
-    - "client auth"
----
-apiVersion: "cert-manager.io/v1"
-kind: "Certificate"
-metadata:
-  name: "terraform-stalwart"
-  namespace: "terraform-runner-stalwart"
-spec:
-  commonName: "terraform-stalwart"
-  duration: "24h"
-  issuerRef:
-    kind: "ClusterIssuer"
-    name: "terraform-ca"
-  privateKey:
-    algorithm: "ECDSA"
-    rotationPolicy: "Always"
-    size: 256
-  renewBefore: "8h"
-  secretName: "terraform-stalwart-certificate"
-  usages:
-    - "digital signature"
-    - "client auth"
----
-apiVersion: "cert-manager.io/v1"
-kind: "Certificate"
-metadata:
-  name: "terraform-zitadel"
-  namespace: "terraform-runner-zitadel"
-spec:
-  commonName: "terraform-zitadel"
-  duration: "24h"
-  issuerRef:
-    kind: "ClusterIssuer"
-    name: "terraform-ca"
-  privateKey:
-    algorithm: "ECDSA"
-    rotationPolicy: "Always"
-    size: 256
-  renewBefore: "8h"
-  secretName: "terraform-zitadel-certificate"
-  usages:
-    - "digital signature"
-    - "client auth"
+  name: "burrito-s3-config"
+  namespace: "terraform"
 ---
 apiVersion: "external-secrets.io/v1"
 kind: "ExternalSecret"
@@ -9319,846 +9192,6 @@ spec:
       engineVersion: "v2"
       type: "Opaque"
 ---
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "RoleBinding"
-metadata:
-  name: "burrito-apps"
-  namespace: "terraform-runner-apps"
-roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "ClusterRole"
-  name: "burrito-runner"
-subjects:
-  - kind: "ServiceAccount"
-    name: "terraform-apps"
-    namespace: "terraform-runner-apps"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "RoleBinding"
-metadata:
-  name: "burrito-aws-sso"
-  namespace: "terraform-runner-aws-sso"
-roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "ClusterRole"
-  name: "burrito-runner"
-subjects:
-  - kind: "ServiceAccount"
-    name: "terraform-aws-sso"
-    namespace: "terraform-runner-aws-sso"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "RoleBinding"
-metadata:
-  name: "burrito-cloudflare"
-  namespace: "terraform-runner-cloudflare"
-roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "ClusterRole"
-  name: "burrito-runner"
-subjects:
-  - kind: "ServiceAccount"
-    name: "terraform-cloudflare"
-    namespace: "terraform-runner-cloudflare"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "RoleBinding"
-metadata:
-  name: "burrito-google-cloud"
-  namespace: "terraform-runner-google-cloud"
-roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "ClusterRole"
-  name: "burrito-runner"
-subjects:
-  - kind: "ServiceAccount"
-    name: "terraform-google-cloud"
-    namespace: "terraform-runner-google-cloud"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "RoleBinding"
-metadata:
-  name: "burrito-horse"
-  namespace: "terraform-runner-horse"
-roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "ClusterRole"
-  name: "burrito-runner"
-subjects:
-  - kind: "ServiceAccount"
-    name: "terraform-horse"
-    namespace: "terraform-runner-horse"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "RoleBinding"
-metadata:
-  name: "burrito-mcp-platform"
-  namespace: "terraform-runner-mcp-platform"
-roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "ClusterRole"
-  name: "burrito-runner"
-subjects:
-  - kind: "ServiceAccount"
-    name: "terraform-mcp-platform"
-    namespace: "terraform-runner-mcp-platform"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "RoleBinding"
-metadata:
-  name: "burrito-seaweedfs-biscuit"
-  namespace: "terraform-runner-seaweedfs-biscuit"
-roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "ClusterRole"
-  name: "burrito-runner"
-subjects:
-  - kind: "ServiceAccount"
-    name: "terraform-seaweedfs-biscuit"
-    namespace: "terraform-runner-seaweedfs-biscuit"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "RoleBinding"
-metadata:
-  name: "burrito-netbird"
-  namespace: "terraform-runner-netbird"
-roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "ClusterRole"
-  name: "burrito-runner"
-subjects:
-  - kind: "ServiceAccount"
-    name: "terraform-netbird"
-    namespace: "terraform-runner-netbird"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "RoleBinding"
-metadata:
-  name: "burrito-seaweedfs"
-  namespace: "terraform-runner-seaweedfs"
-roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "ClusterRole"
-  name: "burrito-runner"
-subjects:
-  - kind: "ServiceAccount"
-    name: "terraform-seaweedfs"
-    namespace: "terraform-runner-seaweedfs"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "RoleBinding"
-metadata:
-  name: "burrito-stalwart"
-  namespace: "terraform-runner-stalwart"
-roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "ClusterRole"
-  name: "burrito-runner"
-subjects:
-  - kind: "ServiceAccount"
-    name: "terraform-stalwart"
-    namespace: "terraform-runner-stalwart"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "RoleBinding"
-metadata:
-  name: "burrito-zitadel"
-  namespace: "terraform-runner-zitadel"
-roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "ClusterRole"
-  name: "burrito-runner"
-subjects:
-  - kind: "ServiceAccount"
-    name: "terraform-zitadel"
-    namespace: "terraform-runner-zitadel"
----
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
-metadata:
-  name: "terraform-apps"
-  namespace: "terraform-runner-apps"
-spec:
-  data:
-    - remoteRef:
-        key: "terraform-apps"
-        property: "state_passphrase"
-      secretKey: "state_passphrase"
-  refreshInterval: "1h"
-  secretStoreRef:
-    kind: "ClusterSecretStore"
-    name: "onepassword-terraform-runner"
-  target:
-    name: "terraform-apps"
----
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
-metadata:
-  name: "terraform-aws-sso"
-  namespace: "terraform-runner-aws-sso"
-spec:
-  data:
-    - remoteRef:
-        key: "terraform-aws-sso"
-        property: "state_passphrase"
-      secretKey: "state_passphrase"
-  refreshInterval: "1h"
-  secretStoreRef:
-    kind: "ClusterSecretStore"
-    name: "onepassword-terraform-runner"
-  target:
-    name: "terraform-aws-sso"
----
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
-metadata:
-  name: "terraform-cloudflare"
-  namespace: "terraform-runner-cloudflare"
-spec:
-  data:
-    - remoteRef:
-        key: "terraform-cloudflare"
-        property: "state_passphrase"
-      secretKey: "state_passphrase"
-  refreshInterval: "1h"
-  secretStoreRef:
-    kind: "ClusterSecretStore"
-    name: "onepassword-terraform-runner"
-  target:
-    name: "terraform-cloudflare"
----
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
-metadata:
-  name: "terraform-google-cloud"
-  namespace: "terraform-runner-google-cloud"
-spec:
-  data:
-    - remoteRef:
-        key: "terraform-google-cloud"
-        property: "state_passphrase"
-      secretKey: "state_passphrase"
-  refreshInterval: "1h"
-  secretStoreRef:
-    kind: "ClusterSecretStore"
-    name: "onepassword-terraform-runner"
-  target:
-    name: "terraform-google-cloud"
----
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
-metadata:
-  name: "terraform-horse"
-  namespace: "terraform-runner-horse"
-spec:
-  data:
-    - remoteRef:
-        key: "terraform-horse"
-        property: "state_passphrase"
-      secretKey: "state_passphrase"
-  refreshInterval: "1h"
-  secretStoreRef:
-    kind: "ClusterSecretStore"
-    name: "onepassword-terraform-runner"
-  target:
-    name: "terraform-horse"
----
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
-metadata:
-  name: "terraform-mcp-platform"
-  namespace: "terraform-runner-mcp-platform"
-spec:
-  data:
-    - remoteRef:
-        key: "terraform-mcp-platform"
-        property: "password"
-      secretKey: "state_passphrase"
-  refreshInterval: "1h"
-  secretStoreRef:
-    kind: "ClusterSecretStore"
-    name: "onepassword-terraform-runner"
-  target:
-    name: "terraform-mcp-platform"
----
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
-metadata:
-  name: "terraform-seaweedfs-biscuit"
-  namespace: "terraform-runner-seaweedfs-biscuit"
-spec:
-  data:
-    - remoteRef:
-        key: "terraform-seaweedfs-biscuit"
-        property: "state_passphrase"
-      secretKey: "state_passphrase"
-  refreshInterval: "1h"
-  secretStoreRef:
-    kind: "ClusterSecretStore"
-    name: "onepassword-terraform-runner"
-  target:
-    name: "terraform-seaweedfs-biscuit"
----
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
-metadata:
-  name: "terraform-netbird"
-  namespace: "terraform-runner-netbird"
-spec:
-  data:
-    - remoteRef:
-        key: "terraform-netbird"
-        property: "state_passphrase"
-      secretKey: "state_passphrase"
-  refreshInterval: "1h"
-  secretStoreRef:
-    kind: "ClusterSecretStore"
-    name: "onepassword-terraform-runner"
-  target:
-    name: "terraform-netbird"
----
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
-metadata:
-  name: "terraform-seaweedfs"
-  namespace: "terraform-runner-seaweedfs"
-spec:
-  data:
-    - remoteRef:
-        key: "terraform-seaweedfs"
-        property: "state_passphrase"
-      secretKey: "state_passphrase"
-  refreshInterval: "1h"
-  secretStoreRef:
-    kind: "ClusterSecretStore"
-    name: "onepassword-terraform-runner"
-  target:
-    name: "terraform-seaweedfs"
----
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
-metadata:
-  name: "terraform-stalwart"
-  namespace: "terraform-runner-stalwart"
-spec:
-  data:
-    - remoteRef:
-        key: "terraform-stalwart"
-        property: "state_passphrase"
-      secretKey: "state_passphrase"
-  refreshInterval: "1h"
-  secretStoreRef:
-    kind: "ClusterSecretStore"
-    name: "onepassword-terraform-runner"
-  target:
-    name: "terraform-stalwart"
----
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
-metadata:
-  name: "terraform-zitadel"
-  namespace: "terraform-runner-zitadel"
-spec:
-  data:
-    - remoteRef:
-        key: "terraform-zitadel"
-        property: "state_passphrase"
-      secretKey: "state_passphrase"
-    - remoteRef:
-        key: "terraform-zitadel"
-        property: "zitadel_google_idp_client_secret"
-      secretKey: "zitadel_google_idp_client_secret"
-  refreshInterval: "1h"
-  secretStoreRef:
-    kind: "ClusterSecretStore"
-    name: "onepassword-terraform-runner"
-  target:
-    name: "terraform-zitadel"
----
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
-metadata:
-  name: "terraform-apps-provider"
-  namespace: "terraform-runner-apps"
-spec:
-  data:
-    - remoteRef:
-        key: "terraform-runner-connect"
-        property: "token"
-      secretKey: "token"
-  refreshInterval: "1h"
-  secretStoreRef:
-    kind: "ClusterSecretStore"
-    name: "onepassword-terraform-runner"
-  target:
-    name: "terraform-apps-provider"
----
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
-metadata:
-  name: "terraform-aws-sso-provider"
-  namespace: "terraform-runner-aws-sso"
-spec:
-  data:
-    - remoteRef:
-        key: "terraform-runner-connect"
-        property: "token"
-      secretKey: "token"
-  refreshInterval: "1h"
-  secretStoreRef:
-    kind: "ClusterSecretStore"
-    name: "onepassword-terraform-runner"
-  target:
-    name: "terraform-aws-sso-provider"
----
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
-metadata:
-  name: "terraform-cloudflare-provider"
-  namespace: "terraform-runner-cloudflare"
-spec:
-  data:
-    - remoteRef:
-        key: "terraform-runner-connect"
-        property: "token"
-      secretKey: "token"
-  refreshInterval: "1h"
-  secretStoreRef:
-    kind: "ClusterSecretStore"
-    name: "onepassword-terraform-runner"
-  target:
-    name: "terraform-cloudflare-provider"
----
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
-metadata:
-  name: "terraform-horse-provider"
-  namespace: "terraform-runner-horse"
-spec:
-  data:
-    - remoteRef:
-        key: "terraform-runner-connect"
-        property: "token"
-      secretKey: "token"
-  refreshInterval: "1h"
-  secretStoreRef:
-    kind: "ClusterSecretStore"
-    name: "onepassword-terraform-runner"
-  target:
-    name: "terraform-horse-provider"
----
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
-metadata:
-  name: "terraform-mcp-platform-provider"
-  namespace: "terraform-runner-mcp-platform"
-spec:
-  data:
-    - remoteRef:
-        key: "terraform-runner-connect"
-        property: "token"
-      secretKey: "token"
-  refreshInterval: "1h"
-  secretStoreRef:
-    kind: "ClusterSecretStore"
-    name: "onepassword-terraform-runner"
-  target:
-    name: "terraform-mcp-platform-provider"
----
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
-metadata:
-  name: "terraform-seaweedfs-biscuit-provider"
-  namespace: "terraform-runner-seaweedfs-biscuit"
-spec:
-  data:
-    - remoteRef:
-        key: "terraform-runner-connect"
-        property: "token"
-      secretKey: "token"
-  refreshInterval: "1h"
-  secretStoreRef:
-    kind: "ClusterSecretStore"
-    name: "onepassword-terraform-runner"
-  target:
-    name: "terraform-seaweedfs-biscuit-provider"
----
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
-metadata:
-  name: "terraform-netbird-provider"
-  namespace: "terraform-runner-netbird"
-spec:
-  data:
-    - remoteRef:
-        key: "terraform-runner-connect"
-        property: "token"
-      secretKey: "token"
-  refreshInterval: "1h"
-  secretStoreRef:
-    kind: "ClusterSecretStore"
-    name: "onepassword-terraform-runner"
-  target:
-    name: "terraform-netbird-provider"
----
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
-metadata:
-  name: "terraform-seaweedfs-provider"
-  namespace: "terraform-runner-seaweedfs"
-spec:
-  data:
-    - remoteRef:
-        key: "terraform-runner-connect"
-        property: "token"
-      secretKey: "token"
-  refreshInterval: "1h"
-  secretStoreRef:
-    kind: "ClusterSecretStore"
-    name: "onepassword-terraform-runner"
-  target:
-    name: "terraform-seaweedfs-provider"
----
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
-metadata:
-  name: "terraform-stalwart-provider"
-  namespace: "terraform-runner-stalwart"
-spec:
-  data:
-    - remoteRef:
-        key: "terraform-runner-connect"
-        property: "token"
-      secretKey: "token"
-  refreshInterval: "1h"
-  secretStoreRef:
-    kind: "ClusterSecretStore"
-    name: "onepassword-terraform-runner"
-  target:
-    name: "terraform-stalwart-provider"
----
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
-metadata:
-  name: "terraform-zitadel-provider"
-  namespace: "terraform-runner-zitadel"
-spec:
-  data:
-    - remoteRef:
-        key: "terraform-runner-connect"
-        property: "token"
-      secretKey: "token"
-  refreshInterval: "1h"
-  secretStoreRef:
-    kind: "ClusterSecretStore"
-    name: "onepassword-terraform-runner"
-  target:
-    name: "terraform-zitadel-provider"
----
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
-metadata:
-  name: "terraform-apps-aws-identity"
-  namespace: "terraform-runner-apps"
-spec:
-  data:
-    - remoteRef:
-        key: "terraform-apps-aws-identity"
-        property: "trust-anchor-arn"
-      secretKey: "trust-anchor-arn"
-    - remoteRef:
-        key: "terraform-apps-aws-identity"
-        property: "profile-arn"
-      secretKey: "profile-arn"
-    - remoteRef:
-        key: "terraform-apps-aws-identity"
-        property: "role-arn"
-      secretKey: "role-arn"
-  refreshInterval: "1h"
-  secretStoreRef:
-    kind: "ClusterSecretStore"
-    name: "onepassword-terraform-runner"
-  target:
-    name: "terraform-apps-aws-identity"
----
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
-metadata:
-  name: "terraform-aws-sso-aws-identity"
-  namespace: "terraform-runner-aws-sso"
-spec:
-  data:
-    - remoteRef:
-        key: "terraform-aws-sso-aws-identity"
-        property: "trust-anchor-arn"
-      secretKey: "trust-anchor-arn"
-    - remoteRef:
-        key: "terraform-aws-sso-aws-identity"
-        property: "profile-arn"
-      secretKey: "profile-arn"
-    - remoteRef:
-        key: "terraform-aws-sso-aws-identity"
-        property: "role-arn"
-      secretKey: "role-arn"
-  refreshInterval: "1h"
-  secretStoreRef:
-    kind: "ClusterSecretStore"
-    name: "onepassword-terraform-runner"
-  target:
-    name: "terraform-aws-sso-aws-identity"
----
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
-metadata:
-  name: "terraform-cloudflare-aws-identity"
-  namespace: "terraform-runner-cloudflare"
-spec:
-  data:
-    - remoteRef:
-        key: "terraform-cloudflare-aws-identity"
-        property: "trust-anchor-arn"
-      secretKey: "trust-anchor-arn"
-    - remoteRef:
-        key: "terraform-cloudflare-aws-identity"
-        property: "profile-arn"
-      secretKey: "profile-arn"
-    - remoteRef:
-        key: "terraform-cloudflare-aws-identity"
-        property: "role-arn"
-      secretKey: "role-arn"
-  refreshInterval: "1h"
-  secretStoreRef:
-    kind: "ClusterSecretStore"
-    name: "onepassword-terraform-runner"
-  target:
-    name: "terraform-cloudflare-aws-identity"
----
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
-metadata:
-  name: "terraform-google-cloud-aws-identity"
-  namespace: "terraform-runner-google-cloud"
-spec:
-  data:
-    - remoteRef:
-        key: "terraform-google-cloud-aws-identity"
-        property: "trust-anchor-arn"
-      secretKey: "trust-anchor-arn"
-    - remoteRef:
-        key: "terraform-google-cloud-aws-identity"
-        property: "profile-arn"
-      secretKey: "profile-arn"
-    - remoteRef:
-        key: "terraform-google-cloud-aws-identity"
-        property: "role-arn"
-      secretKey: "role-arn"
-  refreshInterval: "1h"
-  secretStoreRef:
-    kind: "ClusterSecretStore"
-    name: "onepassword-terraform-runner"
-  target:
-    name: "terraform-google-cloud-aws-identity"
----
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
-metadata:
-  name: "terraform-horse-aws-identity"
-  namespace: "terraform-runner-horse"
-spec:
-  data:
-    - remoteRef:
-        key: "terraform-horse-aws-identity"
-        property: "trust-anchor-arn"
-      secretKey: "trust-anchor-arn"
-    - remoteRef:
-        key: "terraform-horse-aws-identity"
-        property: "profile-arn"
-      secretKey: "profile-arn"
-    - remoteRef:
-        key: "terraform-horse-aws-identity"
-        property: "role-arn"
-      secretKey: "role-arn"
-  refreshInterval: "1h"
-  secretStoreRef:
-    kind: "ClusterSecretStore"
-    name: "onepassword-terraform-runner"
-  target:
-    name: "terraform-horse-aws-identity"
----
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
-metadata:
-  name: "terraform-mcp-platform-aws-identity"
-  namespace: "terraform-runner-mcp-platform"
-spec:
-  data:
-    - remoteRef:
-        key: "terraform-mcp-platform-aws-identity"
-        property: "trust-anchor-arn"
-      secretKey: "trust-anchor-arn"
-    - remoteRef:
-        key: "terraform-mcp-platform-aws-identity"
-        property: "profile-arn"
-      secretKey: "profile-arn"
-    - remoteRef:
-        key: "terraform-mcp-platform-aws-identity"
-        property: "role-arn"
-      secretKey: "role-arn"
-  refreshInterval: "1h"
-  secretStoreRef:
-    kind: "ClusterSecretStore"
-    name: "onepassword-terraform-runner"
-  target:
-    name: "terraform-mcp-platform-aws-identity"
----
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
-metadata:
-  name: "terraform-seaweedfs-biscuit-aws-identity"
-  namespace: "terraform-runner-seaweedfs-biscuit"
-spec:
-  data:
-    - remoteRef:
-        key: "terraform-seaweedfs-biscuit-aws-identity"
-        property: "trust-anchor-arn"
-      secretKey: "trust-anchor-arn"
-    - remoteRef:
-        key: "terraform-seaweedfs-biscuit-aws-identity"
-        property: "profile-arn"
-      secretKey: "profile-arn"
-    - remoteRef:
-        key: "terraform-seaweedfs-biscuit-aws-identity"
-        property: "role-arn"
-      secretKey: "role-arn"
-  refreshInterval: "1h"
-  secretStoreRef:
-    kind: "ClusterSecretStore"
-    name: "onepassword-terraform-runner"
-  target:
-    name: "terraform-seaweedfs-biscuit-aws-identity"
----
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
-metadata:
-  name: "terraform-netbird-aws-identity"
-  namespace: "terraform-runner-netbird"
-spec:
-  data:
-    - remoteRef:
-        key: "terraform-netbird-aws-identity"
-        property: "trust-anchor-arn"
-      secretKey: "trust-anchor-arn"
-    - remoteRef:
-        key: "terraform-netbird-aws-identity"
-        property: "profile-arn"
-      secretKey: "profile-arn"
-    - remoteRef:
-        key: "terraform-netbird-aws-identity"
-        property: "role-arn"
-      secretKey: "role-arn"
-  refreshInterval: "1h"
-  secretStoreRef:
-    kind: "ClusterSecretStore"
-    name: "onepassword-terraform-runner"
-  target:
-    name: "terraform-netbird-aws-identity"
----
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
-metadata:
-  name: "terraform-seaweedfs-aws-identity"
-  namespace: "terraform-runner-seaweedfs"
-spec:
-  data:
-    - remoteRef:
-        key: "terraform-seaweedfs-aws-identity"
-        property: "trust-anchor-arn"
-      secretKey: "trust-anchor-arn"
-    - remoteRef:
-        key: "terraform-seaweedfs-aws-identity"
-        property: "profile-arn"
-      secretKey: "profile-arn"
-    - remoteRef:
-        key: "terraform-seaweedfs-aws-identity"
-        property: "role-arn"
-      secretKey: "role-arn"
-  refreshInterval: "1h"
-  secretStoreRef:
-    kind: "ClusterSecretStore"
-    name: "onepassword-terraform-runner"
-  target:
-    name: "terraform-seaweedfs-aws-identity"
----
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
-metadata:
-  name: "terraform-stalwart-aws-identity"
-  namespace: "terraform-runner-stalwart"
-spec:
-  data:
-    - remoteRef:
-        key: "terraform-stalwart-aws-identity"
-        property: "trust-anchor-arn"
-      secretKey: "trust-anchor-arn"
-    - remoteRef:
-        key: "terraform-stalwart-aws-identity"
-        property: "profile-arn"
-      secretKey: "profile-arn"
-    - remoteRef:
-        key: "terraform-stalwart-aws-identity"
-        property: "role-arn"
-      secretKey: "role-arn"
-  refreshInterval: "1h"
-  secretStoreRef:
-    kind: "ClusterSecretStore"
-    name: "onepassword-terraform-runner"
-  target:
-    name: "terraform-stalwart-aws-identity"
----
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
-metadata:
-  name: "terraform-zitadel-aws-identity"
-  namespace: "terraform-runner-zitadel"
-spec:
-  data:
-    - remoteRef:
-        key: "terraform-zitadel-aws-identity"
-        property: "trust-anchor-arn"
-      secretKey: "trust-anchor-arn"
-    - remoteRef:
-        key: "terraform-zitadel-aws-identity"
-        property: "profile-arn"
-      secretKey: "profile-arn"
-    - remoteRef:
-        key: "terraform-zitadel-aws-identity"
-        property: "role-arn"
-      secretKey: "role-arn"
-  refreshInterval: "1h"
-  secretStoreRef:
-    kind: "ClusterSecretStore"
-    name: "onepassword-terraform-runner"
-  target:
-    name: "terraform-zitadel-aws-identity"
----
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
-metadata:
-  name: "terraform-google-cloud-wif"
-  namespace: "terraform-runner-google-cloud"
-spec:
-  data:
-    - remoteRef:
-        key: "terraform-google-cloud-wif"
-        property: "notesPlain"
-      secretKey: "credentials.json"
-  refreshInterval: "1h"
-  secretStoreRef:
-    kind: "ClusterSecretStore"
-    name: "onepassword-terraform-runner"
-  target:
-    name: "terraform-google-cloud-wif"
----
 apiVersion: "external-secrets.io/v1"
 kind: "ExternalSecret"
 metadata:
@@ -10181,71 +9214,30 @@ spec:
   target:
     name: "seaweedfs-tofu-credentials"
 ---
-apiVersion: "v1"
-kind: "ServiceAccount"
+apiVersion: "gateway.networking.k8s.io/v1"
+kind: "HTTPRoute"
 metadata:
-  name: "terraform-apps"
-  namespace: "terraform-runner-apps"
+  name: "burrito"
+  namespace: "terraform"
+spec:
+  hostnames:
+    - "burrito.walnuts.dev"
+  parentRefs:
+    - name: "envoy-gateway"
+      namespace: "envoy-gateway-system"
+      sectionName: "https"
+  rules:
+    - backendRefs:
+        - name: "burrito-server"
+          port: 80
 ---
-apiVersion: "v1"
-kind: "ServiceAccount"
+apiVersion: "cert-manager.io/v1"
+kind: "Issuer"
 metadata:
-  name: "terraform-aws-sso"
-  namespace: "terraform-runner-aws-sso"
----
-apiVersion: "v1"
-kind: "ServiceAccount"
-metadata:
-  name: "terraform-cloudflare"
-  namespace: "terraform-runner-cloudflare"
----
-apiVersion: "v1"
-kind: "ServiceAccount"
-metadata:
-  name: "terraform-google-cloud"
-  namespace: "terraform-runner-google-cloud"
----
-apiVersion: "v1"
-kind: "ServiceAccount"
-metadata:
-  name: "terraform-horse"
-  namespace: "terraform-runner-horse"
----
-apiVersion: "v1"
-kind: "ServiceAccount"
-metadata:
-  name: "terraform-mcp-platform"
-  namespace: "terraform-runner-mcp-platform"
----
-apiVersion: "v1"
-kind: "ServiceAccount"
-metadata:
-  name: "terraform-seaweedfs-biscuit"
-  namespace: "terraform-runner-seaweedfs-biscuit"
----
-apiVersion: "v1"
-kind: "ServiceAccount"
-metadata:
-  name: "terraform-netbird"
-  namespace: "terraform-runner-netbird"
----
-apiVersion: "v1"
-kind: "ServiceAccount"
-metadata:
-  name: "terraform-seaweedfs"
-  namespace: "terraform-runner-seaweedfs"
----
-apiVersion: "v1"
-kind: "ServiceAccount"
-metadata:
-  name: "terraform-stalwart"
-  namespace: "terraform-runner-stalwart"
----
-apiVersion: "v1"
-kind: "ServiceAccount"
-metadata:
-  name: "terraform-zitadel"
-  namespace: "terraform-runner-zitadel"
+  name: "terraform-selfsigned"
+  namespace: "cert-manager"
+spec:
+  selfSigned: {}
 ---
 apiVersion: "monitoring.coreos.com/v1"
 kind: "ServiceMonitor"
@@ -10265,6 +9257,235 @@ spec:
   selector:
     matchLabels:
       app.kubernetes.io/name: "burrito-controllers"
+---
+apiVersion: "networking.k8s.io/v1"
+kind: "NetworkPolicy"
+metadata:
+  name: "burrito-controllers"
+  namespace: "terraform"
+spec:
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "opentelemetry-collector"
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: "opentelemetry-collector"
+              app.kubernetes.io/instance: "opentelemetry-collector.prometheus"
+      ports:
+        - port: 8080
+          protocol: "TCP"
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: "burrito-controllers"
+  policyTypes:
+    - "Ingress"
+---
+apiVersion: "networking.k8s.io/v1"
+kind: "NetworkPolicy"
+metadata:
+  name: "burrito-datastore"
+  namespace: "terraform"
+spec:
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "terraform-runner-apps"
+          podSelector:
+            matchLabels:
+              burrito/component: "runner"
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "terraform-runner-aws-sso"
+          podSelector:
+            matchLabels:
+              burrito/component: "runner"
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "terraform-runner-cloudflare"
+          podSelector:
+            matchLabels:
+              burrito/component: "runner"
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "terraform-runner-google-cloud"
+          podSelector:
+            matchLabels:
+              burrito/component: "runner"
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "terraform-runner-horse"
+          podSelector:
+            matchLabels:
+              burrito/component: "runner"
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "terraform-runner-mcp-platform"
+          podSelector:
+            matchLabels:
+              burrito/component: "runner"
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "terraform-runner-seaweedfs-biscuit"
+          podSelector:
+            matchLabels:
+              burrito/component: "runner"
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "terraform-runner-netbird"
+          podSelector:
+            matchLabels:
+              burrito/component: "runner"
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "terraform-runner-seaweedfs"
+          podSelector:
+            matchLabels:
+              burrito/component: "runner"
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "terraform-runner-stalwart"
+          podSelector:
+            matchLabels:
+              burrito/component: "runner"
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "terraform-runner-zitadel"
+          podSelector:
+            matchLabels:
+              burrito/component: "runner"
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "terraform"
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: "burrito-controllers"
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "terraform"
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: "burrito-server"
+      ports:
+        - port: 8080
+          protocol: "TCP"
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: "burrito-datastore"
+  policyTypes:
+    - "Ingress"
+---
+apiVersion: "networking.k8s.io/v1"
+kind: "NetworkPolicy"
+metadata:
+  name: "burrito-hermitcrab"
+  namespace: "terraform"
+spec:
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "terraform-runner-apps"
+          podSelector:
+            matchLabels:
+              burrito/component: "runner"
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "terraform-runner-aws-sso"
+          podSelector:
+            matchLabels:
+              burrito/component: "runner"
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "terraform-runner-cloudflare"
+          podSelector:
+            matchLabels:
+              burrito/component: "runner"
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "terraform-runner-google-cloud"
+          podSelector:
+            matchLabels:
+              burrito/component: "runner"
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "terraform-runner-horse"
+          podSelector:
+            matchLabels:
+              burrito/component: "runner"
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "terraform-runner-mcp-platform"
+          podSelector:
+            matchLabels:
+              burrito/component: "runner"
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "terraform-runner-seaweedfs-biscuit"
+          podSelector:
+            matchLabels:
+              burrito/component: "runner"
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "terraform-runner-netbird"
+          podSelector:
+            matchLabels:
+              burrito/component: "runner"
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "terraform-runner-seaweedfs"
+          podSelector:
+            matchLabels:
+              burrito/component: "runner"
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "terraform-runner-stalwart"
+          podSelector:
+            matchLabels:
+              burrito/component: "runner"
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "terraform-runner-zitadel"
+          podSelector:
+            matchLabels:
+              burrito/component: "runner"
+      ports:
+        - port: 443
+          protocol: "TCP"
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: "burrito-hermitcrab"
+  policyTypes:
+    - "Ingress"
+---
+apiVersion: "networking.k8s.io/v1"
+kind: "NetworkPolicy"
+metadata:
+  name: "burrito-server"
+  namespace: "terraform"
+spec:
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "envoy-gateway-system"
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: "proxy"
+              app.kubernetes.io/managed-by: "envoy-gateway"
+              app.kubernetes.io/name: "envoy"
+              gateway.envoyproxy.io/owning-gateway-name: "envoy-gateway"
+              gateway.envoyproxy.io/owning-gateway-namespace: "envoy-gateway-system"
+      ports:
+        - port: 8080
+          protocol: "TCP"
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: "burrito-server"
+  policyTypes:
+    - "Ingress"
 ---
 apiVersion: "cilium.io/v2"
 kind: "CiliumNetworkPolicy"
@@ -11154,310 +10375,6 @@ spec:
     matchLabels:
       k8s:burrito/component: "runner"
 ---
-apiVersion: "cilium.io/v2"
-kind: "CiliumNetworkPolicy"
-metadata:
-  name: "burrito-server-egress"
-  namespace: "terraform"
-spec:
-  egress:
-    - toEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: "kube-system"
-            k8s:k8s-app: "kube-dns"
-      toPorts:
-        - ports:
-            - port: "53"
-              protocol: "UDP"
-            - port: "53"
-              protocol: "TCP"
-          rules:
-            dns:
-              - matchPattern: "*"
-    - toEntities:
-        - "kube-apiserver"
-      toPorts:
-        - ports:
-            - port: "443"
-              protocol: "TCP"
-            - port: "6443"
-              protocol: "TCP"
-    - toEndpoints:
-        - matchLabels:
-            k8s:app.kubernetes.io/name: "burrito-datastore"
-            k8s:io.kubernetes.pod.namespace: "terraform"
-      toPorts:
-        - ports:
-            - port: "8080"
-              protocol: "TCP"
-    - toFQDNs:
-        - matchName: "auth.walnuts.dev"
-      toPorts:
-        - ports:
-            - port: "443"
-              protocol: "TCP"
-    - toEndpoints:
-        - matchLabels:
-            k8s:app.kubernetes.io/component: "proxy"
-            k8s:app.kubernetes.io/managed-by: "envoy-gateway"
-            k8s:app.kubernetes.io/name: "envoy"
-            k8s:gateway.envoyproxy.io/owning-gateway-name: "envoy-gateway"
-            k8s:gateway.envoyproxy.io/owning-gateway-namespace: "envoy-gateway-system"
-            k8s:io.kubernetes.pod.namespace: "envoy-gateway-system"
-      toPorts:
-        - ports:
-            - port: "10443"
-              protocol: "TCP"
-  endpointSelector:
-    matchLabels:
-      k8s:app.kubernetes.io/name: "burrito-server"
----
-apiVersion: "gateway.networking.k8s.io/v1"
-kind: "HTTPRoute"
-metadata:
-  name: "burrito"
-  namespace: "terraform"
-spec:
-  hostnames:
-    - "burrito.walnuts.dev"
-  parentRefs:
-    - name: "envoy-gateway"
-      namespace: "envoy-gateway-system"
-      sectionName: "https"
-  rules:
-    - backendRefs:
-        - name: "burrito-server"
-          port: 80
----
-apiVersion: "networking.k8s.io/v1"
-kind: "NetworkPolicy"
-metadata:
-  name: "burrito-server"
-  namespace: "terraform"
-spec:
-  ingress:
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: "envoy-gateway-system"
-          podSelector:
-            matchLabels:
-              app.kubernetes.io/component: "proxy"
-              app.kubernetes.io/managed-by: "envoy-gateway"
-              app.kubernetes.io/name: "envoy"
-              gateway.envoyproxy.io/owning-gateway-name: "envoy-gateway"
-              gateway.envoyproxy.io/owning-gateway-namespace: "envoy-gateway-system"
-      ports:
-        - port: 8080
-          protocol: "TCP"
-  podSelector:
-    matchLabels:
-      app.kubernetes.io/name: "burrito-server"
-  policyTypes:
-    - "Ingress"
----
-apiVersion: "networking.k8s.io/v1"
-kind: "NetworkPolicy"
-metadata:
-  name: "burrito-datastore"
-  namespace: "terraform"
-spec:
-  ingress:
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: "terraform-runner-apps"
-          podSelector:
-            matchLabels:
-              burrito/component: "runner"
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: "terraform-runner-aws-sso"
-          podSelector:
-            matchLabels:
-              burrito/component: "runner"
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: "terraform-runner-cloudflare"
-          podSelector:
-            matchLabels:
-              burrito/component: "runner"
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: "terraform-runner-google-cloud"
-          podSelector:
-            matchLabels:
-              burrito/component: "runner"
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: "terraform-runner-horse"
-          podSelector:
-            matchLabels:
-              burrito/component: "runner"
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: "terraform-runner-mcp-platform"
-          podSelector:
-            matchLabels:
-              burrito/component: "runner"
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: "terraform-runner-seaweedfs-biscuit"
-          podSelector:
-            matchLabels:
-              burrito/component: "runner"
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: "terraform-runner-netbird"
-          podSelector:
-            matchLabels:
-              burrito/component: "runner"
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: "terraform-runner-seaweedfs"
-          podSelector:
-            matchLabels:
-              burrito/component: "runner"
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: "terraform-runner-stalwart"
-          podSelector:
-            matchLabels:
-              burrito/component: "runner"
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: "terraform-runner-zitadel"
-          podSelector:
-            matchLabels:
-              burrito/component: "runner"
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: "terraform"
-          podSelector:
-            matchLabels:
-              app.kubernetes.io/name: "burrito-controllers"
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: "terraform"
-          podSelector:
-            matchLabels:
-              app.kubernetes.io/name: "burrito-server"
-      ports:
-        - port: 8080
-          protocol: "TCP"
-  podSelector:
-    matchLabels:
-      app.kubernetes.io/name: "burrito-datastore"
-  policyTypes:
-    - "Ingress"
----
-apiVersion: "networking.k8s.io/v1"
-kind: "NetworkPolicy"
-metadata:
-  name: "burrito-hermitcrab"
-  namespace: "terraform"
-spec:
-  ingress:
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: "terraform-runner-apps"
-          podSelector:
-            matchLabels:
-              burrito/component: "runner"
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: "terraform-runner-aws-sso"
-          podSelector:
-            matchLabels:
-              burrito/component: "runner"
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: "terraform-runner-cloudflare"
-          podSelector:
-            matchLabels:
-              burrito/component: "runner"
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: "terraform-runner-google-cloud"
-          podSelector:
-            matchLabels:
-              burrito/component: "runner"
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: "terraform-runner-horse"
-          podSelector:
-            matchLabels:
-              burrito/component: "runner"
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: "terraform-runner-mcp-platform"
-          podSelector:
-            matchLabels:
-              burrito/component: "runner"
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: "terraform-runner-seaweedfs-biscuit"
-          podSelector:
-            matchLabels:
-              burrito/component: "runner"
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: "terraform-runner-netbird"
-          podSelector:
-            matchLabels:
-              burrito/component: "runner"
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: "terraform-runner-seaweedfs"
-          podSelector:
-            matchLabels:
-              burrito/component: "runner"
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: "terraform-runner-stalwart"
-          podSelector:
-            matchLabels:
-              burrito/component: "runner"
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: "terraform-runner-zitadel"
-          podSelector:
-            matchLabels:
-              burrito/component: "runner"
-      ports:
-        - port: 443
-          protocol: "TCP"
-  podSelector:
-    matchLabels:
-      app.kubernetes.io/name: "burrito-hermitcrab"
-  policyTypes:
-    - "Ingress"
----
-apiVersion: "networking.k8s.io/v1"
-kind: "NetworkPolicy"
-metadata:
-  name: "burrito-controllers"
-  namespace: "terraform"
-spec:
-  ingress:
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: "opentelemetry-collector"
-          podSelector:
-            matchLabels:
-              app.kubernetes.io/component: "opentelemetry-collector"
-              app.kubernetes.io/instance: "opentelemetry-collector.prometheus"
-      ports:
-        - port: 8080
-          protocol: "TCP"
-  podSelector:
-    matchLabels:
-      app.kubernetes.io/name: "burrito-controllers"
-  policyTypes:
-    - "Ingress"
----
 apiVersion: "gateway.envoyproxy.io/v1alpha1"
 kind: "SecurityPolicy"
 metadata:
@@ -11487,88 +10404,108 @@ spec:
       kind: "HTTPRoute"
       name: "burrito"
 ---
-apiVersion: "admissionregistration.k8s.io/v1"
-kind: "ValidatingAdmissionPolicy"
-metadata:
-  name: "terraform-ca-certificates"
-spec:
-  failurePolicy: "Fail"
-  matchConstraints:
-    resourceRules:
-      - apiGroups:
-          - "cert-manager.io"
-        apiVersions:
-          - "v1"
-        operations:
-          - "CREATE"
-          - "UPDATE"
-        resources:
-          - "certificates"
-  validations:
-    - expression: "object.spec.issuerRef.name != 'terraform-ca' ||\n(object.spec.issuerRef.kind == 'ClusterIssuer' &&\n {\n    \"terraform-apps\": \"terraform-runner-apps\",\n    \"terraform-aws-sso\": \"terraform-runner-aws-sso\",\n    \"terraform-cloudflare\": \"terraform-runner-cloudflare\",\n    \"terraform-google-cloud\": \"terraform-runner-google-cloud\",\n    \"terraform-horse\": \"terraform-runner-horse\",\n    \"terraform-mcp-platform\": \"terraform-runner-mcp-platform\",\n    \"terraform-seaweedfs-biscuit\": \"terraform-runner-seaweedfs-biscuit\",\n    \"terraform-netbird\": \"terraform-runner-netbird\",\n    \"terraform-seaweedfs\": \"terraform-runner-seaweedfs\",\n    \"terraform-stalwart\": \"terraform-runner-stalwart\",\n    \"terraform-zitadel\": \"terraform-runner-zitadel\"\n}.exists(name, name == object.metadata.name && {\n    \"terraform-apps\": \"terraform-runner-apps\",\n    \"terraform-aws-sso\": \"terraform-runner-aws-sso\",\n    \"terraform-cloudflare\": \"terraform-runner-cloudflare\",\n    \"terraform-google-cloud\": \"terraform-runner-google-cloud\",\n    \"terraform-horse\": \"terraform-runner-horse\",\n    \"terraform-mcp-platform\": \"terraform-runner-mcp-platform\",\n    \"terraform-seaweedfs-biscuit\": \"terraform-runner-seaweedfs-biscuit\",\n    \"terraform-netbird\": \"terraform-runner-netbird\",\n    \"terraform-seaweedfs\": \"terraform-runner-seaweedfs\",\n    \"terraform-stalwart\": \"terraform-runner-stalwart\",\n    \"terraform-zitadel\": \"terraform-runner-zitadel\"\n}[name] == request.namespace) &&\n !has(object.spec.subject) &&\n !has(object.spec.literalSubject) &&\n !has(object.spec.dnsNames) &&\n !has(object.spec.uris) &&\n !has(object.spec.ipAddresses) &&\n !has(object.spec.emailAddresses) &&\n !has(object.spec.otherNames) &&\n object.spec.commonName == object.metadata.name &&\n object.spec.secretName == object.metadata.name + '-certificate' &&\n (!has(object.spec.isCA) || !object.spec.isCA))\n"
-      message: "The Terraform CA is restricted to Terraform runner identities"
----
-apiVersion: "admissionregistration.k8s.io/v1"
-kind: "ValidatingAdmissionPolicyBinding"
-metadata:
-  name: "terraform-ca-certificates"
-spec:
-  policyName: "terraform-ca-certificates"
-  validationActions:
-    - "Deny"
----
-apiVersion: "admissionregistration.k8s.io/v1"
-kind: "ValidatingAdmissionPolicy"
-metadata:
-  name: "terraform-ca-certificate-requests"
-spec:
-  failurePolicy: "Fail"
-  matchConstraints:
-    resourceRules:
-      - apiGroups:
-          - "cert-manager.io"
-        apiVersions:
-          - "v1"
-        operations:
-          - "CREATE"
-          - "UPDATE"
-        resources:
-          - "certificaterequests"
-  validations:
-    - expression: "object.spec.issuerRef.name != 'terraform-ca' ||\n(request.userInfo.username == 'system:serviceaccount:cert-manager:cert-manager' &&\n request.namespace in ['terraform-runner-apps', 'terraform-runner-aws-sso', 'terraform-runner-cloudflare', 'terraform-runner-google-cloud', 'terraform-runner-horse', 'terraform-runner-mcp-platform', 'terraform-runner-seaweedfs-biscuit', 'terraform-runner-netbird', 'terraform-runner-seaweedfs', 'terraform-runner-stalwart', 'terraform-runner-zitadel'] &&\n object.spec.issuerRef.kind == 'ClusterIssuer' &&\n (!has(object.spec.isCA) || !object.spec.isCA))\n"
-      message: "The Terraform CA is restricted to Terraform runner identities"
----
-apiVersion: "admissionregistration.k8s.io/v1"
-kind: "ValidatingAdmissionPolicyBinding"
-metadata:
-  name: "terraform-ca-certificate-requests"
-spec:
-  policyName: "terraform-ca-certificate-requests"
-  validationActions:
-    - "Deny"
----
 apiVersion: "cert-manager.io/v1"
-kind: "ClusterIssuer"
+kind: "Certificate"
 metadata:
-  name: "terraform-ca"
+  name: "terraform-apps"
+  namespace: "terraform-runner-apps"
 spec:
-  ca:
-    secretName: "terraform-ca"
+  commonName: "terraform-apps"
+  duration: "24h"
+  issuerRef:
+    kind: "ClusterIssuer"
+    name: "terraform-ca"
+  privateKey:
+    algorithm: "ECDSA"
+    rotationPolicy: "Always"
+    size: 256
+  renewBefore: "8h"
+  secretName: "terraform-apps-certificate"
+  usages:
+    - "digital signature"
+    - "client auth"
+---
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "RoleBinding"
+metadata:
+  name: "burrito-apps"
+  namespace: "terraform-runner-apps"
+roleRef:
+  apiGroup: "rbac.authorization.k8s.io"
+  kind: "ClusterRole"
+  name: "burrito-runner"
+subjects:
+  - kind: "ServiceAccount"
+    name: "terraform-apps"
+    namespace: "terraform-runner-apps"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "terraform-apps"
+  namespace: "terraform-runner-apps"
+spec:
+  data:
+    - remoteRef:
+        key: "terraform-apps"
+        property: "state_passphrase"
+      secretKey: "state_passphrase"
+  refreshInterval: "1h"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword-terraform-runner"
+  target:
+    name: "terraform-apps"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "terraform-apps-provider"
+  namespace: "terraform-runner-apps"
+spec:
+  data:
+    - remoteRef:
+        key: "terraform-runner-connect"
+        property: "token"
+      secretKey: "token"
+  refreshInterval: "1h"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword-terraform-runner"
+  target:
+    name: "terraform-apps-provider"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "terraform-apps-aws-identity"
+  namespace: "terraform-runner-apps"
+spec:
+  data:
+    - remoteRef:
+        key: "terraform-apps-aws-identity"
+        property: "trust-anchor-arn"
+      secretKey: "trust-anchor-arn"
+    - remoteRef:
+        key: "terraform-apps-aws-identity"
+        property: "profile-arn"
+      secretKey: "profile-arn"
+    - remoteRef:
+        key: "terraform-apps-aws-identity"
+        property: "role-arn"
+      secretKey: "role-arn"
+  refreshInterval: "1h"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword-terraform-runner"
+  target:
+    name: "terraform-apps-aws-identity"
 ---
 apiVersion: "v1"
-kind: "ConfigMap"
-data:
-  AWS_EC2_METADATA_DISABLED: "true"
-  AWS_ENDPOINT_URL_S3: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
-  AWS_ENDPOINT_URL_STS: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
-  AWS_REGION: "us-east-1"
-  AWS_REQUEST_CHECKSUM_CALCULATION: "WHEN_REQUIRED"
-  AWS_RESPONSE_CHECKSUM_VALIDATION: "WHEN_REQUIRED"
-  AWS_ROLE_ARN: "arn:aws:iam:::role/burrito-datastore"
-  AWS_WEB_IDENTITY_TOKEN_FILE: "/var/run/seaweedfs-identity/token"
+kind: "ServiceAccount"
 metadata:
-  name: "burrito-s3-config"
-  namespace: "terraform"
+  name: "terraform-apps"
+  namespace: "terraform-runner-apps"
 ---
 apiVersion: "config.terraform.padok.cloud/v1alpha1"
 kind: "TerraformRepository"
@@ -11610,7 +10547,7 @@ spec:
         command:
           - "/bin/sh"
           - "-c"
-        image: "ghcr.io/opentofu/opentofu:1.13.12@sha256:3e0947935fed2fbb8c996e9b299634bb38975b210d53b0bacc7a31dd3db5dd73"
+        image: "ghcr.io/opentofu/opentofu:1.13.13@sha256:d81dd6c4c57a513130c322e491ee88aa0524ff210e84a0b2f117f36f789bcf5a"
         name: "install-tofu"
         resources:
           limits:
@@ -11710,6 +10647,138 @@ spec:
     enabled: false
 ---
 apiVersion: "config.terraform.padok.cloud/v1alpha1"
+kind: "TerraformLayer"
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-options: "SkipDryRunOnMissingResource=true"
+    config.terraform.padok.cloud/additionnal-trigger-paths: "../../../k8s/apps/burrito,../../modules/zitadel-oidc-app,../../zitadel-users.json"
+  name: "apps"
+  namespace: "terraform-runner-apps"
+spec:
+  branch: "main"
+  path: "terraform/stacks/apps"
+  repository:
+    name: "infra"
+    namespace: "terraform-runner-apps"
+---
+apiVersion: "v1"
+kind: "LimitRange"
+metadata:
+  name: "terraform-runner"
+  namespace: "terraform-runner-apps"
+spec:
+  limits:
+    - default:
+        memory: "2Gi"
+      defaultRequest:
+        cpu: "100m"
+        memory: "192Mi"
+      type: "Container"
+---
+apiVersion: "cert-manager.io/v1"
+kind: "Certificate"
+metadata:
+  name: "terraform-aws-sso"
+  namespace: "terraform-runner-aws-sso"
+spec:
+  commonName: "terraform-aws-sso"
+  duration: "24h"
+  issuerRef:
+    kind: "ClusterIssuer"
+    name: "terraform-ca"
+  privateKey:
+    algorithm: "ECDSA"
+    rotationPolicy: "Always"
+    size: 256
+  renewBefore: "8h"
+  secretName: "terraform-aws-sso-certificate"
+  usages:
+    - "digital signature"
+    - "client auth"
+---
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "RoleBinding"
+metadata:
+  name: "burrito-aws-sso"
+  namespace: "terraform-runner-aws-sso"
+roleRef:
+  apiGroup: "rbac.authorization.k8s.io"
+  kind: "ClusterRole"
+  name: "burrito-runner"
+subjects:
+  - kind: "ServiceAccount"
+    name: "terraform-aws-sso"
+    namespace: "terraform-runner-aws-sso"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "terraform-aws-sso"
+  namespace: "terraform-runner-aws-sso"
+spec:
+  data:
+    - remoteRef:
+        key: "terraform-aws-sso"
+        property: "state_passphrase"
+      secretKey: "state_passphrase"
+  refreshInterval: "1h"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword-terraform-runner"
+  target:
+    name: "terraform-aws-sso"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "terraform-aws-sso-provider"
+  namespace: "terraform-runner-aws-sso"
+spec:
+  data:
+    - remoteRef:
+        key: "terraform-runner-connect"
+        property: "token"
+      secretKey: "token"
+  refreshInterval: "1h"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword-terraform-runner"
+  target:
+    name: "terraform-aws-sso-provider"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "terraform-aws-sso-aws-identity"
+  namespace: "terraform-runner-aws-sso"
+spec:
+  data:
+    - remoteRef:
+        key: "terraform-aws-sso-aws-identity"
+        property: "trust-anchor-arn"
+      secretKey: "trust-anchor-arn"
+    - remoteRef:
+        key: "terraform-aws-sso-aws-identity"
+        property: "profile-arn"
+      secretKey: "profile-arn"
+    - remoteRef:
+        key: "terraform-aws-sso-aws-identity"
+        property: "role-arn"
+      secretKey: "role-arn"
+  refreshInterval: "1h"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword-terraform-runner"
+  target:
+    name: "terraform-aws-sso-aws-identity"
+---
+apiVersion: "v1"
+kind: "ServiceAccount"
+metadata:
+  name: "terraform-aws-sso"
+  namespace: "terraform-runner-aws-sso"
+---
+apiVersion: "config.terraform.padok.cloud/v1alpha1"
 kind: "TerraformRepository"
 metadata:
   annotations:
@@ -11749,7 +10818,7 @@ spec:
         command:
           - "/bin/sh"
           - "-c"
-        image: "ghcr.io/opentofu/opentofu:1.13.12@sha256:3e0947935fed2fbb8c996e9b299634bb38975b210d53b0bacc7a31dd3db5dd73"
+        image: "ghcr.io/opentofu/opentofu:1.13.13@sha256:d81dd6c4c57a513130c322e491ee88aa0524ff210e84a0b2f117f36f789bcf5a"
         name: "install-tofu"
         resources:
           limits:
@@ -11849,6 +10918,138 @@ spec:
     enabled: false
 ---
 apiVersion: "config.terraform.padok.cloud/v1alpha1"
+kind: "TerraformLayer"
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-options: "SkipDryRunOnMissingResource=true"
+    config.terraform.padok.cloud/additionnal-trigger-paths: "../../../k8s/apps/burrito,../../zitadel-users.json"
+  name: "aws-sso"
+  namespace: "terraform-runner-aws-sso"
+spec:
+  branch: "main"
+  path: "terraform/stacks/aws-sso"
+  repository:
+    name: "infra"
+    namespace: "terraform-runner-aws-sso"
+---
+apiVersion: "v1"
+kind: "LimitRange"
+metadata:
+  name: "terraform-runner"
+  namespace: "terraform-runner-aws-sso"
+spec:
+  limits:
+    - default:
+        memory: "2Gi"
+      defaultRequest:
+        cpu: "100m"
+        memory: "192Mi"
+      type: "Container"
+---
+apiVersion: "cert-manager.io/v1"
+kind: "Certificate"
+metadata:
+  name: "terraform-cloudflare"
+  namespace: "terraform-runner-cloudflare"
+spec:
+  commonName: "terraform-cloudflare"
+  duration: "24h"
+  issuerRef:
+    kind: "ClusterIssuer"
+    name: "terraform-ca"
+  privateKey:
+    algorithm: "ECDSA"
+    rotationPolicy: "Always"
+    size: 256
+  renewBefore: "8h"
+  secretName: "terraform-cloudflare-certificate"
+  usages:
+    - "digital signature"
+    - "client auth"
+---
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "RoleBinding"
+metadata:
+  name: "burrito-cloudflare"
+  namespace: "terraform-runner-cloudflare"
+roleRef:
+  apiGroup: "rbac.authorization.k8s.io"
+  kind: "ClusterRole"
+  name: "burrito-runner"
+subjects:
+  - kind: "ServiceAccount"
+    name: "terraform-cloudflare"
+    namespace: "terraform-runner-cloudflare"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "terraform-cloudflare"
+  namespace: "terraform-runner-cloudflare"
+spec:
+  data:
+    - remoteRef:
+        key: "terraform-cloudflare"
+        property: "state_passphrase"
+      secretKey: "state_passphrase"
+  refreshInterval: "1h"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword-terraform-runner"
+  target:
+    name: "terraform-cloudflare"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "terraform-cloudflare-provider"
+  namespace: "terraform-runner-cloudflare"
+spec:
+  data:
+    - remoteRef:
+        key: "terraform-runner-connect"
+        property: "token"
+      secretKey: "token"
+  refreshInterval: "1h"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword-terraform-runner"
+  target:
+    name: "terraform-cloudflare-provider"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "terraform-cloudflare-aws-identity"
+  namespace: "terraform-runner-cloudflare"
+spec:
+  data:
+    - remoteRef:
+        key: "terraform-cloudflare-aws-identity"
+        property: "trust-anchor-arn"
+      secretKey: "trust-anchor-arn"
+    - remoteRef:
+        key: "terraform-cloudflare-aws-identity"
+        property: "profile-arn"
+      secretKey: "profile-arn"
+    - remoteRef:
+        key: "terraform-cloudflare-aws-identity"
+        property: "role-arn"
+      secretKey: "role-arn"
+  refreshInterval: "1h"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword-terraform-runner"
+  target:
+    name: "terraform-cloudflare-aws-identity"
+---
+apiVersion: "v1"
+kind: "ServiceAccount"
+metadata:
+  name: "terraform-cloudflare"
+  namespace: "terraform-runner-cloudflare"
+---
+apiVersion: "config.terraform.padok.cloud/v1alpha1"
 kind: "TerraformRepository"
 metadata:
   annotations:
@@ -11888,7 +11089,7 @@ spec:
         command:
           - "/bin/sh"
           - "-c"
-        image: "ghcr.io/opentofu/opentofu:1.13.12@sha256:3e0947935fed2fbb8c996e9b299634bb38975b210d53b0bacc7a31dd3db5dd73"
+        image: "ghcr.io/opentofu/opentofu:1.13.13@sha256:d81dd6c4c57a513130c322e491ee88aa0524ff210e84a0b2f117f36f789bcf5a"
         name: "install-tofu"
         resources:
           limits:
@@ -11988,6 +11189,138 @@ spec:
     enabled: false
 ---
 apiVersion: "config.terraform.padok.cloud/v1alpha1"
+kind: "TerraformLayer"
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-options: "SkipDryRunOnMissingResource=true"
+    config.terraform.padok.cloud/additionnal-trigger-paths: "../../../k8s/apps/burrito"
+  name: "cloudflare"
+  namespace: "terraform-runner-cloudflare"
+spec:
+  branch: "main"
+  path: "terraform/stacks/cloudflare"
+  repository:
+    name: "infra"
+    namespace: "terraform-runner-cloudflare"
+---
+apiVersion: "v1"
+kind: "LimitRange"
+metadata:
+  name: "terraform-runner"
+  namespace: "terraform-runner-cloudflare"
+spec:
+  limits:
+    - default:
+        memory: "2Gi"
+      defaultRequest:
+        cpu: "100m"
+        memory: "192Mi"
+      type: "Container"
+---
+apiVersion: "cert-manager.io/v1"
+kind: "Certificate"
+metadata:
+  name: "terraform-google-cloud"
+  namespace: "terraform-runner-google-cloud"
+spec:
+  commonName: "terraform-google-cloud"
+  duration: "24h"
+  issuerRef:
+    kind: "ClusterIssuer"
+    name: "terraform-ca"
+  privateKey:
+    algorithm: "ECDSA"
+    rotationPolicy: "Always"
+    size: 256
+  renewBefore: "8h"
+  secretName: "terraform-google-cloud-certificate"
+  usages:
+    - "digital signature"
+    - "client auth"
+---
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "RoleBinding"
+metadata:
+  name: "burrito-google-cloud"
+  namespace: "terraform-runner-google-cloud"
+roleRef:
+  apiGroup: "rbac.authorization.k8s.io"
+  kind: "ClusterRole"
+  name: "burrito-runner"
+subjects:
+  - kind: "ServiceAccount"
+    name: "terraform-google-cloud"
+    namespace: "terraform-runner-google-cloud"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "terraform-google-cloud"
+  namespace: "terraform-runner-google-cloud"
+spec:
+  data:
+    - remoteRef:
+        key: "terraform-google-cloud"
+        property: "state_passphrase"
+      secretKey: "state_passphrase"
+  refreshInterval: "1h"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword-terraform-runner"
+  target:
+    name: "terraform-google-cloud"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "terraform-google-cloud-aws-identity"
+  namespace: "terraform-runner-google-cloud"
+spec:
+  data:
+    - remoteRef:
+        key: "terraform-google-cloud-aws-identity"
+        property: "trust-anchor-arn"
+      secretKey: "trust-anchor-arn"
+    - remoteRef:
+        key: "terraform-google-cloud-aws-identity"
+        property: "profile-arn"
+      secretKey: "profile-arn"
+    - remoteRef:
+        key: "terraform-google-cloud-aws-identity"
+        property: "role-arn"
+      secretKey: "role-arn"
+  refreshInterval: "1h"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword-terraform-runner"
+  target:
+    name: "terraform-google-cloud-aws-identity"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "terraform-google-cloud-wif"
+  namespace: "terraform-runner-google-cloud"
+spec:
+  data:
+    - remoteRef:
+        key: "terraform-google-cloud-wif"
+        property: "notesPlain"
+      secretKey: "credentials.json"
+  refreshInterval: "1h"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword-terraform-runner"
+  target:
+    name: "terraform-google-cloud-wif"
+---
+apiVersion: "v1"
+kind: "ServiceAccount"
+metadata:
+  name: "terraform-google-cloud"
+  namespace: "terraform-runner-google-cloud"
+---
+apiVersion: "config.terraform.padok.cloud/v1alpha1"
 kind: "TerraformRepository"
 metadata:
   annotations:
@@ -12022,7 +11355,7 @@ spec:
         command:
           - "/bin/sh"
           - "-c"
-        image: "ghcr.io/opentofu/opentofu:1.13.12@sha256:3e0947935fed2fbb8c996e9b299634bb38975b210d53b0bacc7a31dd3db5dd73"
+        image: "ghcr.io/opentofu/opentofu:1.13.13@sha256:d81dd6c4c57a513130c322e491ee88aa0524ff210e84a0b2f117f36f789bcf5a"
         name: "install-tofu"
         resources:
           limits:
@@ -12137,6 +11470,138 @@ spec:
     enabled: false
 ---
 apiVersion: "config.terraform.padok.cloud/v1alpha1"
+kind: "TerraformLayer"
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-options: "SkipDryRunOnMissingResource=true"
+    config.terraform.padok.cloud/additionnal-trigger-paths: "../../../k8s/apps/burrito,../../google-common-services.json"
+  name: "google-cloud"
+  namespace: "terraform-runner-google-cloud"
+spec:
+  branch: "main"
+  path: "terraform/stacks/google-cloud"
+  repository:
+    name: "infra"
+    namespace: "terraform-runner-google-cloud"
+---
+apiVersion: "v1"
+kind: "LimitRange"
+metadata:
+  name: "terraform-runner"
+  namespace: "terraform-runner-google-cloud"
+spec:
+  limits:
+    - default:
+        memory: "2Gi"
+      defaultRequest:
+        cpu: "100m"
+        memory: "192Mi"
+      type: "Container"
+---
+apiVersion: "cert-manager.io/v1"
+kind: "Certificate"
+metadata:
+  name: "terraform-horse"
+  namespace: "terraform-runner-horse"
+spec:
+  commonName: "terraform-horse"
+  duration: "24h"
+  issuerRef:
+    kind: "ClusterIssuer"
+    name: "terraform-ca"
+  privateKey:
+    algorithm: "ECDSA"
+    rotationPolicy: "Always"
+    size: 256
+  renewBefore: "8h"
+  secretName: "terraform-horse-certificate"
+  usages:
+    - "digital signature"
+    - "client auth"
+---
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "RoleBinding"
+metadata:
+  name: "burrito-horse"
+  namespace: "terraform-runner-horse"
+roleRef:
+  apiGroup: "rbac.authorization.k8s.io"
+  kind: "ClusterRole"
+  name: "burrito-runner"
+subjects:
+  - kind: "ServiceAccount"
+    name: "terraform-horse"
+    namespace: "terraform-runner-horse"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "terraform-horse"
+  namespace: "terraform-runner-horse"
+spec:
+  data:
+    - remoteRef:
+        key: "terraform-horse"
+        property: "state_passphrase"
+      secretKey: "state_passphrase"
+  refreshInterval: "1h"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword-terraform-runner"
+  target:
+    name: "terraform-horse"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "terraform-horse-provider"
+  namespace: "terraform-runner-horse"
+spec:
+  data:
+    - remoteRef:
+        key: "terraform-runner-connect"
+        property: "token"
+      secretKey: "token"
+  refreshInterval: "1h"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword-terraform-runner"
+  target:
+    name: "terraform-horse-provider"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "terraform-horse-aws-identity"
+  namespace: "terraform-runner-horse"
+spec:
+  data:
+    - remoteRef:
+        key: "terraform-horse-aws-identity"
+        property: "trust-anchor-arn"
+      secretKey: "trust-anchor-arn"
+    - remoteRef:
+        key: "terraform-horse-aws-identity"
+        property: "profile-arn"
+      secretKey: "profile-arn"
+    - remoteRef:
+        key: "terraform-horse-aws-identity"
+        property: "role-arn"
+      secretKey: "role-arn"
+  refreshInterval: "1h"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword-terraform-runner"
+  target:
+    name: "terraform-horse-aws-identity"
+---
+apiVersion: "v1"
+kind: "ServiceAccount"
+metadata:
+  name: "terraform-horse"
+  namespace: "terraform-runner-horse"
+---
+apiVersion: "config.terraform.padok.cloud/v1alpha1"
 kind: "TerraformRepository"
 metadata:
   annotations:
@@ -12176,7 +11641,7 @@ spec:
         command:
           - "/bin/sh"
           - "-c"
-        image: "ghcr.io/opentofu/opentofu:1.13.12@sha256:3e0947935fed2fbb8c996e9b299634bb38975b210d53b0bacc7a31dd3db5dd73"
+        image: "ghcr.io/opentofu/opentofu:1.13.13@sha256:d81dd6c4c57a513130c322e491ee88aa0524ff210e84a0b2f117f36f789bcf5a"
         name: "install-tofu"
         resources:
           limits:
@@ -12276,6 +11741,138 @@ spec:
     enabled: false
 ---
 apiVersion: "config.terraform.padok.cloud/v1alpha1"
+kind: "TerraformLayer"
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-options: "SkipDryRunOnMissingResource=true"
+    config.terraform.padok.cloud/additionnal-trigger-paths: "../../../k8s/apps/burrito,../../google-common-services.json,../../zitadel-users.json"
+  name: "horse"
+  namespace: "terraform-runner-horse"
+spec:
+  branch: "main"
+  path: "terraform/stacks/horse"
+  repository:
+    name: "infra"
+    namespace: "terraform-runner-horse"
+---
+apiVersion: "v1"
+kind: "LimitRange"
+metadata:
+  name: "terraform-runner"
+  namespace: "terraform-runner-horse"
+spec:
+  limits:
+    - default:
+        memory: "2Gi"
+      defaultRequest:
+        cpu: "100m"
+        memory: "192Mi"
+      type: "Container"
+---
+apiVersion: "cert-manager.io/v1"
+kind: "Certificate"
+metadata:
+  name: "terraform-mcp-platform"
+  namespace: "terraform-runner-mcp-platform"
+spec:
+  commonName: "terraform-mcp-platform"
+  duration: "24h"
+  issuerRef:
+    kind: "ClusterIssuer"
+    name: "terraform-ca"
+  privateKey:
+    algorithm: "ECDSA"
+    rotationPolicy: "Always"
+    size: 256
+  renewBefore: "8h"
+  secretName: "terraform-mcp-platform-certificate"
+  usages:
+    - "digital signature"
+    - "client auth"
+---
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "RoleBinding"
+metadata:
+  name: "burrito-mcp-platform"
+  namespace: "terraform-runner-mcp-platform"
+roleRef:
+  apiGroup: "rbac.authorization.k8s.io"
+  kind: "ClusterRole"
+  name: "burrito-runner"
+subjects:
+  - kind: "ServiceAccount"
+    name: "terraform-mcp-platform"
+    namespace: "terraform-runner-mcp-platform"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "terraform-mcp-platform"
+  namespace: "terraform-runner-mcp-platform"
+spec:
+  data:
+    - remoteRef:
+        key: "terraform-mcp-platform"
+        property: "password"
+      secretKey: "state_passphrase"
+  refreshInterval: "1h"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword-terraform-runner"
+  target:
+    name: "terraform-mcp-platform"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "terraform-mcp-platform-provider"
+  namespace: "terraform-runner-mcp-platform"
+spec:
+  data:
+    - remoteRef:
+        key: "terraform-runner-connect"
+        property: "token"
+      secretKey: "token"
+  refreshInterval: "1h"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword-terraform-runner"
+  target:
+    name: "terraform-mcp-platform-provider"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "terraform-mcp-platform-aws-identity"
+  namespace: "terraform-runner-mcp-platform"
+spec:
+  data:
+    - remoteRef:
+        key: "terraform-mcp-platform-aws-identity"
+        property: "trust-anchor-arn"
+      secretKey: "trust-anchor-arn"
+    - remoteRef:
+        key: "terraform-mcp-platform-aws-identity"
+        property: "profile-arn"
+      secretKey: "profile-arn"
+    - remoteRef:
+        key: "terraform-mcp-platform-aws-identity"
+        property: "role-arn"
+      secretKey: "role-arn"
+  refreshInterval: "1h"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword-terraform-runner"
+  target:
+    name: "terraform-mcp-platform-aws-identity"
+---
+apiVersion: "v1"
+kind: "ServiceAccount"
+metadata:
+  name: "terraform-mcp-platform"
+  namespace: "terraform-runner-mcp-platform"
+---
+apiVersion: "config.terraform.padok.cloud/v1alpha1"
 kind: "TerraformRepository"
 metadata:
   annotations:
@@ -12315,7 +11912,7 @@ spec:
         command:
           - "/bin/sh"
           - "-c"
-        image: "ghcr.io/opentofu/opentofu:1.13.12@sha256:3e0947935fed2fbb8c996e9b299634bb38975b210d53b0bacc7a31dd3db5dd73"
+        image: "ghcr.io/opentofu/opentofu:1.13.13@sha256:d81dd6c4c57a513130c322e491ee88aa0524ff210e84a0b2f117f36f789bcf5a"
         name: "install-tofu"
         resources:
           limits:
@@ -12415,143 +12012,136 @@ spec:
     enabled: false
 ---
 apiVersion: "config.terraform.padok.cloud/v1alpha1"
-kind: "TerraformRepository"
+kind: "TerraformLayer"
 metadata:
   annotations:
     argocd.argoproj.io/sync-options: "SkipDryRunOnMissingResource=true"
-  name: "infra"
-  namespace: "terraform-runner-seaweedfs-biscuit"
+    config.terraform.padok.cloud/additionnal-trigger-paths: "../../../k8s/apps/burrito,../../zitadel-users.json"
+  name: "mcp-platform"
+  namespace: "terraform-runner-mcp-platform"
 spec:
-  opentofu:
-    enabled: true
-    version: "1.13.12"
-  overrideRunnerSpec:
-    env:
-      - name: "AWS_EC2_METADATA_SERVICE_ENDPOINT"
-        value: "http://127.0.0.1:9911"
-      - name: "OP_CONNECT_HOST"
-        value: "http://onepassword-connect.onepassword.svc.cluster.local:8080"
-      - name: "OP_CONNECT_TOKEN"
-        valueFrom:
-          secretKeyRef:
-            key: "token"
-            name: "terraform-seaweedfs-biscuit-provider"
-      - name: "TF_IN_AUTOMATION"
-        value: "true"
-      - name: "TF_INPUT"
-        value: "false"
-    envFrom:
-      - prefix: "TF_VAR_"
-        secretRef:
-          name: "terraform-seaweedfs-biscuit"
-    extraApplyArgs:
-      - "-lock-timeout=5m"
-    extraPlanArgs:
-      - "-lock-timeout=5m"
-    initContainers:
-      - args:
-          - "version=\"$(tofu version | head -n 1 | cut -d \" \" -f 2 | cut -c 2-)\"; mkdir -p \"/runner/bin/OpenTofu/$version\" && cp /usr/local/bin/tofu \"/runner/bin/OpenTofu/$version/tofu\""
-        command:
-          - "/bin/sh"
-          - "-c"
-        image: "ghcr.io/opentofu/opentofu:1.13.12@sha256:3e0947935fed2fbb8c996e9b299634bb38975b210d53b0bacc7a31dd3db5dd73"
-        name: "install-tofu"
-        resources:
-          limits:
-            memory: "128Mi"
-          requests:
-            cpu: "10m"
-            memory: "32Mi"
-        securityContext:
-          allowPrivilegeEscalation: false
-          capabilities:
-            drop:
-              - "ALL"
-        volumeMounts:
-          - mountPath: "/runner/bin"
-            name: "tofu-bin"
-      - args:
-          - "serve"
-          - "--certificate"
-          - "/var/run/aws-identity/tls.crt"
-          - "--private-key"
-          - "/var/run/aws-identity/tls.key"
-          - "--trust-anchor-arn"
-          - "$(TRUST_ANCHOR_ARN)"
-          - "--profile-arn"
-          - "$(PROFILE_ARN)"
-          - "--role-arn"
-          - "$(ROLE_ARN)"
-          - "--port"
-          - "9911"
-        command:
-          - "/usr/local/bin/aws_signing_helper"
-        env:
-          - name: "TRUST_ANCHOR_ARN"
-            valueFrom:
-              secretKeyRef:
-                key: "trust-anchor-arn"
-                name: "terraform-seaweedfs-biscuit-aws-identity"
-          - name: "PROFILE_ARN"
-            valueFrom:
-              secretKeyRef:
-                key: "profile-arn"
-                name: "terraform-seaweedfs-biscuit-aws-identity"
-          - name: "ROLE_ARN"
-            valueFrom:
-              secretKeyRef:
-                key: "role-arn"
-                name: "terraform-seaweedfs-biscuit-aws-identity"
-        image: "public.ecr.aws/rolesanywhere/credential-helper:latest@sha256:0dcc7f1bc7630d3bea5c80b9073ac1e6df8da32d5c1ee5b57b2bae5314647ebf"
-        name: "aws-identity"
-        resources:
-          limits:
-            memory: "128Mi"
-          requests:
-            cpu: "10m"
-            memory: "32Mi"
-        restartPolicy: "Always"
-        securityContext:
-          allowPrivilegeEscalation: false
-          capabilities:
-            drop:
-              - "ALL"
-        volumeMounts:
-          - mountPath: "/var/run/aws-identity"
-            name: "aws-certificate"
-            readOnly: true
-    metadata:
-      labels:
-        walnuts.dev/terraform-stack: "seaweedfs-biscuit"
-    podSecurityContext:
-      fsGroup: 65532
-      runAsGroup: 65532
-      runAsNonRoot: true
-      runAsUser: 65532
-    securityContext:
-      allowPrivilegeEscalation: false
-      capabilities:
-        drop:
-          - "ALL"
-    serviceAccountName: "terraform-seaweedfs-biscuit"
-    volumeMounts:
-      - mountPath: "/runner/bin"
-        name: "tofu-bin"
-    volumes:
-      - emptyDir: {}
-        name: "tofu-bin"
-      - name: "aws-certificate"
-        secret:
-          secretName: "terraform-seaweedfs-biscuit-certificate"
-  remediationStrategy:
-    applyWithoutPlanArtifact: false
-    autoApply: true
-    onError:
-      maxRetries: 3
+  branch: "main"
+  path: "terraform/stacks/mcp-platform"
   repository:
-    url: "https://github.com/walnuts1018/infra.git"
-  terraform:
-    enabled: false
+    name: "infra"
+    namespace: "terraform-runner-mcp-platform"
+---
+apiVersion: "v1"
+kind: "LimitRange"
+metadata:
+  name: "terraform-runner"
+  namespace: "terraform-runner-mcp-platform"
+spec:
+  limits:
+    - default:
+        memory: "2Gi"
+      defaultRequest:
+        cpu: "100m"
+        memory: "192Mi"
+      type: "Container"
+---
+apiVersion: "cert-manager.io/v1"
+kind: "Certificate"
+metadata:
+  name: "terraform-netbird"
+  namespace: "terraform-runner-netbird"
+spec:
+  commonName: "terraform-netbird"
+  duration: "24h"
+  issuerRef:
+    kind: "ClusterIssuer"
+    name: "terraform-ca"
+  privateKey:
+    algorithm: "ECDSA"
+    rotationPolicy: "Always"
+    size: 256
+  renewBefore: "8h"
+  secretName: "terraform-netbird-certificate"
+  usages:
+    - "digital signature"
+    - "client auth"
+---
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "RoleBinding"
+metadata:
+  name: "burrito-netbird"
+  namespace: "terraform-runner-netbird"
+roleRef:
+  apiGroup: "rbac.authorization.k8s.io"
+  kind: "ClusterRole"
+  name: "burrito-runner"
+subjects:
+  - kind: "ServiceAccount"
+    name: "terraform-netbird"
+    namespace: "terraform-runner-netbird"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "terraform-netbird"
+  namespace: "terraform-runner-netbird"
+spec:
+  data:
+    - remoteRef:
+        key: "terraform-netbird"
+        property: "state_passphrase"
+      secretKey: "state_passphrase"
+  refreshInterval: "1h"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword-terraform-runner"
+  target:
+    name: "terraform-netbird"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "terraform-netbird-provider"
+  namespace: "terraform-runner-netbird"
+spec:
+  data:
+    - remoteRef:
+        key: "terraform-runner-connect"
+        property: "token"
+      secretKey: "token"
+  refreshInterval: "1h"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword-terraform-runner"
+  target:
+    name: "terraform-netbird-provider"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "terraform-netbird-aws-identity"
+  namespace: "terraform-runner-netbird"
+spec:
+  data:
+    - remoteRef:
+        key: "terraform-netbird-aws-identity"
+        property: "trust-anchor-arn"
+      secretKey: "trust-anchor-arn"
+    - remoteRef:
+        key: "terraform-netbird-aws-identity"
+        property: "profile-arn"
+      secretKey: "profile-arn"
+    - remoteRef:
+        key: "terraform-netbird-aws-identity"
+        property: "role-arn"
+      secretKey: "role-arn"
+  refreshInterval: "1h"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword-terraform-runner"
+  target:
+    name: "terraform-netbird-aws-identity"
+---
+apiVersion: "v1"
+kind: "ServiceAccount"
+metadata:
+  name: "terraform-netbird"
+  namespace: "terraform-runner-netbird"
 ---
 apiVersion: "config.terraform.padok.cloud/v1alpha1"
 kind: "TerraformRepository"
@@ -12593,7 +12183,7 @@ spec:
         command:
           - "/bin/sh"
           - "-c"
-        image: "ghcr.io/opentofu/opentofu:1.13.12@sha256:3e0947935fed2fbb8c996e9b299634bb38975b210d53b0bacc7a31dd3db5dd73"
+        image: "ghcr.io/opentofu/opentofu:1.13.13@sha256:d81dd6c4c57a513130c322e491ee88aa0524ff210e84a0b2f117f36f789bcf5a"
         name: "install-tofu"
         resources:
           limits:
@@ -12693,6 +12283,412 @@ spec:
     enabled: false
 ---
 apiVersion: "config.terraform.padok.cloud/v1alpha1"
+kind: "TerraformLayer"
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-options: "SkipDryRunOnMissingResource=true"
+    config.terraform.padok.cloud/additionnal-trigger-paths: "../../../k8s/apps/burrito,../../zitadel-users.json"
+  name: "netbird"
+  namespace: "terraform-runner-netbird"
+spec:
+  branch: "main"
+  path: "terraform/stacks/netbird"
+  repository:
+    name: "infra"
+    namespace: "terraform-runner-netbird"
+---
+apiVersion: "v1"
+kind: "LimitRange"
+metadata:
+  name: "terraform-runner"
+  namespace: "terraform-runner-netbird"
+spec:
+  limits:
+    - default:
+        memory: "2Gi"
+      defaultRequest:
+        cpu: "100m"
+        memory: "192Mi"
+      type: "Container"
+---
+apiVersion: "cert-manager.io/v1"
+kind: "Certificate"
+metadata:
+  name: "terraform-seaweedfs-biscuit"
+  namespace: "terraform-runner-seaweedfs-biscuit"
+spec:
+  commonName: "terraform-seaweedfs-biscuit"
+  duration: "24h"
+  issuerRef:
+    kind: "ClusterIssuer"
+    name: "terraform-ca"
+  privateKey:
+    algorithm: "ECDSA"
+    rotationPolicy: "Always"
+    size: 256
+  renewBefore: "8h"
+  secretName: "terraform-seaweedfs-biscuit-certificate"
+  usages:
+    - "digital signature"
+    - "client auth"
+---
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "RoleBinding"
+metadata:
+  name: "burrito-seaweedfs-biscuit"
+  namespace: "terraform-runner-seaweedfs-biscuit"
+roleRef:
+  apiGroup: "rbac.authorization.k8s.io"
+  kind: "ClusterRole"
+  name: "burrito-runner"
+subjects:
+  - kind: "ServiceAccount"
+    name: "terraform-seaweedfs-biscuit"
+    namespace: "terraform-runner-seaweedfs-biscuit"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "terraform-seaweedfs-biscuit"
+  namespace: "terraform-runner-seaweedfs-biscuit"
+spec:
+  data:
+    - remoteRef:
+        key: "terraform-seaweedfs-biscuit"
+        property: "state_passphrase"
+      secretKey: "state_passphrase"
+  refreshInterval: "1h"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword-terraform-runner"
+  target:
+    name: "terraform-seaweedfs-biscuit"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "terraform-seaweedfs-biscuit-provider"
+  namespace: "terraform-runner-seaweedfs-biscuit"
+spec:
+  data:
+    - remoteRef:
+        key: "terraform-runner-connect"
+        property: "token"
+      secretKey: "token"
+  refreshInterval: "1h"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword-terraform-runner"
+  target:
+    name: "terraform-seaweedfs-biscuit-provider"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "terraform-seaweedfs-biscuit-aws-identity"
+  namespace: "terraform-runner-seaweedfs-biscuit"
+spec:
+  data:
+    - remoteRef:
+        key: "terraform-seaweedfs-biscuit-aws-identity"
+        property: "trust-anchor-arn"
+      secretKey: "trust-anchor-arn"
+    - remoteRef:
+        key: "terraform-seaweedfs-biscuit-aws-identity"
+        property: "profile-arn"
+      secretKey: "profile-arn"
+    - remoteRef:
+        key: "terraform-seaweedfs-biscuit-aws-identity"
+        property: "role-arn"
+      secretKey: "role-arn"
+  refreshInterval: "1h"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword-terraform-runner"
+  target:
+    name: "terraform-seaweedfs-biscuit-aws-identity"
+---
+apiVersion: "v1"
+kind: "ServiceAccount"
+metadata:
+  name: "terraform-seaweedfs-biscuit"
+  namespace: "terraform-runner-seaweedfs-biscuit"
+---
+apiVersion: "config.terraform.padok.cloud/v1alpha1"
+kind: "TerraformRepository"
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-options: "SkipDryRunOnMissingResource=true"
+  name: "infra"
+  namespace: "terraform-runner-seaweedfs-biscuit"
+spec:
+  opentofu:
+    enabled: true
+    version: "1.13.12"
+  overrideRunnerSpec:
+    env:
+      - name: "AWS_EC2_METADATA_SERVICE_ENDPOINT"
+        value: "http://127.0.0.1:9911"
+      - name: "OP_CONNECT_HOST"
+        value: "http://onepassword-connect.onepassword.svc.cluster.local:8080"
+      - name: "OP_CONNECT_TOKEN"
+        valueFrom:
+          secretKeyRef:
+            key: "token"
+            name: "terraform-seaweedfs-biscuit-provider"
+      - name: "TF_IN_AUTOMATION"
+        value: "true"
+      - name: "TF_INPUT"
+        value: "false"
+    envFrom:
+      - prefix: "TF_VAR_"
+        secretRef:
+          name: "terraform-seaweedfs-biscuit"
+    extraApplyArgs:
+      - "-lock-timeout=5m"
+    extraPlanArgs:
+      - "-lock-timeout=5m"
+    initContainers:
+      - args:
+          - "version=\"$(tofu version | head -n 1 | cut -d \" \" -f 2 | cut -c 2-)\"; mkdir -p \"/runner/bin/OpenTofu/$version\" && cp /usr/local/bin/tofu \"/runner/bin/OpenTofu/$version/tofu\""
+        command:
+          - "/bin/sh"
+          - "-c"
+        image: "ghcr.io/opentofu/opentofu:1.13.13@sha256:d81dd6c4c57a513130c322e491ee88aa0524ff210e84a0b2f117f36f789bcf5a"
+        name: "install-tofu"
+        resources:
+          limits:
+            memory: "128Mi"
+          requests:
+            cpu: "10m"
+            memory: "32Mi"
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+              - "ALL"
+        volumeMounts:
+          - mountPath: "/runner/bin"
+            name: "tofu-bin"
+      - args:
+          - "serve"
+          - "--certificate"
+          - "/var/run/aws-identity/tls.crt"
+          - "--private-key"
+          - "/var/run/aws-identity/tls.key"
+          - "--trust-anchor-arn"
+          - "$(TRUST_ANCHOR_ARN)"
+          - "--profile-arn"
+          - "$(PROFILE_ARN)"
+          - "--role-arn"
+          - "$(ROLE_ARN)"
+          - "--port"
+          - "9911"
+        command:
+          - "/usr/local/bin/aws_signing_helper"
+        env:
+          - name: "TRUST_ANCHOR_ARN"
+            valueFrom:
+              secretKeyRef:
+                key: "trust-anchor-arn"
+                name: "terraform-seaweedfs-biscuit-aws-identity"
+          - name: "PROFILE_ARN"
+            valueFrom:
+              secretKeyRef:
+                key: "profile-arn"
+                name: "terraform-seaweedfs-biscuit-aws-identity"
+          - name: "ROLE_ARN"
+            valueFrom:
+              secretKeyRef:
+                key: "role-arn"
+                name: "terraform-seaweedfs-biscuit-aws-identity"
+        image: "public.ecr.aws/rolesanywhere/credential-helper:latest@sha256:0dcc7f1bc7630d3bea5c80b9073ac1e6df8da32d5c1ee5b57b2bae5314647ebf"
+        name: "aws-identity"
+        resources:
+          limits:
+            memory: "128Mi"
+          requests:
+            cpu: "10m"
+            memory: "32Mi"
+        restartPolicy: "Always"
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+              - "ALL"
+        volumeMounts:
+          - mountPath: "/var/run/aws-identity"
+            name: "aws-certificate"
+            readOnly: true
+    metadata:
+      labels:
+        walnuts.dev/terraform-stack: "seaweedfs-biscuit"
+    podSecurityContext:
+      fsGroup: 65532
+      runAsGroup: 65532
+      runAsNonRoot: true
+      runAsUser: 65532
+    securityContext:
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop:
+          - "ALL"
+    serviceAccountName: "terraform-seaweedfs-biscuit"
+    volumeMounts:
+      - mountPath: "/runner/bin"
+        name: "tofu-bin"
+    volumes:
+      - emptyDir: {}
+        name: "tofu-bin"
+      - name: "aws-certificate"
+        secret:
+          secretName: "terraform-seaweedfs-biscuit-certificate"
+  remediationStrategy:
+    applyWithoutPlanArtifact: false
+    autoApply: true
+    onError:
+      maxRetries: 3
+  repository:
+    url: "https://github.com/walnuts1018/infra.git"
+  terraform:
+    enabled: false
+---
+apiVersion: "config.terraform.padok.cloud/v1alpha1"
+kind: "TerraformLayer"
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-options: "SkipDryRunOnMissingResource=true"
+    config.terraform.padok.cloud/additionnal-trigger-paths: "../../../k8s/apps/burrito,../../zitadel-users.json"
+  name: "seaweedfs-biscuit"
+  namespace: "terraform-runner-seaweedfs-biscuit"
+spec:
+  branch: "main"
+  path: "terraform/stacks/seaweedfs-biscuit"
+  remediationStrategy:
+    applyWithoutPlanArtifact: false
+    autoApply: false
+  repository:
+    name: "infra"
+    namespace: "terraform-runner-seaweedfs-biscuit"
+---
+apiVersion: "v1"
+kind: "LimitRange"
+metadata:
+  name: "terraform-runner"
+  namespace: "terraform-runner-seaweedfs-biscuit"
+spec:
+  limits:
+    - default:
+        memory: "2Gi"
+      defaultRequest:
+        cpu: "100m"
+        memory: "192Mi"
+      type: "Container"
+---
+apiVersion: "cert-manager.io/v1"
+kind: "Certificate"
+metadata:
+  name: "terraform-seaweedfs"
+  namespace: "terraform-runner-seaweedfs"
+spec:
+  commonName: "terraform-seaweedfs"
+  duration: "24h"
+  issuerRef:
+    kind: "ClusterIssuer"
+    name: "terraform-ca"
+  privateKey:
+    algorithm: "ECDSA"
+    rotationPolicy: "Always"
+    size: 256
+  renewBefore: "8h"
+  secretName: "terraform-seaweedfs-certificate"
+  usages:
+    - "digital signature"
+    - "client auth"
+---
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "RoleBinding"
+metadata:
+  name: "burrito-seaweedfs"
+  namespace: "terraform-runner-seaweedfs"
+roleRef:
+  apiGroup: "rbac.authorization.k8s.io"
+  kind: "ClusterRole"
+  name: "burrito-runner"
+subjects:
+  - kind: "ServiceAccount"
+    name: "terraform-seaweedfs"
+    namespace: "terraform-runner-seaweedfs"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "terraform-seaweedfs"
+  namespace: "terraform-runner-seaweedfs"
+spec:
+  data:
+    - remoteRef:
+        key: "terraform-seaweedfs"
+        property: "state_passphrase"
+      secretKey: "state_passphrase"
+  refreshInterval: "1h"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword-terraform-runner"
+  target:
+    name: "terraform-seaweedfs"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "terraform-seaweedfs-provider"
+  namespace: "terraform-runner-seaweedfs"
+spec:
+  data:
+    - remoteRef:
+        key: "terraform-runner-connect"
+        property: "token"
+      secretKey: "token"
+  refreshInterval: "1h"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword-terraform-runner"
+  target:
+    name: "terraform-seaweedfs-provider"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "terraform-seaweedfs-aws-identity"
+  namespace: "terraform-runner-seaweedfs"
+spec:
+  data:
+    - remoteRef:
+        key: "terraform-seaweedfs-aws-identity"
+        property: "trust-anchor-arn"
+      secretKey: "trust-anchor-arn"
+    - remoteRef:
+        key: "terraform-seaweedfs-aws-identity"
+        property: "profile-arn"
+      secretKey: "profile-arn"
+    - remoteRef:
+        key: "terraform-seaweedfs-aws-identity"
+        property: "role-arn"
+      secretKey: "role-arn"
+  refreshInterval: "1h"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword-terraform-runner"
+  target:
+    name: "terraform-seaweedfs-aws-identity"
+---
+apiVersion: "v1"
+kind: "ServiceAccount"
+metadata:
+  name: "terraform-seaweedfs"
+  namespace: "terraform-runner-seaweedfs"
+---
+apiVersion: "config.terraform.padok.cloud/v1alpha1"
 kind: "TerraformRepository"
 metadata:
   annotations:
@@ -12732,7 +12728,7 @@ spec:
         command:
           - "/bin/sh"
           - "-c"
-        image: "ghcr.io/opentofu/opentofu:1.13.12@sha256:3e0947935fed2fbb8c996e9b299634bb38975b210d53b0bacc7a31dd3db5dd73"
+        image: "ghcr.io/opentofu/opentofu:1.13.13@sha256:d81dd6c4c57a513130c322e491ee88aa0524ff210e84a0b2f117f36f789bcf5a"
         name: "install-tofu"
         resources:
           limits:
@@ -12832,6 +12828,138 @@ spec:
     enabled: false
 ---
 apiVersion: "config.terraform.padok.cloud/v1alpha1"
+kind: "TerraformLayer"
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-options: "SkipDryRunOnMissingResource=true"
+    config.terraform.padok.cloud/additionnal-trigger-paths: "../../../k8s/apps/burrito,../../../k8s/apps/seaweedfs-default/_configs/desired-state.json"
+  name: "seaweedfs"
+  namespace: "terraform-runner-seaweedfs"
+spec:
+  branch: "main"
+  path: "terraform/stacks/seaweedfs"
+  repository:
+    name: "infra"
+    namespace: "terraform-runner-seaweedfs"
+---
+apiVersion: "v1"
+kind: "LimitRange"
+metadata:
+  name: "terraform-runner"
+  namespace: "terraform-runner-seaweedfs"
+spec:
+  limits:
+    - default:
+        memory: "2Gi"
+      defaultRequest:
+        cpu: "100m"
+        memory: "192Mi"
+      type: "Container"
+---
+apiVersion: "cert-manager.io/v1"
+kind: "Certificate"
+metadata:
+  name: "terraform-stalwart"
+  namespace: "terraform-runner-stalwart"
+spec:
+  commonName: "terraform-stalwart"
+  duration: "24h"
+  issuerRef:
+    kind: "ClusterIssuer"
+    name: "terraform-ca"
+  privateKey:
+    algorithm: "ECDSA"
+    rotationPolicy: "Always"
+    size: 256
+  renewBefore: "8h"
+  secretName: "terraform-stalwart-certificate"
+  usages:
+    - "digital signature"
+    - "client auth"
+---
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "RoleBinding"
+metadata:
+  name: "burrito-stalwart"
+  namespace: "terraform-runner-stalwart"
+roleRef:
+  apiGroup: "rbac.authorization.k8s.io"
+  kind: "ClusterRole"
+  name: "burrito-runner"
+subjects:
+  - kind: "ServiceAccount"
+    name: "terraform-stalwart"
+    namespace: "terraform-runner-stalwart"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "terraform-stalwart"
+  namespace: "terraform-runner-stalwart"
+spec:
+  data:
+    - remoteRef:
+        key: "terraform-stalwart"
+        property: "state_passphrase"
+      secretKey: "state_passphrase"
+  refreshInterval: "1h"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword-terraform-runner"
+  target:
+    name: "terraform-stalwart"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "terraform-stalwart-provider"
+  namespace: "terraform-runner-stalwart"
+spec:
+  data:
+    - remoteRef:
+        key: "terraform-runner-connect"
+        property: "token"
+      secretKey: "token"
+  refreshInterval: "1h"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword-terraform-runner"
+  target:
+    name: "terraform-stalwart-provider"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "terraform-stalwart-aws-identity"
+  namespace: "terraform-runner-stalwart"
+spec:
+  data:
+    - remoteRef:
+        key: "terraform-stalwart-aws-identity"
+        property: "trust-anchor-arn"
+      secretKey: "trust-anchor-arn"
+    - remoteRef:
+        key: "terraform-stalwart-aws-identity"
+        property: "profile-arn"
+      secretKey: "profile-arn"
+    - remoteRef:
+        key: "terraform-stalwart-aws-identity"
+        property: "role-arn"
+      secretKey: "role-arn"
+  refreshInterval: "1h"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword-terraform-runner"
+  target:
+    name: "terraform-stalwart-aws-identity"
+---
+apiVersion: "v1"
+kind: "ServiceAccount"
+metadata:
+  name: "terraform-stalwart"
+  namespace: "terraform-runner-stalwart"
+---
+apiVersion: "config.terraform.padok.cloud/v1alpha1"
 kind: "TerraformRepository"
 metadata:
   annotations:
@@ -12871,7 +12999,7 @@ spec:
         command:
           - "/bin/sh"
           - "-c"
-        image: "ghcr.io/opentofu/opentofu:1.13.12@sha256:3e0947935fed2fbb8c996e9b299634bb38975b210d53b0bacc7a31dd3db5dd73"
+        image: "ghcr.io/opentofu/opentofu:1.13.13@sha256:d81dd6c4c57a513130c322e491ee88aa0524ff210e84a0b2f117f36f789bcf5a"
         name: "install-tofu"
         resources:
           limits:
@@ -12971,6 +13099,142 @@ spec:
     enabled: false
 ---
 apiVersion: "config.terraform.padok.cloud/v1alpha1"
+kind: "TerraformLayer"
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-options: "SkipDryRunOnMissingResource=true"
+    config.terraform.padok.cloud/additionnal-trigger-paths: "../../../k8s/apps/burrito,../../zitadel-users.json"
+  name: "stalwart"
+  namespace: "terraform-runner-stalwart"
+spec:
+  branch: "main"
+  path: "terraform/stacks/stalwart"
+  repository:
+    name: "infra"
+    namespace: "terraform-runner-stalwart"
+---
+apiVersion: "v1"
+kind: "LimitRange"
+metadata:
+  name: "terraform-runner"
+  namespace: "terraform-runner-stalwart"
+spec:
+  limits:
+    - default:
+        memory: "2Gi"
+      defaultRequest:
+        cpu: "100m"
+        memory: "192Mi"
+      type: "Container"
+---
+apiVersion: "cert-manager.io/v1"
+kind: "Certificate"
+metadata:
+  name: "terraform-zitadel"
+  namespace: "terraform-runner-zitadel"
+spec:
+  commonName: "terraform-zitadel"
+  duration: "24h"
+  issuerRef:
+    kind: "ClusterIssuer"
+    name: "terraform-ca"
+  privateKey:
+    algorithm: "ECDSA"
+    rotationPolicy: "Always"
+    size: 256
+  renewBefore: "8h"
+  secretName: "terraform-zitadel-certificate"
+  usages:
+    - "digital signature"
+    - "client auth"
+---
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "RoleBinding"
+metadata:
+  name: "burrito-zitadel"
+  namespace: "terraform-runner-zitadel"
+roleRef:
+  apiGroup: "rbac.authorization.k8s.io"
+  kind: "ClusterRole"
+  name: "burrito-runner"
+subjects:
+  - kind: "ServiceAccount"
+    name: "terraform-zitadel"
+    namespace: "terraform-runner-zitadel"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "terraform-zitadel"
+  namespace: "terraform-runner-zitadel"
+spec:
+  data:
+    - remoteRef:
+        key: "terraform-zitadel"
+        property: "state_passphrase"
+      secretKey: "state_passphrase"
+    - remoteRef:
+        key: "terraform-zitadel"
+        property: "zitadel_google_idp_client_secret"
+      secretKey: "zitadel_google_idp_client_secret"
+  refreshInterval: "1h"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword-terraform-runner"
+  target:
+    name: "terraform-zitadel"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "terraform-zitadel-provider"
+  namespace: "terraform-runner-zitadel"
+spec:
+  data:
+    - remoteRef:
+        key: "terraform-runner-connect"
+        property: "token"
+      secretKey: "token"
+  refreshInterval: "1h"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword-terraform-runner"
+  target:
+    name: "terraform-zitadel-provider"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "terraform-zitadel-aws-identity"
+  namespace: "terraform-runner-zitadel"
+spec:
+  data:
+    - remoteRef:
+        key: "terraform-zitadel-aws-identity"
+        property: "trust-anchor-arn"
+      secretKey: "trust-anchor-arn"
+    - remoteRef:
+        key: "terraform-zitadel-aws-identity"
+        property: "profile-arn"
+      secretKey: "profile-arn"
+    - remoteRef:
+        key: "terraform-zitadel-aws-identity"
+        property: "role-arn"
+      secretKey: "role-arn"
+  refreshInterval: "1h"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword-terraform-runner"
+  target:
+    name: "terraform-zitadel-aws-identity"
+---
+apiVersion: "v1"
+kind: "ServiceAccount"
+metadata:
+  name: "terraform-zitadel"
+  namespace: "terraform-runner-zitadel"
+---
+apiVersion: "config.terraform.padok.cloud/v1alpha1"
 kind: "TerraformRepository"
 metadata:
   annotations:
@@ -13010,7 +13274,7 @@ spec:
         command:
           - "/bin/sh"
           - "-c"
-        image: "ghcr.io/opentofu/opentofu:1.13.12@sha256:3e0947935fed2fbb8c996e9b299634bb38975b210d53b0bacc7a31dd3db5dd73"
+        image: "ghcr.io/opentofu/opentofu:1.13.13@sha256:d81dd6c4c57a513130c322e491ee88aa0524ff210e84a0b2f117f36f789bcf5a"
         name: "install-tofu"
         resources:
           limits:
@@ -13114,159 +13378,6 @@ kind: "TerraformLayer"
 metadata:
   annotations:
     argocd.argoproj.io/sync-options: "SkipDryRunOnMissingResource=true"
-    config.terraform.padok.cloud/additionnal-trigger-paths: "../../../k8s/apps/burrito,../../modules/zitadel-oidc-app,../../zitadel-users.json"
-  name: "apps"
-  namespace: "terraform-runner-apps"
-spec:
-  branch: "main"
-  path: "terraform/stacks/apps"
-  repository:
-    name: "infra"
-    namespace: "terraform-runner-apps"
----
-apiVersion: "config.terraform.padok.cloud/v1alpha1"
-kind: "TerraformLayer"
-metadata:
-  annotations:
-    argocd.argoproj.io/sync-options: "SkipDryRunOnMissingResource=true"
-    config.terraform.padok.cloud/additionnal-trigger-paths: "../../../k8s/apps/burrito,../../zitadel-users.json"
-  name: "aws-sso"
-  namespace: "terraform-runner-aws-sso"
-spec:
-  branch: "main"
-  path: "terraform/stacks/aws-sso"
-  repository:
-    name: "infra"
-    namespace: "terraform-runner-aws-sso"
----
-apiVersion: "config.terraform.padok.cloud/v1alpha1"
-kind: "TerraformLayer"
-metadata:
-  annotations:
-    argocd.argoproj.io/sync-options: "SkipDryRunOnMissingResource=true"
-    config.terraform.padok.cloud/additionnal-trigger-paths: "../../../k8s/apps/burrito"
-  name: "cloudflare"
-  namespace: "terraform-runner-cloudflare"
-spec:
-  branch: "main"
-  path: "terraform/stacks/cloudflare"
-  repository:
-    name: "infra"
-    namespace: "terraform-runner-cloudflare"
----
-apiVersion: "config.terraform.padok.cloud/v1alpha1"
-kind: "TerraformLayer"
-metadata:
-  annotations:
-    argocd.argoproj.io/sync-options: "SkipDryRunOnMissingResource=true"
-    config.terraform.padok.cloud/additionnal-trigger-paths: "../../../k8s/apps/burrito,../../google-common-services.json"
-  name: "google-cloud"
-  namespace: "terraform-runner-google-cloud"
-spec:
-  branch: "main"
-  path: "terraform/stacks/google-cloud"
-  repository:
-    name: "infra"
-    namespace: "terraform-runner-google-cloud"
----
-apiVersion: "config.terraform.padok.cloud/v1alpha1"
-kind: "TerraformLayer"
-metadata:
-  annotations:
-    argocd.argoproj.io/sync-options: "SkipDryRunOnMissingResource=true"
-    config.terraform.padok.cloud/additionnal-trigger-paths: "../../../k8s/apps/burrito,../../google-common-services.json,../../zitadel-users.json"
-  name: "horse"
-  namespace: "terraform-runner-horse"
-spec:
-  branch: "main"
-  path: "terraform/stacks/horse"
-  repository:
-    name: "infra"
-    namespace: "terraform-runner-horse"
----
-apiVersion: "config.terraform.padok.cloud/v1alpha1"
-kind: "TerraformLayer"
-metadata:
-  annotations:
-    argocd.argoproj.io/sync-options: "SkipDryRunOnMissingResource=true"
-    config.terraform.padok.cloud/additionnal-trigger-paths: "../../../k8s/apps/burrito,../../zitadel-users.json"
-  name: "mcp-platform"
-  namespace: "terraform-runner-mcp-platform"
-spec:
-  branch: "main"
-  path: "terraform/stacks/mcp-platform"
-  repository:
-    name: "infra"
-    namespace: "terraform-runner-mcp-platform"
----
-apiVersion: "config.terraform.padok.cloud/v1alpha1"
-kind: "TerraformLayer"
-metadata:
-  annotations:
-    argocd.argoproj.io/sync-options: "SkipDryRunOnMissingResource=true"
-    config.terraform.padok.cloud/additionnal-trigger-paths: "../../../k8s/apps/burrito,../../zitadel-users.json"
-  name: "seaweedfs-biscuit"
-  namespace: "terraform-runner-seaweedfs-biscuit"
-spec:
-  branch: "main"
-  path: "terraform/stacks/seaweedfs-biscuit"
-  remediationStrategy:
-    applyWithoutPlanArtifact: false
-    autoApply: false
-  repository:
-    name: "infra"
-    namespace: "terraform-runner-seaweedfs-biscuit"
----
-apiVersion: "config.terraform.padok.cloud/v1alpha1"
-kind: "TerraformLayer"
-metadata:
-  annotations:
-    argocd.argoproj.io/sync-options: "SkipDryRunOnMissingResource=true"
-    config.terraform.padok.cloud/additionnal-trigger-paths: "../../../k8s/apps/burrito,../../zitadel-users.json"
-  name: "netbird"
-  namespace: "terraform-runner-netbird"
-spec:
-  branch: "main"
-  path: "terraform/stacks/netbird"
-  repository:
-    name: "infra"
-    namespace: "terraform-runner-netbird"
----
-apiVersion: "config.terraform.padok.cloud/v1alpha1"
-kind: "TerraformLayer"
-metadata:
-  annotations:
-    argocd.argoproj.io/sync-options: "SkipDryRunOnMissingResource=true"
-    config.terraform.padok.cloud/additionnal-trigger-paths: "../../../k8s/apps/burrito,../../../k8s/apps/seaweedfs-default/_configs/desired-state.json"
-  name: "seaweedfs"
-  namespace: "terraform-runner-seaweedfs"
-spec:
-  branch: "main"
-  path: "terraform/stacks/seaweedfs"
-  repository:
-    name: "infra"
-    namespace: "terraform-runner-seaweedfs"
----
-apiVersion: "config.terraform.padok.cloud/v1alpha1"
-kind: "TerraformLayer"
-metadata:
-  annotations:
-    argocd.argoproj.io/sync-options: "SkipDryRunOnMissingResource=true"
-    config.terraform.padok.cloud/additionnal-trigger-paths: "../../../k8s/apps/burrito,../../zitadel-users.json"
-  name: "stalwart"
-  namespace: "terraform-runner-stalwart"
-spec:
-  branch: "main"
-  path: "terraform/stacks/stalwart"
-  repository:
-    name: "infra"
-    namespace: "terraform-runner-stalwart"
----
-apiVersion: "config.terraform.padok.cloud/v1alpha1"
-kind: "TerraformLayer"
-metadata:
-  annotations:
-    argocd.argoproj.io/sync-options: "SkipDryRunOnMissingResource=true"
     config.terraform.padok.cloud/additionnal-trigger-paths: "../../../k8s/apps/burrito,../../zitadel-users.json"
   name: "zitadel"
   namespace: "terraform-runner-zitadel"
@@ -13281,146 +13392,6 @@ apiVersion: "v1"
 kind: "LimitRange"
 metadata:
   name: "terraform-runner"
-  namespace: "terraform-runner-apps"
-spec:
-  limits:
-    - default:
-        memory: "2Gi"
-      defaultRequest:
-        cpu: "100m"
-        memory: "192Mi"
-      type: "Container"
----
-apiVersion: "v1"
-kind: "LimitRange"
-metadata:
-  name: "terraform-runner"
-  namespace: "terraform-runner-aws-sso"
-spec:
-  limits:
-    - default:
-        memory: "2Gi"
-      defaultRequest:
-        cpu: "100m"
-        memory: "192Mi"
-      type: "Container"
----
-apiVersion: "v1"
-kind: "LimitRange"
-metadata:
-  name: "terraform-runner"
-  namespace: "terraform-runner-cloudflare"
-spec:
-  limits:
-    - default:
-        memory: "2Gi"
-      defaultRequest:
-        cpu: "100m"
-        memory: "192Mi"
-      type: "Container"
----
-apiVersion: "v1"
-kind: "LimitRange"
-metadata:
-  name: "terraform-runner"
-  namespace: "terraform-runner-google-cloud"
-spec:
-  limits:
-    - default:
-        memory: "2Gi"
-      defaultRequest:
-        cpu: "100m"
-        memory: "192Mi"
-      type: "Container"
----
-apiVersion: "v1"
-kind: "LimitRange"
-metadata:
-  name: "terraform-runner"
-  namespace: "terraform-runner-horse"
-spec:
-  limits:
-    - default:
-        memory: "2Gi"
-      defaultRequest:
-        cpu: "100m"
-        memory: "192Mi"
-      type: "Container"
----
-apiVersion: "v1"
-kind: "LimitRange"
-metadata:
-  name: "terraform-runner"
-  namespace: "terraform-runner-mcp-platform"
-spec:
-  limits:
-    - default:
-        memory: "2Gi"
-      defaultRequest:
-        cpu: "100m"
-        memory: "192Mi"
-      type: "Container"
----
-apiVersion: "v1"
-kind: "LimitRange"
-metadata:
-  name: "terraform-runner"
-  namespace: "terraform-runner-seaweedfs-biscuit"
-spec:
-  limits:
-    - default:
-        memory: "2Gi"
-      defaultRequest:
-        cpu: "100m"
-        memory: "192Mi"
-      type: "Container"
----
-apiVersion: "v1"
-kind: "LimitRange"
-metadata:
-  name: "terraform-runner"
-  namespace: "terraform-runner-netbird"
-spec:
-  limits:
-    - default:
-        memory: "2Gi"
-      defaultRequest:
-        cpu: "100m"
-        memory: "192Mi"
-      type: "Container"
----
-apiVersion: "v1"
-kind: "LimitRange"
-metadata:
-  name: "terraform-runner"
-  namespace: "terraform-runner-seaweedfs"
-spec:
-  limits:
-    - default:
-        memory: "2Gi"
-      defaultRequest:
-        cpu: "100m"
-        memory: "192Mi"
-      type: "Container"
----
-apiVersion: "v1"
-kind: "LimitRange"
-metadata:
-  name: "terraform-runner"
-  namespace: "terraform-runner-stalwart"
-spec:
-  limits:
-    - default:
-        memory: "2Gi"
-      defaultRequest:
-        cpu: "100m"
-        memory: "192Mi"
-      type: "Container"
----
-apiVersion: "v1"
-kind: "LimitRange"
-metadata:
-  name: "terraform-runner"
   namespace: "terraform-runner-zitadel"
 spec:
   limits:
@@ -13431,33 +13402,62 @@ spec:
         memory: "192Mi"
       type: "Container"
 ---
-apiVersion: "external-secrets.io/v1"
-kind: "ClusterSecretStore"
+apiVersion: "admissionregistration.k8s.io/v1"
+kind: "ValidatingAdmissionPolicy"
 metadata:
-  name: "onepassword-terraform-runner"
+  name: "terraform-ca-certificate-requests"
 spec:
-  conditions:
-    - namespaces:
-        - "terraform-runner-apps"
-        - "terraform-runner-aws-sso"
-        - "terraform-runner-cloudflare"
-        - "terraform-runner-google-cloud"
-        - "terraform-runner-horse"
-        - "terraform-runner-mcp-platform"
-        - "terraform-runner-seaweedfs-biscuit"
-        - "terraform-runner-netbird"
-        - "terraform-runner-seaweedfs"
-        - "terraform-runner-stalwart"
-        - "terraform-runner-zitadel"
-        - "terraform"
-  provider:
-    onepassword:
-      auth:
-        secretRef:
-          connectTokenSecretRef:
-            key: "token"
-            name: "terraform-runner-connect-token"
-            namespace: "onepassword"
-      connectHost: "http://onepassword-connect.onepassword.svc.cluster.local:8080"
-      vaults:
-        Terraform Runner: 1
+  failurePolicy: "Fail"
+  matchConstraints:
+    resourceRules:
+      - apiGroups:
+          - "cert-manager.io"
+        apiVersions:
+          - "v1"
+        operations:
+          - "CREATE"
+          - "UPDATE"
+        resources:
+          - "certificaterequests"
+  validations:
+    - expression: "object.spec.issuerRef.name != 'terraform-ca' ||\n(request.userInfo.username == 'system:serviceaccount:cert-manager:cert-manager' &&\n request.namespace in ['terraform-runner-apps', 'terraform-runner-aws-sso', 'terraform-runner-cloudflare', 'terraform-runner-google-cloud', 'terraform-runner-horse', 'terraform-runner-mcp-platform', 'terraform-runner-seaweedfs-biscuit', 'terraform-runner-netbird', 'terraform-runner-seaweedfs', 'terraform-runner-stalwart', 'terraform-runner-zitadel'] &&\n object.spec.issuerRef.kind == 'ClusterIssuer' &&\n (!has(object.spec.isCA) || !object.spec.isCA))\n"
+      message: "The Terraform CA is restricted to Terraform runner identities"
+---
+apiVersion: "admissionregistration.k8s.io/v1"
+kind: "ValidatingAdmissionPolicyBinding"
+metadata:
+  name: "terraform-ca-certificate-requests"
+spec:
+  policyName: "terraform-ca-certificate-requests"
+  validationActions:
+    - "Deny"
+---
+apiVersion: "admissionregistration.k8s.io/v1"
+kind: "ValidatingAdmissionPolicy"
+metadata:
+  name: "terraform-ca-certificates"
+spec:
+  failurePolicy: "Fail"
+  matchConstraints:
+    resourceRules:
+      - apiGroups:
+          - "cert-manager.io"
+        apiVersions:
+          - "v1"
+        operations:
+          - "CREATE"
+          - "UPDATE"
+        resources:
+          - "certificates"
+  validations:
+    - expression: "object.spec.issuerRef.name != 'terraform-ca' ||\n(object.spec.issuerRef.kind == 'ClusterIssuer' &&\n {\n    \"terraform-apps\": \"terraform-runner-apps\",\n    \"terraform-aws-sso\": \"terraform-runner-aws-sso\",\n    \"terraform-cloudflare\": \"terraform-runner-cloudflare\",\n    \"terraform-google-cloud\": \"terraform-runner-google-cloud\",\n    \"terraform-horse\": \"terraform-runner-horse\",\n    \"terraform-mcp-platform\": \"terraform-runner-mcp-platform\",\n    \"terraform-seaweedfs-biscuit\": \"terraform-runner-seaweedfs-biscuit\",\n    \"terraform-netbird\": \"terraform-runner-netbird\",\n    \"terraform-seaweedfs\": \"terraform-runner-seaweedfs\",\n    \"terraform-stalwart\": \"terraform-runner-stalwart\",\n    \"terraform-zitadel\": \"terraform-runner-zitadel\"\n}.exists(name, name == object.metadata.name && {\n    \"terraform-apps\": \"terraform-runner-apps\",\n    \"terraform-aws-sso\": \"terraform-runner-aws-sso\",\n    \"terraform-cloudflare\": \"terraform-runner-cloudflare\",\n    \"terraform-google-cloud\": \"terraform-runner-google-cloud\",\n    \"terraform-horse\": \"terraform-runner-horse\",\n    \"terraform-mcp-platform\": \"terraform-runner-mcp-platform\",\n    \"terraform-seaweedfs-biscuit\": \"terraform-runner-seaweedfs-biscuit\",\n    \"terraform-netbird\": \"terraform-runner-netbird\",\n    \"terraform-seaweedfs\": \"terraform-runner-seaweedfs\",\n    \"terraform-stalwart\": \"terraform-runner-stalwart\",\n    \"terraform-zitadel\": \"terraform-runner-zitadel\"\n}[name] == request.namespace) &&\n !has(object.spec.subject) &&\n !has(object.spec.literalSubject) &&\n !has(object.spec.dnsNames) &&\n !has(object.spec.uris) &&\n !has(object.spec.ipAddresses) &&\n !has(object.spec.emailAddresses) &&\n !has(object.spec.otherNames) &&\n object.spec.commonName == object.metadata.name &&\n object.spec.secretName == object.metadata.name + '-certificate' &&\n (!has(object.spec.isCA) || !object.spec.isCA))\n"
+      message: "The Terraform CA is restricted to Terraform runner identities"
+---
+apiVersion: "admissionregistration.k8s.io/v1"
+kind: "ValidatingAdmissionPolicyBinding"
+metadata:
+  name: "terraform-ca-certificates"
+spec:
+  policyName: "terraform-ca-certificates"
+  validationActions:
+    - "Deny"

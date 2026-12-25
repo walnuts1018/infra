@@ -1,3 +1,31 @@
+apiVersion: "cilium.io/v2"
+kind: "CiliumClusterwideNetworkPolicy"
+metadata:
+  name: "mcl-playground-api-valkey"
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:valkey.io/cluster: "mcl-playground-api-valkey"
+      k8s:io.kubernetes.pod.namespace: "mcl-website"
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: "mcl-website"
+      toPorts:
+        - ports:
+            - port: "6379"
+              protocol: "TCP"
+            - port: "16379"
+              protocol: "TCP"
+    - fromEndpoints:
+        - matchLabels:
+            k8s:app.kubernetes.io/name: "mcl-playground-api"
+            k8s:io.kubernetes.pod.namespace: "mcl-website"
+      toPorts:
+        - ports:
+            - port: "6379"
+              protocol: "TCP"
+---
 apiVersion: "valkey.io/v1alpha1"
 kind: "ValkeyCluster"
 metadata:
@@ -90,7 +118,7 @@ spec:
                 secretKeyRef:
                   name: "mcl-playground-api-f029df"
                   key: "RATE_LIMIT_HMAC_SECRET"
-          image: "ghcr.io/manifest-configuration-language/website-api:main@sha256:6f65003d6cccb16cb11fbb0d39a3c9587ffa9c6cb2edea23f669c411d02eddb5"
+          image: "ghcr.io/manifest-configuration-language/website-api:main@sha256:246ce42eb295871a931afac804d9bd38b790aee627ba8208f57e4f9294a7e4ce"
           imagePullPolicy: "IfNotPresent"
           livenessProbe:
             httpGet:
@@ -132,7 +160,7 @@ spec:
                 secretKeyRef:
                   name: "mcl-playground-api-f029df"
                   key: "DATABASE_URL"
-          image: "ghcr.io/manifest-configuration-language/website-api:main@sha256:6f65003d6cccb16cb11fbb0d39a3c9587ffa9c6cb2edea23f669c411d02eddb5"
+          image: "ghcr.io/manifest-configuration-language/website-api:main@sha256:246ce42eb295871a931afac804d9bd38b790aee627ba8208f57e4f9294a7e4ce"
           imagePullPolicy: "IfNotPresent"
           resources:
             limits:
@@ -180,23 +208,6 @@ spec:
         key: "terraform-external-secrets"
         property: "mcl-playground-rate-limit-secret"
       secretKey: "rate_limit_hmac_secret"
----
-apiVersion: "seaweed.seaweedfs.com/v1"
-kind: "S3Credentials"
-metadata:
-  name: "mcl-playground"
-  namespace: "mcl-website"
-spec:
-  identityRef:
-    name: "mcl-playground"
-  reclaimPolicy: "Retain"
-  seaweedRef:
-    name: "seaweedfs-default"
-    namespace: "seaweedfs"
-  secretRef:
-    name: "mcl-playground-s3-credentials"
-    accessKeyField: "AWS_ACCESS_KEY_ID"
-    secretKeyField: "AWS_SECRET_ACCESS_KEY"
 ---
 apiVersion: "networking.k8s.io/v1"
 kind: "NetworkPolicy"
@@ -288,94 +299,6 @@ spec:
     - "Ingress"
 ---
 apiVersion: "seaweed.seaweedfs.com/v1"
-kind: "S3PolicyBinding"
-metadata:
-  name: "mcl-playground"
-  namespace: "mcl-website"
-spec:
-  policyRef:
-    name: "mcl-playground-access-key"
-  reclaimPolicy: "Retain"
-  seaweedRef:
-    name: "seaweedfs-default"
-    namespace: "seaweedfs"
-  subjects:
-    - kind: "S3Identity"
-      name: "mcl-playground"
----
-apiVersion: "v1"
-kind: "Service"
-metadata:
-  name: "mcl-playground-api"
-  namespace: "mcl-website"
-  labels:
-    app: "mcl-playground-api"
-    app.kubernetes.io/name: "mcl-playground-api"
-spec:
-  ports:
-    - name: "http"
-      port: 8080
-      protocol: "TCP"
-      targetPort: "http"
-  selector:
-    app: "mcl-playground-api"
-    app.kubernetes.io/name: "mcl-playground-api"
-  type: "ClusterIP"
----
-apiVersion: "cilium.io/v2"
-kind: "CiliumClusterwideNetworkPolicy"
-metadata:
-  name: "mcl-playground-api-valkey"
-spec:
-  endpointSelector:
-    matchLabels:
-      k8s:valkey.io/cluster: "mcl-playground-api-valkey"
-      k8s:io.kubernetes.pod.namespace: "mcl-website"
-  ingress:
-    - fromEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: "mcl-website"
-      toPorts:
-        - ports:
-            - port: "6379"
-              protocol: "TCP"
-            - port: "16379"
-              protocol: "TCP"
-    - fromEndpoints:
-        - matchLabels:
-            k8s:app.kubernetes.io/name: "mcl-playground-api"
-            k8s:io.kubernetes.pod.namespace: "mcl-website"
-      toPorts:
-        - ports:
-            - port: "6379"
-              protocol: "TCP"
----
-apiVersion: "seaweed.seaweedfs.com/v1"
-kind: "S3Identity"
-metadata:
-  name: "mcl-playground"
-  namespace: "mcl-website"
-spec:
-  name: "mcl_playground"
-  reclaimPolicy: "Retain"
-  seaweedRef:
-    name: "seaweedfs-default"
-    namespace: "seaweedfs"
----
-apiVersion: "seaweed.seaweedfs.com/v1"
-kind: "S3Policy"
-metadata:
-  name: "mcl-playground-access-key"
-  namespace: "mcl-website"
-spec:
-  name: "mcl-playground-access-key"
-  policyDocument: "{\n    \"Statement\": [\n        {\n            \"Action\": [\n                \"s3:Get*\",\n                \"s3:Put*\",\n                \"s3:Delete*\",\n                \"s3:AbortMultipartUpload\",\n                \"s3:List*\",\n                \"Delete\"\n            ],\n            \"Effect\": \"Allow\",\n            \"Resource\": [\n                \"arn:aws:s3:::mcl-playground\",\n                \"arn:aws:s3:::mcl-playground/*\"\n            ]\n        }\n    ],\n    \"Version\": \"2012-10-17\"\n}"
-  reclaimPolicy: "Retain"
-  seaweedRef:
-    name: "seaweedfs-default"
-    namespace: "seaweedfs"
----
-apiVersion: "seaweed.seaweedfs.com/v1"
 kind: "ResourceReferenceGrant"
 metadata:
   name: "mcl-playground-api"
@@ -398,3 +321,80 @@ spec:
     - kind: "Seaweed"
       name: "seaweedfs-default"
       group: "seaweed.seaweedfs.com"
+---
+apiVersion: "seaweed.seaweedfs.com/v1"
+kind: "S3Credentials"
+metadata:
+  name: "mcl-playground"
+  namespace: "mcl-website"
+spec:
+  identityRef:
+    name: "mcl-playground"
+  reclaimPolicy: "Retain"
+  seaweedRef:
+    name: "seaweedfs-default"
+    namespace: "seaweedfs"
+  secretRef:
+    name: "mcl-playground-s3-credentials"
+    accessKeyField: "AWS_ACCESS_KEY_ID"
+    secretKeyField: "AWS_SECRET_ACCESS_KEY"
+---
+apiVersion: "seaweed.seaweedfs.com/v1"
+kind: "S3Identity"
+metadata:
+  name: "mcl-playground"
+  namespace: "mcl-website"
+spec:
+  name: "mcl_playground"
+  reclaimPolicy: "Retain"
+  seaweedRef:
+    name: "seaweedfs-default"
+    namespace: "seaweedfs"
+---
+apiVersion: "seaweed.seaweedfs.com/v1"
+kind: "S3PolicyBinding"
+metadata:
+  name: "mcl-playground"
+  namespace: "mcl-website"
+spec:
+  policyRef:
+    name: "mcl-playground-access-key"
+  reclaimPolicy: "Retain"
+  seaweedRef:
+    name: "seaweedfs-default"
+    namespace: "seaweedfs"
+  subjects:
+    - kind: "S3Identity"
+      name: "mcl-playground"
+---
+apiVersion: "seaweed.seaweedfs.com/v1"
+kind: "S3Policy"
+metadata:
+  name: "mcl-playground-access-key"
+  namespace: "mcl-website"
+spec:
+  name: "mcl-playground-access-key"
+  policyDocument: "{\n    \"Statement\": [\n        {\n            \"Action\": [\n                \"s3:Get*\",\n                \"s3:Put*\",\n                \"s3:Delete*\",\n                \"s3:AbortMultipartUpload\",\n                \"s3:List*\",\n                \"Delete\"\n            ],\n            \"Effect\": \"Allow\",\n            \"Resource\": [\n                \"arn:aws:s3:::mcl-playground\",\n                \"arn:aws:s3:::mcl-playground/*\"\n            ]\n        }\n    ],\n    \"Version\": \"2012-10-17\"\n}"
+  reclaimPolicy: "Retain"
+  seaweedRef:
+    name: "seaweedfs-default"
+    namespace: "seaweedfs"
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  name: "mcl-playground-api"
+  namespace: "mcl-website"
+  labels:
+    app: "mcl-playground-api"
+    app.kubernetes.io/name: "mcl-playground-api"
+spec:
+  ports:
+    - name: "http"
+      port: 8080
+      protocol: "TCP"
+      targetPort: "http"
+  selector:
+    app: "mcl-playground-api"
+    app.kubernetes.io/name: "mcl-playground-api"
+  type: "ClusterIP"

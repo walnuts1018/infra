@@ -1,22 +1,256 @@
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
+apiVersion: "apps/v1"
+kind: "Deployment"
 metadata:
-  name: "ghcr-login-secret"
+  name: "horse-api"
   namespace: "horse"
+  labels:
+    app: "horse-api"
+    app.kubernetes.io/name: "horse-api"
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+    reloader.stakater.com/auto: "true"
 spec:
-  refreshInterval: "1h"
-  secretStoreRef:
-    kind: "ClusterSecretStore"
-    name: "onepassword"
-  target:
-    name: "ghcr-login-secret"
-    template:
-      type: "kubernetes.io/dockerconfigjson"
-  data:
-    - secretKey: ".dockerconfigjson"
-      remoteRef:
-        key: "github"
-        property: ".dockerconfigjson"
+  revisionHistoryLimit: 2
+  replicas: 1
+  selector:
+    matchLabels:
+      app: "horse-api"
+      app.kubernetes.io/name: "horse-api"
+  template:
+    metadata:
+      labels:
+        app: "horse-api"
+        app.kubernetes.io/name: "horse-api"
+    spec:
+      automountServiceAccountToken: false
+      dnsConfig:
+        options:
+          - name: "ndots"
+            value: "1"
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: "RuntimeDefault"
+      imagePullSecrets:
+        - name: "ghcr-login-secret"
+      volumes:
+        - name: "tmp"
+          emptyDir:
+            sizeLimit: "1Gi"
+        - name: "local-ca-bundle"
+          configMap:
+            name: "local-ca-bundle"
+            items:
+              - key: "trust-bundle.pem"
+                path: "trust-bundle.pem"
+      initContainers:
+        - name: "migrate"
+          image: "ghcr.io/walnuts1018/horse:v0.0.2095@sha256:83d0736b0d34a3de7ab750234dea6322750030b89b353612f0d0ba858f56688f"
+          imagePullPolicy: "IfNotPresent"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - "ALL"
+          command:
+            - "/usr/local/bin/atlas"
+            - "migrate"
+            - "apply"
+            - "--config"
+            - "file:///app/atlas-rust.hcl"
+            - "--env"
+            - "rust"
+          env:
+            - name: "RUST_DATABASE_URL"
+              valueFrom:
+                secretKeyRef:
+                  name: "horse-1d79a6"
+                  key: "DATABASE_URL"
+          resources:
+            requests:
+              cpu: "10m"
+              memory: "64Mi"
+            limits:
+              cpu: "500m"
+              memory: "256Mi"
+      containers:
+        - name: "api"
+          image: "ghcr.io/walnuts1018/horse:v0.0.2095@sha256:83d0736b0d34a3de7ab750234dea6322750030b89b353612f0d0ba858f56688f"
+          imagePullPolicy: "IfNotPresent"
+          command:
+            - "/app/api"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - "ALL"
+          ports:
+            - name: "http"
+              containerPort: 8080
+            - name: "mcp"
+              containerPort: 8081
+          volumeMounts:
+            - name: "tmp"
+              mountPath: "/tmp"
+            - name: "local-ca-bundle"
+              mountPath: "/etc/ssl/certs/trust-bundle.pem"
+              subPath: "trust-bundle.pem"
+              readOnly: true
+          env:
+            - name: "PORT"
+              value: "8080"
+            - name: "AUTO_MIGRATE"
+              value: "false"
+            - name: "PUBLIC_ORIGIN"
+              value: "https://horse.walnuts.dev"
+            - name: "FRONTEND_ORIGIN"
+              value: "https://horse.walnuts.dev"
+            - name: "OIDC_ISSUER_URL"
+              value: "https://auth.walnuts.dev"
+            - name: "OIDC_ADDITIONAL_AUDIENCES"
+              value: "394746205243965482"
+            - name: "OIDC_REDIRECT_URL"
+              value: "https://horse.walnuts.dev/auth/callback"
+            - name: "OTEL_EXPORTER_OTLP_ENDPOINT"
+              value: "http://default-collector.opentelemetry-collector.svc.cluster.local:4318"
+            - name: "OTEL_EXPORTER_OTLP_INSECURE"
+              value: "true"
+            - name: "SSL_CERT_FILE"
+              value: "/etc/ssl/certs/trust-bundle.pem"
+            - name: "S3_ENDPOINT"
+              value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
+            - name: "S3_BUCKET"
+              value: "horse"
+            - name: "DATABASE_URL"
+              valueFrom:
+                secretKeyRef:
+                  name: "horse-1d79a6"
+                  key: "DATABASE_URL"
+            - name: "OIDC_CLIENT_ID"
+              valueFrom:
+                secretKeyRef:
+                  name: "horse-1d79a6"
+                  key: "OIDC_CLIENT_ID"
+            - name: "OIDC_CLIENT_SECRET"
+              valueFrom:
+                secretKeyRef:
+                  name: "horse-1d79a6"
+                  key: "OIDC_CLIENT_SECRET"
+            - name: "S3_ACCESS_KEY_ID"
+              valueFrom:
+                secretKeyRef:
+                  name: "horse-s3-credentials"
+                  key: "AWS_ACCESS_KEY_ID"
+            - name: "S3_SECRET_ACCESS_KEY"
+              valueFrom:
+                secretKeyRef:
+                  name: "horse-s3-credentials"
+                  key: "AWS_SECRET_ACCESS_KEY"
+            - name: "EMAIL_BODY_ENCRYPTION_KEYS"
+              valueFrom:
+                secretKeyRef:
+                  name: "horse-1d79a6"
+                  key: "EMAIL_BODY_ENCRYPTION_KEYS"
+            - name: "MCP_GATEWAY_PORT"
+              value: "8081"
+            - name: "MCP_GATEWAY_HOST"
+              value: "horse-mcp.horse.svc.cluster.local"
+            - name: "MCP_JWT_HEADER"
+              value: "x-pomerium-jwt-assertion"
+            - name: "MCP_JWT_USER_ID_CLAIM"
+              value: "horse_zitadel_subject"
+            - name: "MCP_JWT_ISSUER"
+              value: "https://horse.walnuts.dev/"
+            - name: "MCP_JWT_AUDIENCE"
+              value: "horse.walnuts.dev"
+            - name: "MCP_JWT_JWKS_URL"
+              value: "https://mcp-auth.walnuts.dev/.well-known/pomerium/jwks.json"
+          livenessProbe:
+            httpGet:
+              path: "/healthz"
+              port: "http"
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: "/readyz"
+              port: "http"
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: "25m"
+              memory: "128Mi"
+            limits:
+              cpu: "1000m"
+              memory: "1Gi"
+---
+apiVersion: "apps/v1"
+kind: "Deployment"
+metadata:
+  name: "horse-web"
+  namespace: "horse"
+  labels:
+    app: "horse-web"
+    app.kubernetes.io/name: "horse-web"
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  revisionHistoryLimit: 2
+  replicas: 1
+  selector:
+    matchLabels:
+      app: "horse-web"
+      app.kubernetes.io/name: "horse-web"
+  template:
+    metadata:
+      labels:
+        app: "horse-web"
+        app.kubernetes.io/name: "horse-web"
+    spec:
+      automountServiceAccountToken: false
+      dnsConfig:
+        options:
+          - name: "ndots"
+            value: "1"
+      imagePullSecrets:
+        - name: "ghcr-login-secret"
+      securityContext:
+        seccompProfile:
+          type: "RuntimeDefault"
+      containers:
+        - name: "web"
+          image: "ghcr.io/walnuts1018/horse-web:v0.0.2095@sha256:b28f32f7a15655c241746a5628fd79df9d2b89675fdc688d930a43773fa8ef88"
+          imagePullPolicy: "IfNotPresent"
+          ports:
+            - name: "http"
+              containerPort: 3000
+          env:
+            - name: "NODE_ENV"
+              value: "production"
+            - name: "HOST"
+              value: "0.0.0.0"
+            - name: "PORT"
+              value: "3000"
+            - name: "PUBLIC_ORIGIN"
+              value: "https://horse.walnuts.dev"
+          livenessProbe:
+            tcpSocket:
+              port: "http"
+            periodSeconds: 10
+          readinessProbe:
+            tcpSocket:
+              port: "http"
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: "10m"
+              memory: "96Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
 ---
 apiVersion: "external-secrets.io/v1"
 kind: "ExternalSecret"
@@ -61,96 +295,22 @@ spec:
 apiVersion: "external-secrets.io/v1"
 kind: "ExternalSecret"
 metadata:
-  name: "horse-s3-credentials"
+  name: "ghcr-login-secret"
   namespace: "horse"
 spec:
-  refreshInterval: "1m"
+  refreshInterval: "1h"
   secretStoreRef:
     kind: "ClusterSecretStore"
     name: "onepassword"
   target:
-    name: "horse-s3-credentials"
-    creationPolicy: "Merge"
+    name: "ghcr-login-secret"
     template:
-      engineVersion: "v2"
-      type: "Opaque"
+      type: "kubernetes.io/dockerconfigjson"
   data:
-    - secretKey: "AWS_ACCESS_KEY_ID"
+    - secretKey: ".dockerconfigjson"
       remoteRef:
-        key: "terraform-external-secrets"
-        property: "horse-s3-access-key"
-    - secretKey: "AWS_SECRET_ACCESS_KEY"
-      remoteRef:
-        key: "terraform-external-secrets"
-        property: "horse-s3-secret-key"
----
-apiVersion: "seaweed.seaweedfs.com/v1"
-kind: "ResourceReferenceGrant"
-metadata:
-  name: "seaweedfs-s3-credentials"
-  namespace: "horse"
-spec:
-  from:
-    - group: "seaweed.seaweedfs.com"
-      kind: "S3Credentials"
-      namespace: "seaweedfs"
-  to:
-    - group: ""
-      kind: "Secret"
----
-apiVersion: "v1"
-kind: "Service"
-metadata:
-  name: "horse-api"
-  namespace: "horse"
-  labels:
-    app: "horse-api"
-    app.kubernetes.io/name: "horse-api"
-spec:
-  type: "ClusterIP"
-  selector:
-    app: "horse-api"
-    app.kubernetes.io/name: "horse-api"
-  ports:
-    - name: "http"
-      port: 8080
-      targetPort: 8080
----
-apiVersion: "v1"
-kind: "Service"
-metadata:
-  name: "horse-web"
-  namespace: "horse"
-  labels:
-    app: "horse-web"
-    app.kubernetes.io/name: "horse-web"
-spec:
-  type: "ClusterIP"
-  selector:
-    app: "horse-web"
-    app.kubernetes.io/name: "horse-web"
-  ports:
-    - name: "http"
-      port: 3000
-      targetPort: 3000
----
-apiVersion: "v1"
-kind: "Service"
-metadata:
-  name: "horse-mcp"
-  namespace: "horse"
-  labels:
-    app: "horse-mcp"
-    app.kubernetes.io/name: "horse-mcp"
-spec:
-  type: "ClusterIP"
-  selector:
-    app: "horse-api"
-    app.kubernetes.io/name: "horse-api"
-  ports:
-    - name: "mcp"
-      port: 8081
-      targetPort: 8081
+        key: "github"
+        property: ".dockerconfigjson"
 ---
 apiVersion: "gateway.networking.k8s.io/v1"
 kind: "HTTPRoute"
@@ -408,256 +568,96 @@ spec:
         - protocol: "TCP"
           port: 8080
 ---
-apiVersion: "apps/v1"
-kind: "Deployment"
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "horse-s3-credentials"
+  namespace: "horse"
+spec:
+  refreshInterval: "1m"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword"
+  target:
+    name: "horse-s3-credentials"
+    creationPolicy: "Merge"
+    template:
+      engineVersion: "v2"
+      type: "Opaque"
+  data:
+    - secretKey: "AWS_ACCESS_KEY_ID"
+      remoteRef:
+        key: "terraform-external-secrets"
+        property: "horse-s3-access-key"
+    - secretKey: "AWS_SECRET_ACCESS_KEY"
+      remoteRef:
+        key: "terraform-external-secrets"
+        property: "horse-s3-secret-key"
+---
+apiVersion: "seaweed.seaweedfs.com/v1"
+kind: "ResourceReferenceGrant"
+metadata:
+  name: "seaweedfs-s3-credentials"
+  namespace: "horse"
+spec:
+  from:
+    - group: "seaweed.seaweedfs.com"
+      kind: "S3Credentials"
+      namespace: "seaweedfs"
+  to:
+    - group: ""
+      kind: "Secret"
+---
+apiVersion: "v1"
+kind: "Service"
 metadata:
   name: "horse-api"
   namespace: "horse"
   labels:
     app: "horse-api"
     app.kubernetes.io/name: "horse-api"
-  annotations:
-    argocd.argoproj.io/sync-wave: "0"
-    reloader.stakater.com/auto: "true"
 spec:
-  revisionHistoryLimit: 2
-  replicas: 1
+  type: "ClusterIP"
   selector:
-    matchLabels:
-      app: "horse-api"
-      app.kubernetes.io/name: "horse-api"
-  template:
-    metadata:
-      labels:
-        app: "horse-api"
-        app.kubernetes.io/name: "horse-api"
-    spec:
-      automountServiceAccountToken: false
-      dnsConfig:
-        options:
-          - name: "ndots"
-            value: "1"
-      securityContext:
-        runAsNonRoot: true
-        runAsUser: 10001
-        runAsGroup: 10001
-        seccompProfile:
-          type: "RuntimeDefault"
-      imagePullSecrets:
-        - name: "ghcr-login-secret"
-      volumes:
-        - name: "tmp"
-          emptyDir:
-            sizeLimit: "1Gi"
-        - name: "local-ca-bundle"
-          configMap:
-            name: "local-ca-bundle"
-            items:
-              - key: "trust-bundle.pem"
-                path: "trust-bundle.pem"
-      initContainers:
-        - name: "migrate"
-          image: "ghcr.io/walnuts1018/horse:v0.0.2095@sha256:83d0736b0d34a3de7ab750234dea6322750030b89b353612f0d0ba858f56688f"
-          imagePullPolicy: "IfNotPresent"
-          securityContext:
-            allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: true
-            capabilities:
-              drop:
-                - "ALL"
-          command:
-            - "/usr/local/bin/atlas"
-            - "migrate"
-            - "apply"
-            - "--config"
-            - "file:///app/atlas-rust.hcl"
-            - "--env"
-            - "rust"
-          env:
-            - name: "RUST_DATABASE_URL"
-              valueFrom:
-                secretKeyRef:
-                  name: "horse-1d79a6"
-                  key: "DATABASE_URL"
-          resources:
-            requests:
-              cpu: "10m"
-              memory: "64Mi"
-            limits:
-              cpu: "500m"
-              memory: "256Mi"
-      containers:
-        - name: "api"
-          image: "ghcr.io/walnuts1018/horse:v0.0.2095@sha256:83d0736b0d34a3de7ab750234dea6322750030b89b353612f0d0ba858f56688f"
-          imagePullPolicy: "IfNotPresent"
-          command:
-            - "/app/api"
-          securityContext:
-            allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: true
-            capabilities:
-              drop:
-                - "ALL"
-          ports:
-            - name: "http"
-              containerPort: 8080
-            - name: "mcp"
-              containerPort: 8081
-          volumeMounts:
-            - name: "tmp"
-              mountPath: "/tmp"
-            - name: "local-ca-bundle"
-              mountPath: "/etc/ssl/certs/trust-bundle.pem"
-              subPath: "trust-bundle.pem"
-              readOnly: true
-          env:
-            - name: "PORT"
-              value: "8080"
-            - name: "AUTO_MIGRATE"
-              value: "false"
-            - name: "PUBLIC_ORIGIN"
-              value: "https://horse.walnuts.dev"
-            - name: "FRONTEND_ORIGIN"
-              value: "https://horse.walnuts.dev"
-            - name: "OIDC_ISSUER_URL"
-              value: "https://auth.walnuts.dev"
-            - name: "OIDC_ADDITIONAL_AUDIENCES"
-              value: "394746205243965482"
-            - name: "OIDC_REDIRECT_URL"
-              value: "https://horse.walnuts.dev/auth/callback"
-            - name: "OTEL_EXPORTER_OTLP_ENDPOINT"
-              value: "http://default-collector.opentelemetry-collector.svc.cluster.local:4318"
-            - name: "OTEL_EXPORTER_OTLP_INSECURE"
-              value: "true"
-            - name: "SSL_CERT_FILE"
-              value: "/etc/ssl/certs/trust-bundle.pem"
-            - name: "S3_ENDPOINT"
-              value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
-            - name: "S3_BUCKET"
-              value: "horse"
-            - name: "DATABASE_URL"
-              valueFrom:
-                secretKeyRef:
-                  name: "horse-1d79a6"
-                  key: "DATABASE_URL"
-            - name: "OIDC_CLIENT_ID"
-              valueFrom:
-                secretKeyRef:
-                  name: "horse-1d79a6"
-                  key: "OIDC_CLIENT_ID"
-            - name: "OIDC_CLIENT_SECRET"
-              valueFrom:
-                secretKeyRef:
-                  name: "horse-1d79a6"
-                  key: "OIDC_CLIENT_SECRET"
-            - name: "S3_ACCESS_KEY_ID"
-              valueFrom:
-                secretKeyRef:
-                  name: "horse-s3-credentials"
-                  key: "AWS_ACCESS_KEY_ID"
-            - name: "S3_SECRET_ACCESS_KEY"
-              valueFrom:
-                secretKeyRef:
-                  name: "horse-s3-credentials"
-                  key: "AWS_SECRET_ACCESS_KEY"
-            - name: "EMAIL_BODY_ENCRYPTION_KEYS"
-              valueFrom:
-                secretKeyRef:
-                  name: "horse-1d79a6"
-                  key: "EMAIL_BODY_ENCRYPTION_KEYS"
-            - name: "MCP_GATEWAY_PORT"
-              value: "8081"
-            - name: "MCP_GATEWAY_HOST"
-              value: "horse-mcp.horse.svc.cluster.local"
-            - name: "MCP_JWT_HEADER"
-              value: "x-pomerium-jwt-assertion"
-            - name: "MCP_JWT_USER_ID_CLAIM"
-              value: "horse_zitadel_subject"
-            - name: "MCP_JWT_ISSUER"
-              value: "https://horse.walnuts.dev/"
-            - name: "MCP_JWT_AUDIENCE"
-              value: "horse.walnuts.dev"
-            - name: "MCP_JWT_JWKS_URL"
-              value: "https://mcp-auth.walnuts.dev/.well-known/pomerium/jwks.json"
-          livenessProbe:
-            httpGet:
-              path: "/healthz"
-              port: "http"
-            periodSeconds: 10
-          readinessProbe:
-            httpGet:
-              path: "/readyz"
-              port: "http"
-            periodSeconds: 5
-          resources:
-            requests:
-              cpu: "25m"
-              memory: "128Mi"
-            limits:
-              cpu: "1000m"
-              memory: "1Gi"
+    app: "horse-api"
+    app.kubernetes.io/name: "horse-api"
+  ports:
+    - name: "http"
+      port: 8080
+      targetPort: 8080
 ---
-apiVersion: "apps/v1"
-kind: "Deployment"
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  name: "horse-mcp"
+  namespace: "horse"
+  labels:
+    app: "horse-mcp"
+    app.kubernetes.io/name: "horse-mcp"
+spec:
+  type: "ClusterIP"
+  selector:
+    app: "horse-api"
+    app.kubernetes.io/name: "horse-api"
+  ports:
+    - name: "mcp"
+      port: 8081
+      targetPort: 8081
+---
+apiVersion: "v1"
+kind: "Service"
 metadata:
   name: "horse-web"
   namespace: "horse"
   labels:
     app: "horse-web"
     app.kubernetes.io/name: "horse-web"
-  annotations:
-    argocd.argoproj.io/sync-wave: "1"
 spec:
-  revisionHistoryLimit: 2
-  replicas: 1
+  type: "ClusterIP"
   selector:
-    matchLabels:
-      app: "horse-web"
-      app.kubernetes.io/name: "horse-web"
-  template:
-    metadata:
-      labels:
-        app: "horse-web"
-        app.kubernetes.io/name: "horse-web"
-    spec:
-      automountServiceAccountToken: false
-      dnsConfig:
-        options:
-          - name: "ndots"
-            value: "1"
-      imagePullSecrets:
-        - name: "ghcr-login-secret"
-      securityContext:
-        seccompProfile:
-          type: "RuntimeDefault"
-      containers:
-        - name: "web"
-          image: "ghcr.io/walnuts1018/horse-web:v0.0.2095@sha256:b28f32f7a15655c241746a5628fd79df9d2b89675fdc688d930a43773fa8ef88"
-          imagePullPolicy: "IfNotPresent"
-          ports:
-            - name: "http"
-              containerPort: 3000
-          env:
-            - name: "NODE_ENV"
-              value: "production"
-            - name: "HOST"
-              value: "0.0.0.0"
-            - name: "PORT"
-              value: "3000"
-            - name: "PUBLIC_ORIGIN"
-              value: "https://horse.walnuts.dev"
-          livenessProbe:
-            tcpSocket:
-              port: "http"
-            periodSeconds: 10
-          readinessProbe:
-            tcpSocket:
-              port: "http"
-            periodSeconds: 5
-          resources:
-            requests:
-              cpu: "10m"
-              memory: "96Mi"
-            limits:
-              cpu: "500m"
-              memory: "512Mi"
+    app: "horse-web"
+    app.kubernetes.io/name: "horse-web"
+  ports:
+    - name: "http"
+      port: 3000
+      targetPort: 3000

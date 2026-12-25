@@ -97,18 +97,18 @@ metadata:
   namespace: "default"
 spec:
   egress:
-    - ports:
-        - port: 53
-          protocol: "UDP"
-        - port: 53
-          protocol: "TCP"
-      to:
+    - to:
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: "kube-system"
           podSelector:
             matchLabels:
               k8s-app: "kube-dns"
+      ports:
+        - protocol: "UDP"
+          port: 53
+        - protocol: "TCP"
+          port: 53
     - ports:
         - port: 4317
           protocol: "TCP"
@@ -143,24 +143,6 @@ spec:
     - "Ingress"
     - "Egress"
 ---
-apiVersion: "v1"
-kind: "Service"
-metadata:
-  name: "http-dump"
-  namespace: "default"
-  labels:
-    app: "http-dump"
-    app.kubernetes.io/name: "http-dump"
-spec:
-  ports:
-    - port: 8080
-      protocol: "TCP"
-      targetPort: 8080
-  selector:
-    app: "http-dump"
-    app.kubernetes.io/name: "http-dump"
-  type: "ClusterIP"
----
 apiVersion: "gateway.networking.k8s.io/v1beta1"
 kind: "ReferenceGrant"
 metadata:
@@ -192,3 +174,21 @@ spec:
         interceptorRoute: "http-dump"
         scalerAddress: "keda-add-ons-http-external-scaler.keda:9090"
       type: "external-push"
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  name: "http-dump"
+  namespace: "default"
+  labels:
+    app: "http-dump"
+    app.kubernetes.io/name: "http-dump"
+spec:
+  ports:
+    - port: 8080
+      protocol: "TCP"
+      targetPort: 8080
+  selector:
+    app: "http-dump"
+    app.kubernetes.io/name: "http-dump"
+  type: "ClusterIP"

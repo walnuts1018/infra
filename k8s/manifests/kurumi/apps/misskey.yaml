@@ -1,3 +1,43 @@
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "biscuit-misskey-backup"
+  namespace: "misskey"
+spec:
+  secretStoreRef:
+    name: "onepassword"
+    kind: "ClusterSecretStore"
+  refreshInterval: "1m"
+  target:
+    name: "biscuit-misskey-backup"
+    template:
+      engineVersion: "v2"
+      type: "Opaque"
+  data:
+    - secretKey: "access_key"
+      remoteRef:
+        key: "biscuit-misskey-backup"
+        property: "access_key"
+    - secretKey: "secret_key"
+      remoteRef:
+        key: "biscuit-misskey-backup"
+        property: "secret_key"
+    - secretKey: "ca_cert"
+      remoteRef:
+        key: "biscuit-misskey-backup"
+        property: "ca_cert"
+---
+apiVersion: "v1"
+kind: "ConfigMap"
+data:
+  default.yml: "url: https://misskey.walnuts.dev\nport: 3000\ndb:\n  host: misskey-postgresql-rw\n  port: 5432\n  db: misskey\n  user: misskey\n  pass: \"{{ .dbPassword }}\"\ndbReplications: false\n# dbSlaves:\n# - host: misskey-postgresql-r\n#   port: 5432\n#   db: misskey\n#   user: misskey\n#   pass: \"{{ .dbPassword }}\"\nredis:\n  host: misskey-valkey\n  port: 6379\n  pass: \"{{ .redisPassword }}\"\nid: 'aidx'\nproxyBypassHosts:\n- api.deepl.com\n- api-free.deepl.com\n- www.recaptcha.net\n- hcaptcha.com\n- challenges.cloudflare.com\nproxyRemoteFiles: true\nsignToActivityPubGet: true\n"
+metadata:
+  labels:
+    app: "misskey"
+    app.kubernetes.io/name: "misskey"
+  name: "misskey"
+  namespace: "misskey"
+---
 apiVersion: "barmancloud.cnpg.io/v1"
 kind: "ObjectStore"
 metadata:
@@ -89,275 +129,6 @@ spec:
     storageClass: "local-path"
   superuserSecret:
     name: "superuser-secret"
----
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
-metadata:
-  name: "misskey-396dc9"
-spec:
-  data:
-    - remoteRef:
-        key: "misskey"
-        property: "dbpassword"
-      secretKey: "dbPassword"
-    - remoteRef:
-        key: "redis"
-        property: "password"
-      secretKey: "redisPassword"
-  refreshInterval: "1m"
-  secretStoreRef:
-    kind: "ClusterSecretStore"
-    name: "onepassword"
-  target:
-    name: "misskey-396dc9"
-    template:
-      data:
-        dbPassword: "{{ .dbPassword }}"
-        redisPassword: "{{ .redisPassword }}"
-      engineVersion: "v2"
-      templateFrom:
-        - configMap:
-            items:
-              - key: "default.yml"
-                templateAs: "Values"
-            name: "misskey"
-          target: "Data"
-      type: "Opaque"
----
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
-metadata:
-  name: "biscuit-misskey-backup"
-  namespace: "misskey"
-spec:
-  secretStoreRef:
-    name: "onepassword"
-    kind: "ClusterSecretStore"
-  refreshInterval: "1m"
-  target:
-    name: "biscuit-misskey-backup"
-    template:
-      engineVersion: "v2"
-      type: "Opaque"
-  data:
-    - secretKey: "access_key"
-      remoteRef:
-        key: "biscuit-misskey-backup"
-        property: "access_key"
-    - secretKey: "secret_key"
-      remoteRef:
-        key: "biscuit-misskey-backup"
-        property: "secret_key"
-    - secretKey: "ca_cert"
-      remoteRef:
-        key: "biscuit-misskey-backup"
-        property: "ca_cert"
----
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
-metadata:
-  name: "misskey-db-password-0bfec8"
-spec:
-  data:
-    - remoteRef:
-        key: "misskey"
-        property: "dbpassword"
-      secretKey: "password"
-  refreshInterval: "1m"
-  secretStoreRef:
-    kind: "ClusterSecretStore"
-    name: "onepassword"
-  target:
-    name: "misskey-db-password-0bfec8"
-    template:
-      data:
-        password: "{{ .password }}"
-        username: "misskey"
-      engineVersion: "v2"
-      type: "kubernetes.io/basic-auth"
----
-apiVersion: "monitoring.coreos.com/v1"
-kind: "PodMonitor"
-metadata:
-  labels:
-    app: "misskey"
-    app.kubernetes.io/name: "misskey"
-  name: "cnpg-cluster-instance"
-  namespace: "misskey"
-spec:
-  podMetricsEndpoints:
-    - interval: "30s"
-      path: "/metrics"
-      port: "metrics"
-  selector:
-    matchLabels:
-      cnpg.io/cluster: "misskey-postgresql"
-      cnpg.io/podRole: "instance"
----
-apiVersion: "gateway.networking.k8s.io/v1"
-kind: "HTTPRoute"
-metadata:
-  annotations:
-    external-dns-cloudflare.alpha.kubernetes.io/cloudflare-proxied: "true"
-  name: "misskey-usercontent"
-  namespace: "misskey"
-spec:
-  hostnames:
-    - "misskeyusercontent.walnuts.dev"
-  parentRefs:
-    - name: "envoy-gateway"
-      namespace: "envoy-gateway-system"
-  rules:
-    - backendRefs:
-        - kind: "Service"
-          name: "seaweedfs-default-s3"
-          namespace: "seaweedfs"
-          port: 8333
-          weight: 1
-      filters:
-        - type: "URLRewrite"
-          urlRewrite:
-            hostname: "seaweedfs.local.walnuts.dev"
-            path:
-              replacePrefixMatch: "/misskey/files"
-              type: "ReplacePrefixMatch"
-        - requestHeaderModifier:
-            add:
-              - name: "X-Forwarded-Prefix"
-                value: "/files"
-          type: "RequestHeaderModifier"
-      matches:
-        - path:
-            type: "PathPrefix"
-            value: "/files"
----
-apiVersion: "gateway.networking.k8s.io/v1"
-kind: "HTTPRoute"
-metadata:
-  annotations:
-    external-dns-cloudflare.alpha.kubernetes.io/cloudflare-proxied: "true"
-  name: "misskey"
-  namespace: "misskey"
-spec:
-  hostnames:
-    - "misskey.walnuts.dev"
-  parentRefs:
-    - name: "envoy-gateway"
-      namespace: "envoy-gateway-system"
-  rules:
-    - backendRefs:
-        - kind: "Service"
-          name: "misskey"
-          port: 8080
-          weight: 1
-      matches:
-        - path:
-            type: "PathPrefix"
-            value: "/"
----
-apiVersion: "networking.k8s.io/v1"
-kind: "NetworkPolicy"
-metadata:
-  name: "misskey-ingress"
-  namespace: "misskey"
-spec:
-  ingress:
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: "envoy-gateway-system"
-          podSelector:
-            matchLabels:
-              app.kubernetes.io/component: "proxy"
-              app.kubernetes.io/managed-by: "envoy-gateway"
-              app.kubernetes.io/name: "envoy"
-      ports:
-        - port: 3000
-          protocol: "TCP"
-  podSelector:
-    matchLabels:
-      app: "misskey"
-      app.kubernetes.io/name: "misskey"
-  policyTypes:
-    - "Ingress"
----
-apiVersion: "gateway.networking.k8s.io/v1beta1"
-kind: "ReferenceGrant"
-metadata:
-  name: "misskey"
-  namespace: "seaweedfs"
-spec:
-  from:
-    - group: "gateway.networking.k8s.io"
-      kind: "HTTPRoute"
-      namespace: "misskey"
-  to:
-    - group: ""
-      kind: "Service"
----
-apiVersion: "v1"
-kind: "Service"
-metadata:
-  labels:
-    app: "misskey"
-    app.kubernetes.io/name: "misskey"
-  name: "misskey"
-  namespace: "misskey"
-spec:
-  ports:
-    - port: 8080
-      protocol: "TCP"
-      targetPort: 3000
-  selector:
-    app: "misskey"
-    app.kubernetes.io/name: "misskey"
-  type: "ClusterIP"
----
-apiVersion: "v1"
-kind: "Service"
-metadata:
-  labels:
-    app: "misskey-valkey"
-    app.kubernetes.io/name: "misskey-valkey"
-  name: "misskey-valkey-headless"
-  namespace: "misskey"
-spec:
-  clusterIP: "None"
-  ports:
-    - name: "valkey"
-      port: 6379
-      targetPort: "valkey"
-  selector:
-    app: "misskey-valkey"
-    app.kubernetes.io/name: "misskey-valkey"
----
-apiVersion: "v1"
-kind: "Service"
-metadata:
-  labels:
-    app: "misskey-valkey"
-    app.kubernetes.io/name: "misskey-valkey"
-  name: "misskey-valkey"
-  namespace: "misskey"
-spec:
-  ports:
-    - name: "valkey"
-      port: 6379
-      targetPort: "valkey"
-  selector:
-    app: "misskey-valkey"
-    app.kubernetes.io/name: "misskey-valkey"
----
-apiVersion: "v1"
-kind: "ConfigMap"
-data:
-  default.yml: "url: https://misskey.walnuts.dev\nport: 3000\ndb:\n  host: misskey-postgresql-rw\n  port: 5432\n  db: misskey\n  user: misskey\n  pass: \"{{ .dbPassword }}\"\ndbReplications: false\n# dbSlaves:\n# - host: misskey-postgresql-r\n#   port: 5432\n#   db: misskey\n#   user: misskey\n#   pass: \"{{ .dbPassword }}\"\nredis:\n  host: misskey-valkey\n  port: 6379\n  pass: \"{{ .redisPassword }}\"\nid: 'aidx'\nproxyBypassHosts:\n- api.deepl.com\n- api-free.deepl.com\n- www.recaptcha.net\n- hcaptcha.com\n- challenges.cloudflare.com\nproxyRemoteFiles: true\nsignToActivityPubGet: true\n"
-metadata:
-  labels:
-    app: "misskey"
-    app.kubernetes.io/name: "misskey"
-  name: "misskey"
-  namespace: "misskey"
 ---
 apiVersion: "apps/v1"
 kind: "Deployment"
@@ -476,6 +247,168 @@ spec:
         - emptyDir: {}
           name: "misskey-files"
 ---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "misskey-396dc9"
+spec:
+  data:
+    - remoteRef:
+        key: "misskey"
+        property: "dbpassword"
+      secretKey: "dbPassword"
+    - remoteRef:
+        key: "redis"
+        property: "password"
+      secretKey: "redisPassword"
+  refreshInterval: "1m"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword"
+  target:
+    name: "misskey-396dc9"
+    template:
+      data:
+        dbPassword: "{{ .dbPassword }}"
+        redisPassword: "{{ .redisPassword }}"
+      engineVersion: "v2"
+      templateFrom:
+        - configMap:
+            items:
+              - key: "default.yml"
+                templateAs: "Values"
+            name: "misskey"
+          target: "Data"
+      type: "Opaque"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "misskey-db-password-0bfec8"
+spec:
+  data:
+    - remoteRef:
+        key: "misskey"
+        property: "dbpassword"
+      secretKey: "password"
+  refreshInterval: "1m"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword"
+  target:
+    name: "misskey-db-password-0bfec8"
+    template:
+      data:
+        password: "{{ .password }}"
+        username: "misskey"
+      engineVersion: "v2"
+      type: "kubernetes.io/basic-auth"
+---
+apiVersion: "gateway.networking.k8s.io/v1"
+kind: "HTTPRoute"
+metadata:
+  annotations:
+    external-dns-cloudflare.alpha.kubernetes.io/cloudflare-proxied: "true"
+  name: "misskey-usercontent"
+  namespace: "misskey"
+spec:
+  hostnames:
+    - "misskeyusercontent.walnuts.dev"
+  parentRefs:
+    - name: "envoy-gateway"
+      namespace: "envoy-gateway-system"
+  rules:
+    - backendRefs:
+        - kind: "Service"
+          name: "seaweedfs-default-s3"
+          namespace: "seaweedfs"
+          port: 8333
+          weight: 1
+      filters:
+        - type: "URLRewrite"
+          urlRewrite:
+            hostname: "seaweedfs.local.walnuts.dev"
+            path:
+              replacePrefixMatch: "/misskey/files"
+              type: "ReplacePrefixMatch"
+        - requestHeaderModifier:
+            add:
+              - name: "X-Forwarded-Prefix"
+                value: "/files"
+          type: "RequestHeaderModifier"
+      matches:
+        - path:
+            type: "PathPrefix"
+            value: "/files"
+---
+apiVersion: "gateway.networking.k8s.io/v1"
+kind: "HTTPRoute"
+metadata:
+  annotations:
+    external-dns-cloudflare.alpha.kubernetes.io/cloudflare-proxied: "true"
+  name: "misskey"
+  namespace: "misskey"
+spec:
+  hostnames:
+    - "misskey.walnuts.dev"
+  parentRefs:
+    - name: "envoy-gateway"
+      namespace: "envoy-gateway-system"
+  rules:
+    - backendRefs:
+        - kind: "Service"
+          name: "misskey"
+          port: 8080
+          weight: 1
+      matches:
+        - path:
+            type: "PathPrefix"
+            value: "/"
+---
+apiVersion: "monitoring.coreos.com/v1"
+kind: "PodMonitor"
+metadata:
+  labels:
+    app: "misskey"
+    app.kubernetes.io/name: "misskey"
+  name: "cnpg-cluster-instance"
+  namespace: "misskey"
+spec:
+  podMetricsEndpoints:
+    - interval: "30s"
+      path: "/metrics"
+      port: "metrics"
+  selector:
+    matchLabels:
+      cnpg.io/cluster: "misskey-postgresql"
+      cnpg.io/podRole: "instance"
+---
+apiVersion: "networking.k8s.io/v1"
+kind: "NetworkPolicy"
+metadata:
+  name: "misskey-ingress"
+  namespace: "misskey"
+spec:
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "envoy-gateway-system"
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: "proxy"
+              app.kubernetes.io/managed-by: "envoy-gateway"
+              app.kubernetes.io/name: "envoy"
+      ports:
+        - port: 3000
+          protocol: "TCP"
+  podSelector:
+    matchLabels:
+      app: "misskey"
+      app.kubernetes.io/name: "misskey"
+  policyTypes:
+    - "Ingress"
+---
 apiVersion: "policy/v1"
 kind: "PodDisruptionBudget"
 metadata:
@@ -490,6 +423,38 @@ spec:
     matchLabels:
       app: "misskey"
       app.kubernetes.io/name: "misskey"
+---
+apiVersion: "gateway.networking.k8s.io/v1beta1"
+kind: "ReferenceGrant"
+metadata:
+  name: "misskey"
+  namespace: "seaweedfs"
+spec:
+  from:
+    - group: "gateway.networking.k8s.io"
+      kind: "HTTPRoute"
+      namespace: "misskey"
+  to:
+    - group: ""
+      kind: "Service"
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  labels:
+    app: "misskey"
+    app.kubernetes.io/name: "misskey"
+  name: "misskey"
+  namespace: "misskey"
+spec:
+  ports:
+    - port: 8080
+      protocol: "TCP"
+      targetPort: 3000
+  selector:
+    app: "misskey"
+    app.kubernetes.io/name: "misskey"
+  type: "ClusterIP"
 ---
 apiVersion: "apps/v1"
 kind: "StatefulSet"
@@ -598,6 +563,41 @@ spec:
           requests:
             storage: "1Gi"
         storageClassName: "longhorn"
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  labels:
+    app: "misskey-valkey"
+    app.kubernetes.io/name: "misskey-valkey"
+  name: "misskey-valkey"
+  namespace: "misskey"
+spec:
+  ports:
+    - name: "valkey"
+      port: 6379
+      targetPort: "valkey"
+  selector:
+    app: "misskey-valkey"
+    app.kubernetes.io/name: "misskey-valkey"
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  labels:
+    app: "misskey-valkey"
+    app.kubernetes.io/name: "misskey-valkey"
+  name: "misskey-valkey-headless"
+  namespace: "misskey"
+spec:
+  clusterIP: "None"
+  ports:
+    - name: "valkey"
+      port: 6379
+      targetPort: "valkey"
+  selector:
+    app: "misskey-valkey"
+    app.kubernetes.io/name: "misskey-valkey"
 ---
 apiVersion: "autoscaling.k8s.io/v1"
 kind: "VerticalPodAutoscaler"

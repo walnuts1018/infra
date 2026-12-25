@@ -1,3 +1,466 @@
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "biscuit-postgres-default-backup"
+  namespace: "databases"
+spec:
+  secretStoreRef:
+    name: "onepassword"
+    kind: "ClusterSecretStore"
+  refreshInterval: "1m"
+  target:
+    name: "biscuit-postgres-default-backup"
+    template:
+      engineVersion: "v2"
+      type: "Opaque"
+  data:
+    - secretKey: "access_key"
+      remoteRef:
+        key: "biscuit-postgres-default-backup"
+        property: "access_key"
+    - secretKey: "secret_key"
+      remoteRef:
+        key: "biscuit-postgres-default-backup"
+        property: "secret_key"
+    - secretKey: "ca_cert"
+      remoteRef:
+        key: "biscuit-postgres-default-backup"
+        property: "ca_cert"
+---
+apiVersion: "cilium.io/v2"
+kind: "CiliumClusterwideNetworkPolicy"
+metadata:
+  name: "postgresql-default-ingress"
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:cnpg.io/cluster: "postgresql-default"
+      k8s:io.kubernetes.pod.namespace: "databases"
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:app.kubernetes.io/name: "agr-agent"
+            k8s:io.kubernetes.pod.namespace: "agr"
+        - matchLabels:
+            k8s:app.kubernetes.io/name: "agr-server"
+            k8s:io.kubernetes.pod.namespace: "agr"
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: "argo-workflows"
+        - matchLabels:
+            k8s:app.kubernetes.io/name: "coder"
+            k8s:io.kubernetes.pod.namespace: "coder"
+        - matchLabels:
+            k8s:app.kubernetes.io/name: "horse-api"
+            k8s:io.kubernetes.pod.namespace: "horse"
+        - matchLabels:
+            k8s:app.kubernetes.io/instance: "grafana"
+            k8s:app.kubernetes.io/name: "grafana"
+            k8s:io.kubernetes.pod.namespace: "monitoring"
+        - matchLabels:
+            k8s:app.kubernetes.io/name: "fitbit-manager"
+            k8s:io.kubernetes.pod.namespace: "fitbit-manager"
+        - matchLabels:
+            k8s:app.kubernetes.io/name: "netbird-server"
+            k8s:io.kubernetes.pod.namespace: "netbird"
+        - matchLabels:
+            k8s:app.kubernetes.io/name: "penpot-backend"
+            k8s:io.kubernetes.pod.namespace: "penpot"
+        - matchLabels:
+            k8s:app.kubernetes.io/instance: "penpot"
+            k8s:app.kubernetes.io/name: "penpot-admin-console"
+            k8s:io.kubernetes.pod.namespace: "penpot"
+        - matchLabels:
+            k8s:app.kubernetes.io/name: "netbox"
+            k8s:io.kubernetes.pod.namespace: "netbox"
+        - matchLabels:
+            k8s:app.kubernetes.io/name: "mcl-playground-api"
+            k8s:io.kubernetes.pod.namespace: "mcl-website"
+        - matchLabels:
+            k8s:app.kubernetes.io/name: "mcl-website"
+            k8s:io.kubernetes.pod.namespace: "mcl-website"
+        - matchLabels:
+            k8s:app.kubernetes.io/name: "oekaki-dengon-game-back"
+            k8s:io.kubernetes.pod.namespace: "oekaki-dengon-game"
+        - matchLabels:
+            k8s:app.kubernetes.io/name: "pomerium"
+            k8s:io.kubernetes.pod.namespace: "pomerium"
+        - matchLabels:
+            k8s:app.kubernetes.io/name: "stalwart"
+            k8s:io.kubernetes.pod.namespace: "stalwart"
+        - matchLabels:
+            k8s:app.kubernetes.io/name: "zitadel"
+            k8s:io.kubernetes.pod.namespace: "zitadel"
+        - matchLabels:
+            k8s:app.kubernetes.io/name: "visual-regression-tracker-api"
+            k8s:io.kubernetes.pod.namespace: "visual-regression-tracker"
+        - matchLabels:
+            k8s:app.kubernetes.io/name: "visual-regression-tracker-migration"
+            k8s:io.kubernetes.pod.namespace: "visual-regression-tracker"
+        - matchExpressions:
+            - key: "k8s:app.kubernetes.io/name"
+              operator: "In"
+              values:
+                - "picca-apiserver"
+                - "picca-download-worker"
+                - "picca-empty-trash-worker"
+                - "picca-index-commit-worker"
+                - "picca-image-processing-worker"
+                - "picca-library-notify-worker"
+                - "picca-outbox-worker"
+                - "picca-processing-reconciler"
+                - "picca-stack-timeline-worker"
+                - "picca-storage-reconciler"
+                - "picca-video-processing-worker"
+                - "picca-dev-apiserver"
+                - "picca-dev-download-worker"
+                - "picca-dev-empty-trash-worker"
+                - "picca-dev-image-processing-worker"
+                - "picca-dev-index-commit-worker"
+                - "picca-dev-library-notify-worker"
+                - "picca-dev-outbox-worker"
+                - "picca-dev-processing-reconciler"
+                - "picca-dev-stack-timeline-worker"
+                - "picca-dev-storage-reconciler"
+                - "picca-dev-video-processing-worker"
+            - key: "k8s:io.kubernetes.pod.namespace"
+              operator: "In"
+              values:
+                - "picca"
+                - "picca-dev"
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: "TCP"
+    - fromCIDR:
+        - "100.64.0.0/10"
+        - "192.168.0.1/32"
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: "TCP"
+    - fromEndpoints:
+        - matchLabels:
+            k8s:cnpg.io/cluster: "postgresql-default"
+            k8s:io.kubernetes.pod.namespace: "databases"
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: "TCP"
+    - fromEndpoints:
+        - matchLabels:
+            k8s:app.kubernetes.io/name: "cloudnative-pg"
+            k8s:io.kubernetes.pod.namespace: "cloudnative-pg"
+      toPorts:
+        - ports:
+            - port: "8000"
+              protocol: "TCP"
+    - fromEndpoints:
+        - matchLabels:
+            k8s:app.kubernetes.io/instance: "opentelemetry-collector.prometheus"
+            k8s:app.kubernetes.io/name: "prometheus-collector"
+            k8s:io.kubernetes.pod.namespace: "opentelemetry-collector"
+      toPorts:
+        - ports:
+            - port: "9187"
+              protocol: "TCP"
+    - fromEntities:
+        - "host"
+      toPorts:
+        - ports:
+            - port: "8000"
+              protocol: "TCP"
+---
+apiVersion: "barmancloud.cnpg.io/v1"
+kind: "ObjectStore"
+metadata:
+  name: "biscuit-store"
+  namespace: "databases"
+  annotations:
+    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
+spec:
+  configuration:
+    data:
+      compression: "bzip2"
+    destinationPath: "s3://postgres-default-backup/"
+    endpointCA:
+      key: "ca_cert"
+      name: "biscuit-postgres-default-backup"
+    endpointURL: "https://192.168.16.10:443"
+    s3Credentials:
+      accessKeyId:
+        key: "access_key"
+        name: "biscuit-postgres-default-backup"
+      secretAccessKey:
+        key: "secret_key"
+        name: "biscuit-postgres-default-backup"
+    wal:
+      compression: "xz"
+  instanceSidecarConfiguration:
+    env:
+      - name: "AWS_REGION"
+        value: "us-east-1"
+      - name: "AWS_DEFAULT_REGION"
+        value: "us-east-1"
+  retentionPolicy: "7d"
+---
+apiVersion: "postgresql.cnpg.io/v1"
+kind: "ScheduledBackup"
+metadata:
+  name: "postgresql-default-postgresql-backup"
+  annotations:
+    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
+spec:
+  backupOwnerReference: "self"
+  cluster:
+    name: "postgresql-default"
+  method: "plugin"
+  pluginConfiguration:
+    name: "barman-cloud.cloudnative-pg.io"
+  schedule: "0 0 19 */7 * *"
+---
+apiVersion: "postgresql.cnpg.io/v1"
+kind: "Cluster"
+metadata:
+  name: "postgresql-default"
+  annotations:
+    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
+spec:
+  affinity:
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchExpressions:
+              - key: "storage.walnuts.dev/slow"
+                operator: "DoesNotExist"
+  bootstrap:
+    initdb:
+      database: "app"
+      owner: "app"
+  enableSuperuserAccess: true
+  imageCatalogRef:
+    apiGroup: "postgresql.cnpg.io"
+    kind: "ClusterImageCatalog"
+    major: 18
+    name: "standard"
+  instances: 3
+  managed:
+    roles:
+      - ensure: "present"
+        inRoles: []
+        login: true
+        name: "horse"
+        passwordSecret:
+          name: "horse-db-password"
+        superuser: false
+      - ensure: "present"
+        inRoles: []
+        login: true
+        name: "agr"
+        passwordSecret:
+          name: "agr-db-password"
+        superuser: false
+      - ensure: "present"
+        inRoles: []
+        login: true
+        name: "argo_workflows"
+        passwordSecret:
+          name: "argo-workflows-db-password"
+        superuser: false
+      - ensure: "present"
+        inRoles: []
+        login: true
+        name: "picca"
+        passwordSecret:
+          name: "picca-db-password"
+        superuser: false
+      - ensure: "present"
+        inRoles: []
+        login: true
+        name: "beast"
+        passwordSecret:
+          name: "beast-db-password"
+        superuser: false
+      - ensure: "present"
+        inRoles: []
+        login: true
+        name: "picca_dev"
+        passwordSecret:
+          name: "picca-dev-db-password"
+        superuser: false
+      - ensure: "present"
+        inRoles: []
+        login: true
+        name: "fitbit_manager"
+        passwordSecret:
+          name: "fitbit-manager-db-password"
+        superuser: false
+      - ensure: "present"
+        inRoles: []
+        login: true
+        name: "grafana"
+        passwordSecret:
+          name: "grafana-db-password"
+        superuser: false
+      - ensure: "present"
+        inRoles: []
+        login: true
+        name: "hedgedoc"
+        passwordSecret:
+          name: "hedgedoc-db-password"
+        superuser: false
+      - ensure: "present"
+        inRoles: []
+        login: true
+        name: "nextcloud"
+        passwordSecret:
+          name: "nextcloud-db-password"
+        superuser: false
+      - ensure: "present"
+        inRoles: []
+        login: true
+        name: "penpot"
+        passwordSecret:
+          name: "penpot-db-password"
+        superuser: false
+      - ensure: "present"
+        inRoles: []
+        login: true
+        name: "oekaki_dengon_game"
+        passwordSecret:
+          name: "oekaki-dengon-game-db-password"
+        superuser: false
+      - ensure: "present"
+        inRoles: []
+        login: true
+        name: "openchokin"
+        passwordSecret:
+          name: "openchokin-db-password"
+        superuser: false
+      - ensure: "present"
+        inRoles: []
+        login: true
+        name: "wakatime"
+        passwordSecret:
+          name: "wakatime-db-password"
+        superuser: false
+      - ensure: "present"
+        inRoles: []
+        login: true
+        name: "zitadel"
+        passwordSecret:
+          name: "zitadel-db-password"
+        superuser: false
+      - ensure: "present"
+        inRoles: []
+        login: true
+        name: "ac_hacking"
+        passwordSecret:
+          name: "ac-hacking-db-password"
+        superuser: false
+      - ensure: "present"
+        inRoles: []
+        login: true
+        name: "mucaron"
+        passwordSecret:
+          name: "mucaron-db-password"
+        superuser: false
+      - ensure: "present"
+        inRoles: []
+        login: true
+        name: "affine"
+        passwordSecret:
+          name: "affine-db-password"
+        superuser: false
+      - ensure: "present"
+        inRoles: []
+        login: true
+        name: "n8n"
+        passwordSecret:
+          name: "n8n-db-password"
+        superuser: false
+      - ensure: "present"
+        inRoles: []
+        login: true
+        name: "stalwart"
+        passwordSecret:
+          name: "stalwart-db-password"
+        superuser: false
+      - ensure: "present"
+        inRoles: []
+        login: true
+        name: "netbox"
+        passwordSecret:
+          name: "netbox-db-password"
+        superuser: false
+      - ensure: "present"
+        inRoles: []
+        login: true
+        name: "netbird"
+        passwordSecret:
+          name: "netbird-db-password"
+        superuser: false
+      - ensure: "present"
+        inRoles: []
+        login: true
+        name: "coder"
+        passwordSecret:
+          name: "coder-db-password"
+        superuser: false
+      - ensure: "present"
+        inRoles: []
+        login: true
+        name: "visual_regression_tracker"
+        passwordSecret:
+          name: "visual-regression-tracker-db-password"
+        superuser: false
+      - ensure: "present"
+        inRoles: []
+        login: true
+        name: "mcl_web"
+        passwordSecret:
+          name: "mcl-web-db-password"
+        superuser: false
+      - ensure: "present"
+        inRoles: []
+        login: true
+        name: "mcl_playground"
+        passwordSecret:
+          name: "mcl-playground-db-password"
+        superuser: false
+      - ensure: "present"
+        inRoles: []
+        login: true
+        name: "gha_cache_server"
+        passwordSecret:
+          name: "gha-cache-server-db-password"
+        superuser: false
+      - ensure: "present"
+        inRoles: []
+        login: true
+        name: "pomerium"
+        passwordSecret:
+          name: "pomerium-db-password"
+        superuser: false
+  plugins:
+    - isWALArchiver: true
+      name: "barman-cloud.cloudnative-pg.io"
+      parameters:
+        barmanObjectName: "biscuit-store"
+  postgresql:
+    extensions:
+      - name: "postgis"
+    parameters:
+      max_connections: "200"
+  resources:
+    requests:
+      cpu: "100m"
+      memory: "768Mi"
+  storage:
+    size: "10Gi"
+    storageClass: "local-path"
+  superuserSecret:
+    name: "postgres-superuser-password-e616d3"
+---
 apiVersion: "postgresql.cnpg.io/v1"
 kind: "Database"
 metadata:
@@ -309,326 +772,6 @@ spec:
     name: "postgresql-default"
   name: "pomerium"
   owner: "pomerium"
----
-apiVersion: "barmancloud.cnpg.io/v1"
-kind: "ObjectStore"
-metadata:
-  name: "biscuit-store"
-  namespace: "databases"
-  annotations:
-    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
-spec:
-  configuration:
-    data:
-      compression: "bzip2"
-    destinationPath: "s3://postgres-default-backup/"
-    endpointCA:
-      key: "ca_cert"
-      name: "biscuit-postgres-default-backup"
-    endpointURL: "https://192.168.16.10:443"
-    s3Credentials:
-      accessKeyId:
-        key: "access_key"
-        name: "biscuit-postgres-default-backup"
-      secretAccessKey:
-        key: "secret_key"
-        name: "biscuit-postgres-default-backup"
-    wal:
-      compression: "xz"
-  instanceSidecarConfiguration:
-    env:
-      - name: "AWS_REGION"
-        value: "us-east-1"
-      - name: "AWS_DEFAULT_REGION"
-        value: "us-east-1"
-  retentionPolicy: "7d"
----
-apiVersion: "postgresql.cnpg.io/v1"
-kind: "ScheduledBackup"
-metadata:
-  name: "postgresql-default-postgresql-backup"
-  annotations:
-    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
-spec:
-  backupOwnerReference: "self"
-  cluster:
-    name: "postgresql-default"
-  method: "plugin"
-  pluginConfiguration:
-    name: "barman-cloud.cloudnative-pg.io"
-  schedule: "0 0 19 */7 * *"
----
-apiVersion: "postgresql.cnpg.io/v1"
-kind: "Cluster"
-metadata:
-  name: "postgresql-default"
-  annotations:
-    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
-spec:
-  affinity:
-    nodeAffinity:
-      requiredDuringSchedulingIgnoredDuringExecution:
-        nodeSelectorTerms:
-          - matchExpressions:
-              - key: "storage.walnuts.dev/slow"
-                operator: "DoesNotExist"
-  bootstrap:
-    initdb:
-      database: "app"
-      owner: "app"
-  enableSuperuserAccess: true
-  imageCatalogRef:
-    apiGroup: "postgresql.cnpg.io"
-    kind: "ClusterImageCatalog"
-    major: 18
-    name: "standard"
-  instances: 3
-  managed:
-    roles:
-      - ensure: "present"
-        inRoles: []
-        login: true
-        name: "horse"
-        passwordSecret:
-          name: "horse-db-password"
-        superuser: false
-      - ensure: "present"
-        inRoles: []
-        login: true
-        name: "agr"
-        passwordSecret:
-          name: "agr-db-password"
-        superuser: false
-      - ensure: "present"
-        inRoles: []
-        login: true
-        name: "argo_workflows"
-        passwordSecret:
-          name: "argo-workflows-db-password"
-        superuser: false
-      - ensure: "present"
-        inRoles: []
-        login: true
-        name: "picca"
-        passwordSecret:
-          name: "picca-db-password"
-        superuser: false
-      - ensure: "present"
-        inRoles: []
-        login: true
-        name: "beast"
-        passwordSecret:
-          name: "beast-db-password"
-        superuser: false
-      - ensure: "present"
-        inRoles: []
-        login: true
-        name: "picca_dev"
-        passwordSecret:
-          name: "picca-dev-db-password"
-        superuser: false
-      - ensure: "present"
-        inRoles: []
-        login: true
-        name: "fitbit_manager"
-        passwordSecret:
-          name: "fitbit-manager-db-password"
-        superuser: false
-      - ensure: "present"
-        inRoles: []
-        login: true
-        name: "grafana"
-        passwordSecret:
-          name: "grafana-db-password"
-        superuser: false
-      - ensure: "present"
-        inRoles: []
-        login: true
-        name: "hedgedoc"
-        passwordSecret:
-          name: "hedgedoc-db-password"
-        superuser: false
-      - ensure: "present"
-        inRoles: []
-        login: true
-        name: "nextcloud"
-        passwordSecret:
-          name: "nextcloud-db-password"
-        superuser: false
-      - ensure: "present"
-        inRoles: []
-        login: true
-        name: "penpot"
-        passwordSecret:
-          name: "penpot-db-password"
-        superuser: false
-      - ensure: "present"
-        inRoles: []
-        login: true
-        name: "oekaki_dengon_game"
-        passwordSecret:
-          name: "oekaki-dengon-game-db-password"
-        superuser: false
-      - ensure: "present"
-        inRoles: []
-        login: true
-        name: "openchokin"
-        passwordSecret:
-          name: "openchokin-db-password"
-        superuser: false
-      - ensure: "present"
-        inRoles: []
-        login: true
-        name: "wakatime"
-        passwordSecret:
-          name: "wakatime-db-password"
-        superuser: false
-      - ensure: "present"
-        inRoles: []
-        login: true
-        name: "zitadel"
-        passwordSecret:
-          name: "zitadel-db-password"
-        superuser: false
-      - ensure: "present"
-        inRoles: []
-        login: true
-        name: "ac_hacking"
-        passwordSecret:
-          name: "ac-hacking-db-password"
-        superuser: false
-      - ensure: "present"
-        inRoles: []
-        login: true
-        name: "mucaron"
-        passwordSecret:
-          name: "mucaron-db-password"
-        superuser: false
-      - ensure: "present"
-        inRoles: []
-        login: true
-        name: "affine"
-        passwordSecret:
-          name: "affine-db-password"
-        superuser: false
-      - ensure: "present"
-        inRoles: []
-        login: true
-        name: "n8n"
-        passwordSecret:
-          name: "n8n-db-password"
-        superuser: false
-      - ensure: "present"
-        inRoles: []
-        login: true
-        name: "stalwart"
-        passwordSecret:
-          name: "stalwart-db-password"
-        superuser: false
-      - ensure: "present"
-        inRoles: []
-        login: true
-        name: "netbox"
-        passwordSecret:
-          name: "netbox-db-password"
-        superuser: false
-      - ensure: "present"
-        inRoles: []
-        login: true
-        name: "netbird"
-        passwordSecret:
-          name: "netbird-db-password"
-        superuser: false
-      - ensure: "present"
-        inRoles: []
-        login: true
-        name: "coder"
-        passwordSecret:
-          name: "coder-db-password"
-        superuser: false
-      - ensure: "present"
-        inRoles: []
-        login: true
-        name: "visual_regression_tracker"
-        passwordSecret:
-          name: "visual-regression-tracker-db-password"
-        superuser: false
-      - ensure: "present"
-        inRoles: []
-        login: true
-        name: "mcl_web"
-        passwordSecret:
-          name: "mcl-web-db-password"
-        superuser: false
-      - ensure: "present"
-        inRoles: []
-        login: true
-        name: "mcl_playground"
-        passwordSecret:
-          name: "mcl-playground-db-password"
-        superuser: false
-      - ensure: "present"
-        inRoles: []
-        login: true
-        name: "gha_cache_server"
-        passwordSecret:
-          name: "gha-cache-server-db-password"
-        superuser: false
-      - ensure: "present"
-        inRoles: []
-        login: true
-        name: "pomerium"
-        passwordSecret:
-          name: "pomerium-db-password"
-        superuser: false
-  plugins:
-    - isWALArchiver: true
-      name: "barman-cloud.cloudnative-pg.io"
-      parameters:
-        barmanObjectName: "biscuit-store"
-  postgresql:
-    extensions:
-      - name: "postgis"
-    parameters:
-      max_connections: "200"
-  resources:
-    requests:
-      cpu: "100m"
-      memory: "768Mi"
-  storage:
-    size: "10Gi"
-    storageClass: "local-path"
-  superuserSecret:
-    name: "postgres-superuser-password-e616d3"
----
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
-metadata:
-  name: "biscuit-postgres-default-backup"
-  namespace: "databases"
-spec:
-  secretStoreRef:
-    name: "onepassword"
-    kind: "ClusterSecretStore"
-  refreshInterval: "1m"
-  target:
-    name: "biscuit-postgres-default-backup"
-    template:
-      engineVersion: "v2"
-      type: "Opaque"
-  data:
-    - secretKey: "access_key"
-      remoteRef:
-        key: "biscuit-postgres-default-backup"
-        property: "access_key"
-    - secretKey: "secret_key"
-      remoteRef:
-        key: "biscuit-postgres-default-backup"
-        property: "secret_key"
-    - secretKey: "ca_cert"
-      remoteRef:
-        key: "biscuit-postgres-default-backup"
-        property: "ca_cert"
 ---
 apiVersion: "external-secrets.io/v1"
 kind: "ExternalSecret"
@@ -1335,146 +1478,3 @@ spec:
     cnpg.io/cluster: "postgresql-default"
     cnpg.io/instanceRole: "primary"
   type: "LoadBalancer"
----
-apiVersion: "cilium.io/v2"
-kind: "CiliumClusterwideNetworkPolicy"
-metadata:
-  name: "postgresql-default-ingress"
-spec:
-  endpointSelector:
-    matchLabels:
-      k8s:cnpg.io/cluster: "postgresql-default"
-      k8s:io.kubernetes.pod.namespace: "databases"
-  ingress:
-    - fromEndpoints:
-        - matchLabels:
-            k8s:app.kubernetes.io/name: "agr-agent"
-            k8s:io.kubernetes.pod.namespace: "agr"
-        - matchLabels:
-            k8s:app.kubernetes.io/name: "agr-server"
-            k8s:io.kubernetes.pod.namespace: "agr"
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: "argo-workflows"
-        - matchLabels:
-            k8s:app.kubernetes.io/name: "coder"
-            k8s:io.kubernetes.pod.namespace: "coder"
-        - matchLabels:
-            k8s:app.kubernetes.io/name: "horse-api"
-            k8s:io.kubernetes.pod.namespace: "horse"
-        - matchLabels:
-            k8s:app.kubernetes.io/instance: "grafana"
-            k8s:app.kubernetes.io/name: "grafana"
-            k8s:io.kubernetes.pod.namespace: "monitoring"
-        - matchLabels:
-            k8s:app.kubernetes.io/name: "fitbit-manager"
-            k8s:io.kubernetes.pod.namespace: "fitbit-manager"
-        - matchLabels:
-            k8s:app.kubernetes.io/name: "netbird-server"
-            k8s:io.kubernetes.pod.namespace: "netbird"
-        - matchLabels:
-            k8s:app.kubernetes.io/name: "penpot-backend"
-            k8s:io.kubernetes.pod.namespace: "penpot"
-        - matchLabels:
-            k8s:app.kubernetes.io/instance: "penpot"
-            k8s:app.kubernetes.io/name: "penpot-admin-console"
-            k8s:io.kubernetes.pod.namespace: "penpot"
-        - matchLabels:
-            k8s:app.kubernetes.io/name: "netbox"
-            k8s:io.kubernetes.pod.namespace: "netbox"
-        - matchLabels:
-            k8s:app.kubernetes.io/name: "mcl-playground-api"
-            k8s:io.kubernetes.pod.namespace: "mcl-website"
-        - matchLabels:
-            k8s:app.kubernetes.io/name: "mcl-website"
-            k8s:io.kubernetes.pod.namespace: "mcl-website"
-        - matchLabels:
-            k8s:app.kubernetes.io/name: "oekaki-dengon-game-back"
-            k8s:io.kubernetes.pod.namespace: "oekaki-dengon-game"
-        - matchLabels:
-            k8s:app.kubernetes.io/name: "pomerium"
-            k8s:io.kubernetes.pod.namespace: "pomerium"
-        - matchLabels:
-            k8s:app.kubernetes.io/name: "stalwart"
-            k8s:io.kubernetes.pod.namespace: "stalwart"
-        - matchLabels:
-            k8s:app.kubernetes.io/name: "zitadel"
-            k8s:io.kubernetes.pod.namespace: "zitadel"
-        - matchLabels:
-            k8s:app.kubernetes.io/name: "visual-regression-tracker-api"
-            k8s:io.kubernetes.pod.namespace: "visual-regression-tracker"
-        - matchLabels:
-            k8s:app.kubernetes.io/name: "visual-regression-tracker-migration"
-            k8s:io.kubernetes.pod.namespace: "visual-regression-tracker"
-        - matchExpressions:
-            - key: "k8s:app.kubernetes.io/name"
-              operator: "In"
-              values:
-                - "picca-apiserver"
-                - "picca-download-worker"
-                - "picca-empty-trash-worker"
-                - "picca-index-commit-worker"
-                - "picca-image-processing-worker"
-                - "picca-library-notify-worker"
-                - "picca-outbox-worker"
-                - "picca-processing-reconciler"
-                - "picca-stack-timeline-worker"
-                - "picca-storage-reconciler"
-                - "picca-video-processing-worker"
-                - "picca-dev-apiserver"
-                - "picca-dev-download-worker"
-                - "picca-dev-empty-trash-worker"
-                - "picca-dev-image-processing-worker"
-                - "picca-dev-index-commit-worker"
-                - "picca-dev-library-notify-worker"
-                - "picca-dev-outbox-worker"
-                - "picca-dev-processing-reconciler"
-                - "picca-dev-stack-timeline-worker"
-                - "picca-dev-storage-reconciler"
-                - "picca-dev-video-processing-worker"
-            - key: "k8s:io.kubernetes.pod.namespace"
-              operator: "In"
-              values:
-                - "picca"
-                - "picca-dev"
-      toPorts:
-        - ports:
-            - port: "5432"
-              protocol: "TCP"
-    - fromCIDR:
-        - "100.64.0.0/10"
-        - "192.168.0.1/32"
-      toPorts:
-        - ports:
-            - port: "5432"
-              protocol: "TCP"
-    - fromEndpoints:
-        - matchLabels:
-            k8s:cnpg.io/cluster: "postgresql-default"
-            k8s:io.kubernetes.pod.namespace: "databases"
-      toPorts:
-        - ports:
-            - port: "5432"
-              protocol: "TCP"
-    - fromEndpoints:
-        - matchLabels:
-            k8s:app.kubernetes.io/name: "cloudnative-pg"
-            k8s:io.kubernetes.pod.namespace: "cloudnative-pg"
-      toPorts:
-        - ports:
-            - port: "8000"
-              protocol: "TCP"
-    - fromEndpoints:
-        - matchLabels:
-            k8s:app.kubernetes.io/instance: "opentelemetry-collector.prometheus"
-            k8s:app.kubernetes.io/name: "prometheus-collector"
-            k8s:io.kubernetes.pod.namespace: "opentelemetry-collector"
-      toPorts:
-        - ports:
-            - port: "9187"
-              protocol: "TCP"
-    - fromEntities:
-        - "host"
-      toPorts:
-        - ports:
-            - port: "8000"
-              protocol: "TCP"

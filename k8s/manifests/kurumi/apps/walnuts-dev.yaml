@@ -54,7 +54,7 @@ spec:
               value: "G-NB6F68ZQ9P"
             - name: "OTEL_EXPORTER_OTLP_ENDPOINT"
               value: "http://default-collector.opentelemetry-collector.svc.cluster.local:4317"
-          image: "ghcr.io/walnuts1018/walnuts.dev:ae86c04b495b7ce251558a31fa17103453857b0c-746@sha256:9820bb0edfc6e814aaf6a20bd2bcccd8a7c1c960086fe2ace85d17ec279fb724"
+          image: "ghcr.io/walnuts1018/walnuts.dev:7eddc9a9695dcc25f434d4ba7e1f6c1083071e28-747@sha256:9e8c08bf5808e679755514587d0b0a1fb3d20f9975bf988837524382df59caab"
           imagePullPolicy: "IfNotPresent"
           livenessProbe:
             httpGet:
@@ -100,71 +100,6 @@ spec:
         - name: "next-cache"
           emptyDir: {}
 ---
-apiVersion: "keda.sh/v1alpha1"
-kind: "ScaledObject"
-metadata:
-  name: "walnuts-dev"
-  namespace: "walnuts-dev"
-  labels:
-    app: "walnuts-dev"
-    app.kubernetes.io/name: "walnuts-dev"
-spec:
-  maxReplicaCount: 5
-  minReplicaCount: 2
-  scaleTargetRef:
-    apiVersion: "apps/v1"
-    kind: "Deployment"
-    name: "walnuts-dev"
-  triggers:
-    - metadata:
-        metricName: "envoy_cluster_upstream_rq_total_walnuts_dev"
-        query: "sum(rate(envoy_cluster_upstream_rq_total{envoy_cluster_name=\"httproute/walnuts-dev/walnuts-dev/rule/0\",envoy_response_code=~\"2..|5..\"}[2m]))"
-        serverAddress: "http://victoria-metrics-victoria-metrics-cluster-vmselect.victoria-metrics.svc.cluster.local:8481/select/0/prometheus"
-        threshold: "10"
-      type: "prometheus"
----
-apiVersion: "policy/v1"
-kind: "PodDisruptionBudget"
-metadata:
-  name: "walnuts-dev"
-  namespace: "walnuts-dev"
-  labels:
-    app: "walnuts-dev"
-    app.kubernetes.io/name: "walnuts-dev"
-spec:
-  minAvailable: 1
-  selector:
-    matchLabels:
-      app: "walnuts-dev"
-      app.kubernetes.io/name: "walnuts-dev"
----
-apiVersion: "autoscaling.k8s.io/v1"
-kind: "VerticalPodAutoscaler"
-metadata:
-  name: "walnuts-dev"
-  namespace: "walnuts-dev"
-  labels:
-    app: "walnuts-dev"
-    app.kubernetes.io/name: "walnuts-dev"
-spec:
-  resourcePolicy:
-    containerPolicies:
-      - containerName: "walnuts-dev"
-        controlledResources:
-          - "memory"
-        maxAllowed:
-          cpu: "500m"
-          memory: "1Gi"
-        minAllowed:
-          cpu: "100m"
-          memory: "128Mi"
-  targetRef:
-    apiVersion: "apps/v1"
-    kind: "Deployment"
-    name: "walnuts-dev"
-  updatePolicy:
-    updateMode: "Auto"
----
 apiVersion: "gateway.networking.k8s.io/v1"
 kind: "HTTPRoute"
 metadata:
@@ -209,6 +144,32 @@ spec:
         - path:
             type: "PathPrefix"
             value: "/"
+---
+apiVersion: "networking.k8s.io/v1"
+kind: "NetworkPolicy"
+metadata:
+  name: "walnuts-dev-ingress"
+  namespace: "walnuts-dev"
+spec:
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "envoy-gateway-system"
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: "proxy"
+              app.kubernetes.io/managed-by: "envoy-gateway"
+              app.kubernetes.io/name: "envoy"
+      ports:
+        - port: 3000
+          protocol: "TCP"
+  podSelector:
+    matchLabels:
+      app: "walnuts-dev"
+      app.kubernetes.io/name: "walnuts-dev"
+  policyTypes:
+    - "Ingress"
 ---
 apiVersion: "networking.k8s.io/v1"
 kind: "NetworkPolicy"
@@ -280,31 +241,43 @@ spec:
   policyTypes:
     - "Egress"
 ---
-apiVersion: "networking.k8s.io/v1"
-kind: "NetworkPolicy"
+apiVersion: "policy/v1"
+kind: "PodDisruptionBudget"
 metadata:
-  name: "walnuts-dev-ingress"
+  name: "walnuts-dev"
   namespace: "walnuts-dev"
+  labels:
+    app: "walnuts-dev"
+    app.kubernetes.io/name: "walnuts-dev"
 spec:
-  ingress:
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: "envoy-gateway-system"
-          podSelector:
-            matchLabels:
-              app.kubernetes.io/component: "proxy"
-              app.kubernetes.io/managed-by: "envoy-gateway"
-              app.kubernetes.io/name: "envoy"
-      ports:
-        - port: 3000
-          protocol: "TCP"
-  podSelector:
+  minAvailable: 1
+  selector:
     matchLabels:
       app: "walnuts-dev"
       app.kubernetes.io/name: "walnuts-dev"
-  policyTypes:
-    - "Ingress"
+---
+apiVersion: "keda.sh/v1alpha1"
+kind: "ScaledObject"
+metadata:
+  name: "walnuts-dev"
+  namespace: "walnuts-dev"
+  labels:
+    app: "walnuts-dev"
+    app.kubernetes.io/name: "walnuts-dev"
+spec:
+  maxReplicaCount: 5
+  minReplicaCount: 2
+  scaleTargetRef:
+    apiVersion: "apps/v1"
+    kind: "Deployment"
+    name: "walnuts-dev"
+  triggers:
+    - metadata:
+        metricName: "envoy_cluster_upstream_rq_total_walnuts_dev"
+        query: "sum(rate(envoy_cluster_upstream_rq_total{envoy_cluster_name=\"httproute/walnuts-dev/walnuts-dev/rule/0\",envoy_response_code=~\"2..|5..\"}[2m]))"
+        serverAddress: "http://victoria-metrics-victoria-metrics-cluster-vmselect.victoria-metrics.svc.cluster.local:8481/select/0/prometheus"
+        threshold: "10"
+      type: "prometheus"
 ---
 apiVersion: "v1"
 kind: "Service"
@@ -323,3 +296,30 @@ spec:
     app: "walnuts-dev"
     app.kubernetes.io/name: "walnuts-dev"
   type: "ClusterIP"
+---
+apiVersion: "autoscaling.k8s.io/v1"
+kind: "VerticalPodAutoscaler"
+metadata:
+  name: "walnuts-dev"
+  namespace: "walnuts-dev"
+  labels:
+    app: "walnuts-dev"
+    app.kubernetes.io/name: "walnuts-dev"
+spec:
+  resourcePolicy:
+    containerPolicies:
+      - containerName: "walnuts-dev"
+        controlledResources:
+          - "memory"
+        maxAllowed:
+          cpu: "500m"
+          memory: "1Gi"
+        minAllowed:
+          cpu: "100m"
+          memory: "128Mi"
+  targetRef:
+    apiVersion: "apps/v1"
+    kind: "Deployment"
+    name: "walnuts-dev"
+  updatePolicy:
+    updateMode: "Auto"

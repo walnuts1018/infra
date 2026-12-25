@@ -1,91 +1,3 @@
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
-metadata:
-  name: "scylla-cluster-local-serving-ca"
-  namespace: "prfexample"
-spec:
-  dataFrom:
-    - extract:
-        key: "scylla-cluster-local-serving-ca"
-  refreshInterval: "1h"
-  secretStoreRef:
-    kind: "SecretStore"
-    name: "scylla-client-cert"
-  target:
-    name: "scylla-cluster-local-serving-ca"
----
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
-metadata:
-  name: "scylla-cluster-local-client-ca"
-  namespace: "prfexample"
-spec:
-  dataFrom:
-    - extract:
-        key: "scylla-cluster-local-client-ca"
-  refreshInterval: "1h"
-  secretStoreRef:
-    kind: "SecretStore"
-    name: "scylla-client-cert"
-  target:
-    name: "scylla-cluster-local-client-ca"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "Role"
-metadata:
-  name: "prfexample-read-scylla-client-cert"
-  namespace: "databases"
-rules:
-  - apiGroups:
-      - ""
-    resourceNames:
-      - "scylla-cluster-local-client-ca"
-      - "scylla-cluster-local-serving-ca"
-    resources:
-      - "secrets"
-    verbs:
-      - "get"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "RoleBinding"
-metadata:
-  name: "prfexample-read-scylla-client-cert"
-  namespace: "databases"
-roleRef:
-  kind: "Role"
-  name: "prfexample-read-scylla-client-cert"
-  apiGroup: "rbac.authorization.k8s.io"
-subjects:
-  - kind: "ServiceAccount"
-    name: "prfexample-scylla-secret-reader"
-    namespace: "prfexample"
----
-apiVersion: "v1"
-kind: "ServiceAccount"
-metadata:
-  name: "prfexample-scylla-secret-reader"
-  namespace: "prfexample"
----
-apiVersion: "external-secrets.io/v1"
-kind: "SecretStore"
-metadata:
-  name: "scylla-client-cert"
-  namespace: "prfexample"
-spec:
-  provider:
-    kubernetes:
-      auth:
-        serviceAccount:
-          name: "prfexample-scylla-secret-reader"
-          namespace: "prfexample"
-      remoteNamespace: "databases"
-      server:
-        caProvider:
-          name: "kube-root-ca.crt"
-          key: "ca.crt"
-          type: "ConfigMap"
-        url: "https://kubernetes.default.svc"
----
 apiVersion: "apps/v1"
 kind: "Deployment"
 metadata:
@@ -201,6 +113,23 @@ spec:
                 path: "tls.key"
             secretName: "scylla-cluster-local-client-ca"
 ---
+apiVersion: "gateway.networking.k8s.io/v1"
+kind: "HTTPRoute"
+metadata:
+  name: "prfexample"
+  namespace: "prfexample"
+spec:
+  hostnames:
+    - "prfexample.walnuts.dev"
+  parentRefs:
+    - name: "envoy-gateway"
+      namespace: "envoy-gateway-system"
+  rules:
+    - backendRefs:
+        - name: "keda-add-ons-http-interceptor-proxy"
+          namespace: "keda"
+          port: 8080
+---
 apiVersion: "external-secrets.io/v1"
 kind: "ExternalSecret"
 metadata:
@@ -225,76 +154,6 @@ spec:
         property: "prfexample"
       secretKey: "scylladb_password"
 ---
-apiVersion: "keda.sh/v1alpha1"
-kind: "ScaledObject"
-metadata:
-  name: "prfexample"
-  namespace: "prfexample"
-  labels:
-    app: "prfexample"
-    app.kubernetes.io/name: "prfexample"
-spec:
-  cooldownPeriod: 300
-  maxReplicaCount: 2
-  minReplicaCount: 0
-  scaleTargetRef:
-    apiVersion: "apps/v1"
-    kind: "Deployment"
-    name: "prfexample"
-  triggers:
-    - metadata:
-        interceptorRoute: "prfexample"
-        scalerAddress: "keda-add-ons-http-external-scaler.keda:9090"
-      type: "external-push"
-    - metadata:
-        value: "95"
-      metricType: "Utilization"
-      type: "cpu"
----
-apiVersion: "autoscaling.k8s.io/v1"
-kind: "VerticalPodAutoscaler"
-metadata:
-  name: "prfexample"
-  namespace: "prfexample"
-  labels:
-    app: "prfexample"
-    app.kubernetes.io/name: "prfexample"
-spec:
-  resourcePolicy:
-    containerPolicies:
-      - containerName: "apiserver"
-        controlledResources:
-          - "memory"
-        maxAllowed:
-          cpu: "500m"
-          memory: "256Mi"
-        minAllowed:
-          cpu: "1m"
-          memory: "10Mi"
-  targetRef:
-    apiVersion: "apps/v1"
-    kind: "Deployment"
-    name: "prfexample"
-  updatePolicy:
-    updateMode: "Auto"
----
-apiVersion: "gateway.networking.k8s.io/v1"
-kind: "HTTPRoute"
-metadata:
-  name: "prfexample"
-  namespace: "prfexample"
-spec:
-  hostnames:
-    - "prfexample.walnuts.dev"
-  parentRefs:
-    - name: "envoy-gateway"
-      namespace: "envoy-gateway-system"
-  rules:
-    - backendRefs:
-        - name: "keda-add-ons-http-interceptor-proxy"
-          namespace: "keda"
-          port: 8080
----
 apiVersion: "http.keda.sh/v1beta1"
 kind: "InterceptorRoute"
 metadata:
@@ -310,6 +169,33 @@ spec:
   target:
     port: 8080
     service: "prfexample"
+---
+apiVersion: "networking.k8s.io/v1"
+kind: "NetworkPolicy"
+metadata:
+  name: "prfexample-ingress"
+  namespace: "prfexample"
+spec:
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "keda"
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: "interceptor"
+              app.kubernetes.io/instance: "keda-http-addon"
+              app.kubernetes.io/name: "http-add-on"
+              app.kubernetes.io/part-of: "keda-add-ons-http"
+      ports:
+        - port: 8080
+          protocol: "TCP"
+  podSelector:
+    matchLabels:
+      app: "prfexample"
+      app.kubernetes.io/name: "prfexample"
+  policyTypes:
+    - "Ingress"
 ---
 apiVersion: "networking.k8s.io/v1"
 kind: "NetworkPolicy"
@@ -391,32 +277,119 @@ spec:
   policyTypes:
     - "Egress"
 ---
-apiVersion: "networking.k8s.io/v1"
-kind: "NetworkPolicy"
+apiVersion: "keda.sh/v1alpha1"
+kind: "ScaledObject"
 metadata:
-  name: "prfexample-ingress"
+  name: "prfexample"
+  namespace: "prfexample"
+  labels:
+    app: "prfexample"
+    app.kubernetes.io/name: "prfexample"
+spec:
+  cooldownPeriod: 300
+  maxReplicaCount: 2
+  minReplicaCount: 0
+  scaleTargetRef:
+    apiVersion: "apps/v1"
+    kind: "Deployment"
+    name: "prfexample"
+  triggers:
+    - metadata:
+        interceptorRoute: "prfexample"
+        scalerAddress: "keda-add-ons-http-external-scaler.keda:9090"
+      type: "external-push"
+    - metadata:
+        value: "95"
+      metricType: "Utilization"
+      type: "cpu"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "scylla-cluster-local-serving-ca"
   namespace: "prfexample"
 spec:
-  ingress:
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: "keda"
-          podSelector:
-            matchLabels:
-              app.kubernetes.io/component: "interceptor"
-              app.kubernetes.io/instance: "keda-http-addon"
-              app.kubernetes.io/name: "http-add-on"
-              app.kubernetes.io/part-of: "keda-add-ons-http"
-      ports:
-        - port: 8080
-          protocol: "TCP"
-  podSelector:
-    matchLabels:
-      app: "prfexample"
-      app.kubernetes.io/name: "prfexample"
-  policyTypes:
-    - "Ingress"
+  dataFrom:
+    - extract:
+        key: "scylla-cluster-local-serving-ca"
+  refreshInterval: "1h"
+  secretStoreRef:
+    kind: "SecretStore"
+    name: "scylla-client-cert"
+  target:
+    name: "scylla-cluster-local-serving-ca"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "scylla-cluster-local-client-ca"
+  namespace: "prfexample"
+spec:
+  dataFrom:
+    - extract:
+        key: "scylla-cluster-local-client-ca"
+  refreshInterval: "1h"
+  secretStoreRef:
+    kind: "SecretStore"
+    name: "scylla-client-cert"
+  target:
+    name: "scylla-cluster-local-client-ca"
+---
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "Role"
+metadata:
+  name: "prfexample-read-scylla-client-cert"
+  namespace: "databases"
+rules:
+  - apiGroups:
+      - ""
+    resourceNames:
+      - "scylla-cluster-local-client-ca"
+      - "scylla-cluster-local-serving-ca"
+    resources:
+      - "secrets"
+    verbs:
+      - "get"
+---
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "RoleBinding"
+metadata:
+  name: "prfexample-read-scylla-client-cert"
+  namespace: "databases"
+roleRef:
+  kind: "Role"
+  name: "prfexample-read-scylla-client-cert"
+  apiGroup: "rbac.authorization.k8s.io"
+subjects:
+  - kind: "ServiceAccount"
+    name: "prfexample-scylla-secret-reader"
+    namespace: "prfexample"
+---
+apiVersion: "v1"
+kind: "ServiceAccount"
+metadata:
+  name: "prfexample-scylla-secret-reader"
+  namespace: "prfexample"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "SecretStore"
+metadata:
+  name: "scylla-client-cert"
+  namespace: "prfexample"
+spec:
+  provider:
+    kubernetes:
+      auth:
+        serviceAccount:
+          name: "prfexample-scylla-secret-reader"
+          namespace: "prfexample"
+      remoteNamespace: "databases"
+      server:
+        caProvider:
+          name: "kube-root-ca.crt"
+          key: "ca.crt"
+          type: "ConfigMap"
+        url: "https://kubernetes.default.svc"
 ---
 apiVersion: "v1"
 kind: "Service"
@@ -435,6 +408,33 @@ spec:
     app: "prfexample"
     app.kubernetes.io/name: "prfexample"
   type: "ClusterIP"
+---
+apiVersion: "autoscaling.k8s.io/v1"
+kind: "VerticalPodAutoscaler"
+metadata:
+  name: "prfexample"
+  namespace: "prfexample"
+  labels:
+    app: "prfexample"
+    app.kubernetes.io/name: "prfexample"
+spec:
+  resourcePolicy:
+    containerPolicies:
+      - containerName: "apiserver"
+        controlledResources:
+          - "memory"
+        maxAllowed:
+          cpu: "500m"
+          memory: "256Mi"
+        minAllowed:
+          cpu: "1m"
+          memory: "10Mi"
+  targetRef:
+    apiVersion: "apps/v1"
+    kind: "Deployment"
+    name: "prfexample"
+  updatePolicy:
+    updateMode: "Auto"
 ---
 apiVersion: "gateway.networking.k8s.io/v1beta1"
 kind: "ReferenceGrant"

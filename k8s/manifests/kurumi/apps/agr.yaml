@@ -1,3 +1,206 @@
+apiVersion: "cilium.io/v2"
+kind: "CiliumClusterwideNetworkPolicy"
+metadata:
+  name: "agr-valkey"
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:valkey.io/cluster: "agr-valkey"
+      k8s:io.kubernetes.pod.namespace: "agr"
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: "agr"
+      toPorts:
+        - ports:
+            - port: "6379"
+              protocol: "TCP"
+            - port: "16379"
+              protocol: "TCP"
+    - fromEndpoints:
+        - matchLabels:
+            k8s:app.kubernetes.io/name: "agr-agent"
+            k8s:io.kubernetes.pod.namespace: "agr"
+        - matchLabels:
+            k8s:app.kubernetes.io/name: "agr-server"
+            k8s:io.kubernetes.pod.namespace: "agr"
+      toPorts:
+        - ports:
+            - port: "6379"
+              protocol: "TCP"
+---
+apiVersion: "cilium.io/v2"
+kind: "CiliumNetworkPolicy"
+metadata:
+  name: "agr-server-apiserver-egress"
+  namespace: "agr"
+spec:
+  egress:
+    - toEntities:
+        - "kube-apiserver"
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: "TCP"
+            - port: "6443"
+              protocol: "TCP"
+  endpointSelector:
+    matchLabels:
+      k8s:app.kubernetes.io/name: "agr-server"
+---
+apiVersion: "cilium.io/v2"
+kind: "CiliumNetworkPolicy"
+metadata:
+  name: "agr-workflow-apiserver-egress"
+  namespace: "agr"
+spec:
+  egress:
+    - toEntities:
+        - "kube-apiserver"
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: "TCP"
+            - port: "6443"
+              protocol: "TCP"
+  endpointSelector:
+    matchLabels:
+      k8s:app.kubernetes.io/name: "agr-workflow"
+---
+apiVersion: "argoproj.io/v1alpha1"
+kind: "CronWorkflow"
+metadata:
+  labels:
+    workflows.argoproj.io/archive-strategy: "always"
+  name: "agr-gc"
+  namespace: "agr"
+spec:
+  concurrencyPolicy: "Forbid"
+  failedJobsHistoryLimit: 10
+  schedules:
+    - "0 4 * * *"
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 3
+  suspend: false
+  timezone: "Asia/Tokyo"
+  workflowSpec:
+    activeDeadlineSeconds: 7200
+    entrypoint: "gc"
+    executor:
+      serviceAccountName: "agr-workflow-executor"
+    imagePullSecrets:
+      - name: "ghcr-login-secret"
+    podGC:
+      strategy: "OnWorkflowCompletion"
+    podMetadata:
+      labels:
+        app: "agr-workflow"
+        app.kubernetes.io/name: "agr-workflow"
+    serviceAccountName: "agr-gc"
+    templates:
+      - container:
+          args:
+            - "--retention-days"
+            - "15"
+          command:
+            - "/app/.venv/bin/agr-gc-execute"
+          env:
+            - name: "AWS_ENDPOINT_URL_S3"
+              value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
+            - name: "AWS_ENDPOINT_URL_STS"
+              value: "https://seaweedfs.local.walnuts.dev"
+            - name: "AWS_ROLE_ARN"
+              value: "arn:aws:iam::role/agr-gc"
+            - name: "AWS_WEB_IDENTITY_TOKEN_FILE"
+              value: "/var/run/secrets/sts.seaweedfs.com/serviceaccount/token"
+            - name: "AWS_REGION"
+              value: "us-east-1"
+            - name: "WORKER_S3_BUCKET"
+              value: "agr-ai"
+            - name: "WORKER_S3_PREFIX"
+              value: "worker-runs"
+            - name: "WORKER_CONTROLLER_ID"
+              value: "agr-gc"
+            - name: "AGR_WORKFLOW_UID"
+              value: "{{workflow.uid}}"
+            - name: "WORKER_S3_ENDPOINT"
+              value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
+            - name: "AGR_GC_RETENTION_DAYS"
+              value: "15"
+            - name: "SERVICE_ENDPOINT"
+              value: "http://agr-server.agr.svc.cluster.local:8080"
+            - name: "SERVICE_GATEWAY_TOKEN"
+              valueFrom:
+                secretKeyRef:
+                  key: "SERVICE_GATEWAY_TOKEN"
+                  name: "agr-learning-token"
+          image: "ghcr.io/walnuts1018/agr-training:0.1.163@sha256:b2a23a7ab2de53523311745f156d38032599fbd7428d110679ba0c904b705106"
+          resources:
+            limits:
+              cpu: "500m"
+              ephemeral-storage: "1Gi"
+              memory: "1280Mi"
+            requests:
+              cpu: "250m"
+              ephemeral-storage: "128Mi"
+              memory: "640Mi"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - "ALL"
+            readOnlyRootFilesystem: true
+            runAsGroup: 10001
+            runAsNonRoot: true
+            runAsUser: 10001
+          volumeMounts:
+            - mountPath: "/var/run/secrets/sts.seaweedfs.com/serviceaccount"
+              name: "sts-token"
+              readOnly: true
+            - mountPath: "/tmp"
+              name: "tmp"
+        name: "gc"
+        podSpecPatch: "{\"imagePullSecrets\":[{\"name\":\"ghcr-login-secret\"}],\"nodeSelector\":{\"feature.node.kubernetes.io/cpu-cpuid.AVX2\":\"true\",\"feature.node.kubernetes.io/cpu-cpuid.FMA3\":\"true\"},\"priorityClassName\":\"default\",\"securityContext\":{\"runAsGroup\":10001,\"runAsNonRoot\":true,\"runAsUser\":10001,\"seccompProfile\":{\"type\":\"RuntimeDefault\"}},\"topologySpreadConstraints\":[{\"labelSelector\":{\"matchLabels\":{\"app.kubernetes.io/name\":\"agr-workflow\"}},\"maxSkew\":1,\"topologyKey\":\"kubernetes.io/hostname\",\"whenUnsatisfiable\":\"ScheduleAnyway\"}]}"
+        volumes:
+          - name: "sts-token"
+            projected:
+              sources:
+                - serviceAccountToken:
+                    audience: "sts.seaweedfs.com"
+                    expirationSeconds: 3600
+                    path: "token"
+          - emptyDir:
+              sizeLimit: "1Gi"
+            name: "tmp"
+    ttlStrategy:
+      secondsAfterCompletion: 604800
+---
+apiVersion: "argoproj.io/v1alpha1"
+kind: "CronWorkflow"
+metadata:
+  labels:
+    workflows.argoproj.io/archive-strategy: "always"
+  name: "agr-training"
+  namespace: "agr"
+spec:
+  concurrencyPolicy: "Forbid"
+  failedJobsHistoryLimit: 10
+  schedules:
+    - "0 * * * *"
+  startingDeadlineSeconds: 120
+  successfulJobsHistoryLimit: 3
+  suspend: false
+  timezone: "Asia/Tokyo"
+  workflowSpec:
+    arguments:
+      parameters:
+        - name: "trigger"
+          value: "cron"
+        - name: "retry-generation-id"
+          value: ""
+    workflowTemplateRef:
+      name: "agr-learning"
+---
 apiVersion: "valkey.io/v1alpha1"
 kind: "ValkeyCluster"
 metadata:
@@ -37,6 +240,372 @@ spec:
             name: "agr-valkey-credential"
             keys:
               - "valkey_password"
+---
+apiVersion: "apps/v1"
+kind: "Deployment"
+metadata:
+  labels:
+    app: "agr-agent"
+    app.kubernetes.io/name: "agr-agent"
+  name: "agr-agent"
+  namespace: "agr"
+spec:
+  revisionHistoryLimit: 2
+  selector:
+    matchLabels:
+      app: "agr-agent"
+      app.kubernetes.io/name: "agr-agent"
+  template:
+    metadata:
+      labels:
+        app: "agr-agent"
+        app.kubernetes.io/name: "agr-agent"
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - command:
+            - "/usr/local/bin/agr-agent"
+          env:
+            - name: "AGENT_LISTEN_ADDR"
+              value: "0.0.0.0:8080"
+            - name: "AGENT_HEALTH_ADDR"
+              value: "0.0.0.0:8081"
+            - name: "AGR_LEARNING_JOB_IDENTITIES"
+              value: "agr-planner,agr-actor,agr-dataset,agr-trainer,agr-validator,agr-evaluator,agr-verify"
+            - name: "AGR_POLICY_MODEL_S3_URI"
+              value: "s3://agr-ai/worker-runs/models/active.json"
+            - name: "AGR_ANALYSIS_REQUESTS_PER_MINUTE"
+              value: "6000"
+            - name: "WORKER_S3_BUCKET"
+              value: "agr-ai"
+            - name: "AWS_ENDPOINT_URL_S3"
+              value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
+            - name: "AWS_ENDPOINT_URL_STS"
+              value: "https://seaweedfs.local.walnuts.dev"
+            - name: "AWS_REGION"
+              value: "us-east-1"
+            - name: "AWS_ROLE_ARN"
+              value: "arn:aws:iam::role/agr-app-service"
+            - name: "AWS_WEB_IDENTITY_TOKEN_FILE"
+              value: "/projected/sts.seaweedfs.com/serviceaccount/token"
+            - name: "RUST_BACKTRACE"
+              value: "1"
+            - name: "OTEL_EXPORTER_OTLP_ENDPOINT"
+              value: "http://default-collector.opentelemetry-collector.svc.cluster.local:4318"
+          envFrom:
+            - secretRef:
+                name: "agr"
+            - secretRef:
+                name: "agr-valkey-credential"
+          image: "ghcr.io/walnuts1018/agr-server:0.1.162@sha256:b6958e32b4dcb689e68c7e8a5596637f1738e6a31c8a2eb209ea91e4e92e1bb4"
+          imagePullPolicy: "IfNotPresent"
+          livenessProbe:
+            httpGet:
+              path: "/livez"
+              port: "health"
+            periodSeconds: 20
+            timeoutSeconds: 2
+          name: "app-agent"
+          ports:
+            - containerPort: 8080
+              name: "grpc-web"
+              protocol: "TCP"
+            - containerPort: 8081
+              name: "health"
+              protocol: "TCP"
+          readinessProbe:
+            httpGet:
+              path: "/readyz"
+              port: "health"
+            periodSeconds: 10
+            timeoutSeconds: 3
+          resources:
+            limits:
+              cpu: "50m"
+              memory: "256Mi"
+            requests:
+              cpu: "10m"
+              memory: "96Mi"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              add:
+                - "NET_BIND_SERVICE"
+              drop:
+                - "ALL"
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            seccompProfile:
+              type: "RuntimeDefault"
+          startupProbe:
+            failureThreshold: 60
+            httpGet:
+              path: "/livez"
+              port: "health"
+            periodSeconds: 5
+            timeoutSeconds: 2
+          volumeMounts:
+            - mountPath: "/tmp"
+              name: "tmp"
+            - mountPath: "/projected/sts.seaweedfs.com/serviceaccount"
+              name: "seaweedfs-sts-token"
+              readOnly: true
+      imagePullSecrets:
+        - name: "ghcr-login-secret"
+      nodeSelector:
+        feature.node.kubernetes.io/cpu-cpuid.AVX2: "true"
+        feature.node.kubernetes.io/cpu-cpuid.FMA3: "true"
+      securityContext:
+        fsGroup: 65532
+        runAsGroup: 65532
+        runAsUser: 65532
+        seccompProfile:
+          type: "RuntimeDefault"
+      serviceAccountName: "agr-app-service"
+      volumes:
+        - emptyDir: {}
+          name: "tmp"
+        - name: "seaweedfs-sts-token"
+          projected:
+            sources:
+              - serviceAccountToken:
+                  audience: "sts.seaweedfs.com"
+                  expirationSeconds: 3600
+                  path: "token"
+---
+apiVersion: "apps/v1"
+kind: "Deployment"
+metadata:
+  labels:
+    app: "agr-server"
+    app.kubernetes.io/name: "agr-server"
+  name: "agr-server"
+  namespace: "agr"
+spec:
+  revisionHistoryLimit: 2
+  selector:
+    matchLabels:
+      app: "agr-server"
+      app.kubernetes.io/name: "agr-server"
+  template:
+    metadata:
+      labels:
+        app: "agr-server"
+        app.kubernetes.io/name: "agr-server"
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - env:
+            - name: "SERVICE_LISTEN_ADDR"
+              value: "0.0.0.0:8080"
+            - name: "SERVICE_HEALTH_ADDR"
+              value: "0.0.0.0:8081"
+            - name: "AGR_LEARNING_JOB_IDENTITIES"
+              value: "agr-planner,agr-actor,agr-dataset,agr-trainer,agr-validator,agr-evaluator,agr-promoter,agr-verify"
+            - name: "AGR_LEARNING_ADMIN_IDENTITIES"
+              valueFrom:
+                secretKeyRef:
+                  key: "AGR_LEARNING_ADMIN_IDENTITIES"
+                  name: "agr-learning-admin-credential"
+            - name: "AGR_LEARNING_ADMIN_GATEWAY_TOKEN"
+              valueFrom:
+                secretKeyRef:
+                  key: "AGR_LEARNING_ADMIN_GATEWAY_TOKEN"
+                  name: "agr-learning-admin-credential"
+            - name: "AGR_AGENT_ENDPOINT"
+              value: "http://agr-agent.agr.svc.cluster.local:8080"
+            - name: "AGR_AGENT_GATEWAY_TOKEN"
+              valueFrom:
+                secretKeyRef:
+                  key: "SERVICE_GATEWAY_TOKEN"
+                  name: "agr"
+            - name: "AGR_POLICY_MODEL_S3_URI"
+              value: "s3://agr-ai/worker-runs/models/active.json"
+            - name: "AGR_ANALYSIS_REQUESTS_PER_MINUTE"
+              value: "6000"
+            - name: "WORKER_S3_BUCKET"
+              value: "agr-ai"
+            - name: "AWS_ENDPOINT_URL_S3"
+              value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
+            - name: "AWS_ENDPOINT_URL_STS"
+              value: "https://seaweedfs.local.walnuts.dev"
+            - name: "AWS_REGION"
+              value: "us-east-1"
+            - name: "AWS_ROLE_ARN"
+              value: "arn:aws:iam::role/agr-app-service"
+            - name: "AWS_WEB_IDENTITY_TOKEN_FILE"
+              value: "/projected/sts.seaweedfs.com/serviceaccount/token"
+            - name: "AGR_RPC_HANDLER_TIMEOUT_SECONDS"
+              value: "600"
+            - name: "RUST_BACKTRACE"
+              value: "1"
+            - name: "OTEL_EXPORTER_OTLP_ENDPOINT"
+              value: "http://default-collector.opentelemetry-collector.svc.cluster.local:4318"
+          envFrom:
+            - secretRef:
+                name: "agr"
+            - secretRef:
+                name: "agr-valkey-credential"
+          image: "ghcr.io/walnuts1018/agr-server:0.1.162@sha256:b6958e32b4dcb689e68c7e8a5596637f1738e6a31c8a2eb209ea91e4e92e1bb4"
+          imagePullPolicy: "IfNotPresent"
+          name: "app-service"
+          ports:
+            - containerPort: 8080
+              name: "grpc-web"
+              protocol: "TCP"
+            - containerPort: 8081
+              name: "health"
+              protocol: "TCP"
+          resources:
+            limits:
+              cpu: "200m"
+              memory: "2Gi"
+            requests:
+              cpu: "50m"
+              memory: "1Gi"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              add:
+                - "NET_BIND_SERVICE"
+              drop:
+                - "ALL"
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            seccompProfile:
+              type: "RuntimeDefault"
+          startupProbe:
+            failureThreshold: 60
+            httpGet:
+              path: "/livez"
+              port: "health"
+            periodSeconds: 5
+            timeoutSeconds: 2
+          volumeMounts:
+            - mountPath: "/tmp"
+              name: "tmp"
+            - mountPath: "/projected/sts.seaweedfs.com/serviceaccount"
+              name: "seaweedfs-sts-token"
+              readOnly: true
+            - mountPath: "/var/run/secrets/kubernetes.io/serviceaccount"
+              name: "kubernetes-api-credentials"
+              readOnly: true
+      imagePullSecrets:
+        - name: "ghcr-login-secret"
+      nodeSelector:
+        feature.node.kubernetes.io/cpu-cpuid.AVX2: "true"
+        feature.node.kubernetes.io/cpu-cpuid.FMA3: "true"
+      securityContext:
+        fsGroup: 65532
+        runAsGroup: 65532
+        runAsUser: 65532
+        seccompProfile:
+          type: "RuntimeDefault"
+      serviceAccountName: "agr-app-service"
+      volumes:
+        - emptyDir: {}
+          name: "tmp"
+        - name: "kubernetes-api-credentials"
+          projected:
+            sources:
+              - serviceAccountToken:
+                  expirationSeconds: 3600
+                  path: "token"
+              - configMap:
+                  items:
+                    - key: "ca.crt"
+                      path: "ca.crt"
+                  name: "kube-root-ca.crt"
+              - downwardAPI:
+                  items:
+                    - fieldRef:
+                        fieldPath: "metadata.namespace"
+                      path: "namespace"
+        - name: "seaweedfs-sts-token"
+          projected:
+            sources:
+              - serviceAccountToken:
+                  audience: "sts.seaweedfs.com"
+                  expirationSeconds: 3600
+                  path: "token"
+---
+apiVersion: "apps/v1"
+kind: "Deployment"
+metadata:
+  labels:
+    app: "agr-web"
+    app.kubernetes.io/name: "agr-web"
+  name: "agr-web"
+  namespace: "agr"
+spec:
+  revisionHistoryLimit: 2
+  replicas: 1
+  selector:
+    matchLabels:
+      app: "agr-web"
+      app.kubernetes.io/name: "agr-web"
+  template:
+    metadata:
+      labels:
+        app: "agr-web"
+        app.kubernetes.io/name: "agr-web"
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - env:
+            - name: "NODE_ENV"
+              value: "production"
+            - name: "NEXT_TELEMETRY_DISABLED"
+              value: "1"
+          image: "ghcr.io/walnuts1018/agr-web:0.1.163@sha256:c6aa4df02d98e8ff33126eaa5c8b9fd7aca6558d5f8377504daa2094e0b07cf4"
+          imagePullPolicy: "IfNotPresent"
+          livenessProbe:
+            httpGet:
+              path: "/"
+              port: "http"
+            periodSeconds: 20
+            timeoutSeconds: 3
+          name: "web"
+          ports:
+            - containerPort: 3000
+              name: "http"
+              protocol: "TCP"
+          readinessProbe:
+            httpGet:
+              path: "/"
+              port: "http"
+            periodSeconds: 10
+            timeoutSeconds: 3
+          resources:
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+            requests:
+              cpu: "10m"
+              memory: "160Mi"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              add:
+                - "NET_BIND_SERVICE"
+              drop:
+                - "ALL"
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            seccompProfile:
+              type: "RuntimeDefault"
+          volumeMounts:
+            - mountPath: "/app/web/.next/cache"
+              name: "next-cache"
+      imagePullSecrets:
+        - name: "ghcr-login-secret"
+      securityContext:
+        fsGroup: 65532
+        runAsGroup: 65532
+        runAsUser: 65532
+      volumes:
+        - emptyDir: {}
+          name: "next-cache"
 ---
 apiVersion: "external-secrets.io/v1"
 kind: "ExternalSecret"
@@ -190,252 +759,61 @@ spec:
       engineVersion: "v2"
       type: "Opaque"
 ---
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "Role"
+apiVersion: "autoscaling/v2"
+kind: "HorizontalPodAutoscaler"
 metadata:
-  name: "agr-workflow-dashboard"
-  namespace: "agr"
-rules:
-  - apiGroups:
-      - "metrics.k8s.io"
-    resources:
-      - "pods"
-    verbs:
-      - "list"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "Role"
-metadata:
-  name: "agr-workflow-executor"
-  namespace: "agr"
-rules:
-  - apiGroups:
-      - "argoproj.io"
-    resources:
-      - "workflowtaskresults"
-    verbs:
-      - "create"
-      - "patch"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "Role"
-metadata:
-  name: "agr-workflow-management"
-  namespace: "agr"
-rules:
-  - apiGroups:
-      - "argoproj.io"
-    resources:
-      - "workflows"
-    verbs:
-      - "get"
-      - "list"
-      - "create"
-      - "patch"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "Role"
-metadata:
-  name: "agr-verify"
-  namespace: "agr"
-rules:
-  - apiGroups:
-      - ""
-    resources:
-      - "pods"
-    verbs:
-      - "list"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "RoleBinding"
-metadata:
-  name: "agr-workflow-dashboard"
-  namespace: "agr"
-roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "Role"
-  name: "agr-workflow-dashboard"
-subjects:
-  - kind: "ServiceAccount"
-    name: "agr-app-service"
-    namespace: "agr"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "RoleBinding"
-metadata:
-  name: "agr-workflow-executor"
-  namespace: "agr"
-roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "Role"
-  name: "agr-workflow-executor"
-subjects:
-  - kind: "ServiceAccount"
-    name: "agr-workflow-executor"
-    namespace: "agr"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "RoleBinding"
-metadata:
-  name: "agr-workflow-management"
-  namespace: "agr"
-roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "Role"
-  name: "agr-workflow-management"
-subjects:
-  - kind: "ServiceAccount"
-    name: "agr-app-service"
-    namespace: "agr"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "RoleBinding"
-metadata:
-  name: "agr-verify"
-  namespace: "agr"
-roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "Role"
-  name: "agr-verify"
-subjects:
-  - kind: "ServiceAccount"
-    name: "agr-verify"
-    namespace: "agr"
----
-apiVersion: "v1"
-kind: "ServiceAccount"
-automountServiceAccountToken: false
-metadata:
-  name: "agr-app-service"
-  namespace: "agr"
----
-apiVersion: "v1"
-kind: "ServiceAccount"
-automountServiceAccountToken: false
-metadata:
-  name: "agr-workflow-executor"
-  namespace: "agr"
----
-apiVersion: "v1"
-kind: "ServiceAccount"
-automountServiceAccountToken: true
-metadata:
-  name: "agr-workflow"
-  namespace: "agr"
----
-apiVersion: "v1"
-kind: "ServiceAccount"
-automountServiceAccountToken: false
-metadata:
-  name: "agr-planner"
-  namespace: "agr"
----
-apiVersion: "v1"
-kind: "ServiceAccount"
-automountServiceAccountToken: false
-metadata:
-  name: "agr-actor"
-  namespace: "agr"
----
-apiVersion: "v1"
-kind: "ServiceAccount"
-automountServiceAccountToken: false
-metadata:
-  name: "agr-dataset"
-  namespace: "agr"
----
-apiVersion: "v1"
-kind: "ServiceAccount"
-automountServiceAccountToken: false
-metadata:
-  name: "agr-trainer"
-  namespace: "agr"
----
-apiVersion: "v1"
-kind: "ServiceAccount"
-automountServiceAccountToken: false
-metadata:
-  name: "agr-validator"
-  namespace: "agr"
----
-apiVersion: "v1"
-kind: "ServiceAccount"
-automountServiceAccountToken: false
-metadata:
-  name: "agr-evaluator"
-  namespace: "agr"
----
-apiVersion: "v1"
-kind: "ServiceAccount"
-automountServiceAccountToken: false
-metadata:
-  name: "agr-promoter"
-  namespace: "agr"
----
-apiVersion: "v1"
-kind: "ServiceAccount"
-automountServiceAccountToken: false
-metadata:
-  name: "agr-verify"
-  namespace: "agr"
----
-apiVersion: "v1"
-kind: "ServiceAccount"
-automountServiceAccountToken: false
-metadata:
-  name: "agr-gc"
-  namespace: "agr"
----
-apiVersion: "cilium.io/v2"
-kind: "CiliumNetworkPolicy"
-metadata:
-  name: "agr-server-apiserver-egress"
+  labels:
+    app: "agr-agent"
+    app.kubernetes.io/name: "agr-agent"
+  name: "agr-agent"
   namespace: "agr"
 spec:
-  egress:
-    - toEntities:
-        - "kube-apiserver"
-      toPorts:
-        - ports:
-            - port: "443"
-              protocol: "TCP"
-            - port: "6443"
-              protocol: "TCP"
-  endpointSelector:
-    matchLabels:
-      k8s:app.kubernetes.io/name: "agr-server"
+  behavior:
+    scaleDown:
+      stabilizationWindowSeconds: 300
+    scaleUp:
+      stabilizationWindowSeconds: 60
+  maxReplicas: 4
+  metrics:
+    - resource:
+        name: "cpu"
+        target:
+          averageUtilization: 70
+          type: "Utilization"
+      type: "Resource"
+  minReplicas: 1
+  scaleTargetRef:
+    apiVersion: "apps/v1"
+    kind: "Deployment"
+    name: "agr-agent"
 ---
-apiVersion: "cilium.io/v2"
-kind: "CiliumNetworkPolicy"
+apiVersion: "autoscaling/v2"
+kind: "HorizontalPodAutoscaler"
 metadata:
-  name: "agr-workflow-apiserver-egress"
+  labels:
+    app: "agr-server"
+    app.kubernetes.io/name: "agr-server"
+  name: "agr-server"
   namespace: "agr"
 spec:
-  egress:
-    - toEntities:
-        - "kube-apiserver"
-      toPorts:
-        - ports:
-            - port: "443"
-              protocol: "TCP"
-            - port: "6443"
-              protocol: "TCP"
-  endpointSelector:
-    matchLabels:
-      k8s:app.kubernetes.io/name: "agr-workflow"
----
-apiVersion: "gateway.envoyproxy.io/v1alpha1"
-kind: "HTTPRouteFilter"
-metadata:
-  name: "agr-learning-admin-credential"
-  namespace: "agr"
-spec:
-  credentialInjection:
-    credential:
-      valueRef:
-        name: "agr-learning-admin-credential"
-    header: "x-learning-admin-gateway-token"
-    overwrite: true
+  behavior:
+    scaleDown:
+      stabilizationWindowSeconds: 300
+    scaleUp:
+      stabilizationWindowSeconds: 60
+  maxReplicas: 1
+  metrics:
+    - resource:
+        name: "cpu"
+        target:
+          averageUtilization: 70
+          type: "Utilization"
+      type: "Resource"
+  minReplicas: 1
+  scaleTargetRef:
+    apiVersion: "apps/v1"
+    kind: "Deployment"
+    name: "agr-server"
 ---
 apiVersion: "gateway.envoyproxy.io/v1alpha1"
 kind: "HTTPRouteFilter"
@@ -448,6 +826,19 @@ spec:
       valueRef:
         name: "agr-gateway-credential"
     header: "x-gateway-token"
+    overwrite: true
+---
+apiVersion: "gateway.envoyproxy.io/v1alpha1"
+kind: "HTTPRouteFilter"
+metadata:
+  name: "agr-learning-admin-credential"
+  namespace: "agr"
+spec:
+  credentialInjection:
+    credential:
+      valueRef:
+        name: "agr-learning-admin-credential"
+    header: "x-learning-admin-gateway-token"
     overwrite: true
 ---
 apiVersion: "gateway.networking.k8s.io/v1"
@@ -1025,6 +1416,17 @@ spec:
   policyTypes:
     - "Egress"
 ---
+apiVersion: "policy/v1"
+kind: "PodDisruptionBudget"
+metadata:
+  name: "agr-workflow"
+  namespace: "agr"
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: "agr-workflow"
+---
 apiVersion: "gateway.envoyproxy.io/v1alpha1"
 kind: "SecurityPolicy"
 metadata:
@@ -1144,6 +1546,76 @@ spec:
       name: "agr"
 ---
 apiVersion: "v1"
+kind: "ServiceAccount"
+automountServiceAccountToken: false
+metadata:
+  name: "agr-actor"
+  namespace: "agr"
+---
+apiVersion: "v1"
+kind: "ServiceAccount"
+automountServiceAccountToken: false
+metadata:
+  name: "agr-app-service"
+  namespace: "agr"
+---
+apiVersion: "v1"
+kind: "ServiceAccount"
+automountServiceAccountToken: false
+metadata:
+  name: "agr-dataset"
+  namespace: "agr"
+---
+apiVersion: "v1"
+kind: "ServiceAccount"
+automountServiceAccountToken: false
+metadata:
+  name: "agr-evaluator"
+  namespace: "agr"
+---
+apiVersion: "v1"
+kind: "ServiceAccount"
+automountServiceAccountToken: false
+metadata:
+  name: "agr-gc"
+  namespace: "agr"
+---
+apiVersion: "v1"
+kind: "ServiceAccount"
+automountServiceAccountToken: false
+metadata:
+  name: "agr-planner"
+  namespace: "agr"
+---
+apiVersion: "v1"
+kind: "ServiceAccount"
+automountServiceAccountToken: false
+metadata:
+  name: "agr-promoter"
+  namespace: "agr"
+---
+apiVersion: "v1"
+kind: "ServiceAccount"
+automountServiceAccountToken: false
+metadata:
+  name: "agr-trainer"
+  namespace: "agr"
+---
+apiVersion: "v1"
+kind: "ServiceAccount"
+automountServiceAccountToken: false
+metadata:
+  name: "agr-validator"
+  namespace: "agr"
+---
+apiVersion: "v1"
+kind: "ServiceAccount"
+automountServiceAccountToken: true
+metadata:
+  name: "agr-workflow"
+  namespace: "agr"
+---
+apiVersion: "v1"
 kind: "Service"
 metadata:
   labels:
@@ -1208,603 +1680,131 @@ spec:
     app.kubernetes.io/name: "agr-web"
   type: "ClusterIP"
 ---
-apiVersion: "cilium.io/v2"
-kind: "CiliumClusterwideNetworkPolicy"
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "Role"
 metadata:
-  name: "agr-valkey"
-spec:
-  endpointSelector:
-    matchLabels:
-      k8s:valkey.io/cluster: "agr-valkey"
-      k8s:io.kubernetes.pod.namespace: "agr"
-  ingress:
-    - fromEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: "agr"
-      toPorts:
-        - ports:
-            - port: "6379"
-              protocol: "TCP"
-            - port: "16379"
-              protocol: "TCP"
-    - fromEndpoints:
-        - matchLabels:
-            k8s:app.kubernetes.io/name: "agr-agent"
-            k8s:io.kubernetes.pod.namespace: "agr"
-        - matchLabels:
-            k8s:app.kubernetes.io/name: "agr-server"
-            k8s:io.kubernetes.pod.namespace: "agr"
-      toPorts:
-        - ports:
-            - port: "6379"
-              protocol: "TCP"
----
-apiVersion: "argoproj.io/v1alpha1"
-kind: "CronWorkflow"
-metadata:
-  labels:
-    workflows.argoproj.io/archive-strategy: "always"
-  name: "agr-gc"
+  name: "agr-verify"
   namespace: "agr"
-spec:
-  concurrencyPolicy: "Forbid"
-  failedJobsHistoryLimit: 10
-  schedules:
-    - "0 4 * * *"
-  startingDeadlineSeconds: 3600
-  successfulJobsHistoryLimit: 3
-  suspend: false
-  timezone: "Asia/Tokyo"
-  workflowSpec:
-    activeDeadlineSeconds: 7200
-    entrypoint: "gc"
-    executor:
-      serviceAccountName: "agr-workflow-executor"
-    imagePullSecrets:
-      - name: "ghcr-login-secret"
-    podGC:
-      strategy: "OnWorkflowCompletion"
-    podMetadata:
-      labels:
-        app: "agr-workflow"
-        app.kubernetes.io/name: "agr-workflow"
-    serviceAccountName: "agr-gc"
-    templates:
-      - container:
-          args:
-            - "--retention-days"
-            - "15"
-          command:
-            - "/app/.venv/bin/agr-gc-execute"
-          env:
-            - name: "AWS_ENDPOINT_URL_S3"
-              value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
-            - name: "AWS_ENDPOINT_URL_STS"
-              value: "https://seaweedfs.local.walnuts.dev"
-            - name: "AWS_ROLE_ARN"
-              value: "arn:aws:iam::role/agr-gc"
-            - name: "AWS_WEB_IDENTITY_TOKEN_FILE"
-              value: "/var/run/secrets/sts.seaweedfs.com/serviceaccount/token"
-            - name: "AWS_REGION"
-              value: "us-east-1"
-            - name: "WORKER_S3_BUCKET"
-              value: "agr-ai"
-            - name: "WORKER_S3_PREFIX"
-              value: "worker-runs"
-            - name: "WORKER_CONTROLLER_ID"
-              value: "agr-gc"
-            - name: "AGR_WORKFLOW_UID"
-              value: "{{workflow.uid}}"
-            - name: "WORKER_S3_ENDPOINT"
-              value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
-            - name: "AGR_GC_RETENTION_DAYS"
-              value: "15"
-            - name: "SERVICE_ENDPOINT"
-              value: "http://agr-server.agr.svc.cluster.local:8080"
-            - name: "SERVICE_GATEWAY_TOKEN"
-              valueFrom:
-                secretKeyRef:
-                  key: "SERVICE_GATEWAY_TOKEN"
-                  name: "agr-learning-token"
-          image: "ghcr.io/walnuts1018/agr-training:0.1.163@sha256:b2a23a7ab2de53523311745f156d38032599fbd7428d110679ba0c904b705106"
-          resources:
-            limits:
-              cpu: "500m"
-              ephemeral-storage: "1Gi"
-              memory: "1280Mi"
-            requests:
-              cpu: "250m"
-              ephemeral-storage: "128Mi"
-              memory: "640Mi"
-          securityContext:
-            allowPrivilegeEscalation: false
-            capabilities:
-              drop:
-                - "ALL"
-            readOnlyRootFilesystem: true
-            runAsGroup: 10001
-            runAsNonRoot: true
-            runAsUser: 10001
-          volumeMounts:
-            - mountPath: "/var/run/secrets/sts.seaweedfs.com/serviceaccount"
-              name: "sts-token"
-              readOnly: true
-            - mountPath: "/tmp"
-              name: "tmp"
-        name: "gc"
-        podSpecPatch: "{\"imagePullSecrets\":[{\"name\":\"ghcr-login-secret\"}],\"nodeSelector\":{\"feature.node.kubernetes.io/cpu-cpuid.AVX2\":\"true\",\"feature.node.kubernetes.io/cpu-cpuid.FMA3\":\"true\"},\"priorityClassName\":\"default\",\"securityContext\":{\"runAsGroup\":10001,\"runAsNonRoot\":true,\"runAsUser\":10001,\"seccompProfile\":{\"type\":\"RuntimeDefault\"}},\"topologySpreadConstraints\":[{\"labelSelector\":{\"matchLabels\":{\"app.kubernetes.io/name\":\"agr-workflow\"}},\"maxSkew\":1,\"topologyKey\":\"kubernetes.io/hostname\",\"whenUnsatisfiable\":\"ScheduleAnyway\"}]}"
-        volumes:
-          - name: "sts-token"
-            projected:
-              sources:
-                - serviceAccountToken:
-                    audience: "sts.seaweedfs.com"
-                    expirationSeconds: 3600
-                    path: "token"
-          - emptyDir:
-              sizeLimit: "1Gi"
-            name: "tmp"
-    ttlStrategy:
-      secondsAfterCompletion: 604800
+rules:
+  - apiGroups:
+      - ""
+    resources:
+      - "pods"
+    verbs:
+      - "list"
 ---
-apiVersion: "argoproj.io/v1alpha1"
-kind: "CronWorkflow"
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "RoleBinding"
 metadata:
-  labels:
-    workflows.argoproj.io/archive-strategy: "always"
-  name: "agr-training"
+  name: "agr-verify"
   namespace: "agr"
-spec:
-  concurrencyPolicy: "Forbid"
-  failedJobsHistoryLimit: 10
-  schedules:
-    - "0 * * * *"
-  startingDeadlineSeconds: 120
-  successfulJobsHistoryLimit: 3
-  suspend: false
-  timezone: "Asia/Tokyo"
-  workflowSpec:
-    arguments:
-      parameters:
-        - name: "trigger"
-          value: "cron"
-        - name: "retry-generation-id"
-          value: ""
-    workflowTemplateRef:
-      name: "agr-learning"
+roleRef:
+  apiGroup: "rbac.authorization.k8s.io"
+  kind: "Role"
+  name: "agr-verify"
+subjects:
+  - kind: "ServiceAccount"
+    name: "agr-verify"
+    namespace: "agr"
 ---
-apiVersion: "apps/v1"
-kind: "Deployment"
+apiVersion: "v1"
+kind: "ServiceAccount"
+automountServiceAccountToken: false
 metadata:
-  labels:
-    app: "agr-agent"
-    app.kubernetes.io/name: "agr-agent"
-  name: "agr-agent"
+  name: "agr-verify"
   namespace: "agr"
-spec:
-  revisionHistoryLimit: 2
-  selector:
-    matchLabels:
-      app: "agr-agent"
-      app.kubernetes.io/name: "agr-agent"
-  template:
-    metadata:
-      labels:
-        app: "agr-agent"
-        app.kubernetes.io/name: "agr-agent"
-    spec:
-      automountServiceAccountToken: false
-      containers:
-        - command:
-            - "/usr/local/bin/agr-agent"
-          env:
-            - name: "AGENT_LISTEN_ADDR"
-              value: "0.0.0.0:8080"
-            - name: "AGENT_HEALTH_ADDR"
-              value: "0.0.0.0:8081"
-            - name: "AGR_LEARNING_JOB_IDENTITIES"
-              value: "agr-planner,agr-actor,agr-dataset,agr-trainer,agr-validator,agr-evaluator,agr-verify"
-            - name: "AGR_POLICY_MODEL_S3_URI"
-              value: "s3://agr-ai/worker-runs/models/active.json"
-            - name: "AGR_ANALYSIS_REQUESTS_PER_MINUTE"
-              value: "6000"
-            - name: "WORKER_S3_BUCKET"
-              value: "agr-ai"
-            - name: "AWS_ENDPOINT_URL_S3"
-              value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
-            - name: "AWS_ENDPOINT_URL_STS"
-              value: "https://seaweedfs.local.walnuts.dev"
-            - name: "AWS_REGION"
-              value: "us-east-1"
-            - name: "AWS_ROLE_ARN"
-              value: "arn:aws:iam::role/agr-app-service"
-            - name: "AWS_WEB_IDENTITY_TOKEN_FILE"
-              value: "/projected/sts.seaweedfs.com/serviceaccount/token"
-            - name: "RUST_BACKTRACE"
-              value: "1"
-            - name: "OTEL_EXPORTER_OTLP_ENDPOINT"
-              value: "http://default-collector.opentelemetry-collector.svc.cluster.local:4318"
-          envFrom:
-            - secretRef:
-                name: "agr"
-            - secretRef:
-                name: "agr-valkey-credential"
-          image: "ghcr.io/walnuts1018/agr-server:0.1.162@sha256:b6958e32b4dcb689e68c7e8a5596637f1738e6a31c8a2eb209ea91e4e92e1bb4"
-          imagePullPolicy: "IfNotPresent"
-          livenessProbe:
-            httpGet:
-              path: "/livez"
-              port: "health"
-            periodSeconds: 20
-            timeoutSeconds: 2
-          name: "app-agent"
-          ports:
-            - containerPort: 8080
-              name: "grpc-web"
-              protocol: "TCP"
-            - containerPort: 8081
-              name: "health"
-              protocol: "TCP"
-          readinessProbe:
-            httpGet:
-              path: "/readyz"
-              port: "health"
-            periodSeconds: 10
-            timeoutSeconds: 3
-          resources:
-            limits:
-              cpu: "50m"
-              memory: "256Mi"
-            requests:
-              cpu: "10m"
-              memory: "96Mi"
-          securityContext:
-            allowPrivilegeEscalation: false
-            capabilities:
-              add:
-                - "NET_BIND_SERVICE"
-              drop:
-                - "ALL"
-            readOnlyRootFilesystem: true
-            runAsNonRoot: true
-            seccompProfile:
-              type: "RuntimeDefault"
-          startupProbe:
-            failureThreshold: 60
-            httpGet:
-              path: "/livez"
-              port: "health"
-            periodSeconds: 5
-            timeoutSeconds: 2
-          volumeMounts:
-            - mountPath: "/tmp"
-              name: "tmp"
-            - mountPath: "/projected/sts.seaweedfs.com/serviceaccount"
-              name: "seaweedfs-sts-token"
-              readOnly: true
-      imagePullSecrets:
-        - name: "ghcr-login-secret"
-      nodeSelector:
-        feature.node.kubernetes.io/cpu-cpuid.AVX2: "true"
-        feature.node.kubernetes.io/cpu-cpuid.FMA3: "true"
-      securityContext:
-        fsGroup: 65532
-        runAsGroup: 65532
-        runAsUser: 65532
-        seccompProfile:
-          type: "RuntimeDefault"
-      serviceAccountName: "agr-app-service"
-      volumes:
-        - emptyDir: {}
-          name: "tmp"
-        - name: "seaweedfs-sts-token"
-          projected:
-            sources:
-              - serviceAccountToken:
-                  audience: "sts.seaweedfs.com"
-                  expirationSeconds: 3600
-                  path: "token"
 ---
-apiVersion: "apps/v1"
-kind: "Deployment"
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "Role"
 metadata:
-  labels:
-    app: "agr-server"
-    app.kubernetes.io/name: "agr-server"
-  name: "agr-server"
+  name: "agr-workflow-dashboard"
   namespace: "agr"
-spec:
-  revisionHistoryLimit: 2
-  selector:
-    matchLabels:
-      app: "agr-server"
-      app.kubernetes.io/name: "agr-server"
-  template:
-    metadata:
-      labels:
-        app: "agr-server"
-        app.kubernetes.io/name: "agr-server"
-    spec:
-      automountServiceAccountToken: false
-      containers:
-        - env:
-            - name: "SERVICE_LISTEN_ADDR"
-              value: "0.0.0.0:8080"
-            - name: "SERVICE_HEALTH_ADDR"
-              value: "0.0.0.0:8081"
-            - name: "AGR_LEARNING_JOB_IDENTITIES"
-              value: "agr-planner,agr-actor,agr-dataset,agr-trainer,agr-validator,agr-evaluator,agr-promoter,agr-verify"
-            - name: "AGR_LEARNING_ADMIN_IDENTITIES"
-              valueFrom:
-                secretKeyRef:
-                  key: "AGR_LEARNING_ADMIN_IDENTITIES"
-                  name: "agr-learning-admin-credential"
-            - name: "AGR_LEARNING_ADMIN_GATEWAY_TOKEN"
-              valueFrom:
-                secretKeyRef:
-                  key: "AGR_LEARNING_ADMIN_GATEWAY_TOKEN"
-                  name: "agr-learning-admin-credential"
-            - name: "AGR_AGENT_ENDPOINT"
-              value: "http://agr-agent.agr.svc.cluster.local:8080"
-            - name: "AGR_AGENT_GATEWAY_TOKEN"
-              valueFrom:
-                secretKeyRef:
-                  key: "SERVICE_GATEWAY_TOKEN"
-                  name: "agr"
-            - name: "AGR_POLICY_MODEL_S3_URI"
-              value: "s3://agr-ai/worker-runs/models/active.json"
-            - name: "AGR_ANALYSIS_REQUESTS_PER_MINUTE"
-              value: "6000"
-            - name: "WORKER_S3_BUCKET"
-              value: "agr-ai"
-            - name: "AWS_ENDPOINT_URL_S3"
-              value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
-            - name: "AWS_ENDPOINT_URL_STS"
-              value: "https://seaweedfs.local.walnuts.dev"
-            - name: "AWS_REGION"
-              value: "us-east-1"
-            - name: "AWS_ROLE_ARN"
-              value: "arn:aws:iam::role/agr-app-service"
-            - name: "AWS_WEB_IDENTITY_TOKEN_FILE"
-              value: "/projected/sts.seaweedfs.com/serviceaccount/token"
-            - name: "AGR_RPC_HANDLER_TIMEOUT_SECONDS"
-              value: "600"
-            - name: "RUST_BACKTRACE"
-              value: "1"
-            - name: "OTEL_EXPORTER_OTLP_ENDPOINT"
-              value: "http://default-collector.opentelemetry-collector.svc.cluster.local:4318"
-          envFrom:
-            - secretRef:
-                name: "agr"
-            - secretRef:
-                name: "agr-valkey-credential"
-          image: "ghcr.io/walnuts1018/agr-server:0.1.162@sha256:b6958e32b4dcb689e68c7e8a5596637f1738e6a31c8a2eb209ea91e4e92e1bb4"
-          imagePullPolicy: "IfNotPresent"
-          name: "app-service"
-          ports:
-            - containerPort: 8080
-              name: "grpc-web"
-              protocol: "TCP"
-            - containerPort: 8081
-              name: "health"
-              protocol: "TCP"
-          resources:
-            limits:
-              cpu: "200m"
-              memory: "2Gi"
-            requests:
-              cpu: "50m"
-              memory: "1Gi"
-          securityContext:
-            allowPrivilegeEscalation: false
-            capabilities:
-              add:
-                - "NET_BIND_SERVICE"
-              drop:
-                - "ALL"
-            readOnlyRootFilesystem: true
-            runAsNonRoot: true
-            seccompProfile:
-              type: "RuntimeDefault"
-          startupProbe:
-            failureThreshold: 60
-            httpGet:
-              path: "/livez"
-              port: "health"
-            periodSeconds: 5
-            timeoutSeconds: 2
-          volumeMounts:
-            - mountPath: "/tmp"
-              name: "tmp"
-            - mountPath: "/projected/sts.seaweedfs.com/serviceaccount"
-              name: "seaweedfs-sts-token"
-              readOnly: true
-            - mountPath: "/var/run/secrets/kubernetes.io/serviceaccount"
-              name: "kubernetes-api-credentials"
-              readOnly: true
-      imagePullSecrets:
-        - name: "ghcr-login-secret"
-      nodeSelector:
-        feature.node.kubernetes.io/cpu-cpuid.AVX2: "true"
-        feature.node.kubernetes.io/cpu-cpuid.FMA3: "true"
-      securityContext:
-        fsGroup: 65532
-        runAsGroup: 65532
-        runAsUser: 65532
-        seccompProfile:
-          type: "RuntimeDefault"
-      serviceAccountName: "agr-app-service"
-      volumes:
-        - emptyDir: {}
-          name: "tmp"
-        - name: "kubernetes-api-credentials"
-          projected:
-            sources:
-              - serviceAccountToken:
-                  expirationSeconds: 3600
-                  path: "token"
-              - configMap:
-                  items:
-                    - key: "ca.crt"
-                      path: "ca.crt"
-                  name: "kube-root-ca.crt"
-              - downwardAPI:
-                  items:
-                    - fieldRef:
-                        fieldPath: "metadata.namespace"
-                      path: "namespace"
-        - name: "seaweedfs-sts-token"
-          projected:
-            sources:
-              - serviceAccountToken:
-                  audience: "sts.seaweedfs.com"
-                  expirationSeconds: 3600
-                  path: "token"
+rules:
+  - apiGroups:
+      - "metrics.k8s.io"
+    resources:
+      - "pods"
+    verbs:
+      - "list"
 ---
-apiVersion: "apps/v1"
-kind: "Deployment"
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "RoleBinding"
 metadata:
-  labels:
-    app: "agr-web"
-    app.kubernetes.io/name: "agr-web"
-  name: "agr-web"
+  name: "agr-workflow-dashboard"
   namespace: "agr"
-spec:
-  revisionHistoryLimit: 2
-  replicas: 1
-  selector:
-    matchLabels:
-      app: "agr-web"
-      app.kubernetes.io/name: "agr-web"
-  template:
-    metadata:
-      labels:
-        app: "agr-web"
-        app.kubernetes.io/name: "agr-web"
-    spec:
-      automountServiceAccountToken: false
-      containers:
-        - env:
-            - name: "NODE_ENV"
-              value: "production"
-            - name: "NEXT_TELEMETRY_DISABLED"
-              value: "1"
-          image: "ghcr.io/walnuts1018/agr-web:0.1.163@sha256:c6aa4df02d98e8ff33126eaa5c8b9fd7aca6558d5f8377504daa2094e0b07cf4"
-          imagePullPolicy: "IfNotPresent"
-          livenessProbe:
-            httpGet:
-              path: "/"
-              port: "http"
-            periodSeconds: 20
-            timeoutSeconds: 3
-          name: "web"
-          ports:
-            - containerPort: 3000
-              name: "http"
-              protocol: "TCP"
-          readinessProbe:
-            httpGet:
-              path: "/"
-              port: "http"
-            periodSeconds: 10
-            timeoutSeconds: 3
-          resources:
-            limits:
-              cpu: "500m"
-              memory: "512Mi"
-            requests:
-              cpu: "10m"
-              memory: "160Mi"
-          securityContext:
-            allowPrivilegeEscalation: false
-            capabilities:
-              add:
-                - "NET_BIND_SERVICE"
-              drop:
-                - "ALL"
-            readOnlyRootFilesystem: true
-            runAsNonRoot: true
-            seccompProfile:
-              type: "RuntimeDefault"
-          volumeMounts:
-            - mountPath: "/app/web/.next/cache"
-              name: "next-cache"
-      imagePullSecrets:
-        - name: "ghcr-login-secret"
-      securityContext:
-        fsGroup: 65532
-        runAsGroup: 65532
-        runAsUser: 65532
-      volumes:
-        - emptyDir: {}
-          name: "next-cache"
+roleRef:
+  apiGroup: "rbac.authorization.k8s.io"
+  kind: "Role"
+  name: "agr-workflow-dashboard"
+subjects:
+  - kind: "ServiceAccount"
+    name: "agr-app-service"
+    namespace: "agr"
 ---
-apiVersion: "autoscaling/v2"
-kind: "HorizontalPodAutoscaler"
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "Role"
 metadata:
-  labels:
-    app: "agr-agent"
-    app.kubernetes.io/name: "agr-agent"
-  name: "agr-agent"
+  name: "agr-workflow-executor"
   namespace: "agr"
-spec:
-  behavior:
-    scaleDown:
-      stabilizationWindowSeconds: 300
-    scaleUp:
-      stabilizationWindowSeconds: 60
-  maxReplicas: 4
-  metrics:
-    - resource:
-        name: "cpu"
-        target:
-          averageUtilization: 70
-          type: "Utilization"
-      type: "Resource"
-  minReplicas: 1
-  scaleTargetRef:
-    apiVersion: "apps/v1"
-    kind: "Deployment"
-    name: "agr-agent"
+rules:
+  - apiGroups:
+      - "argoproj.io"
+    resources:
+      - "workflowtaskresults"
+    verbs:
+      - "create"
+      - "patch"
 ---
-apiVersion: "autoscaling/v2"
-kind: "HorizontalPodAutoscaler"
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "RoleBinding"
 metadata:
-  labels:
-    app: "agr-server"
-    app.kubernetes.io/name: "agr-server"
-  name: "agr-server"
+  name: "agr-workflow-executor"
   namespace: "agr"
-spec:
-  behavior:
-    scaleDown:
-      stabilizationWindowSeconds: 300
-    scaleUp:
-      stabilizationWindowSeconds: 60
-  maxReplicas: 1
-  metrics:
-    - resource:
-        name: "cpu"
-        target:
-          averageUtilization: 70
-          type: "Utilization"
-      type: "Resource"
-  minReplicas: 1
-  scaleTargetRef:
-    apiVersion: "apps/v1"
-    kind: "Deployment"
-    name: "agr-server"
+roleRef:
+  apiGroup: "rbac.authorization.k8s.io"
+  kind: "Role"
+  name: "agr-workflow-executor"
+subjects:
+  - kind: "ServiceAccount"
+    name: "agr-workflow-executor"
+    namespace: "agr"
 ---
-apiVersion: "policy/v1"
-kind: "PodDisruptionBudget"
+apiVersion: "v1"
+kind: "ServiceAccount"
+automountServiceAccountToken: false
 metadata:
-  name: "agr-workflow"
+  name: "agr-workflow-executor"
   namespace: "agr"
-spec:
-  minAvailable: 1
-  selector:
-    matchLabels:
-      app.kubernetes.io/name: "agr-workflow"
+---
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "Role"
+metadata:
+  name: "agr-workflow-management"
+  namespace: "agr"
+rules:
+  - apiGroups:
+      - "argoproj.io"
+    resources:
+      - "workflows"
+    verbs:
+      - "get"
+      - "list"
+      - "create"
+      - "patch"
+---
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "RoleBinding"
+metadata:
+  name: "agr-workflow-management"
+  namespace: "agr"
+roleRef:
+  apiGroup: "rbac.authorization.k8s.io"
+  kind: "Role"
+  name: "agr-workflow-management"
+subjects:
+  - kind: "ServiceAccount"
+    name: "agr-app-service"
+    namespace: "agr"
 ---
 apiVersion: "argoproj.io/v1alpha1"
 kind: "WorkflowTemplate"

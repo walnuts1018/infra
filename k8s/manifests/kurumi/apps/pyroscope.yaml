@@ -369,44 +369,27 @@ spec:
     app.kubernetes.io/instance: "pyroscope"
     app.kubernetes.io/component: "all"
 ---
-apiVersion: "networking.k8s.io/v1"
-kind: "NetworkPolicy"
+apiVersion: "cilium.io/v2"
+kind: "CiliumClusterwideNetworkPolicy"
 metadata:
-  name: "pyroscope-ingress"
-  namespace: "pyroscope"
+  name: "grafana-to-pyroscope"
 spec:
-  ingress:
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: "opentelemetry-collector"
-          podSelector:
-            matchLabels:
-              app.kubernetes.io/component: "opentelemetry-collector"
-              app.kubernetes.io/instance: "opentelemetry-collector.prometheus"
-      ports:
-        - port: 4040
-          protocol: "TCP"
-    - from:
-        - podSelector:
-            matchLabels:
-              app.kubernetes.io/component: "all"
-              app.kubernetes.io/instance: "pyroscope"
-              app.kubernetes.io/name: "pyroscope"
-      ports:
-        - port: 9095
-          protocol: "TCP"
-        - port: 9099
-          protocol: "TCP"
-        - port: 7946
-          protocol: "TCP"
-  podSelector:
+  endpointSelector:
     matchLabels:
-      app.kubernetes.io/component: "all"
-      app.kubernetes.io/instance: "pyroscope"
-      app.kubernetes.io/name: "pyroscope"
-  policyTypes:
-    - "Ingress"
+      k8s:io.kubernetes.pod.namespace: "pyroscope"
+      k8s:app.kubernetes.io/component: "all"
+      k8s:app.kubernetes.io/instance: "pyroscope"
+      k8s:app.kubernetes.io/name: "pyroscope"
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: "monitoring"
+            k8s:app.kubernetes.io/instance: "grafana"
+            k8s:app.kubernetes.io/name: "grafana"
+      toPorts:
+        - ports:
+            - port: "4040"
+              protocol: "TCP"
 ---
 apiVersion: "cilium.io/v2"
 kind: "CiliumNetworkPolicy"
@@ -485,24 +468,41 @@ spec:
             - port: "8333"
               protocol: "TCP"
 ---
-apiVersion: "cilium.io/v2"
-kind: "CiliumClusterwideNetworkPolicy"
+apiVersion: "networking.k8s.io/v1"
+kind: "NetworkPolicy"
 metadata:
-  name: "grafana-to-pyroscope"
+  name: "pyroscope-ingress"
+  namespace: "pyroscope"
 spec:
-  endpointSelector:
-    matchLabels:
-      k8s:io.kubernetes.pod.namespace: "pyroscope"
-      k8s:app.kubernetes.io/component: "all"
-      k8s:app.kubernetes.io/instance: "pyroscope"
-      k8s:app.kubernetes.io/name: "pyroscope"
   ingress:
-    - fromEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: "monitoring"
-            k8s:app.kubernetes.io/instance: "grafana"
-            k8s:app.kubernetes.io/name: "grafana"
-      toPorts:
-        - ports:
-            - port: "4040"
-              protocol: "TCP"
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "opentelemetry-collector"
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: "opentelemetry-collector"
+              app.kubernetes.io/instance: "opentelemetry-collector.prometheus"
+      ports:
+        - port: 4040
+          protocol: "TCP"
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/component: "all"
+              app.kubernetes.io/instance: "pyroscope"
+              app.kubernetes.io/name: "pyroscope"
+      ports:
+        - port: 9095
+          protocol: "TCP"
+        - port: 9099
+          protocol: "TCP"
+        - port: 7946
+          protocol: "TCP"
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/component: "all"
+      app.kubernetes.io/instance: "pyroscope"
+      app.kubernetes.io/name: "pyroscope"
+  policyTypes:
+    - "Ingress"

@@ -1,6 +1,21 @@
 apiVersion: "cert-manager.io/v1"
 kind: "Certificate"
 metadata:
+  name: "envoy-gateway-internal"
+  namespace: "envoy-gateway-system"
+spec:
+  dnsNames:
+    - "*.local.walnuts.dev"
+    - "*.seaweedfs.local.walnuts.dev"
+  issuerRef:
+    kind: "ClusterIssuer"
+    name: "letsencrypt-prod"
+    group: "cert-manager.io"
+  secretName: "envoy-gateway-internal-cert"
+---
+apiVersion: "cert-manager.io/v1"
+kind: "Certificate"
+metadata:
   name: "envoy-gateway"
   namespace: "envoy-gateway-system"
 spec:
@@ -15,43 +30,6 @@ spec:
     name: "letsencrypt-prod"
     group: "cert-manager.io"
   secretName: "envoy-gateway-cert"
----
-apiVersion: "cert-manager.io/v1"
-kind: "Certificate"
-metadata:
-  name: "envoy-gateway-internal"
-  namespace: "envoy-gateway-system"
-spec:
-  dnsNames:
-    - "*.local.walnuts.dev"
-    - "*.seaweedfs.local.walnuts.dev"
-  issuerRef:
-    kind: "ClusterIssuer"
-    name: "letsencrypt-prod"
-    group: "cert-manager.io"
-  secretName: "envoy-gateway-internal-cert"
----
-apiVersion: "monitoring.coreos.com/v1"
-kind: "PodMonitor"
-metadata:
-  name: "envoy-gateway-proxy"
-  namespace: "envoy-gateway-system"
-  labels:
-    app: "envoy-gateway-proxy"
-    app.kubernetes.io/name: "envoy-gateway-proxy"
-spec:
-  namespaceSelector:
-    matchNames:
-      - "envoy-gateway-system"
-  podMetricsEndpoints:
-    - interval: "15s"
-      path: "/stats/prometheus"
-      port: "metrics"
-  selector:
-    matchLabels:
-      app.kubernetes.io/component: "proxy"
-      app.kubernetes.io/managed-by: "envoy-gateway"
-      app.kubernetes.io/name: "envoy"
 ---
 apiVersion: "gateway.envoyproxy.io/v1alpha1"
 kind: "ClientTrafficPolicy"
@@ -78,6 +56,114 @@ spec:
     alpnProtocols:
       - "h2"
       - "http/1.1"
+---
+apiVersion: "gateway.envoyproxy.io/v1alpha1"
+kind: "EnvoyProxy"
+metadata:
+  name: "custom-config"
+  namespace: "envoy-gateway-system"
+spec:
+  ipFamily: "DualStack"
+  provider:
+    kubernetes:
+      envoyDeployment:
+        container:
+          resources:
+            limits:
+              memory: "1Gi"
+            requests:
+              cpu: "8m"
+              memory: "96Mi"
+        replicas: 2
+      envoyHpa:
+        maxReplicas: 5
+        metrics:
+          - resource:
+              name: "memory"
+              target:
+                averageUtilization: 100
+                type: "Utilization"
+            type: "Resource"
+        minReplicas: 2
+      envoyService:
+        externalTrafficPolicy: "Local"
+        type: "LoadBalancer"
+    type: "Kubernetes"
+  telemetry:
+    tracing:
+      provider:
+        backendRefs:
+          - name: "default-collector"
+            namespace: "opentelemetry-collector"
+            port: 4317
+        type: "OpenTelemetry"
+      samplingRate: 100
+---
+apiVersion: "gateway.networking.k8s.io/v1"
+kind: "GatewayClass"
+metadata:
+  name: "envoy-gateway"
+spec:
+  controllerName: "gateway.envoyproxy.io/gatewayclass-controller"
+  parametersRef:
+    kind: "EnvoyProxy"
+    name: "custom-config"
+    namespace: "envoy-gateway-system"
+    group: "gateway.envoyproxy.io"
+---
+apiVersion: "gateway.networking.k8s.io/v1"
+kind: "Gateway"
+metadata:
+  name: "envoy-gateway-internal"
+  namespace: "envoy-gateway-system"
+  annotations:
+    external-dns-local.alpha.kubernetes.io/target: "192.168.12.137,fd7e:bc2d:5f4a:1300::137"
+spec:
+  infrastructure:
+    annotations:
+      lbipam.cilium.io/ips: "192.168.12.137,fd7e:bc2d:5f4a:1300::137"
+  gatewayClassName: "envoy-gateway"
+  listeners:
+    - name: "http"
+      allowedRoutes:
+        namespaces:
+          from: "Same"
+      hostname: "*.local.walnuts.dev"
+      port: 80
+      protocol: "HTTP"
+    - name: "http-seaweedfs"
+      allowedRoutes:
+        namespaces:
+          from: "Same"
+      hostname: "*.seaweedfs.local.walnuts.dev"
+      port: 80
+      protocol: "HTTP"
+    - name: "https"
+      allowedRoutes:
+        namespaces:
+          from: "All"
+      hostname: "*.local.walnuts.dev"
+      port: 443
+      protocol: "HTTPS"
+      tls:
+        certificateRefs:
+          - kind: "Secret"
+            name: "envoy-gateway-internal-cert"
+            group: ""
+        mode: "Terminate"
+    - name: "https-seaweedfs"
+      allowedRoutes:
+        namespaces:
+          from: "All"
+      hostname: "*.seaweedfs.local.walnuts.dev"
+      port: 443
+      protocol: "HTTPS"
+      tls:
+        certificateRefs:
+          - kind: "Secret"
+            name: "envoy-gateway-internal-cert"
+            group: ""
+        mode: "Terminate"
 ---
 apiVersion: "gateway.networking.k8s.io/v1"
 kind: "Gateway"
@@ -225,114 +311,6 @@ spec:
       protocol: "TCP"
 ---
 apiVersion: "gateway.networking.k8s.io/v1"
-kind: "GatewayClass"
-metadata:
-  name: "envoy-gateway"
-spec:
-  controllerName: "gateway.envoyproxy.io/gatewayclass-controller"
-  parametersRef:
-    kind: "EnvoyProxy"
-    name: "custom-config"
-    namespace: "envoy-gateway-system"
-    group: "gateway.envoyproxy.io"
----
-apiVersion: "gateway.networking.k8s.io/v1"
-kind: "Gateway"
-metadata:
-  name: "envoy-gateway-internal"
-  namespace: "envoy-gateway-system"
-  annotations:
-    external-dns-local.alpha.kubernetes.io/target: "192.168.12.137,fd7e:bc2d:5f4a:1300::137"
-spec:
-  infrastructure:
-    annotations:
-      lbipam.cilium.io/ips: "192.168.12.137,fd7e:bc2d:5f4a:1300::137"
-  gatewayClassName: "envoy-gateway"
-  listeners:
-    - name: "http"
-      allowedRoutes:
-        namespaces:
-          from: "Same"
-      hostname: "*.local.walnuts.dev"
-      port: 80
-      protocol: "HTTP"
-    - name: "http-seaweedfs"
-      allowedRoutes:
-        namespaces:
-          from: "Same"
-      hostname: "*.seaweedfs.local.walnuts.dev"
-      port: 80
-      protocol: "HTTP"
-    - name: "https"
-      allowedRoutes:
-        namespaces:
-          from: "All"
-      hostname: "*.local.walnuts.dev"
-      port: 443
-      protocol: "HTTPS"
-      tls:
-        certificateRefs:
-          - kind: "Secret"
-            name: "envoy-gateway-internal-cert"
-            group: ""
-        mode: "Terminate"
-    - name: "https-seaweedfs"
-      allowedRoutes:
-        namespaces:
-          from: "All"
-      hostname: "*.seaweedfs.local.walnuts.dev"
-      port: 443
-      protocol: "HTTPS"
-      tls:
-        certificateRefs:
-          - kind: "Secret"
-            name: "envoy-gateway-internal-cert"
-            group: ""
-        mode: "Terminate"
----
-apiVersion: "gateway.envoyproxy.io/v1alpha1"
-kind: "EnvoyProxy"
-metadata:
-  name: "custom-config"
-  namespace: "envoy-gateway-system"
-spec:
-  ipFamily: "DualStack"
-  provider:
-    kubernetes:
-      envoyDeployment:
-        container:
-          resources:
-            limits:
-              memory: "1Gi"
-            requests:
-              cpu: "8m"
-              memory: "96Mi"
-        replicas: 2
-      envoyHpa:
-        maxReplicas: 5
-        metrics:
-          - resource:
-              name: "memory"
-              target:
-                averageUtilization: 100
-                type: "Utilization"
-            type: "Resource"
-        minReplicas: 2
-      envoyService:
-        externalTrafficPolicy: "Local"
-        type: "LoadBalancer"
-    type: "Kubernetes"
-  telemetry:
-    tracing:
-      provider:
-        backendRefs:
-          - name: "default-collector"
-            namespace: "opentelemetry-collector"
-            port: 4317
-        type: "OpenTelemetry"
-      samplingRate: 100
----
-apiVersion: "gateway.networking.k8s.io/v1"
 kind: "HTTPRoute"
 metadata:
   name: "envoy-gateway-http-redirect"
@@ -379,3 +357,25 @@ spec:
             scheme: "https"
             statusCode: 301
           type: "RequestRedirect"
+---
+apiVersion: "monitoring.coreos.com/v1"
+kind: "PodMonitor"
+metadata:
+  name: "envoy-gateway-proxy"
+  namespace: "envoy-gateway-system"
+  labels:
+    app: "envoy-gateway-proxy"
+    app.kubernetes.io/name: "envoy-gateway-proxy"
+spec:
+  namespaceSelector:
+    matchNames:
+      - "envoy-gateway-system"
+  podMetricsEndpoints:
+    - interval: "15s"
+      path: "/stats/prometheus"
+      port: "metrics"
+  selector:
+    matchLabels:
+      app.kubernetes.io/component: "proxy"
+      app.kubernetes.io/managed-by: "envoy-gateway"
+      app.kubernetes.io/name: "envoy"

@@ -37,6 +37,7 @@ spec:
         argocd-agent: "{{.values.managed}}"
       annotations:
         argocd-agent-workaround.walnuts.dev/ensure-annotations: "true"
+        argocd.argoproj.io/manifest-generate-paths: ".;/k8s/cluster.mcl;/k8s/components/spoke-argocd.mcl;/k8s/components/storage.mcl;/k8s/bootstrap/charts/argocd;/k8s/mcl.toml;/k8s/mcl.lock"
     spec:
       project: "{{.values.project}}"
       destination:
@@ -98,6 +99,7 @@ spec:
         argocd-agent: "true"
       annotations:
         argocd-agent-workaround.walnuts.dev/ensure-annotations: "true"
+        argocd.argoproj.io/manifest-generate-paths: ".;/k8s/cluster.mcl;/k8s/components/storage.mcl;/k8s/bootstrap/charts/agent;/k8s/mcl.toml;/k8s/mcl.lock"
     spec:
       project: "{{.name}}"
       destination:
@@ -126,6 +128,8 @@ kind: "Application"
 metadata:
   name: "berry-root"
   namespace: "argocd"
+  annotations:
+    argocd.argoproj.io/manifest-generate-paths: ".;/k8s/cluster.mcl;/k8s/bootstrap/berry/root.yaml;/k8s/mcl.toml;/k8s/mcl.lock"
 spec:
   project: "default"
   destination:
@@ -155,7 +159,7 @@ metadata:
   namespace: "argocd"
 spec:
   syncPolicy:
-    preserveResourcesOnDeletion: true
+    preserveResourcesOnDeletion: false
   goTemplate: true
   generators:
     - matrix:
@@ -175,8 +179,11 @@ spec:
       name: "{{ if and (ne .cluster \"kurumi\") (gt (len .clusters) 1) }}{{.cluster}}-{{end}}{{.name}}"
       labels:
         argocd-agent: "{{ if eq .cluster \"berry\" }}false{{else}}true{{end}}"
+      finalizers:
+        - "resources-finalizer.argocd.argoproj.io"
       annotations:
         argocd-agent-workaround.walnuts.dev/ensure-annotations: "true"
+        argocd.argoproj.io/manifest-generate-paths: ".;/k8s/cluster.mcl;/k8s/components;/k8s/mcl.toml;/k8s/mcl.lock"
     spec:
       project: "{{ if eq .cluster \"berry\" }}default{{else}}{{.cluster}}{{end}}"
       destination:
@@ -213,6 +220,8 @@ kind: "Application"
 metadata:
   name: "berry-principal"
   namespace: "argocd"
+  annotations:
+    argocd.argoproj.io/manifest-generate-paths: ".;/k8s/cluster.mcl;/k8s/components/storage.mcl;/k8s/bootstrap/charts/principal;/k8s/mcl.toml;/k8s/mcl.lock"
 spec:
   project: "default"
   destination:
@@ -251,6 +260,8 @@ kind: "Application"
 metadata:
   name: "berry-resources"
   namespace: "argocd"
+  annotations:
+    argocd.argoproj.io/manifest-generate-paths: ".;/k8s/cluster.mcl;/k8s/components/security.mcl;/k8s/bootstrap/berry/certificates.yaml;/k8s/mcl.toml;/k8s/mcl.lock"
 spec:
   project: "default"
   destination:
@@ -278,6 +289,8 @@ kind: "Application"
 metadata:
   name: "berry-cert-manager"
   namespace: "argocd"
+  annotations:
+    argocd.argoproj.io/manifest-generate-paths: ".;/k8s/cluster.mcl;/k8s/components/storage.mcl;/k8s/bootstrap/charts/cert-manager;/k8s/mcl.toml;/k8s/mcl.lock"
 spec:
   project: "default"
   destination:
@@ -305,6 +318,8 @@ kind: "Application"
 metadata:
   name: "berry-reloader"
   namespace: "argocd"
+  annotations:
+    argocd.argoproj.io/manifest-generate-paths: ".;/k8s/cluster.mcl;/k8s/components/reloader.mcl;/k8s/mcl.toml;/k8s/mcl.lock"
 spec:
   project: "default"
   destination:
@@ -332,6 +347,8 @@ kind: "Application"
 metadata:
   name: "berry-namespaces"
   namespace: "argocd"
+  annotations:
+    argocd.argoproj.io/manifest-generate-paths: ".;/k8s/cluster.mcl;/k8s/components/namespaces.mcl;/k8s/components/security.mcl;/k8s/mcl.toml;/k8s/mcl.lock"
 spec:
   project: "default"
   destination:
@@ -358,6 +375,8 @@ kind: "Application"
 metadata:
   name: "berry-otel-collector"
   namespace: "argocd"
+  annotations:
+    argocd.argoproj.io/manifest-generate-paths: ".;/k8s/cluster.mcl;/k8s/components/otel-collector.mcl;/k8s/mcl.toml;/k8s/mcl.lock"
 spec:
   project: "default"
   destination:
@@ -385,6 +404,8 @@ kind: "Application"
 metadata:
   name: "berry-metrics-server"
   namespace: "argocd"
+  annotations:
+    argocd.argoproj.io/manifest-generate-paths: ".;/k8s/cluster.mcl;/k8s/components/metrics-server.mcl;/k8s/mcl.toml;/k8s/mcl.lock"
 spec:
   project: "default"
   destination:
@@ -415,6 +436,7 @@ metadata:
   labels:
     argocd-agent: "true"
   annotations:
+    argocd.argoproj.io/manifest-generate-paths: ".;/k8s/cluster.mcl;/k8s/components/namespaces.mcl;/k8s/components/security.mcl;/k8s/mcl.toml;/k8s/mcl.lock"
     argocd-agent-workaround.walnuts.dev/ensure-annotations: "true"
 spec:
   project: "biscuit"
@@ -445,6 +467,7 @@ metadata:
   labels:
     argocd-agent: "true"
   annotations:
+    argocd.argoproj.io/manifest-generate-paths: ".;/k8s/cluster.mcl;/k8s/components/storage.mcl;/k8s/bootstrap/charts/cilium;/k8s/mcl.toml;/k8s/mcl.lock"
     argocd-agent-workaround.walnuts.dev/ensure-annotations: "true"
 spec:
   project: "biscuit"
@@ -476,6 +499,7 @@ metadata:
   labels:
     argocd-agent: "true"
   annotations:
+    argocd.argoproj.io/manifest-generate-paths: ".;/k8s/cluster.mcl;/k8s/bootstrap/charts/csr-approver;/k8s/mcl.toml;/k8s/mcl.lock"
     argocd-agent-workaround.walnuts.dev/ensure-annotations: "true"
 spec:
   project: "biscuit"
@@ -507,6 +531,7 @@ metadata:
   labels:
     argocd-agent: "true"
   annotations:
+    argocd.argoproj.io/manifest-generate-paths: ".;/k8s/cluster.mcl;/k8s/components/otel-collector.mcl;/k8s/mcl.toml;/k8s/mcl.lock"
     argocd-agent-workaround.walnuts.dev/ensure-annotations: "true"
 spec:
   project: "biscuit"
@@ -538,6 +563,7 @@ metadata:
   labels:
     argocd-agent: "true"
   annotations:
+    argocd.argoproj.io/manifest-generate-paths: ".;/k8s/cluster.mcl;/k8s/components/metrics-server.mcl;/k8s/mcl.toml;/k8s/mcl.lock"
     argocd-agent-workaround.walnuts.dev/ensure-annotations: "true"
 spec:
   project: "biscuit"
@@ -569,6 +595,7 @@ metadata:
   labels:
     argocd-agent: "true"
   annotations:
+    argocd.argoproj.io/manifest-generate-paths: ".;/k8s/cluster.mcl;/k8s/components/reloader.mcl;/k8s/mcl.toml;/k8s/mcl.lock"
     argocd-agent-workaround.walnuts.dev/ensure-annotations: "true"
 spec:
   project: "biscuit"
@@ -600,6 +627,7 @@ metadata:
   labels:
     argocd-agent: "true"
   annotations:
+    argocd.argoproj.io/manifest-generate-paths: ".;/k8s/cluster.mcl;/k8s/components/namespaces.mcl;/k8s/components/security.mcl;/k8s/mcl.toml;/k8s/mcl.lock"
     argocd-agent-workaround.walnuts.dev/ensure-annotations: "true"
 spec:
   project: "kurumi"

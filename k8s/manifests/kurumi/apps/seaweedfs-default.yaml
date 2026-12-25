@@ -1,4 +1,16 @@
 apiVersion: "seaweed.seaweedfs.com/v1"
+kind: "AdminScript"
+metadata:
+  name: "system-storage-policy"
+  namespace: "seaweedfs"
+spec:
+  clusterRef:
+    name: "seaweedfs-default"
+  concurrencyPolicy: "Forbid"
+  schedule: "0 3 * * *"
+  script: "fs.configure -locationPrefix=/ -disk=ssd -replication=001 -apply\nfs.configure -locationPrefix=/topics/.system/ -disk=ssd -replication=001 -apply\n"
+---
+apiVersion: "seaweed.seaweedfs.com/v1"
 kind: "Bucket"
 metadata:
   name: "agr-ai"
@@ -19,7 +31,7 @@ spec:
 apiVersion: "seaweed.seaweedfs.com/v1"
 kind: "Bucket"
 metadata:
-  name: "horse"
+  name: "burrito"
   namespace: "seaweedfs"
   annotations:
     argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
@@ -32,43 +44,7 @@ spec:
     diskType: "ssd"
     replication: "001"
   reclaimPolicy: "Retain"
-  versioning: "Enabled"
----
-apiVersion: "seaweed.seaweedfs.com/v1"
-kind: "Bucket"
-metadata:
-  name: "picca"
-  namespace: "seaweedfs"
-  annotations:
-    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
-spec:
-  adoptExisting: true
-  clusterRef:
-    name: "seaweedfs-default"
-  objectLock: false
-  placement:
-    diskType: "ssd"
-    replication: "001"
-  reclaimPolicy: "Retain"
-  versioning: "Off"
----
-apiVersion: "seaweed.seaweedfs.com/v1"
-kind: "Bucket"
-metadata:
-  name: "picca-dev"
-  namespace: "seaweedfs"
-  annotations:
-    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
-spec:
-  adoptExisting: true
-  clusterRef:
-    name: "seaweedfs-default"
-  objectLock: false
-  placement:
-    diskType: "ssd"
-    replication: "001"
-  reclaimPolicy: "Retain"
-  versioning: "Off"
+  versioning: "Suspended"
 ---
 apiVersion: "seaweed.seaweedfs.com/v1"
 kind: "Bucket"
@@ -87,6 +63,24 @@ spec:
     replication: "001"
   reclaimPolicy: "Retain"
   versioning: "Off"
+---
+apiVersion: "seaweed.seaweedfs.com/v1"
+kind: "Bucket"
+metadata:
+  name: "horse"
+  namespace: "seaweedfs"
+  annotations:
+    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
+spec:
+  adoptExisting: true
+  clusterRef:
+    name: "seaweedfs-default"
+  objectLock: false
+  placement:
+    diskType: "ssd"
+    replication: "001"
+  reclaimPolicy: "Retain"
+  versioning: "Enabled"
 ---
 apiVersion: "seaweed.seaweedfs.com/v1"
 kind: "Bucket"
@@ -181,6 +175,24 @@ spec:
 apiVersion: "seaweed.seaweedfs.com/v1"
 kind: "Bucket"
 metadata:
+  name: "mcl-playground"
+  namespace: "seaweedfs"
+  annotations:
+    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
+spec:
+  adoptExisting: true
+  clusterRef:
+    name: "seaweedfs-default"
+  objectLock: false
+  placement:
+    diskType: "ssd"
+    replication: "001"
+  reclaimPolicy: "Retain"
+  versioning: "Off"
+---
+apiVersion: "seaweed.seaweedfs.com/v1"
+kind: "Bucket"
+metadata:
   name: "misskey"
   namespace: "seaweedfs"
   annotations:
@@ -235,6 +247,24 @@ spec:
 apiVersion: "seaweed.seaweedfs.com/v1"
 kind: "Bucket"
 metadata:
+  name: "oekaki-dengon-game"
+  namespace: "seaweedfs"
+  annotations:
+    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
+spec:
+  adoptExisting: true
+  clusterRef:
+    name: "seaweedfs-default"
+  objectLock: false
+  placement:
+    diskType: "ssd"
+    replication: "001"
+  reclaimPolicy: "Retain"
+  versioning: "Off"
+---
+apiVersion: "seaweed.seaweedfs.com/v1"
+kind: "Bucket"
+metadata:
   name: "penpot"
   namespace: "seaweedfs"
   annotations:
@@ -253,7 +283,25 @@ spec:
 apiVersion: "seaweed.seaweedfs.com/v1"
 kind: "Bucket"
 metadata:
-  name: "oekaki-dengon-game"
+  name: "picca-dev"
+  namespace: "seaweedfs"
+  annotations:
+    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
+spec:
+  adoptExisting: true
+  clusterRef:
+    name: "seaweedfs-default"
+  objectLock: false
+  placement:
+    diskType: "ssd"
+    replication: "001"
+  reclaimPolicy: "Retain"
+  versioning: "Off"
+---
+apiVersion: "seaweed.seaweedfs.com/v1"
+kind: "Bucket"
+metadata:
+  name: "picca"
   namespace: "seaweedfs"
   annotations:
     argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
@@ -340,732 +388,44 @@ spec:
   reclaimPolicy: "Retain"
   versioning: "Off"
 ---
-apiVersion: "seaweed.seaweedfs.com/v1"
-kind: "Bucket"
+apiVersion: "cert-manager.io/v1"
+kind: "Certificate"
 metadata:
-  name: "mcl-playground"
+  name: "seaweedfs-tikv-client"
   namespace: "seaweedfs"
-  annotations:
-    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
 spec:
-  adoptExisting: true
-  clusterRef:
-    name: "seaweedfs-default"
-  objectLock: false
-  placement:
-    diskType: "ssd"
-    replication: "001"
-  reclaimPolicy: "Retain"
-  versioning: "Off"
+  commonName: "SeaweedFS"
+  duration: "8760h"
+  issuerRef:
+    group: "cert-manager.io"
+    kind: "ClusterIssuer"
+    name: "local"
+  renewBefore: "360h"
+  secretName: "seaweedfs-tikv-client"
+  usages:
+    - "client auth"
 ---
-apiVersion: "seaweed.seaweedfs.com/v1"
-kind: "Bucket"
+apiVersion: "cilium.io/v2"
+kind: "CiliumNetworkPolicy"
 metadata:
-  name: "burrito"
-  namespace: "seaweedfs"
-  annotations:
-    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
-spec:
-  adoptExisting: true
-  clusterRef:
-    name: "seaweedfs-default"
-  objectLock: false
-  placement:
-    diskType: "ssd"
-    replication: "001"
-  reclaimPolicy: "Retain"
-  versioning: "Suspended"
----
-apiVersion: "seaweed.seaweedfs.com/v1"
-kind: "S3Credentials"
-metadata:
-  name: "horse"
+  name: "seaweedfs-s3-jwks-egress"
   namespace: "seaweedfs"
 spec:
-  identityRef:
-    name: "horse"
-  reclaimPolicy: "Retain"
-  seaweedRef:
-    name: "seaweedfs-default"
-  secretRef:
-    accessKeyField: "AWS_ACCESS_KEY_ID"
-    name: "horse-s3-credentials"
-    namespace: "horse"
-    secretKeyField: "AWS_SECRET_ACCESS_KEY"
----
-apiVersion: "seaweed.seaweedfs.com/v1"
-kind: "S3Credentials"
-metadata:
-  name: "mac-hatena"
-  namespace: "seaweedfs"
-spec:
-  identityRef:
-    name: "mac-hatena"
-  reclaimPolicy: "Retain"
-  seaweedRef:
-    name: "seaweedfs-default"
-  secretRef:
-    accessKeyField: "accesskey"
-    name: "seaweedfs-default-mac-hatena-credentials"
-    namespace: "seaweedfs"
-    secretKeyField: "secretkey"
----
-apiVersion: "seaweed.seaweedfs.com/v1"
-kind: "S3Credentials"
-metadata:
-  name: "ipu"
-  namespace: "seaweedfs"
-spec:
-  identityRef:
-    name: "ipu"
-  reclaimPolicy: "Retain"
-  seaweedRef:
-    name: "seaweedfs-default"
-  secretRef:
-    accessKeyField: "AWS_ACCESS_KEY_ID"
-    name: "ipu-s3-credentials"
-    namespace: "ipu"
-    secretKeyField: "AWS_SECRET_ACCESS_KEY"
----
-apiVersion: "seaweed.seaweedfs.com/v1"
-kind: "S3Credentials"
-metadata:
-  name: "maps-read"
-  namespace: "seaweedfs"
-spec:
-  identityRef:
-    name: "maps-read"
-  reclaimPolicy: "Retain"
-  seaweedRef:
-    name: "seaweedfs-default"
-  secretRef:
-    accessKeyField: "AWS_ACCESS_KEY_ID"
-    name: "maps-s3-credentials"
-    namespace: "maps"
-    secretKeyField: "AWS_SECRET_ACCESS_KEY"
----
-apiVersion: "seaweed.seaweedfs.com/v1"
-kind: "S3Credentials"
-metadata:
-  name: "misskey"
-  namespace: "seaweedfs"
-spec:
-  identityRef:
-    name: "misskey"
-  reclaimPolicy: "Retain"
-  seaweedRef:
-    name: "seaweedfs-default"
-  secretRef:
-    accessKeyField: "accesskey"
-    name: "seaweedfs-default-misskey-credentials"
-    namespace: "seaweedfs"
-    secretKeyField: "secretkey"
----
-apiVersion: "seaweed.seaweedfs.com/v1"
-kind: "S3Credentials"
-metadata:
-  name: "oekaki-dengon-game"
-  namespace: "seaweedfs"
-spec:
-  identityRef:
-    name: "oekaki-dengon-game"
-  reclaimPolicy: "Retain"
-  seaweedRef:
-    name: "seaweedfs-default"
-  secretRef:
-    accessKeyField: "minio-access-key"
-    name: "oekaki-dengon-game-s3-credentials"
-    namespace: "oekaki-dengon-game"
-    secretKeyField: "minio-secret-key"
----
-apiVersion: "seaweed.seaweedfs.com/v1"
-kind: "S3Credentials"
-metadata:
-  name: "stalwart"
-  namespace: "seaweedfs"
-spec:
-  identityRef:
-    name: "stalwart"
-  reclaimPolicy: "Retain"
-  seaweedRef:
-    name: "seaweedfs-default"
-  secretRef:
-    accessKeyField: "s3_access_key"
-    name: "stalwart-s3-credentials"
-    namespace: "stalwart"
-    secretKeyField: "s3_secret_access_key"
----
-apiVersion: "seaweed.seaweedfs.com/v1"
-kind: "S3Credentials"
-metadata:
-  name: "visual-regression-tracker"
-  namespace: "seaweedfs"
-spec:
-  identityRef:
-    name: "visual-regression-tracker"
-  reclaimPolicy: "Retain"
-  seaweedRef:
-    name: "seaweedfs-default"
-  secretRef:
-    accessKeyField: "AWS_ACCESS_KEY_ID"
-    name: "visual-regression-tracker-s3-credentials"
-    namespace: "visual-regression-tracker"
-    secretKeyField: "AWS_SECRET_ACCESS_KEY"
----
-apiVersion: "seaweed.seaweedfs.com/v1"
-kind: "S3Credentials"
-metadata:
-  name: "opentofu"
-  namespace: "seaweedfs"
-spec:
-  identityRef:
-    name: "opentofu"
-  reclaimPolicy: "Retain"
-  seaweedRef:
-    name: "seaweedfs-default"
-  secretRef:
-    accessKeyField: "accesskey"
-    name: "seaweedfs-tofu-credentials"
-    namespace: "terraform"
-    secretKeyField: "secretkey"
----
-apiVersion: "seaweed.seaweedfs.com/v1"
-kind: "S3Identity"
-metadata:
-  name: "horse"
-  namespace: "seaweedfs"
-spec:
-  name: "horse"
-  reclaimPolicy: "Retain"
-  seaweedRef:
-    name: "seaweedfs-default"
----
-apiVersion: "seaweed.seaweedfs.com/v1"
-kind: "S3Identity"
-metadata:
-  name: "mac-hatena"
-  namespace: "seaweedfs"
-spec:
-  name: "mac_hatena"
-  reclaimPolicy: "Retain"
-  seaweedRef:
-    name: "seaweedfs-default"
----
-apiVersion: "seaweed.seaweedfs.com/v1"
-kind: "S3Identity"
-metadata:
-  name: "ipu"
-  namespace: "seaweedfs"
-spec:
-  name: "ipu"
-  reclaimPolicy: "Retain"
-  seaweedRef:
-    name: "seaweedfs-default"
----
-apiVersion: "seaweed.seaweedfs.com/v1"
-kind: "S3Identity"
-metadata:
-  name: "maps-read"
-  namespace: "seaweedfs"
-spec:
-  name: "maps_read"
-  reclaimPolicy: "Retain"
-  seaweedRef:
-    name: "seaweedfs-default"
----
-apiVersion: "seaweed.seaweedfs.com/v1"
-kind: "S3Identity"
-metadata:
-  name: "misskey"
-  namespace: "seaweedfs"
-spec:
-  name: "misskey"
-  reclaimPolicy: "Retain"
-  seaweedRef:
-    name: "seaweedfs-default"
----
-apiVersion: "seaweed.seaweedfs.com/v1"
-kind: "S3Identity"
-metadata:
-  name: "oekaki-dengon-game"
-  namespace: "seaweedfs"
-spec:
-  name: "oekaki_dengon_game"
-  reclaimPolicy: "Retain"
-  seaweedRef:
-    name: "seaweedfs-default"
----
-apiVersion: "seaweed.seaweedfs.com/v1"
-kind: "S3Identity"
-metadata:
-  name: "stalwart"
-  namespace: "seaweedfs"
-spec:
-  name: "stalwart"
-  reclaimPolicy: "Retain"
-  seaweedRef:
-    name: "seaweedfs-default"
----
-apiVersion: "seaweed.seaweedfs.com/v1"
-kind: "S3Identity"
-metadata:
-  name: "visual-regression-tracker"
-  namespace: "seaweedfs"
-spec:
-  name: "visual_regression_tracker"
-  reclaimPolicy: "Retain"
-  seaweedRef:
-    name: "seaweedfs-default"
----
-apiVersion: "seaweed.seaweedfs.com/v1"
-kind: "S3Identity"
-metadata:
-  name: "opentofu"
-  namespace: "seaweedfs"
-spec:
-  name: "opentofu"
-  reclaimPolicy: "Retain"
-  seaweedRef:
-    name: "seaweedfs-default"
----
-apiVersion: "seaweed.seaweedfs.com/v1"
-kind: "S3Policy"
-metadata:
-  name: "horse-access-key"
-  namespace: "seaweedfs"
-spec:
-  name: "horse-access-key"
-  policyDocument: "{\n    \"Statement\": [\n        {\n            \"Action\": [\n                \"s3:Get*\",\n                \"s3:Put*\",\n                \"s3:Delete*\",\n                \"s3:AbortMultipartUpload\",\n                \"s3:List*\",\n                \"s3:*Tagging\"\n            ],\n            \"Effect\": \"Allow\",\n            \"Resource\": [\n                \"arn:aws:s3:::horse\",\n                \"arn:aws:s3:::horse/*\"\n            ]\n        }\n    ],\n    \"Version\": \"2012-10-17\"\n}"
-  reclaimPolicy: "Retain"
-  seaweedRef:
-    name: "seaweedfs-default"
----
-apiVersion: "seaweed.seaweedfs.com/v1"
-kind: "S3Policy"
-metadata:
-  name: "mac-hatena-access-key"
-  namespace: "seaweedfs"
-spec:
-  name: "mac-hatena-access-key"
-  policyDocument: "{\n    \"Statement\": [\n        {\n            \"Action\": [\n                \"s3:*\"\n            ],\n            \"Effect\": \"Allow\",\n            \"Resource\": [\n                \"*\"\n            ]\n        }\n    ],\n    \"Version\": \"2012-10-17\"\n}"
-  reclaimPolicy: "Retain"
-  seaweedRef:
-    name: "seaweedfs-default"
----
-apiVersion: "seaweed.seaweedfs.com/v1"
-kind: "S3Policy"
-metadata:
-  name: "ipu-access-key"
-  namespace: "seaweedfs"
-spec:
-  name: "ipu-access-key"
-  policyDocument: "{\n    \"Statement\": [\n        {\n            \"Action\": [\n                \"s3:GetObject\"\n            ],\n            \"Effect\": \"Allow\",\n            \"Resource\": [\n                \"arn:aws:s3:::ipu/*\"\n            ]\n        }\n    ],\n    \"Version\": \"2012-10-17\"\n}"
-  reclaimPolicy: "Retain"
-  seaweedRef:
-    name: "seaweedfs-default"
----
-apiVersion: "seaweed.seaweedfs.com/v1"
-kind: "S3Policy"
-metadata:
-  name: "maps-read-access-key"
-  namespace: "seaweedfs"
-spec:
-  name: "maps-read-access-key"
-  policyDocument: "{\n    \"Statement\": [\n        {\n            \"Action\": [\n                \"s3:Get*\"\n            ],\n            \"Effect\": \"Allow\",\n            \"Resource\": [\n                \"arn:aws:s3:::maps\",\n                \"arn:aws:s3:::maps/*\"\n            ]\n        }\n    ],\n    \"Version\": \"2012-10-17\"\n}"
-  reclaimPolicy: "Retain"
-  seaweedRef:
-    name: "seaweedfs-default"
----
-apiVersion: "seaweed.seaweedfs.com/v1"
-kind: "S3Policy"
-metadata:
-  name: "misskey-access-key"
-  namespace: "seaweedfs"
-spec:
-  name: "misskey-access-key"
-  policyDocument: "{\n    \"Statement\": [\n        {\n            \"Action\": [\n                \"s3:Get*\",\n                \"s3:Put*\",\n                \"s3:Delete*\",\n                \"s3:AbortMultipartUpload\",\n                \"s3:List*\",\n                \"s3:*Tagging\"\n            ],\n            \"Effect\": \"Allow\",\n            \"Resource\": [\n                \"arn:aws:s3:::misskey\",\n                \"arn:aws:s3:::misskey/*\"\n            ]\n        }\n    ],\n    \"Version\": \"2012-10-17\"\n}"
-  reclaimPolicy: "Retain"
-  seaweedRef:
-    name: "seaweedfs-default"
----
-apiVersion: "seaweed.seaweedfs.com/v1"
-kind: "S3Policy"
-metadata:
-  name: "oekaki-dengon-game-access-key"
-  namespace: "seaweedfs"
-spec:
-  name: "oekaki-dengon-game-access-key"
-  policyDocument: "{\n    \"Statement\": [\n        {\n            \"Action\": [\n                \"s3:Get*\",\n                \"s3:Put*\",\n                \"s3:Delete*\",\n                \"s3:AbortMultipartUpload\",\n                \"s3:List*\",\n                \"s3:*Tagging\"\n            ],\n            \"Effect\": \"Allow\",\n            \"Resource\": [\n                \"arn:aws:s3:::oekaki-dengon-game\",\n                \"arn:aws:s3:::oekaki-dengon-game/*\"\n            ]\n        }\n    ],\n    \"Version\": \"2012-10-17\"\n}"
-  reclaimPolicy: "Retain"
-  seaweedRef:
-    name: "seaweedfs-default"
----
-apiVersion: "seaweed.seaweedfs.com/v1"
-kind: "S3Policy"
-metadata:
-  name: "stalwart-access-key"
-  namespace: "seaweedfs"
-spec:
-  name: "stalwart-access-key"
-  policyDocument: "{\n    \"Statement\": [\n        {\n            \"Action\": [\n                \"s3:Get*\",\n                \"s3:Put*\",\n                \"s3:Delete*\",\n                \"s3:AbortMultipartUpload\",\n                \"s3:List*\",\n                \"s3:*Tagging\"\n            ],\n            \"Effect\": \"Allow\",\n            \"Resource\": [\n                \"arn:aws:s3:::stalwart\",\n                \"arn:aws:s3:::stalwart/*\"\n            ]\n        }\n    ],\n    \"Version\": \"2012-10-17\"\n}"
-  reclaimPolicy: "Retain"
-  seaweedRef:
-    name: "seaweedfs-default"
----
-apiVersion: "seaweed.seaweedfs.com/v1"
-kind: "S3Policy"
-metadata:
-  name: "visual-regression-tracker-access-key"
-  namespace: "seaweedfs"
-spec:
-  name: "visual-regression-tracker-access-key"
-  policyDocument: "{\n    \"Statement\": [\n        {\n            \"Action\": [\n                \"s3:Get*\",\n                \"s3:Put*\",\n                \"s3:Delete*\",\n                \"s3:AbortMultipartUpload\",\n                \"s3:List*\",\n                \"s3:*Tagging\"\n            ],\n            \"Effect\": \"Allow\",\n            \"Resource\": [\n                \"arn:aws:s3:::visual-regression-tracker\",\n                \"arn:aws:s3:::visual-regression-tracker/*\"\n            ]\n        }\n    ],\n    \"Version\": \"2012-10-17\"\n}"
-  reclaimPolicy: "Retain"
-  seaweedRef:
-    name: "seaweedfs-default"
----
-apiVersion: "seaweed.seaweedfs.com/v1"
-kind: "S3Policy"
-metadata:
-  name: "opentofu-access-key"
-  namespace: "seaweedfs"
-spec:
-  name: "opentofu-access-key"
-  policyDocument: "{\n    \"Statement\": [\n        {\n            \"Action\": [\n                \"s3:GetBucketPolicy\",\n                \"s3:PutBucketPolicy\",\n                \"s3:DeleteBucketPolicy\",\n                \"s3:GetBucketCORS\",\n                \"s3:PutBucketCORS\",\n                \"s3:DeleteBucketCORS\",\n                \"s3:GetBucketLocation\"\n            ],\n            \"Effect\": \"Allow\",\n            \"Resource\": [\n                \"arn:aws:s3:::picca\",\n                \"arn:aws:s3:::picca-dev\",\n                \"arn:aws:s3:::misskey\",\n                \"arn:aws:s3:::penpot\",\n                \"arn:aws:s3:::oekaki-dengon-game\",\n                \"arn:aws:s3:::picca/*\",\n                \"arn:aws:s3:::picca-dev/*\",\n                \"arn:aws:s3:::misskey/*\",\n                \"arn:aws:s3:::penpot/*\",\n                \"arn:aws:s3:::oekaki-dengon-game/*\"\n            ]\n        }\n    ],\n    \"Version\": \"2012-10-17\"\n}"
-  reclaimPolicy: "Retain"
-  seaweedRef:
-    name: "seaweedfs-default"
----
-apiVersion: "seaweed.seaweedfs.com/v1"
-kind: "S3PolicyBinding"
-metadata:
-  name: "horse"
-  namespace: "seaweedfs"
-spec:
-  policyRef:
-    name: "horse-access-key"
-  reclaimPolicy: "Retain"
-  seaweedRef:
-    name: "seaweedfs-default"
-  subjects:
-    - kind: "S3Identity"
-      name: "horse"
----
-apiVersion: "seaweed.seaweedfs.com/v1"
-kind: "S3PolicyBinding"
-metadata:
-  name: "mac-hatena"
-  namespace: "seaweedfs"
-spec:
-  policyRef:
-    name: "mac-hatena-access-key"
-  reclaimPolicy: "Retain"
-  seaweedRef:
-    name: "seaweedfs-default"
-  subjects:
-    - kind: "S3Identity"
-      name: "mac-hatena"
----
-apiVersion: "seaweed.seaweedfs.com/v1"
-kind: "S3PolicyBinding"
-metadata:
-  name: "ipu"
-  namespace: "seaweedfs"
-spec:
-  policyRef:
-    name: "ipu-access-key"
-  reclaimPolicy: "Retain"
-  seaweedRef:
-    name: "seaweedfs-default"
-  subjects:
-    - kind: "S3Identity"
-      name: "ipu"
----
-apiVersion: "seaweed.seaweedfs.com/v1"
-kind: "S3PolicyBinding"
-metadata:
-  name: "maps-read"
-  namespace: "seaweedfs"
-spec:
-  policyRef:
-    name: "maps-read-access-key"
-  reclaimPolicy: "Retain"
-  seaweedRef:
-    name: "seaweedfs-default"
-  subjects:
-    - kind: "S3Identity"
-      name: "maps-read"
----
-apiVersion: "seaweed.seaweedfs.com/v1"
-kind: "S3PolicyBinding"
-metadata:
-  name: "misskey"
-  namespace: "seaweedfs"
-spec:
-  policyRef:
-    name: "misskey-access-key"
-  reclaimPolicy: "Retain"
-  seaweedRef:
-    name: "seaweedfs-default"
-  subjects:
-    - kind: "S3Identity"
-      name: "misskey"
----
-apiVersion: "seaweed.seaweedfs.com/v1"
-kind: "S3PolicyBinding"
-metadata:
-  name: "oekaki-dengon-game"
-  namespace: "seaweedfs"
-spec:
-  policyRef:
-    name: "oekaki-dengon-game-access-key"
-  reclaimPolicy: "Retain"
-  seaweedRef:
-    name: "seaweedfs-default"
-  subjects:
-    - kind: "S3Identity"
-      name: "oekaki-dengon-game"
----
-apiVersion: "seaweed.seaweedfs.com/v1"
-kind: "S3PolicyBinding"
-metadata:
-  name: "stalwart"
-  namespace: "seaweedfs"
-spec:
-  policyRef:
-    name: "stalwart-access-key"
-  reclaimPolicy: "Retain"
-  seaweedRef:
-    name: "seaweedfs-default"
-  subjects:
-    - kind: "S3Identity"
-      name: "stalwart"
----
-apiVersion: "seaweed.seaweedfs.com/v1"
-kind: "S3PolicyBinding"
-metadata:
-  name: "visual-regression-tracker"
-  namespace: "seaweedfs"
-spec:
-  policyRef:
-    name: "visual-regression-tracker-access-key"
-  reclaimPolicy: "Retain"
-  seaweedRef:
-    name: "seaweedfs-default"
-  subjects:
-    - kind: "S3Identity"
-      name: "visual-regression-tracker"
----
-apiVersion: "seaweed.seaweedfs.com/v1"
-kind: "S3PolicyBinding"
-metadata:
-  name: "opentofu"
-  namespace: "seaweedfs"
-spec:
-  policyRef:
-    name: "opentofu-access-key"
-  reclaimPolicy: "Retain"
-  seaweedRef:
-    name: "seaweedfs-default"
-  subjects:
-    - kind: "S3Identity"
-      name: "opentofu"
----
-apiVersion: "seaweed.seaweedfs.com/v1"
-kind: "Seaweed"
-metadata:
-  labels:
-    app: "seaweedfs-default"
-    app.kubernetes.io/name: "seaweedfs-default"
-  name: "seaweedfs-default"
-  namespace: "seaweedfs"
-  annotations:
-    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
-spec:
-  filer:
-    affinity:
-      nodeAffinity:
-        requiredDuringSchedulingIgnoredDuringExecution:
-          nodeSelectorTerms:
-            - matchExpressions:
-                - key: "storage.walnuts.dev/slow"
-                  operator: "DoesNotExist"
-      podAntiAffinity:
-        preferredDuringSchedulingIgnoredDuringExecution:
-          - podAffinityTerm:
-              labelSelector:
-                matchLabels:
-                  app.kubernetes.io/component: "filer"
-                  app.kubernetes.io/instance: "seaweedfs-default"
-              topologyKey: "kubernetes.io/hostname"
-            weight: 100
-    config: ""
-    extraArgs:
-      - "-disk=ssd"
-    limits:
-      memory: "2Gi"
-    metricsPort: 9327
-    replicas: 2
-    requests:
-      cpu: "60m"
-      memory: "350Mi"
-    service:
-      type: "ClusterIP"
-    volumeMounts:
-      - mountPath: "/etc/seaweedfs"
-        name: "filer-config-custom"
-        readOnly: true
-      - mountPath: "/etc/seaweedfs/tikv-client"
-        name: "tikv-client-cert"
-        readOnly: true
-    volumes:
-      - name: "filer-config-custom"
-        secret:
-          secretName: "seaweedfs-default-filer-config-3f1cf3"
-      - name: "tikv-client-cert"
-        secret:
-          items:
-            - key: "ca.crt"
-              path: "ca.crt"
-            - key: "tls.crt"
-              path: "tls.crt"
-            - key: "tls.key"
-              path: "tls.key"
-          secretName: "seaweedfs-tikv-client"
-  image: "chrislusf/seaweedfs:4.58_large_disk_full@sha256:b698df6da9128d8a9f7bef21b4fd23b326ee3e5d5858356fa8e728d21bb42991"
-  master:
-    affinity:
-      nodeAffinity:
-        requiredDuringSchedulingIgnoredDuringExecution:
-          nodeSelectorTerms:
-            - matchExpressions:
-                - key: "storage.walnuts.dev/slow"
-                  operator: "DoesNotExist"
-      podAntiAffinity:
-        preferredDuringSchedulingIgnoredDuringExecution:
-          - podAffinityTerm:
-              labelSelector:
-                matchLabels:
-                  app.kubernetes.io/component: "master"
-                  app.kubernetes.io/instance: "seaweedfs-default"
-              topologyKey: "kubernetes.io/hostname"
-            weight: 100
-    defaultReplication: "001"
-    env:
-      - name: "WEED_MASTER_VOLUME_GROWTH_COPY_1"
-        value: "1"
-      - name: "WEED_MASTER_VOLUME_GROWTH_COPY_2"
-        value: "1"
-      - name: "WEED_MASTER_VOLUME_GROWTH_COPY_3"
-        value: "1"
-      - name: "WEED_MASTER_VOLUME_GROWTH_COPY_OTHER"
-        value: "1"
-    limits:
-      memory: "2Gi"
-    metricsPort: 9327
-    replicas: 3
-    requests:
-      cpu: "10m"
-      memory: "64Mi"
-    volumeSizeLimitMB: 1024
-  s3:
-    affinity:
-      nodeAffinity:
-        requiredDuringSchedulingIgnoredDuringExecution:
-          nodeSelectorTerms:
-            - matchExpressions:
-                - key: "storage.walnuts.dev/slow"
-                  operator: "DoesNotExist"
-      podAntiAffinity:
-        preferredDuringSchedulingIgnoredDuringExecution:
-          - podAffinityTerm:
-              labelSelector:
-                matchLabels:
-                  app.kubernetes.io/component: "s3"
-                  app.kubernetes.io/instance: "seaweedfs-default"
-              topologyKey: "kubernetes.io/hostname"
-            weight: 100
-    domainName: "seaweedfs.local.walnuts.dev"
-    extraArgs:
-      - "-iam.config=/etc/seaweedfs/iam.json"
-    limits:
-      memory: "2Gi"
-    metricsPort: 9327
-    replicas: 2
-    requests:
-      cpu: "20m"
-      memory: "90Mi"
-    volumeMounts:
-      - mountPath: "/etc/seaweedfs"
-        name: "s3-config-custom"
-        readOnly: true
-    volumes:
-      - name: "s3-config-custom"
-        secret:
-          secretName: "seaweedfs-default-filer-config-3f1cf3"
-  volume:
-    affinity:
-      nodeAffinity:
-        requiredDuringSchedulingIgnoredDuringExecution:
-          nodeSelectorTerms:
-            - matchExpressions:
-                - key: "storage.walnuts.dev/slow"
-                  operator: "DoesNotExist"
-      podAntiAffinity:
-        preferredDuringSchedulingIgnoredDuringExecution:
-          - podAffinityTerm:
-              labelSelector:
-                matchLabels:
-                  app.kubernetes.io/component: "volume"
-                  app.kubernetes.io/instance: "seaweedfs-default"
-              topologyKey: "topology.kubernetes.io/zone"
-            weight: 50
-          - podAffinityTerm:
-              labelSelector:
-                matchLabels:
-                  app.kubernetes.io/component: "volume"
-                  app.kubernetes.io/instance: "seaweedfs-default"
-              topologyKey: "kubernetes.io/region"
-            weight: 40
-        requiredDuringSchedulingIgnoredDuringExecution:
-          - labelSelector:
-              matchLabels:
-                app.kubernetes.io/component: "volume"
-                app.kubernetes.io/instance: "seaweedfs-default"
-            topologyKey: "kubernetes.io/hostname"
-    extraArgs:
-      - "-disk=ssd"
-    limits:
-      memory: "2Gi"
-    maxVolumeCounts: 1000
-    metricsPort: 9327
-    minFreeSpacePercent: 10
-    replicas: 3
-    requests:
-      cpu: "20m"
-      memory: "1536Mi"
-      storage: "300Gi"
-    storageClassName: "local-path"
-    tolerations:
-      - effect: "NoSchedule"
-        key: "node.kubernetes.io/disk-pressure"
-        operator: "Exists"
----
-apiVersion: "v1"
-kind: "PersistentVolumeClaim"
-metadata:
-  name: "data-seaweedfs-default-volume-hdd-0"
-  namespace: "seaweedfs"
-  annotations:
-    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
-spec:
-  accessModes:
-    - "ReadWriteOnce"
-  resources:
-    requests:
-      storage: "320Gi"
-  storageClassName: "topolvm-hdd"
-  volumeMode: "Filesystem"
+  enableDefaultDeny:
+    egress: false
+  egress:
+    - toEntities:
+        - "kube-apiserver"
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: "TCP"
+            - port: "6443"
+              protocol: "TCP"
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/component: "s3"
+      app.kubernetes.io/name: "seaweedfs"
 ---
 apiVersion: "external-secrets.io/v1"
 kind: "ExternalSecret"
@@ -1149,62 +509,6 @@ spec:
       engineVersion: "v2"
       type: "Opaque"
 ---
-apiVersion: "seaweed.seaweedfs.com/v1"
-kind: "ResourceReferenceGrant"
-metadata:
-  name: "seaweedfs-tofu-credentials"
-  namespace: "terraform"
-spec:
-  from:
-    - group: "seaweed.seaweedfs.com"
-      kind: "S3Credentials"
-      namespace: "seaweedfs"
-  to:
-    - group: ""
-      kind: "Secret"
-      name: "seaweedfs-tofu-credentials"
----
-apiVersion: "cert-manager.io/v1"
-kind: "Certificate"
-metadata:
-  name: "seaweedfs-tikv-client"
-  namespace: "seaweedfs"
-spec:
-  commonName: "SeaweedFS"
-  duration: "8760h"
-  issuerRef:
-    group: "cert-manager.io"
-    kind: "ClusterIssuer"
-    name: "local"
-  renewBefore: "360h"
-  secretName: "seaweedfs-tikv-client"
-  usages:
-    - "client auth"
----
-apiVersion: "gateway.networking.k8s.io/v1"
-kind: "HTTPRoute"
-metadata:
-  name: "seaweedfs-default"
-  namespace: "seaweedfs"
-spec:
-  hostnames:
-    - "seaweedfs.walnuts.dev"
-  parentRefs:
-    - name: "envoy-gateway"
-      namespace: "envoy-gateway-system"
-  rules:
-    - backendRefs:
-        - kind: "Service"
-          name: "seaweedfs-default-s3"
-          port: 8333
-          weight: 1
-      matches:
-        - path:
-            type: "PathPrefix"
-            value: "/"
-      timeouts:
-        request: "1h"
----
 apiVersion: "gateway.networking.k8s.io/v1"
 kind: "HTTPRoute"
 metadata:
@@ -1251,6 +555,72 @@ spec:
         - path:
             type: "PathPrefix"
             value: "/"
+---
+apiVersion: "gateway.networking.k8s.io/v1"
+kind: "HTTPRoute"
+metadata:
+  labels:
+    app: "seaweedfs-default-s3-local"
+    app.kubernetes.io/name: "seaweedfs-default-s3-local"
+  name: "seaweedfs-default-s3-local"
+  namespace: "seaweedfs"
+spec:
+  hostnames:
+    - "visual-regression-tracker.seaweedfs.local.walnuts.dev"
+  parentRefs:
+    - name: "envoy-gateway-internal"
+      namespace: "envoy-gateway-system"
+  rules:
+    - backendRefs:
+        - kind: "Service"
+          name: "seaweedfs-default-s3"
+          port: 8333
+---
+apiVersion: "gateway.networking.k8s.io/v1"
+kind: "HTTPRoute"
+metadata:
+  labels:
+    app: "seaweedfs-default-s3"
+    app.kubernetes.io/name: "seaweedfs-default-s3"
+  name: "seaweedfs-default-s3"
+  namespace: "seaweedfs"
+spec:
+  hostnames:
+    - "picca.seaweedfs.walnuts.dev"
+    - "picca-dev.seaweedfs.walnuts.dev"
+    - "penpot.seaweedfs.walnuts.dev"
+  parentRefs:
+    - name: "envoy-gateway"
+      namespace: "envoy-gateway-system"
+  rules:
+    - backendRefs:
+        - kind: "Service"
+          name: "seaweedfs-default-s3"
+          port: 8333
+---
+apiVersion: "gateway.networking.k8s.io/v1"
+kind: "HTTPRoute"
+metadata:
+  name: "seaweedfs-default"
+  namespace: "seaweedfs"
+spec:
+  hostnames:
+    - "seaweedfs.walnuts.dev"
+  parentRefs:
+    - name: "envoy-gateway"
+      namespace: "envoy-gateway-system"
+  rules:
+    - backendRefs:
+        - kind: "Service"
+          name: "seaweedfs-default-s3"
+          port: 8333
+          weight: 1
+      matches:
+        - path:
+            type: "PathPrefix"
+            value: "/"
+      timeouts:
+        request: "1h"
 ---
 apiVersion: "networking.k8s.io/v1"
 kind: "NetworkPolicy"
@@ -1443,97 +813,6 @@ spec:
   policyTypes:
     - "Ingress"
 ---
-apiVersion: "gateway.networking.k8s.io/v1"
-kind: "HTTPRoute"
-metadata:
-  labels:
-    app: "seaweedfs-default-s3-local"
-    app.kubernetes.io/name: "seaweedfs-default-s3-local"
-  name: "seaweedfs-default-s3-local"
-  namespace: "seaweedfs"
-spec:
-  hostnames:
-    - "visual-regression-tracker.seaweedfs.local.walnuts.dev"
-  parentRefs:
-    - name: "envoy-gateway-internal"
-      namespace: "envoy-gateway-system"
-  rules:
-    - backendRefs:
-        - kind: "Service"
-          name: "seaweedfs-default-s3"
-          port: 8333
----
-apiVersion: "gateway.networking.k8s.io/v1"
-kind: "HTTPRoute"
-metadata:
-  labels:
-    app: "seaweedfs-default-s3"
-    app.kubernetes.io/name: "seaweedfs-default-s3"
-  name: "seaweedfs-default-s3"
-  namespace: "seaweedfs"
-spec:
-  hostnames:
-    - "picca.seaweedfs.walnuts.dev"
-    - "picca-dev.seaweedfs.walnuts.dev"
-    - "penpot.seaweedfs.walnuts.dev"
-  parentRefs:
-    - name: "envoy-gateway"
-      namespace: "envoy-gateway-system"
-  rules:
-    - backendRefs:
-        - kind: "Service"
-          name: "seaweedfs-default-s3"
-          port: 8333
----
-apiVersion: "v1"
-kind: "Service"
-metadata:
-  labels:
-    app: "seaweedfs-default"
-    app.kubernetes.io/component: "volume"
-    app.kubernetes.io/name: "seaweedfs-default-volume-hdd"
-  name: "seaweedfs-default-volume-hdd-peer"
-  namespace: "seaweedfs"
-spec:
-  clusterIP: "None"
-  ports:
-    - name: "volume-http"
-      port: 8444
-      targetPort: "volume-http"
-    - name: "volume-grpc"
-      port: 18444
-      targetPort: "volume-grpc"
-    - name: "metrics"
-      port: 9327
-      targetPort: "metrics"
-  publishNotReadyAddresses: true
-  selector:
-    app: "seaweedfs-default"
-    app.kubernetes.io/component: "volume"
-    app.kubernetes.io/name: "seaweedfs-default-volume-hdd"
----
-apiVersion: "cilium.io/v2"
-kind: "CiliumNetworkPolicy"
-metadata:
-  name: "seaweedfs-s3-jwks-egress"
-  namespace: "seaweedfs"
-spec:
-  enableDefaultDeny:
-    egress: false
-  egress:
-    - toEntities:
-        - "kube-apiserver"
-      toPorts:
-        - ports:
-            - port: "443"
-              protocol: "TCP"
-            - port: "6443"
-              protocol: "TCP"
-  endpointSelector:
-    matchLabels:
-      app.kubernetes.io/component: "s3"
-      app.kubernetes.io/name: "seaweedfs"
----
 apiVersion: "policy/v1"
 kind: "PodDisruptionBudget"
 metadata:
@@ -1563,16 +842,694 @@ spec:
       app.kubernetes.io/name: "seaweedfs"
 ---
 apiVersion: "seaweed.seaweedfs.com/v1"
-kind: "AdminScript"
+kind: "ResourceReferenceGrant"
 metadata:
-  name: "system-storage-policy"
+  name: "seaweedfs-tofu-credentials"
+  namespace: "terraform"
+spec:
+  from:
+    - group: "seaweed.seaweedfs.com"
+      kind: "S3Credentials"
+      namespace: "seaweedfs"
+  to:
+    - group: ""
+      kind: "Secret"
+      name: "seaweedfs-tofu-credentials"
+---
+apiVersion: "seaweed.seaweedfs.com/v1"
+kind: "S3Credentials"
+metadata:
+  name: "horse"
   namespace: "seaweedfs"
 spec:
-  clusterRef:
+  identityRef:
+    name: "horse"
+  reclaimPolicy: "Retain"
+  seaweedRef:
     name: "seaweedfs-default"
-  concurrencyPolicy: "Forbid"
-  schedule: "0 3 * * *"
-  script: "fs.configure -locationPrefix=/ -disk=ssd -replication=001 -apply\nfs.configure -locationPrefix=/topics/.system/ -disk=ssd -replication=001 -apply\n"
+  secretRef:
+    accessKeyField: "AWS_ACCESS_KEY_ID"
+    name: "horse-s3-credentials"
+    namespace: "horse"
+    secretKeyField: "AWS_SECRET_ACCESS_KEY"
+---
+apiVersion: "seaweed.seaweedfs.com/v1"
+kind: "S3Identity"
+metadata:
+  name: "horse"
+  namespace: "seaweedfs"
+spec:
+  name: "horse"
+  reclaimPolicy: "Retain"
+  seaweedRef:
+    name: "seaweedfs-default"
+---
+apiVersion: "seaweed.seaweedfs.com/v1"
+kind: "S3Policy"
+metadata:
+  name: "horse-access-key"
+  namespace: "seaweedfs"
+spec:
+  name: "horse-access-key"
+  policyDocument: "{\n    \"Statement\": [\n        {\n            \"Action\": [\n                \"s3:Get*\",\n                \"s3:Put*\",\n                \"s3:Delete*\",\n                \"s3:AbortMultipartUpload\",\n                \"s3:List*\",\n                \"s3:*Tagging\"\n            ],\n            \"Effect\": \"Allow\",\n            \"Resource\": [\n                \"arn:aws:s3:::horse\",\n                \"arn:aws:s3:::horse/*\"\n            ]\n        }\n    ],\n    \"Version\": \"2012-10-17\"\n}"
+  reclaimPolicy: "Retain"
+  seaweedRef:
+    name: "seaweedfs-default"
+---
+apiVersion: "seaweed.seaweedfs.com/v1"
+kind: "S3PolicyBinding"
+metadata:
+  name: "horse"
+  namespace: "seaweedfs"
+spec:
+  policyRef:
+    name: "horse-access-key"
+  reclaimPolicy: "Retain"
+  seaweedRef:
+    name: "seaweedfs-default"
+  subjects:
+    - kind: "S3Identity"
+      name: "horse"
+---
+apiVersion: "seaweed.seaweedfs.com/v1"
+kind: "S3Credentials"
+metadata:
+  name: "ipu"
+  namespace: "seaweedfs"
+spec:
+  identityRef:
+    name: "ipu"
+  reclaimPolicy: "Retain"
+  seaweedRef:
+    name: "seaweedfs-default"
+  secretRef:
+    accessKeyField: "AWS_ACCESS_KEY_ID"
+    name: "ipu-s3-credentials"
+    namespace: "ipu"
+    secretKeyField: "AWS_SECRET_ACCESS_KEY"
+---
+apiVersion: "seaweed.seaweedfs.com/v1"
+kind: "S3Identity"
+metadata:
+  name: "ipu"
+  namespace: "seaweedfs"
+spec:
+  name: "ipu"
+  reclaimPolicy: "Retain"
+  seaweedRef:
+    name: "seaweedfs-default"
+---
+apiVersion: "seaweed.seaweedfs.com/v1"
+kind: "S3Policy"
+metadata:
+  name: "ipu-access-key"
+  namespace: "seaweedfs"
+spec:
+  name: "ipu-access-key"
+  policyDocument: "{\n    \"Statement\": [\n        {\n            \"Action\": [\n                \"s3:GetObject\"\n            ],\n            \"Effect\": \"Allow\",\n            \"Resource\": [\n                \"arn:aws:s3:::ipu/*\"\n            ]\n        }\n    ],\n    \"Version\": \"2012-10-17\"\n}"
+  reclaimPolicy: "Retain"
+  seaweedRef:
+    name: "seaweedfs-default"
+---
+apiVersion: "seaweed.seaweedfs.com/v1"
+kind: "S3PolicyBinding"
+metadata:
+  name: "ipu"
+  namespace: "seaweedfs"
+spec:
+  policyRef:
+    name: "ipu-access-key"
+  reclaimPolicy: "Retain"
+  seaweedRef:
+    name: "seaweedfs-default"
+  subjects:
+    - kind: "S3Identity"
+      name: "ipu"
+---
+apiVersion: "seaweed.seaweedfs.com/v1"
+kind: "S3Credentials"
+metadata:
+  name: "mac-hatena"
+  namespace: "seaweedfs"
+spec:
+  identityRef:
+    name: "mac-hatena"
+  reclaimPolicy: "Retain"
+  seaweedRef:
+    name: "seaweedfs-default"
+  secretRef:
+    accessKeyField: "accesskey"
+    name: "seaweedfs-default-mac-hatena-credentials"
+    namespace: "seaweedfs"
+    secretKeyField: "secretkey"
+---
+apiVersion: "seaweed.seaweedfs.com/v1"
+kind: "S3Identity"
+metadata:
+  name: "mac-hatena"
+  namespace: "seaweedfs"
+spec:
+  name: "mac_hatena"
+  reclaimPolicy: "Retain"
+  seaweedRef:
+    name: "seaweedfs-default"
+---
+apiVersion: "seaweed.seaweedfs.com/v1"
+kind: "S3Policy"
+metadata:
+  name: "mac-hatena-access-key"
+  namespace: "seaweedfs"
+spec:
+  name: "mac-hatena-access-key"
+  policyDocument: "{\n    \"Statement\": [\n        {\n            \"Action\": [\n                \"s3:*\"\n            ],\n            \"Effect\": \"Allow\",\n            \"Resource\": [\n                \"*\"\n            ]\n        }\n    ],\n    \"Version\": \"2012-10-17\"\n}"
+  reclaimPolicy: "Retain"
+  seaweedRef:
+    name: "seaweedfs-default"
+---
+apiVersion: "seaweed.seaweedfs.com/v1"
+kind: "S3PolicyBinding"
+metadata:
+  name: "mac-hatena"
+  namespace: "seaweedfs"
+spec:
+  policyRef:
+    name: "mac-hatena-access-key"
+  reclaimPolicy: "Retain"
+  seaweedRef:
+    name: "seaweedfs-default"
+  subjects:
+    - kind: "S3Identity"
+      name: "mac-hatena"
+---
+apiVersion: "seaweed.seaweedfs.com/v1"
+kind: "S3Credentials"
+metadata:
+  name: "maps-read"
+  namespace: "seaweedfs"
+spec:
+  identityRef:
+    name: "maps-read"
+  reclaimPolicy: "Retain"
+  seaweedRef:
+    name: "seaweedfs-default"
+  secretRef:
+    accessKeyField: "AWS_ACCESS_KEY_ID"
+    name: "maps-s3-credentials"
+    namespace: "maps"
+    secretKeyField: "AWS_SECRET_ACCESS_KEY"
+---
+apiVersion: "seaweed.seaweedfs.com/v1"
+kind: "S3Identity"
+metadata:
+  name: "maps-read"
+  namespace: "seaweedfs"
+spec:
+  name: "maps_read"
+  reclaimPolicy: "Retain"
+  seaweedRef:
+    name: "seaweedfs-default"
+---
+apiVersion: "seaweed.seaweedfs.com/v1"
+kind: "S3Policy"
+metadata:
+  name: "maps-read-access-key"
+  namespace: "seaweedfs"
+spec:
+  name: "maps-read-access-key"
+  policyDocument: "{\n    \"Statement\": [\n        {\n            \"Action\": [\n                \"s3:Get*\"\n            ],\n            \"Effect\": \"Allow\",\n            \"Resource\": [\n                \"arn:aws:s3:::maps\",\n                \"arn:aws:s3:::maps/*\"\n            ]\n        }\n    ],\n    \"Version\": \"2012-10-17\"\n}"
+  reclaimPolicy: "Retain"
+  seaweedRef:
+    name: "seaweedfs-default"
+---
+apiVersion: "seaweed.seaweedfs.com/v1"
+kind: "S3PolicyBinding"
+metadata:
+  name: "maps-read"
+  namespace: "seaweedfs"
+spec:
+  policyRef:
+    name: "maps-read-access-key"
+  reclaimPolicy: "Retain"
+  seaweedRef:
+    name: "seaweedfs-default"
+  subjects:
+    - kind: "S3Identity"
+      name: "maps-read"
+---
+apiVersion: "seaweed.seaweedfs.com/v1"
+kind: "S3Credentials"
+metadata:
+  name: "misskey"
+  namespace: "seaweedfs"
+spec:
+  identityRef:
+    name: "misskey"
+  reclaimPolicy: "Retain"
+  seaweedRef:
+    name: "seaweedfs-default"
+  secretRef:
+    accessKeyField: "accesskey"
+    name: "seaweedfs-default-misskey-credentials"
+    namespace: "seaweedfs"
+    secretKeyField: "secretkey"
+---
+apiVersion: "seaweed.seaweedfs.com/v1"
+kind: "S3Identity"
+metadata:
+  name: "misskey"
+  namespace: "seaweedfs"
+spec:
+  name: "misskey"
+  reclaimPolicy: "Retain"
+  seaweedRef:
+    name: "seaweedfs-default"
+---
+apiVersion: "seaweed.seaweedfs.com/v1"
+kind: "S3Policy"
+metadata:
+  name: "misskey-access-key"
+  namespace: "seaweedfs"
+spec:
+  name: "misskey-access-key"
+  policyDocument: "{\n    \"Statement\": [\n        {\n            \"Action\": [\n                \"s3:Get*\",\n                \"s3:Put*\",\n                \"s3:Delete*\",\n                \"s3:AbortMultipartUpload\",\n                \"s3:List*\",\n                \"s3:*Tagging\"\n            ],\n            \"Effect\": \"Allow\",\n            \"Resource\": [\n                \"arn:aws:s3:::misskey\",\n                \"arn:aws:s3:::misskey/*\"\n            ]\n        }\n    ],\n    \"Version\": \"2012-10-17\"\n}"
+  reclaimPolicy: "Retain"
+  seaweedRef:
+    name: "seaweedfs-default"
+---
+apiVersion: "seaweed.seaweedfs.com/v1"
+kind: "S3PolicyBinding"
+metadata:
+  name: "misskey"
+  namespace: "seaweedfs"
+spec:
+  policyRef:
+    name: "misskey-access-key"
+  reclaimPolicy: "Retain"
+  seaweedRef:
+    name: "seaweedfs-default"
+  subjects:
+    - kind: "S3Identity"
+      name: "misskey"
+---
+apiVersion: "seaweed.seaweedfs.com/v1"
+kind: "S3Credentials"
+metadata:
+  name: "oekaki-dengon-game"
+  namespace: "seaweedfs"
+spec:
+  identityRef:
+    name: "oekaki-dengon-game"
+  reclaimPolicy: "Retain"
+  seaweedRef:
+    name: "seaweedfs-default"
+  secretRef:
+    accessKeyField: "minio-access-key"
+    name: "oekaki-dengon-game-s3-credentials"
+    namespace: "oekaki-dengon-game"
+    secretKeyField: "minio-secret-key"
+---
+apiVersion: "seaweed.seaweedfs.com/v1"
+kind: "S3Identity"
+metadata:
+  name: "oekaki-dengon-game"
+  namespace: "seaweedfs"
+spec:
+  name: "oekaki_dengon_game"
+  reclaimPolicy: "Retain"
+  seaweedRef:
+    name: "seaweedfs-default"
+---
+apiVersion: "seaweed.seaweedfs.com/v1"
+kind: "S3Policy"
+metadata:
+  name: "oekaki-dengon-game-access-key"
+  namespace: "seaweedfs"
+spec:
+  name: "oekaki-dengon-game-access-key"
+  policyDocument: "{\n    \"Statement\": [\n        {\n            \"Action\": [\n                \"s3:Get*\",\n                \"s3:Put*\",\n                \"s3:Delete*\",\n                \"s3:AbortMultipartUpload\",\n                \"s3:List*\",\n                \"s3:*Tagging\"\n            ],\n            \"Effect\": \"Allow\",\n            \"Resource\": [\n                \"arn:aws:s3:::oekaki-dengon-game\",\n                \"arn:aws:s3:::oekaki-dengon-game/*\"\n            ]\n        }\n    ],\n    \"Version\": \"2012-10-17\"\n}"
+  reclaimPolicy: "Retain"
+  seaweedRef:
+    name: "seaweedfs-default"
+---
+apiVersion: "seaweed.seaweedfs.com/v1"
+kind: "S3PolicyBinding"
+metadata:
+  name: "oekaki-dengon-game"
+  namespace: "seaweedfs"
+spec:
+  policyRef:
+    name: "oekaki-dengon-game-access-key"
+  reclaimPolicy: "Retain"
+  seaweedRef:
+    name: "seaweedfs-default"
+  subjects:
+    - kind: "S3Identity"
+      name: "oekaki-dengon-game"
+---
+apiVersion: "seaweed.seaweedfs.com/v1"
+kind: "S3Credentials"
+metadata:
+  name: "opentofu"
+  namespace: "seaweedfs"
+spec:
+  identityRef:
+    name: "opentofu"
+  reclaimPolicy: "Retain"
+  seaweedRef:
+    name: "seaweedfs-default"
+  secretRef:
+    accessKeyField: "accesskey"
+    name: "seaweedfs-tofu-credentials"
+    namespace: "terraform"
+    secretKeyField: "secretkey"
+---
+apiVersion: "seaweed.seaweedfs.com/v1"
+kind: "S3Identity"
+metadata:
+  name: "opentofu"
+  namespace: "seaweedfs"
+spec:
+  name: "opentofu"
+  reclaimPolicy: "Retain"
+  seaweedRef:
+    name: "seaweedfs-default"
+---
+apiVersion: "seaweed.seaweedfs.com/v1"
+kind: "S3Policy"
+metadata:
+  name: "opentofu-access-key"
+  namespace: "seaweedfs"
+spec:
+  name: "opentofu-access-key"
+  policyDocument: "{\n    \"Statement\": [\n        {\n            \"Action\": [\n                \"s3:GetBucketPolicy\",\n                \"s3:PutBucketPolicy\",\n                \"s3:DeleteBucketPolicy\",\n                \"s3:GetBucketCORS\",\n                \"s3:PutBucketCORS\",\n                \"s3:DeleteBucketCORS\",\n                \"s3:GetBucketLocation\"\n            ],\n            \"Effect\": \"Allow\",\n            \"Resource\": [\n                \"arn:aws:s3:::picca\",\n                \"arn:aws:s3:::picca-dev\",\n                \"arn:aws:s3:::misskey\",\n                \"arn:aws:s3:::penpot\",\n                \"arn:aws:s3:::oekaki-dengon-game\",\n                \"arn:aws:s3:::picca/*\",\n                \"arn:aws:s3:::picca-dev/*\",\n                \"arn:aws:s3:::misskey/*\",\n                \"arn:aws:s3:::penpot/*\",\n                \"arn:aws:s3:::oekaki-dengon-game/*\"\n            ]\n        }\n    ],\n    \"Version\": \"2012-10-17\"\n}"
+  reclaimPolicy: "Retain"
+  seaweedRef:
+    name: "seaweedfs-default"
+---
+apiVersion: "seaweed.seaweedfs.com/v1"
+kind: "S3PolicyBinding"
+metadata:
+  name: "opentofu"
+  namespace: "seaweedfs"
+spec:
+  policyRef:
+    name: "opentofu-access-key"
+  reclaimPolicy: "Retain"
+  seaweedRef:
+    name: "seaweedfs-default"
+  subjects:
+    - kind: "S3Identity"
+      name: "opentofu"
+---
+apiVersion: "seaweed.seaweedfs.com/v1"
+kind: "S3Credentials"
+metadata:
+  name: "stalwart"
+  namespace: "seaweedfs"
+spec:
+  identityRef:
+    name: "stalwart"
+  reclaimPolicy: "Retain"
+  seaweedRef:
+    name: "seaweedfs-default"
+  secretRef:
+    accessKeyField: "s3_access_key"
+    name: "stalwart-s3-credentials"
+    namespace: "stalwart"
+    secretKeyField: "s3_secret_access_key"
+---
+apiVersion: "seaweed.seaweedfs.com/v1"
+kind: "S3Identity"
+metadata:
+  name: "stalwart"
+  namespace: "seaweedfs"
+spec:
+  name: "stalwart"
+  reclaimPolicy: "Retain"
+  seaweedRef:
+    name: "seaweedfs-default"
+---
+apiVersion: "seaweed.seaweedfs.com/v1"
+kind: "S3Policy"
+metadata:
+  name: "stalwart-access-key"
+  namespace: "seaweedfs"
+spec:
+  name: "stalwart-access-key"
+  policyDocument: "{\n    \"Statement\": [\n        {\n            \"Action\": [\n                \"s3:Get*\",\n                \"s3:Put*\",\n                \"s3:Delete*\",\n                \"s3:AbortMultipartUpload\",\n                \"s3:List*\",\n                \"s3:*Tagging\"\n            ],\n            \"Effect\": \"Allow\",\n            \"Resource\": [\n                \"arn:aws:s3:::stalwart\",\n                \"arn:aws:s3:::stalwart/*\"\n            ]\n        }\n    ],\n    \"Version\": \"2012-10-17\"\n}"
+  reclaimPolicy: "Retain"
+  seaweedRef:
+    name: "seaweedfs-default"
+---
+apiVersion: "seaweed.seaweedfs.com/v1"
+kind: "S3PolicyBinding"
+metadata:
+  name: "stalwart"
+  namespace: "seaweedfs"
+spec:
+  policyRef:
+    name: "stalwart-access-key"
+  reclaimPolicy: "Retain"
+  seaweedRef:
+    name: "seaweedfs-default"
+  subjects:
+    - kind: "S3Identity"
+      name: "stalwart"
+---
+apiVersion: "seaweed.seaweedfs.com/v1"
+kind: "S3Credentials"
+metadata:
+  name: "visual-regression-tracker"
+  namespace: "seaweedfs"
+spec:
+  identityRef:
+    name: "visual-regression-tracker"
+  reclaimPolicy: "Retain"
+  seaweedRef:
+    name: "seaweedfs-default"
+  secretRef:
+    accessKeyField: "AWS_ACCESS_KEY_ID"
+    name: "visual-regression-tracker-s3-credentials"
+    namespace: "visual-regression-tracker"
+    secretKeyField: "AWS_SECRET_ACCESS_KEY"
+---
+apiVersion: "seaweed.seaweedfs.com/v1"
+kind: "S3Identity"
+metadata:
+  name: "visual-regression-tracker"
+  namespace: "seaweedfs"
+spec:
+  name: "visual_regression_tracker"
+  reclaimPolicy: "Retain"
+  seaweedRef:
+    name: "seaweedfs-default"
+---
+apiVersion: "seaweed.seaweedfs.com/v1"
+kind: "S3Policy"
+metadata:
+  name: "visual-regression-tracker-access-key"
+  namespace: "seaweedfs"
+spec:
+  name: "visual-regression-tracker-access-key"
+  policyDocument: "{\n    \"Statement\": [\n        {\n            \"Action\": [\n                \"s3:Get*\",\n                \"s3:Put*\",\n                \"s3:Delete*\",\n                \"s3:AbortMultipartUpload\",\n                \"s3:List*\",\n                \"s3:*Tagging\"\n            ],\n            \"Effect\": \"Allow\",\n            \"Resource\": [\n                \"arn:aws:s3:::visual-regression-tracker\",\n                \"arn:aws:s3:::visual-regression-tracker/*\"\n            ]\n        }\n    ],\n    \"Version\": \"2012-10-17\"\n}"
+  reclaimPolicy: "Retain"
+  seaweedRef:
+    name: "seaweedfs-default"
+---
+apiVersion: "seaweed.seaweedfs.com/v1"
+kind: "S3PolicyBinding"
+metadata:
+  name: "visual-regression-tracker"
+  namespace: "seaweedfs"
+spec:
+  policyRef:
+    name: "visual-regression-tracker-access-key"
+  reclaimPolicy: "Retain"
+  seaweedRef:
+    name: "seaweedfs-default"
+  subjects:
+    - kind: "S3Identity"
+      name: "visual-regression-tracker"
+---
+apiVersion: "seaweed.seaweedfs.com/v1"
+kind: "Seaweed"
+metadata:
+  labels:
+    app: "seaweedfs-default"
+    app.kubernetes.io/name: "seaweedfs-default"
+  name: "seaweedfs-default"
+  namespace: "seaweedfs"
+  annotations:
+    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
+spec:
+  filer:
+    affinity:
+      nodeAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+          nodeSelectorTerms:
+            - matchExpressions:
+                - key: "storage.walnuts.dev/slow"
+                  operator: "DoesNotExist"
+      podAntiAffinity:
+        preferredDuringSchedulingIgnoredDuringExecution:
+          - podAffinityTerm:
+              labelSelector:
+                matchLabels:
+                  app.kubernetes.io/component: "filer"
+                  app.kubernetes.io/instance: "seaweedfs-default"
+              topologyKey: "kubernetes.io/hostname"
+            weight: 100
+    config: ""
+    extraArgs:
+      - "-disk=ssd"
+    limits:
+      memory: "2Gi"
+    metricsPort: 9327
+    replicas: 2
+    requests:
+      cpu: "60m"
+      memory: "350Mi"
+    service:
+      type: "ClusterIP"
+    volumeMounts:
+      - mountPath: "/etc/seaweedfs"
+        name: "filer-config-custom"
+        readOnly: true
+      - mountPath: "/etc/seaweedfs/tikv-client"
+        name: "tikv-client-cert"
+        readOnly: true
+    volumes:
+      - name: "filer-config-custom"
+        secret:
+          secretName: "seaweedfs-default-filer-config-3f1cf3"
+      - name: "tikv-client-cert"
+        secret:
+          items:
+            - key: "ca.crt"
+              path: "ca.crt"
+            - key: "tls.crt"
+              path: "tls.crt"
+            - key: "tls.key"
+              path: "tls.key"
+          secretName: "seaweedfs-tikv-client"
+  image: "chrislusf/seaweedfs:4.58_large_disk_full@sha256:b698df6da9128d8a9f7bef21b4fd23b326ee3e5d5858356fa8e728d21bb42991"
+  master:
+    affinity:
+      nodeAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+          nodeSelectorTerms:
+            - matchExpressions:
+                - key: "storage.walnuts.dev/slow"
+                  operator: "DoesNotExist"
+      podAntiAffinity:
+        preferredDuringSchedulingIgnoredDuringExecution:
+          - podAffinityTerm:
+              labelSelector:
+                matchLabels:
+                  app.kubernetes.io/component: "master"
+                  app.kubernetes.io/instance: "seaweedfs-default"
+              topologyKey: "kubernetes.io/hostname"
+            weight: 100
+    defaultReplication: "001"
+    env:
+      - name: "WEED_MASTER_VOLUME_GROWTH_COPY_1"
+        value: "1"
+      - name: "WEED_MASTER_VOLUME_GROWTH_COPY_2"
+        value: "1"
+      - name: "WEED_MASTER_VOLUME_GROWTH_COPY_3"
+        value: "1"
+      - name: "WEED_MASTER_VOLUME_GROWTH_COPY_OTHER"
+        value: "1"
+    limits:
+      memory: "2Gi"
+    metricsPort: 9327
+    replicas: 3
+    requests:
+      cpu: "10m"
+      memory: "64Mi"
+    volumeSizeLimitMB: 1024
+  s3:
+    affinity:
+      nodeAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+          nodeSelectorTerms:
+            - matchExpressions:
+                - key: "storage.walnuts.dev/slow"
+                  operator: "DoesNotExist"
+      podAntiAffinity:
+        preferredDuringSchedulingIgnoredDuringExecution:
+          - podAffinityTerm:
+              labelSelector:
+                matchLabels:
+                  app.kubernetes.io/component: "s3"
+                  app.kubernetes.io/instance: "seaweedfs-default"
+              topologyKey: "kubernetes.io/hostname"
+            weight: 100
+    domainName: "seaweedfs.local.walnuts.dev"
+    extraArgs:
+      - "-iam.config=/etc/seaweedfs/iam.json"
+    limits:
+      memory: "2Gi"
+    metricsPort: 9327
+    replicas: 2
+    requests:
+      cpu: "20m"
+      memory: "90Mi"
+    volumeMounts:
+      - mountPath: "/etc/seaweedfs"
+        name: "s3-config-custom"
+        readOnly: true
+    volumes:
+      - name: "s3-config-custom"
+        secret:
+          secretName: "seaweedfs-default-filer-config-3f1cf3"
+  volume:
+    affinity:
+      nodeAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+          nodeSelectorTerms:
+            - matchExpressions:
+                - key: "storage.walnuts.dev/slow"
+                  operator: "DoesNotExist"
+      podAntiAffinity:
+        preferredDuringSchedulingIgnoredDuringExecution:
+          - podAffinityTerm:
+              labelSelector:
+                matchLabels:
+                  app.kubernetes.io/component: "volume"
+                  app.kubernetes.io/instance: "seaweedfs-default"
+              topologyKey: "topology.kubernetes.io/zone"
+            weight: 50
+          - podAffinityTerm:
+              labelSelector:
+                matchLabels:
+                  app.kubernetes.io/component: "volume"
+                  app.kubernetes.io/instance: "seaweedfs-default"
+              topologyKey: "kubernetes.io/region"
+            weight: 40
+        requiredDuringSchedulingIgnoredDuringExecution:
+          - labelSelector:
+              matchLabels:
+                app.kubernetes.io/component: "volume"
+                app.kubernetes.io/instance: "seaweedfs-default"
+            topologyKey: "kubernetes.io/hostname"
+    extraArgs:
+      - "-disk=ssd"
+    limits:
+      memory: "2Gi"
+    maxVolumeCounts: 1000
+    metricsPort: 9327
+    minFreeSpacePercent: 10
+    replicas: 3
+    requests:
+      cpu: "20m"
+      memory: "1536Mi"
+      storage: "300Gi"
+    storageClassName: "local-path"
+    tolerations:
+      - effect: "NoSchedule"
+        key: "node.kubernetes.io/disk-pressure"
+        operator: "Exists"
 ---
 apiVersion: "apps/v1"
 kind: "StatefulSet"
@@ -1658,3 +1615,46 @@ spec:
           requests:
             storage: "256Gi"
         storageClassName: "topolvm-hdd"
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  labels:
+    app: "seaweedfs-default"
+    app.kubernetes.io/component: "volume"
+    app.kubernetes.io/name: "seaweedfs-default-volume-hdd"
+  name: "seaweedfs-default-volume-hdd-peer"
+  namespace: "seaweedfs"
+spec:
+  clusterIP: "None"
+  ports:
+    - name: "volume-http"
+      port: 8444
+      targetPort: "volume-http"
+    - name: "volume-grpc"
+      port: 18444
+      targetPort: "volume-grpc"
+    - name: "metrics"
+      port: 9327
+      targetPort: "metrics"
+  publishNotReadyAddresses: true
+  selector:
+    app: "seaweedfs-default"
+    app.kubernetes.io/component: "volume"
+    app.kubernetes.io/name: "seaweedfs-default-volume-hdd"
+---
+apiVersion: "v1"
+kind: "PersistentVolumeClaim"
+metadata:
+  name: "data-seaweedfs-default-volume-hdd-0"
+  namespace: "seaweedfs"
+  annotations:
+    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
+spec:
+  accessModes:
+    - "ReadWriteOnce"
+  resources:
+    requests:
+      storage: "320Gi"
+  storageClassName: "topolvm-hdd"
+  volumeMode: "Filesystem"

@@ -501,6 +501,38 @@ spec:
     size: 2048
   secretName: "zitadel-login-service-key"
 ---
+apiVersion: "v1"
+kind: "ConfigMap"
+metadata:
+  name: "zitadel-config"
+  namespace: "zitadel"
+  labels:
+    app: "zitadel"
+    app.kubernetes.io/name: "zitadel"
+data:
+  config.yaml: "Database:\n  postgres:\n    Host: \"postgresql-default-rw.databases.svc.cluster.local\"\n    Port: 5432\n    Database: zitadel\n    MaxOpenConns: 25\n    MaxConnLifetime: 1h\n    MaxConnIdleTime: 5m\n    Options:\n    User:\n      Username: zitadel\n      Password: \"{{ .zitadeldbpassword }}\"\n      SSL:\n        Mode: disable\n        RootCert:\n        Cert:\n        Key:\n"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "zitadel-login-session-cookie"
+  namespace: "zitadel"
+spec:
+  refreshInterval: "1m"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword"
+  target:
+    name: "zitadel-login-session-cookie"
+    template:
+      engineVersion: "v2"
+      type: "Opaque"
+  data:
+    - remoteRef:
+        key: "zitadel-login-session-cookie"
+        property: "ZITADEL_SESSION_COOKIE_SECRET"
+      secretKey: "ZITADEL_SESSION_COOKIE_SECRET"
+---
 apiVersion: "external-secrets.io/v1"
 kind: "ExternalSecret"
 metadata:
@@ -537,103 +569,6 @@ spec:
         key: "postgres_passwords"
         property: "zitadel"
       secretKey: "zitadeldbpassword"
----
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
-metadata:
-  name: "zitadel-login-session-cookie"
-  namespace: "zitadel"
-spec:
-  refreshInterval: "1m"
-  secretStoreRef:
-    kind: "ClusterSecretStore"
-    name: "onepassword"
-  target:
-    name: "zitadel-login-session-cookie"
-    template:
-      engineVersion: "v2"
-      type: "Opaque"
-  data:
-    - remoteRef:
-        key: "zitadel-login-session-cookie"
-        property: "ZITADEL_SESSION_COOKIE_SECRET"
-      secretKey: "ZITADEL_SESSION_COOKIE_SECRET"
----
-apiVersion: "v1"
-kind: "ConfigMap"
-metadata:
-  name: "zitadel-config"
-  namespace: "zitadel"
-  labels:
-    app: "zitadel"
-    app.kubernetes.io/name: "zitadel"
-data:
-  config.yaml: "Database:\n  postgres:\n    Host: \"postgresql-default-rw.databases.svc.cluster.local\"\n    Port: 5432\n    Database: zitadel\n    MaxOpenConns: 25\n    MaxConnLifetime: 1h\n    MaxConnIdleTime: 5m\n    Options:\n    User:\n      Username: zitadel\n      Password: \"{{ .zitadeldbpassword }}\"\n      SSL:\n        Mode: disable\n        RootCert:\n        Cert:\n        Key:\n"
----
-apiVersion: "keda.sh/v1alpha1"
-kind: "ScaledObject"
-metadata:
-  name: "zitadel"
-  namespace: "zitadel"
-  labels:
-    app: "zitadel"
-    app.kubernetes.io/name: "zitadel"
-spec:
-  maxReplicaCount: 4
-  minReplicaCount: 2
-  scaleTargetRef:
-    apiVersion: "apps/v1"
-    kind: "Deployment"
-    name: "zitadel"
-  triggers:
-    - metadata:
-        metricName: "http_server_request_count_total_zitadel"
-        query: "sum(rate(http_server_request_count_total{namespace=\"zitadel\", service_name=\"zitadel\"}[2m]))"
-        serverAddress: "http://victoria-metrics-victoria-metrics-cluster-vmselect.victoria-metrics.svc.cluster.local:8481/select/0/prometheus"
-        threshold: "10"
-      type: "prometheus"
----
-apiVersion: "policy/v1"
-kind: "PodDisruptionBudget"
-metadata:
-  name: "zitadel"
-  namespace: "zitadel"
-  labels:
-    app: "zitadel"
-    app.kubernetes.io/name: "zitadel"
-spec:
-  minAvailable: 1
-  selector:
-    matchLabels:
-      app: "zitadel"
-      app.kubernetes.io/name: "zitadel"
----
-apiVersion: "autoscaling.k8s.io/v1"
-kind: "VerticalPodAutoscaler"
-metadata:
-  name: "zitadel"
-  namespace: "zitadel"
-  labels:
-    app: "zitadel"
-    app.kubernetes.io/name: "zitadel"
-spec:
-  resourcePolicy:
-    containerPolicies:
-      - containerName: "zitadel"
-        controlledResources:
-          - "memory"
-        maxAllowed:
-          cpu: "500m"
-          memory: "1Gi"
-        minAllowed:
-          cpu: "100m"
-          memory: "128Mi"
-  targetRef:
-    apiVersion: "apps/v1"
-    kind: "Deployment"
-    name: "zitadel"
-  updatePolicy:
-    updateMode: "Auto"
 ---
 apiVersion: "cilium.io/v2"
 kind: "CiliumNetworkPolicy"
@@ -763,3 +698,68 @@ spec:
               protocol: "UDP"
             - port: "53"
               protocol: "TCP"
+---
+apiVersion: "policy/v1"
+kind: "PodDisruptionBudget"
+metadata:
+  name: "zitadel"
+  namespace: "zitadel"
+  labels:
+    app: "zitadel"
+    app.kubernetes.io/name: "zitadel"
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: "zitadel"
+      app.kubernetes.io/name: "zitadel"
+---
+apiVersion: "keda.sh/v1alpha1"
+kind: "ScaledObject"
+metadata:
+  name: "zitadel"
+  namespace: "zitadel"
+  labels:
+    app: "zitadel"
+    app.kubernetes.io/name: "zitadel"
+spec:
+  maxReplicaCount: 4
+  minReplicaCount: 2
+  scaleTargetRef:
+    apiVersion: "apps/v1"
+    kind: "Deployment"
+    name: "zitadel"
+  triggers:
+    - metadata:
+        metricName: "http_server_request_count_total_zitadel"
+        query: "sum(rate(http_server_request_count_total{namespace=\"zitadel\", service_name=\"zitadel\"}[2m]))"
+        serverAddress: "http://victoria-metrics-victoria-metrics-cluster-vmselect.victoria-metrics.svc.cluster.local:8481/select/0/prometheus"
+        threshold: "10"
+      type: "prometheus"
+---
+apiVersion: "autoscaling.k8s.io/v1"
+kind: "VerticalPodAutoscaler"
+metadata:
+  name: "zitadel"
+  namespace: "zitadel"
+  labels:
+    app: "zitadel"
+    app.kubernetes.io/name: "zitadel"
+spec:
+  resourcePolicy:
+    containerPolicies:
+      - containerName: "zitadel"
+        controlledResources:
+          - "memory"
+        maxAllowed:
+          cpu: "500m"
+          memory: "1Gi"
+        minAllowed:
+          cpu: "100m"
+          memory: "128Mi"
+  targetRef:
+    apiVersion: "apps/v1"
+    kind: "Deployment"
+    name: "zitadel"
+  updatePolicy:
+    updateMode: "Auto"

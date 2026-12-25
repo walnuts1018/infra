@@ -104,6 +104,26 @@ spec:
           replacement: "${1}"
           action: "replace"
 ---
+apiVersion: "v1"
+kind: "ConfigMap"
+data:
+  scylla.yaml: "authenticator: PasswordAuthenticator\nauthorizer: CassandraAuthorizer\n"
+immutable: true
+metadata:
+  labels: {}
+  name: "scylla-config-f2b364"
+  namespace: "databases"
+---
+apiVersion: "v1"
+kind: "ConfigMap"
+data:
+  setup.sh: "#!/bin/bash\nset -e\n\nSCYLLA_PORT=\"${SCYLLA_PORT:-9142}\"\nMAX_RETRIES=\"${MAX_RETRIES:-60}\" # 10分\nRETRY_INTERVAL=\"${RETRY_INTERVAL:-10}\"\nADMIN_CERTS_DIR=\"${ADMIN_CERTS_DIR:-/certs/admin}\"\nCA_CERTS_DIR=\"${CA_CERTS_DIR:-/certs/ca}\"\nSCHEMA_FILE=\"${SCHEMA_FILE:-/config/migrations.cql}\"\nSCYLLA_ADMIN_USER=\"${SCYLLA_ADMIN_USER:-cassandra}\"\nSCYLLA_ADMIN_PASSWORD=\"${SCYLLA_ADMIN_PASSWORD:-cassandra}\"\n\nlog() {\n    local level=\"$1\"\n    local msg=\"$2\"\n    local timestamp\n    timestamp=$(date '+%Y-%m-%dT%H:%M:%S%z')\n    \n    shift 2\n    local json=\"{\\\"level\\\":\\\"$level\\\",\\\"time\\\":\\\"$timestamp\\\",\\\"msg\\\":\\\"$msg\\\"\"\n    while [[ $# -gt 0 ]]; do\n        json+=\",\\\"$1\\\":\\\"$2\\\"\"\n        shift 2\n    done\n    echo \"$json}\"\n}\n\nsetup_cqlshrc_config() {\n    local cqlshrc_path=\"$1\"\n\n\n    cat > \"${cqlshrc_path}.credentials\" <<EOF\n[PlainTextAuthProvider]\nusername = ${SCYLLA_ADMIN_USER}\npassword = ${SCYLLA_ADMIN_PASSWORD}\nEOF\n    chmod 600 \"${cqlshrc_path}.credentials\"\n\n    cat > \"${cqlshrc_path}\" <<EOF\n[connection]\nhostname = ${SCYLLA_HOST}\nport = ${SCYLLA_PORT}\nssl = true\nfactory = cqlshlib.ssl.ssl_transport_factory\n\n[ssl]\nvalidate = true\ncertfile = /certs/ca/ca-bundle.crt\nusercert = /certs/admin/tls.crt\nuserkey = /certs/admin/tls.key\n\n[authentication]\ncredentials = ${cqlshrc_path}.credentials\nEOF\n}\n\nwait_for_cluster() {\n    local cqlshrc=\"$1\"\n    local retries=0\n\n    log \"info\" \"Waiting for ScyllaDB cluster to be ready...\"\n    \n    while [ $retries -lt $MAX_RETRIES ]; do\n    if cqlsh --cqlshrc=\"${cqlshrc}\" -e \"DESCRIBE CLUSTER\" 2>/dev/null; then\n        log \"info\" \"ScyllaDB cluster is ready!\"\n        return 0\n    fi\n    \n    retries=$((retries + 1))\n    log \"info\" \"Attempt ${retries}/${MAX_RETRIES}:  Cluster not ready yet.  Waiting ${RETRY_INTERVAL}s...\"\n    sleep $RETRY_INTERVAL\n    done\n\n    log \"error\" \"Timeout waiting for ScyllaDB cluster\"\n    exit 1\n}\n\n\nmigration() {\n    local cqlshrc=\"$1\"\n    \n    log \"info\" \"Applying migrations from ${SCHEMA_FILE}...\"\n    cqlsh --cqlshrc=\"${cqlshrc}\" -f \"${SCHEMA_FILE}\"\n    log \"info\" \"Migrations applied successfully.\"\n}\n\nlog \"info\" \"Preparing temporary directory...\"\nmkdir -p /tmp/cqlsh\n\nlog \"info\" \"Starting ScyllaDB setup process\"\nsetup_cqlshrc_config \"/tmp/cqlsh/default.cqlshrc\"\n\nlog \"info\" \"Waiting for cluster...\"\nwait_for_cluster \"/tmp/cqlsh/default.cqlshrc\"\n\nlog \"info\" \"Running migrations...\"\nmigration \"/tmp/cqlsh/default.cqlshrc\"\n\nlog \"info\" \"Final verification...\"\nlog \"info\" \"Listing all roles:\"\ncqlsh --cqlshrc=\"/tmp/cqlsh/default.cqlshrc\" -e \"LIST ROLES;\"\n\nlog \"info\" \"Listing all keyspaces:\"\ncqlsh --cqlshrc=\"/tmp/cqlsh/default.cqlshrc\" -e \"DESCRIBE KEYSPACES;\"\n\nlog \"info\" \"ScyllaDB setup process completed successfully!\"\n"
+immutable: true
+metadata:
+  labels: {}
+  name: "scylla-setup-09ebf4"
+  namespace: "databases"
+---
 apiVersion: "external-secrets.io/v1"
 kind: "ExternalSecret"
 metadata:
@@ -176,6 +196,93 @@ spec:
         migrations.cql: "CREATE KEYSPACE IF NOT EXISTS walnuk\n    WITH replication = {'class': 'NetworkTopologyStrategy', 'iwakura': '3'}\n    AND tablets = {'enabled': false};\nCREATE ROLE IF NOT EXISTS 'walnuk'\n    WITH PASSWORD = '{{ .walnuk_password }}'\n    AND SUPERUSER = false\n    AND LOGIN = true;\nGRANT ALL PERMISSIONS ON KEYSPACE walnuk TO 'walnuk';\n\n\nCREATE KEYSPACE IF NOT EXISTS picca\n    WITH replication = {'class': 'NetworkTopologyStrategy', 'iwakura': '3'}\n    AND tablets = {'enabled': false};\nCREATE ROLE IF NOT EXISTS 'picca'\n    WITH PASSWORD = '{{ .picca_password }}'\n    AND SUPERUSER = false\n    AND LOGIN = true;\nGRANT ALL PERMISSIONS ON KEYSPACE picca TO 'picca';\n\nCREATE TABLE IF NOT EXISTS picca.stack_timeline_watermark_by_owner (\n    owner_id uuid PRIMARY KEY,\n    applied_revision bigint\n);\n\nCREATE KEYSPACE IF NOT EXISTS picca_dev\n    WITH replication = {'class': 'NetworkTopologyStrategy', 'iwakura': '3'}\n    AND tablets = {'enabled': false};\nCREATE ROLE IF NOT EXISTS 'picca_dev'\n    WITH PASSWORD = '{{ .picca_dev_password }}'\n    AND SUPERUSER = false\n    AND LOGIN = true;\nGRANT ALL PERMISSIONS ON KEYSPACE picca_dev TO 'picca_dev';\nCREATE TABLE IF NOT EXISTS picca_dev.stack_timeline_watermark_by_owner (\n    owner_id uuid PRIMARY KEY,\n    applied_revision bigint\n);\n\nCREATE KEYSPACE IF NOT EXISTS prfexample\n    WITH replication = {'class': 'NetworkTopologyStrategy', 'iwakura': '3'}\n    AND tablets = {'enabled': false};\nCREATE ROLE IF NOT EXISTS 'prfexample'\n    WITH PASSWORD = '{{ .prfexample_password }}'\n    AND SUPERUSER = false\n    AND LOGIN = true;\nGRANT ALL PERMISSIONS ON KEYSPACE prfexample TO 'prfexample';\nCREATE TABLE IF NOT EXISTS prfexample.stack_timeline_watermark_by_owner (\n    owner_id uuid PRIMARY KEY,\n    applied_revision bigint\n);\n"
       engineVersion: "v2"
       type: "Opaque"
+---
+apiVersion: "batch/v1"
+kind: "Job"
+metadata:
+  labels:
+    app: "scylla-cluster-setup"
+    app.kubernetes.io/name: "scylla-cluster-setup"
+  name: "scylla-cluster-setup-f8516b0be6"
+  namespace: "databases"
+spec:
+  template:
+    metadata:
+      labels:
+        app: "scylla-cluster-setup"
+        app.kubernetes.io/name: "scylla-cluster-setup"
+    spec:
+      containers:
+        - args:
+            - "-c"
+            - "export PATH=$PATH:/jq && bash /scripts/setup.sh"
+          command:
+            - "/bin/bash"
+          env:
+            - name: "SCYLLA_HOST"
+              value: "scylla-cluster-client"
+            - name: "SCYLLA_PORT"
+              value: "9142"
+            - name: "SCYLLA_ADMIN_USER"
+              valueFrom:
+                secretKeyRef:
+                  key: "admin_username"
+                  name: "scylla-cluster-migrations-23ebe1"
+            - name: "SCYLLA_ADMIN_PASSWORD"
+              valueFrom:
+                secretKeyRef:
+                  key: "admin_password"
+                  name: "scylla-cluster-migrations-23ebe1"
+          image: "scylladb/scylla:2026.3.2@sha256:27d6871286b28c2e47f5db8d4400735a7cba8a699426bb308566327bd8946fa1"
+          name: "setup"
+          volumeMounts:
+            - mountPath: "/certs/admin"
+              name: "admin-certs"
+              readOnly: true
+            - mountPath: "/certs/ca"
+              name: "serving-ca"
+              readOnly: true
+            - mountPath: "/scripts"
+              name: "scripts"
+              readOnly: true
+            - mountPath: "/config/migrations.cql"
+              name: "migration-config"
+              readOnly: true
+              subPath: "migrations.cql"
+            - mountPath: "/jq"
+              name: "jq"
+              readOnly: true
+      restartPolicy: "OnFailure"
+      volumes:
+        - name: "admin-certs"
+          secret:
+            items:
+              - key: "tls.crt"
+                path: "tls.crt"
+              - key: "tls.key"
+                path: "tls.key"
+            secretName: "scylla-cluster-local-user-admin"
+        - configMap:
+            items:
+              - key: "ca-bundle.crt"
+                path: "ca-bundle.crt"
+            name: "scylla-cluster-local-serving-ca"
+          name: "serving-ca"
+        - configMap:
+            items:
+              - key: "setup.sh"
+                path: "setup.sh"
+            name: "scylla-setup-09ebf4"
+          name: "scripts"
+        - name: "migration-config"
+          secret:
+            items:
+              - key: "migrations.cql"
+                path: "migrations.cql"
+            secretName: "scylla-cluster-migrations-23ebe1"
+        - image:
+            reference: "ghcr.io/jqlang/jq:1.8.1"
+          name: "jq"
 ---
 apiVersion: "cilium.io/v2"
 kind: "CiliumNetworkPolicy"
@@ -287,110 +394,3 @@ spec:
               protocol: "TCP"
             - port: "42081"
               protocol: "TCP"
----
-apiVersion: "v1"
-kind: "ConfigMap"
-data:
-  scylla.yaml: "authenticator: PasswordAuthenticator\nauthorizer: CassandraAuthorizer\n"
-immutable: true
-metadata:
-  labels: {}
-  name: "scylla-config-f2b364"
-  namespace: "databases"
----
-apiVersion: "v1"
-kind: "ConfigMap"
-data:
-  setup.sh: "#!/bin/bash\nset -e\n\nSCYLLA_PORT=\"${SCYLLA_PORT:-9142}\"\nMAX_RETRIES=\"${MAX_RETRIES:-60}\" # 10分\nRETRY_INTERVAL=\"${RETRY_INTERVAL:-10}\"\nADMIN_CERTS_DIR=\"${ADMIN_CERTS_DIR:-/certs/admin}\"\nCA_CERTS_DIR=\"${CA_CERTS_DIR:-/certs/ca}\"\nSCHEMA_FILE=\"${SCHEMA_FILE:-/config/migrations.cql}\"\nSCYLLA_ADMIN_USER=\"${SCYLLA_ADMIN_USER:-cassandra}\"\nSCYLLA_ADMIN_PASSWORD=\"${SCYLLA_ADMIN_PASSWORD:-cassandra}\"\n\nlog() {\n    local level=\"$1\"\n    local msg=\"$2\"\n    local timestamp\n    timestamp=$(date '+%Y-%m-%dT%H:%M:%S%z')\n    \n    shift 2\n    local json=\"{\\\"level\\\":\\\"$level\\\",\\\"time\\\":\\\"$timestamp\\\",\\\"msg\\\":\\\"$msg\\\"\"\n    while [[ $# -gt 0 ]]; do\n        json+=\",\\\"$1\\\":\\\"$2\\\"\"\n        shift 2\n    done\n    echo \"$json}\"\n}\n\nsetup_cqlshrc_config() {\n    local cqlshrc_path=\"$1\"\n\n\n    cat > \"${cqlshrc_path}.credentials\" <<EOF\n[PlainTextAuthProvider]\nusername = ${SCYLLA_ADMIN_USER}\npassword = ${SCYLLA_ADMIN_PASSWORD}\nEOF\n    chmod 600 \"${cqlshrc_path}.credentials\"\n\n    cat > \"${cqlshrc_path}\" <<EOF\n[connection]\nhostname = ${SCYLLA_HOST}\nport = ${SCYLLA_PORT}\nssl = true\nfactory = cqlshlib.ssl.ssl_transport_factory\n\n[ssl]\nvalidate = true\ncertfile = /certs/ca/ca-bundle.crt\nusercert = /certs/admin/tls.crt\nuserkey = /certs/admin/tls.key\n\n[authentication]\ncredentials = ${cqlshrc_path}.credentials\nEOF\n}\n\nwait_for_cluster() {\n    local cqlshrc=\"$1\"\n    local retries=0\n\n    log \"info\" \"Waiting for ScyllaDB cluster to be ready...\"\n    \n    while [ $retries -lt $MAX_RETRIES ]; do\n    if cqlsh --cqlshrc=\"${cqlshrc}\" -e \"DESCRIBE CLUSTER\" 2>/dev/null; then\n        log \"info\" \"ScyllaDB cluster is ready!\"\n        return 0\n    fi\n    \n    retries=$((retries + 1))\n    log \"info\" \"Attempt ${retries}/${MAX_RETRIES}:  Cluster not ready yet.  Waiting ${RETRY_INTERVAL}s...\"\n    sleep $RETRY_INTERVAL\n    done\n\n    log \"error\" \"Timeout waiting for ScyllaDB cluster\"\n    exit 1\n}\n\n\nmigration() {\n    local cqlshrc=\"$1\"\n    \n    log \"info\" \"Applying migrations from ${SCHEMA_FILE}...\"\n    cqlsh --cqlshrc=\"${cqlshrc}\" -f \"${SCHEMA_FILE}\"\n    log \"info\" \"Migrations applied successfully.\"\n}\n\nlog \"info\" \"Preparing temporary directory...\"\nmkdir -p /tmp/cqlsh\n\nlog \"info\" \"Starting ScyllaDB setup process\"\nsetup_cqlshrc_config \"/tmp/cqlsh/default.cqlshrc\"\n\nlog \"info\" \"Waiting for cluster...\"\nwait_for_cluster \"/tmp/cqlsh/default.cqlshrc\"\n\nlog \"info\" \"Running migrations...\"\nmigration \"/tmp/cqlsh/default.cqlshrc\"\n\nlog \"info\" \"Final verification...\"\nlog \"info\" \"Listing all roles:\"\ncqlsh --cqlshrc=\"/tmp/cqlsh/default.cqlshrc\" -e \"LIST ROLES;\"\n\nlog \"info\" \"Listing all keyspaces:\"\ncqlsh --cqlshrc=\"/tmp/cqlsh/default.cqlshrc\" -e \"DESCRIBE KEYSPACES;\"\n\nlog \"info\" \"ScyllaDB setup process completed successfully!\"\n"
-immutable: true
-metadata:
-  labels: {}
-  name: "scylla-setup-09ebf4"
-  namespace: "databases"
----
-apiVersion: "batch/v1"
-kind: "Job"
-metadata:
-  labels:
-    app: "scylla-cluster-setup"
-    app.kubernetes.io/name: "scylla-cluster-setup"
-  name: "scylla-cluster-setup-f8516b0be6"
-  namespace: "databases"
-spec:
-  template:
-    metadata:
-      labels:
-        app: "scylla-cluster-setup"
-        app.kubernetes.io/name: "scylla-cluster-setup"
-    spec:
-      containers:
-        - args:
-            - "-c"
-            - "export PATH=$PATH:/jq && bash /scripts/setup.sh"
-          command:
-            - "/bin/bash"
-          env:
-            - name: "SCYLLA_HOST"
-              value: "scylla-cluster-client"
-            - name: "SCYLLA_PORT"
-              value: "9142"
-            - name: "SCYLLA_ADMIN_USER"
-              valueFrom:
-                secretKeyRef:
-                  key: "admin_username"
-                  name: "scylla-cluster-migrations-23ebe1"
-            - name: "SCYLLA_ADMIN_PASSWORD"
-              valueFrom:
-                secretKeyRef:
-                  key: "admin_password"
-                  name: "scylla-cluster-migrations-23ebe1"
-          image: "scylladb/scylla:2026.3.2@sha256:27d6871286b28c2e47f5db8d4400735a7cba8a699426bb308566327bd8946fa1"
-          name: "setup"
-          volumeMounts:
-            - mountPath: "/certs/admin"
-              name: "admin-certs"
-              readOnly: true
-            - mountPath: "/certs/ca"
-              name: "serving-ca"
-              readOnly: true
-            - mountPath: "/scripts"
-              name: "scripts"
-              readOnly: true
-            - mountPath: "/config/migrations.cql"
-              name: "migration-config"
-              readOnly: true
-              subPath: "migrations.cql"
-            - mountPath: "/jq"
-              name: "jq"
-              readOnly: true
-      restartPolicy: "OnFailure"
-      volumes:
-        - name: "admin-certs"
-          secret:
-            items:
-              - key: "tls.crt"
-                path: "tls.crt"
-              - key: "tls.key"
-                path: "tls.key"
-            secretName: "scylla-cluster-local-user-admin"
-        - configMap:
-            items:
-              - key: "ca-bundle.crt"
-                path: "ca-bundle.crt"
-            name: "scylla-cluster-local-serving-ca"
-          name: "serving-ca"
-        - configMap:
-            items:
-              - key: "setup.sh"
-                path: "setup.sh"
-            name: "scylla-setup-09ebf4"
-          name: "scripts"
-        - name: "migration-config"
-          secret:
-            items:
-              - key: "migrations.cql"
-                path: "migrations.cql"
-            secretName: "scylla-cluster-migrations-23ebe1"
-        - image:
-            reference: "ghcr.io/jqlang/jq:1.8.1"
-          name: "jq"

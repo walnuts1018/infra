@@ -952,6 +952,55 @@ spec:
       k8s:app.kubernetes.io/component: "server"
       k8s:io.kubernetes.pod.namespace: "argo-workflows"
 ---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "argo-workflows-postgres-config"
+  namespace: "argo-workflows"
+spec:
+  refreshInterval: "1m"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword"
+  target:
+    name: "argo-workflows-postgres-config"
+    template:
+      engineVersion: "v2"
+      type: "Opaque"
+      data:
+        password: "{{ .password }}"
+        username: "argo_workflows"
+  data:
+    - remoteRef:
+        key: "terraform-runtime-argo-workflows-database-password"
+        property: "password"
+      secretKey: "password"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "argo-workflows-sso"
+  namespace: "argo-workflows"
+spec:
+  refreshInterval: "1m"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword"
+  target:
+    name: "argo-workflows-sso"
+    template:
+      engineVersion: "v2"
+      type: "Opaque"
+  data:
+    - remoteRef:
+        key: "terraform-oidc-argo-workflows"
+        property: "argo-workflows-client-id"
+      secretKey: "client-id"
+    - remoteRef:
+        key: "terraform-oidc-argo-workflows"
+        property: "argo-workflows-client-secret"
+      secretKey: "client-secret"
+---
 apiVersion: "networking.k8s.io/v1"
 kind: "NetworkPolicy"
 metadata:
@@ -1016,31 +1065,6 @@ spec:
   podSelector: {}
   policyTypes:
     - "Egress"
----
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
-metadata:
-  name: "argo-workflows-sso"
-  namespace: "argo-workflows"
-spec:
-  refreshInterval: "1m"
-  secretStoreRef:
-    kind: "ClusterSecretStore"
-    name: "onepassword"
-  target:
-    name: "argo-workflows-sso"
-    template:
-      engineVersion: "v2"
-      type: "Opaque"
-  data:
-    - remoteRef:
-        key: "terraform-oidc-argo-workflows"
-        property: "argo-workflows-client-id"
-      secretKey: "client-id"
-    - remoteRef:
-        key: "terraform-oidc-argo-workflows"
-        property: "argo-workflows-client-secret"
-      secretKey: "client-secret"
 ---
 apiVersion: "v1"
 kind: "ServiceAccount"
@@ -1112,27 +1136,3 @@ subjects:
   - kind: "ServiceAccount"
     name: "argo-workflows-sso-admin"
     namespace: "argo-workflows"
----
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
-metadata:
-  name: "argo-workflows-postgres-config"
-  namespace: "argo-workflows"
-spec:
-  refreshInterval: "1m"
-  secretStoreRef:
-    kind: "ClusterSecretStore"
-    name: "onepassword"
-  target:
-    name: "argo-workflows-postgres-config"
-    template:
-      engineVersion: "v2"
-      type: "Opaque"
-      data:
-        password: "{{ .password }}"
-        username: "argo_workflows"
-  data:
-    - remoteRef:
-        key: "terraform-runtime-argo-workflows-database-password"
-        property: "password"
-      secretKey: "password"

@@ -1,117 +1,11 @@
 apiVersion: "v1"
-kind: "PersistentVolumeClaim"
+kind: "ConfigMap"
+data:
+  probe.sh: "#!/bin/sh\nset -eu\numask 077\n\nmonitor_username=$(cat /run/secrets/username)\nmonitor_password=$(cat /run/secrets/password)\n\ncase \"$monitor_username\" in\n  ''|[!A-Za-z0-9_]*|*[!A-Za-z0-9_-]*)\n    echo 'monitor username contains unsupported characters' >&2\n    exit 1\n    ;;\nesac\n\ncarriage_return=$(printf '\\r')\ncase \"$monitor_password\" in\n  *'\n'*|*\"$carriage_return\"*)\n    echo 'monitor password contains unsupported line breaks' >&2\n    exit 1\n    ;;\nesac\n\nmonitor_username=$(printf '%s' \"$monitor_username\" | tr '[:upper:]' '[:lower:]')\nmkdir -p /run/probe-auth /tmp/www\nauth_file=/run/probe-auth/credentials\nprintf 'username = %s\\npassword = %s\\n' \"$monitor_username\" \"$monitor_password\" > \"$auth_file\"\nchmod 600 \"$auth_file\"\nunset monitor_password monitor_username\n\nwrite_metrics() {\n  smb_success=$1\n  tcp_success=$2\n  last_run=$3\n  tmp_file=/tmp/www/metrics.tmp\n  cat > \"$tmp_file\" <<EOF\n# HELP samba_smb_probe_success Whether the last authenticated read-only SMB share listing succeeded.\n# TYPE samba_smb_probe_success gauge\nsamba_smb_probe_success ${smb_success}\n# HELP samba_smb_probe_tcp_success Whether a TCP connection to the Samba service port succeeded.\n# TYPE samba_smb_probe_tcp_success gauge\nsamba_smb_probe_tcp_success ${tcp_success}\n# HELP samba_smb_probe_last_run_timestamp_seconds Unix timestamp of the last SMB probe.\n# TYPE samba_smb_probe_last_run_timestamp_seconds gauge\nsamba_smb_probe_last_run_timestamp_seconds ${last_run}\nEOF\n  mv \"$tmp_file\" /tmp/www/metrics\n}\n\nprobe_loop() {\n  while :; do\n    last_run=$(date +%s)\n    if nc -z -w 5 samba.samba.svc.cluster.local 445 >/dev/null 2>&1; then\n      tcp_success=1\n    else\n      tcp_success=0\n    fi\n    if timeout 15 smbclient -A \"$auth_file\" //samba.samba.svc.cluster.local/monitor -p 445 -t 10 -c 'ls' >/dev/null 2>&1; then\n      smb_success=1\n    else\n      smb_success=0\n    fi\n    write_metrics \"$smb_success\" \"$tcp_success\" \"$last_run\"\n    sleep 30\n  done\n}\n\nwrite_metrics 0 0 0\nprobe_loop &\nprobe_pid=$!\n\ncleanup() {\n  trap - EXIT HUP INT TERM\n  kill \"$probe_pid\" 2>/dev/null || true\n  wait \"$probe_pid\" 2>/dev/null || true\n  rm -f \"$auth_file\" /tmp/www/metrics.tmp /tmp/www/response\n}\ntrap cleanup EXIT\ntrap 'exit 0' HUP INT TERM\n\nwhile :; do\n  cp /tmp/www/metrics /tmp/www/response\n  content_length=$(wc -c < /tmp/www/response | tr -d '[:space:]')\n  {\n    printf 'HTTP/1.0 200 OK\\r\\nContent-Type: text/plain; version=0.0.4; charset=utf-8\\r\\nContent-Length: %s\\r\\nConnection: close\\r\\n\\r\\n' \"$content_length\"\n    cat /tmp/www/response\n  } | nc -l -p 9187 >/dev/null || true\n  rm -f /tmp/www/response\ndone\n"
+  samba-entrypoint.sh: "#!/bin/sh\nset -eu\n\nmonitor_username=$(cat /run/secrets/username)\nmonitor_password=$(cat /run/secrets/password)\n\ncase \"$monitor_username\" in\n  ''|[!A-Za-z0-9_]*|*[!A-Za-z0-9_-]*)\n    echo 'monitor username contains unsupported characters' >&2\n    exit 1\n    ;;\nesac\n\nmonitor_username=$(printf '%s' \"$monitor_username\" | tr '[:upper:]' '[:lower:]')\ncarriage_return=$(printf '\\r')\ncase \"$monitor_password\" in\n  *'\n'*|*\"$carriage_return\"*)\n    echo 'monitor password contains unsupported line breaks' >&2\n    exit 1\n    ;;\nesac\n\nmonitor_share=\"[monitor]; path=/samba-share; valid users = ${monitor_username}; read only = yes; writable = no; browseable = no; available = yes\"\nunset carriage_return\n\nexec env \\\n  \"ACCOUNT_${monitor_username}=${monitor_password}\" \\\n  \"UID_${monitor_username}=1001\" \\\n  \"GROUPS_${monitor_username}=samba\" \\\n  \"SAMBA_VOLUME_CONFIG_monitor=${monitor_share}\" \\\n  /container/scripts/entrypoint.sh \"$@\"\n"
 metadata:
-  name: "books"
-  annotations:
-    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
-spec:
-  accessModes:
-    - "ReadWriteOnce"
-  resources:
-    requests:
-      storage: "40Gi"
-  storageClassName: "longhorn"
----
-apiVersion: "v1"
-kind: "PersistentVolumeClaim"
-metadata:
-  name: "camera-roll"
-  annotations:
-    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
-spec:
-  accessModes:
-    - "ReadWriteOnce"
-  resources:
-    requests:
-      storage: "160Gi"
-  storageClassName: "longhorn"
----
-apiVersion: "v1"
-kind: "PersistentVolumeClaim"
-metadata:
-  name: "mega"
+  name: "samba-monitor"
   namespace: "samba"
-  annotations:
-    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
-spec:
-  accessModes:
-    - "ReadWriteOnce"
-  resources:
-    requests:
-      storage: "224Gi"
-  storageClassName: "longhorn-single-encrypted"
----
-apiVersion: "v1"
-kind: "PersistentVolumeClaim"
-metadata:
-  labels:
-    biscuit-backup/exclude: "true"
-  name: "movies"
-  annotations:
-    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
-spec:
-  accessModes:
-    - "ReadWriteOnce"
-  resources:
-    requests:
-      storage: "248Gi"
-  storageClassName: "longhorn-single"
----
-apiVersion: "v1"
-kind: "PersistentVolumeClaim"
-metadata:
-  name: "musics"
-  annotations:
-    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
-spec:
-  accessModes:
-    - "ReadWriteOnce"
-  resources:
-    requests:
-      storage: "40Gi"
-  storageClassName: "longhorn"
----
-apiVersion: "v1"
-kind: "PersistentVolumeClaim"
-metadata:
-  name: "root"
-  annotations:
-    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
-spec:
-  accessModes:
-    - "ReadWriteOnce"
-  resources:
-    requests:
-      storage: "64Gi"
-  storageClassName: "longhorn"
----
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
-metadata:
-  name: "samba-secret-886ec5"
-spec:
-  data:
-    - remoteRef:
-        key: "samba"
-        property: "password"
-      secretKey: "account-samba"
-    - remoteRef:
-        key: "samba"
-        property: "monitor-username"
-      secretKey: "monitor-username"
-    - remoteRef:
-        key: "samba"
-        property: "monitor-password"
-      secretKey: "monitor-password"
-  refreshInterval: "1m"
-  secretStoreRef:
-    kind: "ClusterSecretStore"
-    name: "onepassword"
-  target:
-    name: "samba-secret-886ec5"
-    template:
-      engineVersion: "v2"
-      type: "Opaque"
 ---
 apiVersion: "external-secrets.io/v1"
 kind: "ExternalSecret"
@@ -138,6 +32,34 @@ spec:
         CRYPTO_KEY_SIZE: "256"
         CRYPTO_KEY_VALUE: "{{ .CRYPTO_KEY_VALUE }}"
         CRYPTO_PBKDF: "argon2i"
+      engineVersion: "v2"
+      type: "Opaque"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "samba-secret-886ec5"
+spec:
+  data:
+    - remoteRef:
+        key: "samba"
+        property: "password"
+      secretKey: "account-samba"
+    - remoteRef:
+        key: "samba"
+        property: "monitor-username"
+      secretKey: "monitor-username"
+    - remoteRef:
+        key: "samba"
+        property: "monitor-password"
+      secretKey: "monitor-password"
+  refreshInterval: "1m"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword"
+  target:
+    name: "samba-secret-886ec5"
+    template:
       engineVersion: "v2"
       type: "Opaque"
 ---
@@ -208,104 +130,6 @@ spec:
   policyTypes:
     - "Ingress"
     - "Egress"
----
-apiVersion: "networking.k8s.io/v1"
-kind: "NetworkPolicy"
-metadata:
-  name: "samba-prober"
-  namespace: "samba"
-spec:
-  egress:
-    - ports:
-        - port: 10445
-          protocol: "TCP"
-      to:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: "samba"
-          podSelector:
-            matchLabels:
-              app: "samba"
-              app.kubernetes.io/name: "samba"
-    - ports:
-        - port: 53
-          protocol: "UDP"
-        - port: 53
-          protocol: "TCP"
-      to:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: "kube-system"
-          podSelector:
-            matchLabels:
-              k8s-app: "kube-dns"
-  ingress:
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: "opentelemetry-collector"
-          podSelector:
-            matchLabels:
-              app.kubernetes.io/name: "prometheus-collector"
-      ports:
-        - port: 9187
-          protocol: "TCP"
-  podSelector:
-    matchLabels:
-      app: "samba-prober"
-      app.kubernetes.io/name: "samba-prober"
-  policyTypes:
-    - "Ingress"
-    - "Egress"
----
-apiVersion: "v1"
-kind: "Service"
-metadata:
-  labels:
-    app: "samba-prober"
-    app.kubernetes.io/name: "samba-prober"
-  name: "samba-prober"
-  namespace: "samba"
-spec:
-  ports:
-    - name: "metrics"
-      port: 9187
-      protocol: "TCP"
-      targetPort: "metrics"
-  selector:
-    app: "samba-prober"
-    app.kubernetes.io/name: "samba-prober"
-  type: "ClusterIP"
----
-apiVersion: "v1"
-kind: "Service"
-metadata:
-  annotations:
-    lbipam.cilium.io/ips: "192.168.12.132"
-  labels:
-    app: "samba"
-    app.kubernetes.io/name: "samba"
-  name: "samba"
-  namespace: "samba"
-spec:
-  externalTrafficPolicy: "Local"
-  ports:
-    - port: 445
-      protocol: "TCP"
-      targetPort: 10445
-  selector:
-    app: "samba"
-    app.kubernetes.io/name: "samba"
-  type: "LoadBalancer"
----
-apiVersion: "v1"
-kind: "ConfigMap"
-data:
-  probe.sh: "#!/bin/sh\nset -eu\numask 077\n\nmonitor_username=$(cat /run/secrets/username)\nmonitor_password=$(cat /run/secrets/password)\n\ncase \"$monitor_username\" in\n  ''|[!A-Za-z0-9_]*|*[!A-Za-z0-9_-]*)\n    echo 'monitor username contains unsupported characters' >&2\n    exit 1\n    ;;\nesac\n\ncarriage_return=$(printf '\\r')\ncase \"$monitor_password\" in\n  *'\n'*|*\"$carriage_return\"*)\n    echo 'monitor password contains unsupported line breaks' >&2\n    exit 1\n    ;;\nesac\n\nmonitor_username=$(printf '%s' \"$monitor_username\" | tr '[:upper:]' '[:lower:]')\nmkdir -p /run/probe-auth /tmp/www\nauth_file=/run/probe-auth/credentials\nprintf 'username = %s\\npassword = %s\\n' \"$monitor_username\" \"$monitor_password\" > \"$auth_file\"\nchmod 600 \"$auth_file\"\nunset monitor_password monitor_username\n\nwrite_metrics() {\n  smb_success=$1\n  tcp_success=$2\n  last_run=$3\n  tmp_file=/tmp/www/metrics.tmp\n  cat > \"$tmp_file\" <<EOF\n# HELP samba_smb_probe_success Whether the last authenticated read-only SMB share listing succeeded.\n# TYPE samba_smb_probe_success gauge\nsamba_smb_probe_success ${smb_success}\n# HELP samba_smb_probe_tcp_success Whether a TCP connection to the Samba service port succeeded.\n# TYPE samba_smb_probe_tcp_success gauge\nsamba_smb_probe_tcp_success ${tcp_success}\n# HELP samba_smb_probe_last_run_timestamp_seconds Unix timestamp of the last SMB probe.\n# TYPE samba_smb_probe_last_run_timestamp_seconds gauge\nsamba_smb_probe_last_run_timestamp_seconds ${last_run}\nEOF\n  mv \"$tmp_file\" /tmp/www/metrics\n}\n\nprobe_loop() {\n  while :; do\n    last_run=$(date +%s)\n    if nc -z -w 5 samba.samba.svc.cluster.local 445 >/dev/null 2>&1; then\n      tcp_success=1\n    else\n      tcp_success=0\n    fi\n    if timeout 15 smbclient -A \"$auth_file\" //samba.samba.svc.cluster.local/monitor -p 445 -t 10 -c 'ls' >/dev/null 2>&1; then\n      smb_success=1\n    else\n      smb_success=0\n    fi\n    write_metrics \"$smb_success\" \"$tcp_success\" \"$last_run\"\n    sleep 30\n  done\n}\n\nwrite_metrics 0 0 0\nprobe_loop &\nprobe_pid=$!\n\ncleanup() {\n  trap - EXIT HUP INT TERM\n  kill \"$probe_pid\" 2>/dev/null || true\n  wait \"$probe_pid\" 2>/dev/null || true\n  rm -f \"$auth_file\" /tmp/www/metrics.tmp /tmp/www/response\n}\ntrap cleanup EXIT\ntrap 'exit 0' HUP INT TERM\n\nwhile :; do\n  cp /tmp/www/metrics /tmp/www/response\n  content_length=$(wc -c < /tmp/www/response | tr -d '[:space:]')\n  {\n    printf 'HTTP/1.0 200 OK\\r\\nContent-Type: text/plain; version=0.0.4; charset=utf-8\\r\\nContent-Length: %s\\r\\nConnection: close\\r\\n\\r\\n' \"$content_length\"\n    cat /tmp/www/response\n  } | nc -l -p 9187 >/dev/null || true\n  rm -f /tmp/www/response\ndone\n"
-  samba-entrypoint.sh: "#!/bin/sh\nset -eu\n\nmonitor_username=$(cat /run/secrets/username)\nmonitor_password=$(cat /run/secrets/password)\n\ncase \"$monitor_username\" in\n  ''|[!A-Za-z0-9_]*|*[!A-Za-z0-9_-]*)\n    echo 'monitor username contains unsupported characters' >&2\n    exit 1\n    ;;\nesac\n\nmonitor_username=$(printf '%s' \"$monitor_username\" | tr '[:upper:]' '[:lower:]')\ncarriage_return=$(printf '\\r')\ncase \"$monitor_password\" in\n  *'\n'*|*\"$carriage_return\"*)\n    echo 'monitor password contains unsupported line breaks' >&2\n    exit 1\n    ;;\nesac\n\nmonitor_share=\"[monitor]; path=/samba-share; valid users = ${monitor_username}; read only = yes; writable = no; browseable = no; available = yes\"\nunset carriage_return\n\nexec env \\\n  \"ACCOUNT_${monitor_username}=${monitor_password}\" \\\n  \"UID_${monitor_username}=1001\" \\\n  \"GROUPS_${monitor_username}=samba\" \\\n  \"SAMBA_VOLUME_CONFIG_monitor=${monitor_share}\" \\\n  /container/scripts/entrypoint.sh \"$@\"\n"
-metadata:
-  name: "samba-monitor"
-  namespace: "samba"
 ---
 apiVersion: "apps/v1"
 kind: "Deployment"
@@ -407,6 +231,182 @@ spec:
             medium: "Memory"
             sizeLimit: "1Mi"
           name: "metrics"
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  labels:
+    app: "samba-prober"
+    app.kubernetes.io/name: "samba-prober"
+  name: "samba-prober"
+  namespace: "samba"
+spec:
+  ports:
+    - name: "metrics"
+      port: 9187
+      protocol: "TCP"
+      targetPort: "metrics"
+  selector:
+    app: "samba-prober"
+    app.kubernetes.io/name: "samba-prober"
+  type: "ClusterIP"
+---
+apiVersion: "networking.k8s.io/v1"
+kind: "NetworkPolicy"
+metadata:
+  name: "samba-prober"
+  namespace: "samba"
+spec:
+  egress:
+    - ports:
+        - port: 10445
+          protocol: "TCP"
+      to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "samba"
+          podSelector:
+            matchLabels:
+              app: "samba"
+              app.kubernetes.io/name: "samba"
+    - ports:
+        - port: 53
+          protocol: "UDP"
+        - port: 53
+          protocol: "TCP"
+      to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "kube-system"
+          podSelector:
+            matchLabels:
+              k8s-app: "kube-dns"
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "opentelemetry-collector"
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: "prometheus-collector"
+      ports:
+        - port: 9187
+          protocol: "TCP"
+  podSelector:
+    matchLabels:
+      app: "samba-prober"
+      app.kubernetes.io/name: "samba-prober"
+  policyTypes:
+    - "Ingress"
+    - "Egress"
+---
+apiVersion: "v1"
+kind: "PersistentVolumeClaim"
+metadata:
+  name: "books"
+  annotations:
+    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
+spec:
+  accessModes:
+    - "ReadWriteOnce"
+  resources:
+    requests:
+      storage: "40Gi"
+  storageClassName: "longhorn"
+---
+apiVersion: "v1"
+kind: "PersistentVolumeClaim"
+metadata:
+  name: "camera-roll"
+  annotations:
+    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
+spec:
+  accessModes:
+    - "ReadWriteOnce"
+  resources:
+    requests:
+      storage: "160Gi"
+  storageClassName: "longhorn"
+---
+apiVersion: "v1"
+kind: "PersistentVolumeClaim"
+metadata:
+  name: "mega"
+  namespace: "samba"
+  annotations:
+    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
+spec:
+  accessModes:
+    - "ReadWriteOnce"
+  resources:
+    requests:
+      storage: "224Gi"
+  storageClassName: "longhorn-single-encrypted"
+---
+apiVersion: "v1"
+kind: "PersistentVolumeClaim"
+metadata:
+  labels:
+    biscuit-backup/exclude: "true"
+  name: "movies"
+  annotations:
+    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
+spec:
+  accessModes:
+    - "ReadWriteOnce"
+  resources:
+    requests:
+      storage: "248Gi"
+  storageClassName: "longhorn-single"
+---
+apiVersion: "v1"
+kind: "PersistentVolumeClaim"
+metadata:
+  name: "musics"
+  annotations:
+    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
+spec:
+  accessModes:
+    - "ReadWriteOnce"
+  resources:
+    requests:
+      storage: "40Gi"
+  storageClassName: "longhorn"
+---
+apiVersion: "v1"
+kind: "PersistentVolumeClaim"
+metadata:
+  name: "root"
+  annotations:
+    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
+spec:
+  accessModes:
+    - "ReadWriteOnce"
+  resources:
+    requests:
+      storage: "64Gi"
+  storageClassName: "longhorn"
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  annotations:
+    lbipam.cilium.io/ips: "192.168.12.132"
+  labels:
+    app: "samba"
+    app.kubernetes.io/name: "samba"
+  name: "samba"
+  namespace: "samba"
+spec:
+  externalTrafficPolicy: "Local"
+  ports:
+    - port: 445
+      protocol: "TCP"
+      targetPort: 10445
+  selector:
+    app: "samba"
+    app.kubernetes.io/name: "samba"
+  type: "LoadBalancer"
 ---
 apiVersion: "apps/v1"
 kind: "StatefulSet"

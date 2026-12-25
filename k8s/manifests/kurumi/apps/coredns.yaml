@@ -1,184 +1,3 @@
-apiVersion: "externaldns.k8s.io/v1alpha1"
-kind: "DNSEndpoint"
-metadata:
-  name: "coredns-local-static"
-  namespace: "coredns"
-spec:
-  endpoints:
-    - dnsName: "sts-minio.local.walnuts.dev"
-      recordTTL: 60
-      recordType: "A"
-      targets:
-        - "192.168.12.138"
-    - dnsName: "shutdown-manager.local.walnuts.dev"
-      recordTTL: 60
-      recordType: "A"
-      targets:
-        - "192.168.16.158"
-    - dnsName: "tart.local.walnuts.dev"
-      recordTTL: 60
-      recordType: "A"
-      targets:
-        - "192.168.110.14"
----
-apiVersion: "v1"
-kind: "Service"
-metadata:
-  labels:
-    app: "coredns-etcd"
-    app.kubernetes.io/name: "coredns-etcd"
-  name: "coredns-etcd-headless"
-  namespace: "coredns"
-spec:
-  clusterIP: "None"
-  ports:
-    - name: "client"
-      port: 2379
-      targetPort: "client"
-    - name: "peer"
-      port: 2380
-      targetPort: "peer"
-  publishNotReadyAddresses: true
-  selector:
-    app: "coredns-etcd"
-    app.kubernetes.io/name: "coredns-etcd"
----
-apiVersion: "v1"
-kind: "Service"
-metadata:
-  labels:
-    app: "coredns-etcd"
-    app.kubernetes.io/name: "coredns-etcd"
-  name: "coredns-etcd"
-  namespace: "coredns"
-spec:
-  ports:
-    - name: "client"
-      port: 2379
-      targetPort: "client"
-  selector:
-    app: "coredns-etcd"
-    app.kubernetes.io/name: "coredns-etcd"
----
-apiVersion: "networking.k8s.io/v1"
-kind: "NetworkPolicy"
-metadata:
-  name: "coredns-egress"
-  namespace: "coredns"
-spec:
-  egress:
-    - ports:
-        - port: 53
-          protocol: "UDP"
-        - port: 53
-          protocol: "TCP"
-      to:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: "kube-system"
-          podSelector:
-            matchLabels:
-              k8s-app: "kube-dns"
-    - ports:
-        - port: 2379
-          protocol: "TCP"
-      to:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: "coredns"
-          podSelector:
-            matchLabels:
-              app: "coredns-etcd"
-              app.kubernetes.io/name: "coredns-etcd"
-    - ports:
-        - port: 53
-          protocol: "TCP"
-      to:
-        - ipBlock:
-            cidr: "1.1.1.1/32"
-        - ipBlock:
-            cidr: "1.0.0.1/32"
-  podSelector:
-    matchLabels:
-      app: "coredns"
-      app.kubernetes.io/name: "coredns"
-  policyTypes:
-    - "Egress"
----
-apiVersion: "cilium.io/v2"
-kind: "CiliumNetworkPolicy"
-metadata:
-  name: "coredns-etcd-ingress"
-  namespace: "coredns"
-spec:
-  endpointSelector:
-    matchLabels:
-      k8s:app: "coredns-etcd"
-      k8s:app.kubernetes.io/name: "coredns-etcd"
-      k8s:io.kubernetes.pod.namespace: "coredns"
-  ingress:
-    - fromEndpoints:
-        - matchLabels:
-            k8s:app: "coredns"
-            k8s:app.kubernetes.io/name: "coredns"
-            k8s:io.kubernetes.pod.namespace: "coredns"
-        - matchLabels:
-            k8s:app.kubernetes.io/instance: "external-dns-coredns"
-            k8s:app.kubernetes.io/name: "external-dns"
-            k8s:io.kubernetes.pod.namespace: "external-dns-coredns"
-      toPorts:
-        - ports:
-            - port: "2379"
-              protocol: "TCP"
-    - fromEndpoints:
-        - matchLabels:
-            k8s:app: "coredns-etcd"
-            k8s:app.kubernetes.io/name: "coredns-etcd"
-            k8s:io.kubernetes.pod.namespace: "coredns"
-      toPorts:
-        - ports:
-            - port: "2380"
-              protocol: "TCP"
-    - fromEntities:
-        - "host"
-      toPorts:
-        - ports:
-            - port: "2379"
-              protocol: "TCP"
----
-apiVersion: "v1"
-kind: "Service"
-metadata:
-  annotations:
-    lbipam.cilium.io/ips: "192.168.12.135"
-  labels:
-    app: "coredns"
-    app.kubernetes.io/name: "coredns"
-  name: "coredns"
-  namespace: "coredns"
-spec:
-  ports:
-    - name: "dns"
-      port: 53
-      protocol: "UDP"
-      targetPort: "dns"
-    - name: "dns-tcp"
-      port: 53
-      protocol: "TCP"
-      targetPort: "dns"
-    - name: "dns-over-tls"
-      port: 853
-      protocol: "TCP"
-      targetPort: "dns-over-tls"
-    - name: "dns-over-https"
-      port: 443
-      protocol: "TCP"
-      targetPort: "dns-over-https"
-  selector:
-    app: "coredns"
-    app.kubernetes.io/name: "coredns"
-  type: "LoadBalancer"
----
 apiVersion: "v1"
 kind: "ConfigMap"
 data:
@@ -291,6 +110,29 @@ spec:
             name: "coredns-config-5ffb83"
           name: "corefile"
 ---
+apiVersion: "externaldns.k8s.io/v1alpha1"
+kind: "DNSEndpoint"
+metadata:
+  name: "coredns-local-static"
+  namespace: "coredns"
+spec:
+  endpoints:
+    - dnsName: "sts-minio.local.walnuts.dev"
+      recordTTL: 60
+      recordType: "A"
+      targets:
+        - "192.168.12.138"
+    - dnsName: "shutdown-manager.local.walnuts.dev"
+      recordTTL: 60
+      recordType: "A"
+      targets:
+        - "192.168.16.158"
+    - dnsName: "tart.local.walnuts.dev"
+      recordTTL: 60
+      recordType: "A"
+      targets:
+        - "192.168.110.14"
+---
 apiVersion: "apps/v1"
 kind: "StatefulSet"
 metadata:
@@ -400,6 +242,146 @@ spec:
             storage: "1Gi"
         storageClassName: "longhorn"
 ---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  labels:
+    app: "coredns-etcd"
+    app.kubernetes.io/name: "coredns-etcd"
+  name: "coredns-etcd"
+  namespace: "coredns"
+spec:
+  ports:
+    - name: "client"
+      port: 2379
+      targetPort: "client"
+  selector:
+    app: "coredns-etcd"
+    app.kubernetes.io/name: "coredns-etcd"
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  labels:
+    app: "coredns-etcd"
+    app.kubernetes.io/name: "coredns-etcd"
+  name: "coredns-etcd-headless"
+  namespace: "coredns"
+spec:
+  clusterIP: "None"
+  ports:
+    - name: "client"
+      port: 2379
+      targetPort: "client"
+    - name: "peer"
+      port: 2380
+      targetPort: "peer"
+  publishNotReadyAddresses: true
+  selector:
+    app: "coredns-etcd"
+    app.kubernetes.io/name: "coredns-etcd"
+---
+apiVersion: "cilium.io/v2"
+kind: "CiliumNetworkPolicy"
+metadata:
+  name: "coredns-etcd-ingress"
+  namespace: "coredns"
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:app: "coredns-etcd"
+      k8s:app.kubernetes.io/name: "coredns-etcd"
+      k8s:io.kubernetes.pod.namespace: "coredns"
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:app: "coredns"
+            k8s:app.kubernetes.io/name: "coredns"
+            k8s:io.kubernetes.pod.namespace: "coredns"
+        - matchLabels:
+            k8s:app.kubernetes.io/instance: "external-dns-coredns"
+            k8s:app.kubernetes.io/name: "external-dns"
+            k8s:io.kubernetes.pod.namespace: "external-dns-coredns"
+      toPorts:
+        - ports:
+            - port: "2379"
+              protocol: "TCP"
+    - fromEndpoints:
+        - matchLabels:
+            k8s:app: "coredns-etcd"
+            k8s:app.kubernetes.io/name: "coredns-etcd"
+            k8s:io.kubernetes.pod.namespace: "coredns"
+      toPorts:
+        - ports:
+            - port: "2380"
+              protocol: "TCP"
+    - fromEntities:
+        - "host"
+      toPorts:
+        - ports:
+            - port: "2379"
+              protocol: "TCP"
+---
+apiVersion: "networking.k8s.io/v1"
+kind: "NetworkPolicy"
+metadata:
+  name: "coredns-egress"
+  namespace: "coredns"
+spec:
+  egress:
+    - ports:
+        - port: 53
+          protocol: "UDP"
+        - port: 53
+          protocol: "TCP"
+      to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "kube-system"
+          podSelector:
+            matchLabels:
+              k8s-app: "kube-dns"
+    - ports:
+        - port: 2379
+          protocol: "TCP"
+      to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "coredns"
+          podSelector:
+            matchLabels:
+              app: "coredns-etcd"
+              app.kubernetes.io/name: "coredns-etcd"
+    - ports:
+        - port: 53
+          protocol: "TCP"
+      to:
+        - ipBlock:
+            cidr: "1.1.1.1/32"
+        - ipBlock:
+            cidr: "1.0.0.1/32"
+  podSelector:
+    matchLabels:
+      app: "coredns"
+      app.kubernetes.io/name: "coredns"
+  policyTypes:
+    - "Egress"
+---
+apiVersion: "policy/v1"
+kind: "PodDisruptionBudget"
+metadata:
+  labels:
+    app: "coredns"
+    app.kubernetes.io/name: "coredns"
+  name: "coredns"
+  namespace: "coredns"
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: "coredns"
+      app.kubernetes.io/name: "coredns"
+---
 apiVersion: "keda.sh/v1alpha1"
 kind: "ScaledObject"
 metadata:
@@ -423,20 +405,38 @@ spec:
         threshold: "100"
       type: "prometheus"
 ---
-apiVersion: "policy/v1"
-kind: "PodDisruptionBudget"
+apiVersion: "v1"
+kind: "Service"
 metadata:
+  annotations:
+    lbipam.cilium.io/ips: "192.168.12.135"
   labels:
     app: "coredns"
     app.kubernetes.io/name: "coredns"
   name: "coredns"
   namespace: "coredns"
 spec:
-  minAvailable: 1
+  ports:
+    - name: "dns"
+      port: 53
+      protocol: "UDP"
+      targetPort: "dns"
+    - name: "dns-tcp"
+      port: 53
+      protocol: "TCP"
+      targetPort: "dns"
+    - name: "dns-over-tls"
+      port: 853
+      protocol: "TCP"
+      targetPort: "dns-over-tls"
+    - name: "dns-over-https"
+      port: 443
+      protocol: "TCP"
+      targetPort: "dns-over-https"
   selector:
-    matchLabels:
-      app: "coredns"
-      app.kubernetes.io/name: "coredns"
+    app: "coredns"
+    app.kubernetes.io/name: "coredns"
+  type: "LoadBalancer"
 ---
 apiVersion: "autoscaling.k8s.io/v1"
 kind: "VerticalPodAutoscaler"

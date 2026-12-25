@@ -13,60 +13,65 @@ spec:
       storage: "1Gi"
   storageClassName: "longhorn"
 ---
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
-metadata:
-  name: "netbird-config-1c3823"
-  namespace: "netbird"
-spec:
-  data:
-    - remoteRef:
-        key: "netbird"
-        property: "auth-secret"
-      secretKey: "auth_secret"
-    - remoteRef:
-        key: "netbird"
-        property: "store-encryption-key"
-      secretKey: "store_encryption_key"
-    - remoteRef:
-        key: "postgres_passwords"
-        property: "netbird"
-      secretKey: "postgres_password"
-  refreshInterval: "1m"
-  secretStoreRef:
-    kind: "ClusterSecretStore"
-    name: "onepassword"
-  target:
-    name: "netbird-config-1c3823"
-    template:
-      data:
-        config.yaml: "server:\n  listenAddress: \":80\"\n  exposedAddress: \"https://netbird.walnuts.dev:443\"\n  stunPorts:\n  - 3478\n  metricsPort: 9090\n  healthcheckAddress: \":9000\"\n  logLevel: \"info\"\n  logFile: \"console\"\n  authSecret: \"{{ .auth_secret }}\"\n  dataDir: \"/var/lib/netbird\"\n  auth:\n    issuer: \"https://netbird.walnuts.dev/oauth2\"\n    localAuthDisabled: true # zitade loginを強制する。netbird-adminでログインする必要があれば一時的にfalseにすること\n    signKeyRefreshEnabled: true\n    dashboardRedirectURIs:\n    - \"https://netbird.walnuts.dev/auth\"\n    - \"https://netbird.walnuts.dev/silent-auth\"\n    dashboardPostLogoutRedirectURIs:\n    - \"https://netbird.walnuts.dev/\"\n    cliRedirectURIs:\n    - \"http://localhost:53000/\"\n  reverseProxy:\n    trustedPeers:\n    - \"10.0.0.0/24\"\n    - \"10.0.1.0/24\"\n    - \"10.0.3.0/24\"\n  store:\n    engine: \"postgres\"\n    dsn: \"host=postgresql-default-rw.databases.svc.cluster.local port=5432 user=netbird password={{ .postgres_password }} dbname=netbird sslmode=disable\"\n    encryptionKey: \"{{ .store_encryption_key | b64enc }}\"\n"
-      engineVersion: "v2"
-      type: "Opaque"
----
-apiVersion: "monitoring.coreos.com/v1"
-kind: "PodMonitor"
+apiVersion: "apps/v1"
+kind: "Deployment"
 metadata:
   labels:
-    app: "netbird-server"
-    app.kubernetes.io/name: "netbird-server"
-  name: "netbird-server-metrics"
+    app: "netbird-dashboard"
+    app.kubernetes.io/name: "netbird-dashboard"
+  name: "netbird-dashboard"
   namespace: "netbird"
 spec:
-  namespaceSelector:
-    matchNames:
-      - "netbird"
-  podMetricsEndpoints:
-    - interval: "30s"
-      path: "/metrics"
-      port: "metrics"
+  revisionHistoryLimit: 2
+  replicas: 1
   selector:
     matchLabels:
-      app: "netbird-server"
-      app.kubernetes.io/name: "netbird-server"
+      app: "netbird-dashboard"
+      app.kubernetes.io/name: "netbird-dashboard"
+  template:
+    metadata:
+      labels:
+        app: "netbird-dashboard"
+        app.kubernetes.io/name: "netbird-dashboard"
+    spec:
+      securityContext:
+        seccompProfile:
+          type: "RuntimeDefault"
+      containers:
+        - env:
+            - name: "NETBIRD_MGMT_API_ENDPOINT"
+              value: "https://netbird.walnuts.dev"
+            - name: "NETBIRD_MGMT_GRPC_API_ENDPOINT"
+              value: "https://netbird.walnuts.dev"
+            - name: "AUTH_AUDIENCE"
+              value: "netbird-dashboard"
+            - name: "AUTH_CLIENT_ID"
+              value: "netbird-dashboard"
+            - name: "AUTH_AUTHORITY"
+              value: "https://netbird.walnuts.dev/oauth2"
+            - name: "USE_AUTH0"
+              value: "false"
+            - name: "AUTH_SUPPORTED_SCOPES"
+              value: "openid profile email offline_access"
+            - name: "AUTH_REDIRECT_URI"
+              value: "/auth"
+            - name: "AUTH_SILENT_REDIRECT_URI"
+              value: "/silent-auth"
+          image: "netbirdio/dashboard:v2.104.0@sha256:45b05550f40e9c77843fd5c9d17f33a64274f0e89072296a078b9ebb6655b26c"
+          name: "dashboard"
+          ports:
+            - containerPort: 80
+              name: "http"
+              protocol: "TCP"
+          resources:
+            limits:
+              memory: "256Mi"
+            requests:
+              cpu: "10m"
+              memory: "64Mi"
 ---
-apiVersion: "monitoring.coreos.com/v1"
-kind: "ServiceMonitor"
+apiVersion: "apps/v1"
+kind: "Deployment"
 metadata:
   labels:
     app: "netbird-server"
@@ -74,31 +79,80 @@ metadata:
   name: "netbird-server"
   namespace: "netbird"
 spec:
-  endpoints:
-    - path: "/metrics"
-      port: "metrics"
-  namespaceSelector:
-    matchNames:
-      - "netbird"
+  revisionHistoryLimit: 2
+  replicas: 1
   selector:
     matchLabels:
       app: "netbird-server"
       app.kubernetes.io/name: "netbird-server"
----
-apiVersion: "v1"
-kind: "Service"
-metadata:
-  name: "netbird-dashboard"
-  namespace: "netbird"
-spec:
-  ports:
-    - name: "http"
-      port: 80
-      protocol: "TCP"
-      targetPort: "http"
-  selector:
-    app: "netbird-dashboard"
-    app.kubernetes.io/name: "netbird-dashboard"
+  strategy:
+    type: "Recreate"
+  template:
+    metadata:
+      labels:
+        app: "netbird-server"
+        app.kubernetes.io/name: "netbird-server"
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        seccompProfile:
+          type: "RuntimeDefault"
+      containers:
+        - args:
+            - "--config"
+            - "/etc/netbird/config.yaml"
+          image: "netbirdio/netbird-server:0.86.0@sha256:b79f759fa7043cd7e8397468299e68413a04b6f784096a290d35cc08e63bdb14"
+          livenessProbe:
+            tcpSocket:
+              port: "http"
+          name: "netbird-server"
+          ports:
+            - containerPort: 80
+              name: "http"
+              protocol: "TCP"
+            - containerPort: 9090
+              name: "metrics"
+              protocol: "TCP"
+            - containerPort: 9000
+              name: "health"
+              protocol: "TCP"
+          readinessProbe:
+            tcpSocket:
+              port: "http"
+          resources:
+            limits:
+              memory: "256Mi"
+            requests:
+              cpu: "10m"
+              memory: "32Mi"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              add:
+                - "NET_BIND_SERVICE"
+              drop:
+                - "ALL"
+            readOnlyRootFilesystem: true
+            seccompProfile:
+              type: "RuntimeDefault"
+          volumeMounts:
+            - mountPath: "/etc/netbird/config.yaml"
+              name: "config"
+              readOnly: true
+              subPath: "config.yaml"
+            - mountPath: "/tmp"
+              name: "tmp"
+            - mountPath: "/var/lib/netbird"
+              name: "data"
+      volumes:
+        - name: "config"
+          secret:
+            secretName: "netbird-config-1c3823"
+        - name: "data"
+          persistentVolumeClaim:
+            claimName: "netbird-server"
+        - name: "tmp"
+          emptyDir: {}
 ---
 apiVersion: "gateway.networking.k8s.io/v1"
 kind: "HTTPRoute"
@@ -152,6 +206,93 @@ spec:
         - name: "netbird-dashboard"
           port: 80
 ---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "netbird-config-1c3823"
+  namespace: "netbird"
+spec:
+  data:
+    - remoteRef:
+        key: "netbird"
+        property: "auth-secret"
+      secretKey: "auth_secret"
+    - remoteRef:
+        key: "netbird"
+        property: "store-encryption-key"
+      secretKey: "store_encryption_key"
+    - remoteRef:
+        key: "postgres_passwords"
+        property: "netbird"
+      secretKey: "postgres_password"
+  refreshInterval: "1m"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword"
+  target:
+    name: "netbird-config-1c3823"
+    template:
+      data:
+        config.yaml: "server:\n  listenAddress: \":80\"\n  exposedAddress: \"https://netbird.walnuts.dev:443\"\n  stunPorts:\n  - 3478\n  metricsPort: 9090\n  healthcheckAddress: \":9000\"\n  logLevel: \"info\"\n  logFile: \"console\"\n  authSecret: \"{{ .auth_secret }}\"\n  dataDir: \"/var/lib/netbird\"\n  auth:\n    issuer: \"https://netbird.walnuts.dev/oauth2\"\n    localAuthDisabled: true # zitade loginを強制する。netbird-adminでログインする必要があれば一時的にfalseにすること\n    signKeyRefreshEnabled: true\n    dashboardRedirectURIs:\n    - \"https://netbird.walnuts.dev/auth\"\n    - \"https://netbird.walnuts.dev/silent-auth\"\n    dashboardPostLogoutRedirectURIs:\n    - \"https://netbird.walnuts.dev/\"\n    cliRedirectURIs:\n    - \"http://localhost:53000/\"\n  reverseProxy:\n    trustedPeers:\n    - \"10.0.0.0/24\"\n    - \"10.0.1.0/24\"\n    - \"10.0.3.0/24\"\n  store:\n    engine: \"postgres\"\n    dsn: \"host=postgresql-default-rw.databases.svc.cluster.local port=5432 user=netbird password={{ .postgres_password }} dbname=netbird sslmode=disable\"\n    encryptionKey: \"{{ .store_encryption_key | b64enc }}\"\n"
+      engineVersion: "v2"
+      type: "Opaque"
+---
+apiVersion: "monitoring.coreos.com/v1"
+kind: "PodMonitor"
+metadata:
+  labels:
+    app: "netbird-server"
+    app.kubernetes.io/name: "netbird-server"
+  name: "netbird-server-metrics"
+  namespace: "netbird"
+spec:
+  namespaceSelector:
+    matchNames:
+      - "netbird"
+  podMetricsEndpoints:
+    - interval: "30s"
+      path: "/metrics"
+      port: "metrics"
+  selector:
+    matchLabels:
+      app: "netbird-server"
+      app.kubernetes.io/name: "netbird-server"
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  name: "netbird-dashboard"
+  namespace: "netbird"
+spec:
+  ports:
+    - name: "http"
+      port: 80
+      protocol: "TCP"
+      targetPort: "http"
+  selector:
+    app: "netbird-dashboard"
+    app.kubernetes.io/name: "netbird-dashboard"
+---
+apiVersion: "monitoring.coreos.com/v1"
+kind: "ServiceMonitor"
+metadata:
+  labels:
+    app: "netbird-server"
+    app.kubernetes.io/name: "netbird-server"
+  name: "netbird-server"
+  namespace: "netbird"
+spec:
+  endpoints:
+    - path: "/metrics"
+      port: "metrics"
+  namespaceSelector:
+    matchNames:
+      - "netbird"
+  selector:
+    matchLabels:
+      app: "netbird-server"
+      app.kubernetes.io/name: "netbird-server"
+---
 apiVersion: "v1"
 kind: "Service"
 metadata:
@@ -193,144 +334,3 @@ spec:
     app: "netbird-server"
     app.kubernetes.io/name: "netbird-server"
   type: "LoadBalancer"
----
-apiVersion: "apps/v1"
-kind: "Deployment"
-metadata:
-  labels:
-    app: "netbird-dashboard"
-    app.kubernetes.io/name: "netbird-dashboard"
-  name: "netbird-dashboard"
-  namespace: "netbird"
-spec:
-  revisionHistoryLimit: 2
-  replicas: 1
-  selector:
-    matchLabels:
-      app: "netbird-dashboard"
-      app.kubernetes.io/name: "netbird-dashboard"
-  template:
-    metadata:
-      labels:
-        app: "netbird-dashboard"
-        app.kubernetes.io/name: "netbird-dashboard"
-    spec:
-      securityContext:
-        seccompProfile:
-          type: "RuntimeDefault"
-      containers:
-        - env:
-            - name: "NETBIRD_MGMT_API_ENDPOINT"
-              value: "https://netbird.walnuts.dev"
-            - name: "NETBIRD_MGMT_GRPC_API_ENDPOINT"
-              value: "https://netbird.walnuts.dev"
-            - name: "AUTH_AUDIENCE"
-              value: "netbird-dashboard"
-            - name: "AUTH_CLIENT_ID"
-              value: "netbird-dashboard"
-            - name: "AUTH_AUTHORITY"
-              value: "https://netbird.walnuts.dev/oauth2"
-            - name: "USE_AUTH0"
-              value: "false"
-            - name: "AUTH_SUPPORTED_SCOPES"
-              value: "openid profile email offline_access"
-            - name: "AUTH_REDIRECT_URI"
-              value: "/auth"
-            - name: "AUTH_SILENT_REDIRECT_URI"
-              value: "/silent-auth"
-          image: "netbirdio/dashboard:v2.103.1@sha256:ce099074c41c54e79bb60f46f34f711c588cabf42f8b56b3e10b5e8f38826319"
-          name: "dashboard"
-          ports:
-            - containerPort: 80
-              name: "http"
-              protocol: "TCP"
-          resources:
-            limits:
-              memory: "256Mi"
-            requests:
-              cpu: "10m"
-              memory: "64Mi"
----
-apiVersion: "apps/v1"
-kind: "Deployment"
-metadata:
-  labels:
-    app: "netbird-server"
-    app.kubernetes.io/name: "netbird-server"
-  name: "netbird-server"
-  namespace: "netbird"
-spec:
-  revisionHistoryLimit: 2
-  replicas: 1
-  selector:
-    matchLabels:
-      app: "netbird-server"
-      app.kubernetes.io/name: "netbird-server"
-  strategy:
-    type: "Recreate"
-  template:
-    metadata:
-      labels:
-        app: "netbird-server"
-        app.kubernetes.io/name: "netbird-server"
-    spec:
-      automountServiceAccountToken: false
-      securityContext:
-        seccompProfile:
-          type: "RuntimeDefault"
-      containers:
-        - args:
-            - "--config"
-            - "/etc/netbird/config.yaml"
-          image: "netbirdio/netbird-server:0.85.2@sha256:b23f76820c34ca604f2c940096dacae626b0a5237d02ede671eac1789a6ab736"
-          livenessProbe:
-            tcpSocket:
-              port: "http"
-          name: "netbird-server"
-          ports:
-            - containerPort: 80
-              name: "http"
-              protocol: "TCP"
-            - containerPort: 9090
-              name: "metrics"
-              protocol: "TCP"
-            - containerPort: 9000
-              name: "health"
-              protocol: "TCP"
-          readinessProbe:
-            tcpSocket:
-              port: "http"
-          resources:
-            limits:
-              memory: "256Mi"
-            requests:
-              cpu: "10m"
-              memory: "32Mi"
-          securityContext:
-            allowPrivilegeEscalation: false
-            capabilities:
-              add:
-                - "NET_BIND_SERVICE"
-              drop:
-                - "ALL"
-            readOnlyRootFilesystem: true
-            seccompProfile:
-              type: "RuntimeDefault"
-          volumeMounts:
-            - mountPath: "/etc/netbird/config.yaml"
-              name: "config"
-              readOnly: true
-              subPath: "config.yaml"
-            - mountPath: "/tmp"
-              name: "tmp"
-            - mountPath: "/var/lib/netbird"
-              name: "data"
-      volumes:
-        - name: "config"
-          secret:
-            secretName: "netbird-config-1c3823"
-        - name: "data"
-          persistentVolumeClaim:
-            claimName: "netbird-server"
-        - name: "tmp"
-          emptyDir: {}

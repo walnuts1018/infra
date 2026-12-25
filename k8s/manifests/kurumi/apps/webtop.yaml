@@ -1,46 +1,3 @@
-apiVersion: "v1"
-kind: "PersistentVolumeClaim"
-metadata:
-  annotations:
-    argocd.argoproj.io/sync-options: "Prune=false,Prune=confirm,Delete=confirm"
-  labels:
-    app: "webtop"
-    app.kubernetes.io/name: "webtop"
-  name: "webtop-root-cake"
-  namespace: "webtop"
-spec:
-  accessModes:
-    - "ReadWriteOnce"
-  resources:
-    requests:
-      storage: "128Gi"
-  storageClassName: "local-path"
----
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
-metadata:
-  name: "webtop-oidc-gateway"
-  namespace: "webtop"
-spec:
-  data:
-    - remoteRef:
-        key: "terraform-oidc-webtop"
-        property: "webtop-client-id"
-      secretKey: "client-id"
-    - remoteRef:
-        key: "terraform-oidc-webtop"
-        property: "webtop-client-secret"
-      secretKey: "client-secret"
-  refreshInterval: "1m"
-  secretStoreRef:
-    kind: "ClusterSecretStore"
-    name: "onepassword"
-  target:
-    name: "webtop-oidc-gateway"
-    template:
-      engineVersion: "v2"
-      type: "Opaque"
----
 apiVersion: "cilium.io/v2"
 kind: "CiliumNetworkPolicy"
 metadata:
@@ -59,138 +16,6 @@ spec:
             - port: "59000"
               protocol: "UDP"
 ---
-apiVersion: "gateway.networking.k8s.io/v1"
-kind: "HTTPRoute"
-metadata:
-  name: "webtop"
-  namespace: "webtop"
-spec:
-  hostnames:
-    - "desktop.walnuts.dev"
-  parentRefs:
-    - name: "envoy-gateway"
-      namespace: "envoy-gateway-system"
-  rules:
-    - backendRefs:
-        - name: "webtop"
-          port: 3000
-      timeouts:
-        backendRequest: "0s"
-        request: "0s"
----
-apiVersion: "networking.k8s.io/v1"
-kind: "NetworkPolicy"
-metadata:
-  name: "webtop-ingress"
-  namespace: "webtop"
-spec:
-  ingress:
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: "envoy-gateway-system"
-          podSelector:
-            matchLabels:
-              app.kubernetes.io/component: "proxy"
-              app.kubernetes.io/managed-by: "envoy-gateway"
-              app.kubernetes.io/name: "envoy"
-      ports:
-        - port: 3000
-          protocol: "TCP"
-  podSelector:
-    matchLabels:
-      app: "webtop"
-      app.kubernetes.io/name: "webtop"
-  policyTypes:
-    - "Ingress"
----
-apiVersion: "gateway.envoyproxy.io/v1alpha1"
-kind: "SecurityPolicy"
-metadata:
-  name: "webtop"
-  namespace: "webtop"
-spec:
-  authorization:
-    defaultAction: "Deny"
-    rules:
-      - action: "Allow"
-        principal:
-          jwt:
-            claims:
-              - name: "my:zitadel:grants"
-                valueType: "StringArray"
-                values:
-                  - "393366993551491741:webtop-user"
-            provider: "zitadel"
-  jwt:
-    providers:
-      - issuer: "https://auth.walnuts.dev"
-        name: "zitadel"
-        audiences:
-          - "393366993551491741"
-        remoteJWKS:
-          uri: "https://auth.walnuts.dev/oauth/v2/keys"
-  oidc:
-    clientIDRef:
-      name: "webtop-oidc-gateway"
-    clientSecret:
-      name: "webtop-oidc-gateway"
-    forwardAccessToken: true
-    logoutPath: "/oauth2/logout"
-    provider:
-      issuer: "https://auth.walnuts.dev"
-    refreshToken: true
-    scopes:
-      - "openid"
-      - "email"
-      - "profile"
-      - "offline_access"
-      - "urn:zitadel:iam:org:projects:roles"
-  targetRefs:
-    - group: "gateway.networking.k8s.io"
-      kind: "HTTPRoute"
-      name: "webtop"
----
-apiVersion: "v1"
-kind: "Service"
-metadata:
-  labels:
-    app: "webtop"
-    app.kubernetes.io/name: "webtop"
-  name: "webtop"
-  namespace: "webtop"
-spec:
-  ports:
-    - name: "http"
-      port: 3000
-      protocol: "TCP"
-      targetPort: "http"
-  selector:
-    app: "webtop"
-    app.kubernetes.io/name: "webtop"
-  type: "ClusterIP"
----
-apiVersion: "v1"
-kind: "Service"
-metadata:
-  annotations:
-    lbipam.cilium.io/ips: "192.168.12.143"
-  labels:
-    app: "webtop"
-    app.kubernetes.io/name: "webtop"
-  name: "webtop-webrtc"
-  namespace: "webtop"
-spec:
-  ports:
-    - name: "webrtc"
-      port: 59000
-      protocol: "UDP"
-      targetPort: "webrtc"
-  selector:
-    app: "webtop"
-    app.kubernetes.io/name: "webtop"
-  type: "LoadBalancer"
----
 apiVersion: "v1"
 kind: "ConfigMap"
 data:
@@ -201,80 +26,33 @@ metadata:
   name: "webtop-bootstrap-6f35ba"
   namespace: "webtop"
 ---
-apiVersion: "batch/v1"
-kind: "Job"
+apiVersion: "v1"
+kind: "ConfigMap"
+data:
+  runtime-launcher.sh: "#!/usr/bin/env bash\nset -Eeuo pipefail\n\nsysroot=/sysroot\nmarker=\"$sysroot/.infra-webtop-bootstrap-v1\"\n\nif [[ ! -f \"$marker\" ]]; then\n  echo 'Webtop root filesystem bootstrap marker is missing; refusing to start.' >&2\n  exit 1\nfi\n[[ -x \"$sysroot/init\" ]] || {\n  echo 'Webtop root filesystem has no executable /init.' >&2\n  exit 1\n}\n\nmount --make-rprivate /\n\nbind_tree() {\n  local source_path=$1\n  local target_path=$2\n  [[ -d \"$target_path\" ]] || {\n    printf 'Webtop root filesystem is missing mountpoint %s.\\n' \"$target_path\" >&2\n    exit 1\n  }\n  mount --rbind \"$source_path\" \"$target_path\"\n  mount --make-rslave \"$target_path\"\n}\n\ncat > /tmp/rtc.json <<'EOF'\n{\n  \"lifetimeDuration\": \"86400s\",\n  \"iceServers\": [],\n  \"blockStatus\": \"NOT_BLOCKED\",\n  \"iceTransportPolicy\": \"all\"\n}\nEOF\nchmod 0644 /tmp/rtc.json\nchown 0:0 /tmp/rtc.json\n\nbind_tree /proc \"$sysroot/proc\"\nbind_tree /sys \"$sysroot/sys\"\nbind_tree /dev \"$sysroot/dev\"\nbind_tree /run \"$sysroot/run\"\nbind_tree /tmp \"$sysroot/tmp\"\n\nmkdir -p \"$sysroot/run/infra-webtop-launcher\"\nmount --bind /launcher \"$sysroot/run/infra-webtop-launcher\"\n\nfor name in resolv.conf hosts hostname; do\n  source_path=\"/etc/$name\"\n  target_path=\"$sysroot/etc/$name\"\n  [[ -e \"$source_path\" ]] || {\n    printf 'Kubernetes-provided %s is missing.\\n' \"$source_path\" >&2\n    exit 1\n  }\n  if [[ -L \"$target_path\" ]]; then\n    rm -- \"$target_path\"\n  fi\n  [[ -e \"$target_path\" ]] || : > \"$target_path\"\n  mount --bind \"$source_path\" \"$target_path\"\ndone\n\nexec /usr/sbin/chroot \"$sysroot\" /init\n"
+immutable: true
 metadata:
+  labels: {}
+  name: "webtop-launcher-e96fd2"
+  namespace: "webtop"
+---
+apiVersion: "v1"
+kind: "PersistentVolumeClaim"
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-options: "Prune=false,Prune=confirm,Delete=confirm"
   labels:
-    app: "webtop-bootstrap"
-    app.kubernetes.io/name: "webtop-bootstrap"
-  name: "webtop-bootstrap-086cf395cf"
+    app: "webtop"
+    app.kubernetes.io/name: "webtop"
+  name: "webtop-root-cake"
   namespace: "webtop"
 spec:
-  activeDeadlineSeconds: 7200
-  backoffLimit: 0
-  template:
-    metadata:
-      labels:
-        app: "webtop-bootstrap"
-        app.kubernetes.io/name: "webtop-bootstrap"
-    spec:
-      automountServiceAccountToken: false
-      containers:
-        - command:
-            - "/usr/bin/bash"
-            - "/scripts/bootstrap.sh"
-          env:
-            - name: "ROOTFS_IMAGE_REFERENCE"
-              value: "lscr.io/linuxserver/webtop:arch-kde@sha256:d55dd7f34fe70e9e39fb004e3f7ef5eb0fd74b24a771ba972a25a24ce24f65a6"
-          image: "debian:13.8-slim@sha256:353279db7fe205451ab3aaf24621c31ce51c344b72fc8a1e9e8003dc03833747"
-          imagePullPolicy: "IfNotPresent"
-          name: "bootstrap"
-          resources:
-            limits:
-              cpu: "2"
-              memory: "4Gi"
-            requests:
-              cpu: "500m"
-              memory: "1Gi"
-          securityContext:
-            allowPrivilegeEscalation: false
-            capabilities:
-              add:
-                - "CHOWN"
-                - "DAC_OVERRIDE"
-                - "FOWNER"
-                - "SETFCAP"
-                - "FSETID"
-              drop:
-                - "ALL"
-            readOnlyRootFilesystem: true
-            runAsUser: 0
-          volumeMounts:
-            - mountPath: "/source"
-              name: "rootfs-source"
-              readOnly: true
-            - mountPath: "/target"
-              name: "rootfs-target"
-            - mountPath: "/scripts"
-              name: "bootstrap-scripts"
-              readOnly: true
-      restartPolicy: "Never"
-      securityContext:
-        seccompProfile:
-          type: "RuntimeDefault"
-      terminationGracePeriodSeconds: 30
-      volumes:
-        - image:
-            pullPolicy: "IfNotPresent"
-            reference: "lscr.io/linuxserver/webtop:arch-kde@sha256:d55dd7f34fe70e9e39fb004e3f7ef5eb0fd74b24a771ba972a25a24ce24f65a6"
-          name: "rootfs-source"
-        - name: "rootfs-target"
-          persistentVolumeClaim:
-            claimName: "webtop-root-cake"
-        - configMap:
-            defaultMode: 292
-            name: "webtop-bootstrap-6f35ba"
-          name: "bootstrap-scripts"
+  accessModes:
+    - "ReadWriteOnce"
+  resources:
+    requests:
+      storage: "128Gi"
+  storageClassName: "local-path"
 ---
 apiVersion: "apps/v1"
 kind: "Deployment"
@@ -444,12 +222,234 @@ spec:
             sizeLimit: "1Gi"
           name: "dev-shm"
 ---
-apiVersion: "v1"
-kind: "ConfigMap"
-data:
-  runtime-launcher.sh: "#!/usr/bin/env bash\nset -Eeuo pipefail\n\nsysroot=/sysroot\nmarker=\"$sysroot/.infra-webtop-bootstrap-v1\"\n\nif [[ ! -f \"$marker\" ]]; then\n  echo 'Webtop root filesystem bootstrap marker is missing; refusing to start.' >&2\n  exit 1\nfi\n[[ -x \"$sysroot/init\" ]] || {\n  echo 'Webtop root filesystem has no executable /init.' >&2\n  exit 1\n}\n\nmount --make-rprivate /\n\nbind_tree() {\n  local source_path=$1\n  local target_path=$2\n  [[ -d \"$target_path\" ]] || {\n    printf 'Webtop root filesystem is missing mountpoint %s.\\n' \"$target_path\" >&2\n    exit 1\n  }\n  mount --rbind \"$source_path\" \"$target_path\"\n  mount --make-rslave \"$target_path\"\n}\n\ncat > /tmp/rtc.json <<'EOF'\n{\n  \"lifetimeDuration\": \"86400s\",\n  \"iceServers\": [],\n  \"blockStatus\": \"NOT_BLOCKED\",\n  \"iceTransportPolicy\": \"all\"\n}\nEOF\nchmod 0644 /tmp/rtc.json\nchown 0:0 /tmp/rtc.json\n\nbind_tree /proc \"$sysroot/proc\"\nbind_tree /sys \"$sysroot/sys\"\nbind_tree /dev \"$sysroot/dev\"\nbind_tree /run \"$sysroot/run\"\nbind_tree /tmp \"$sysroot/tmp\"\n\nmkdir -p \"$sysroot/run/infra-webtop-launcher\"\nmount --bind /launcher \"$sysroot/run/infra-webtop-launcher\"\n\nfor name in resolv.conf hosts hostname; do\n  source_path=\"/etc/$name\"\n  target_path=\"$sysroot/etc/$name\"\n  [[ -e \"$source_path\" ]] || {\n    printf 'Kubernetes-provided %s is missing.\\n' \"$source_path\" >&2\n    exit 1\n  }\n  if [[ -L \"$target_path\" ]]; then\n    rm -- \"$target_path\"\n  fi\n  [[ -e \"$target_path\" ]] || : > \"$target_path\"\n  mount --bind \"$source_path\" \"$target_path\"\ndone\n\nexec /usr/sbin/chroot \"$sysroot\" /init\n"
-immutable: true
+apiVersion: "gateway.networking.k8s.io/v1"
+kind: "HTTPRoute"
 metadata:
-  labels: {}
-  name: "webtop-launcher-e96fd2"
+  name: "webtop"
   namespace: "webtop"
+spec:
+  hostnames:
+    - "desktop.walnuts.dev"
+  parentRefs:
+    - name: "envoy-gateway"
+      namespace: "envoy-gateway-system"
+  rules:
+    - backendRefs:
+        - name: "webtop"
+          port: 3000
+      timeouts:
+        backendRequest: "0s"
+        request: "0s"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "webtop-oidc-gateway"
+  namespace: "webtop"
+spec:
+  data:
+    - remoteRef:
+        key: "terraform-oidc-webtop"
+        property: "webtop-client-id"
+      secretKey: "client-id"
+    - remoteRef:
+        key: "terraform-oidc-webtop"
+        property: "webtop-client-secret"
+      secretKey: "client-secret"
+  refreshInterval: "1m"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword"
+  target:
+    name: "webtop-oidc-gateway"
+    template:
+      engineVersion: "v2"
+      type: "Opaque"
+---
+apiVersion: "batch/v1"
+kind: "Job"
+metadata:
+  labels:
+    app: "webtop-bootstrap"
+    app.kubernetes.io/name: "webtop-bootstrap"
+  name: "webtop-bootstrap-086cf395cf"
+  namespace: "webtop"
+spec:
+  activeDeadlineSeconds: 7200
+  backoffLimit: 0
+  template:
+    metadata:
+      labels:
+        app: "webtop-bootstrap"
+        app.kubernetes.io/name: "webtop-bootstrap"
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - command:
+            - "/usr/bin/bash"
+            - "/scripts/bootstrap.sh"
+          env:
+            - name: "ROOTFS_IMAGE_REFERENCE"
+              value: "lscr.io/linuxserver/webtop:arch-kde@sha256:d55dd7f34fe70e9e39fb004e3f7ef5eb0fd74b24a771ba972a25a24ce24f65a6"
+          image: "debian:13.8-slim@sha256:353279db7fe205451ab3aaf24621c31ce51c344b72fc8a1e9e8003dc03833747"
+          imagePullPolicy: "IfNotPresent"
+          name: "bootstrap"
+          resources:
+            limits:
+              cpu: "2"
+              memory: "4Gi"
+            requests:
+              cpu: "500m"
+              memory: "1Gi"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              add:
+                - "CHOWN"
+                - "DAC_OVERRIDE"
+                - "FOWNER"
+                - "SETFCAP"
+                - "FSETID"
+              drop:
+                - "ALL"
+            readOnlyRootFilesystem: true
+            runAsUser: 0
+          volumeMounts:
+            - mountPath: "/source"
+              name: "rootfs-source"
+              readOnly: true
+            - mountPath: "/target"
+              name: "rootfs-target"
+            - mountPath: "/scripts"
+              name: "bootstrap-scripts"
+              readOnly: true
+      restartPolicy: "Never"
+      securityContext:
+        seccompProfile:
+          type: "RuntimeDefault"
+      terminationGracePeriodSeconds: 30
+      volumes:
+        - image:
+            pullPolicy: "IfNotPresent"
+            reference: "lscr.io/linuxserver/webtop:arch-kde@sha256:d55dd7f34fe70e9e39fb004e3f7ef5eb0fd74b24a771ba972a25a24ce24f65a6"
+          name: "rootfs-source"
+        - name: "rootfs-target"
+          persistentVolumeClaim:
+            claimName: "webtop-root-cake"
+        - configMap:
+            defaultMode: 292
+            name: "webtop-bootstrap-6f35ba"
+          name: "bootstrap-scripts"
+---
+apiVersion: "networking.k8s.io/v1"
+kind: "NetworkPolicy"
+metadata:
+  name: "webtop-ingress"
+  namespace: "webtop"
+spec:
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "envoy-gateway-system"
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: "proxy"
+              app.kubernetes.io/managed-by: "envoy-gateway"
+              app.kubernetes.io/name: "envoy"
+      ports:
+        - port: 3000
+          protocol: "TCP"
+  podSelector:
+    matchLabels:
+      app: "webtop"
+      app.kubernetes.io/name: "webtop"
+  policyTypes:
+    - "Ingress"
+---
+apiVersion: "gateway.envoyproxy.io/v1alpha1"
+kind: "SecurityPolicy"
+metadata:
+  name: "webtop"
+  namespace: "webtop"
+spec:
+  authorization:
+    defaultAction: "Deny"
+    rules:
+      - action: "Allow"
+        principal:
+          jwt:
+            claims:
+              - name: "my:zitadel:grants"
+                valueType: "StringArray"
+                values:
+                  - "393366993551491741:webtop-user"
+            provider: "zitadel"
+  jwt:
+    providers:
+      - issuer: "https://auth.walnuts.dev"
+        name: "zitadel"
+        audiences:
+          - "393366993551491741"
+        remoteJWKS:
+          uri: "https://auth.walnuts.dev/oauth/v2/keys"
+  oidc:
+    clientIDRef:
+      name: "webtop-oidc-gateway"
+    clientSecret:
+      name: "webtop-oidc-gateway"
+    forwardAccessToken: true
+    logoutPath: "/oauth2/logout"
+    provider:
+      issuer: "https://auth.walnuts.dev"
+    refreshToken: true
+    scopes:
+      - "openid"
+      - "email"
+      - "profile"
+      - "offline_access"
+      - "urn:zitadel:iam:org:projects:roles"
+  targetRefs:
+    - group: "gateway.networking.k8s.io"
+      kind: "HTTPRoute"
+      name: "webtop"
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  annotations:
+    lbipam.cilium.io/ips: "192.168.12.143"
+  labels:
+    app: "webtop"
+    app.kubernetes.io/name: "webtop"
+  name: "webtop-webrtc"
+  namespace: "webtop"
+spec:
+  ports:
+    - name: "webrtc"
+      port: 59000
+      protocol: "UDP"
+      targetPort: "webrtc"
+  selector:
+    app: "webtop"
+    app.kubernetes.io/name: "webtop"
+  type: "LoadBalancer"
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  labels:
+    app: "webtop"
+    app.kubernetes.io/name: "webtop"
+  name: "webtop"
+  namespace: "webtop"
+spec:
+  ports:
+    - name: "http"
+      port: 3000
+      protocol: "TCP"
+      targetPort: "http"
+  selector:
+    app: "webtop"
+    app.kubernetes.io/name: "webtop"
+  type: "ClusterIP"

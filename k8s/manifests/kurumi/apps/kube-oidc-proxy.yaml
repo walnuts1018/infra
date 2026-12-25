@@ -1,3 +1,83 @@
+apiVersion: "gateway.networking.k8s.io/v1alpha3"
+kind: "BackendTLSPolicy"
+metadata:
+  name: "kube-oidc-proxy"
+  namespace: "kube-oidc-proxy"
+spec:
+  targetRefs:
+    - kind: "Service"
+      name: "kube-oidc-proxy"
+      group: ""
+  validation:
+    caCertificateRefs:
+      - kind: "ConfigMap"
+        name: "local-ca-bundle"
+        group: ""
+    hostname: "kube-oidc-proxy.kube-oidc-proxy.svc.cluster.local"
+---
+apiVersion: "cert-manager.io/v1"
+kind: "Certificate"
+metadata:
+  name: "kube-oidc-proxy"
+  namespace: "kube-oidc-proxy"
+spec:
+  dnsNames:
+    - "kube-oidc-proxy"
+    - "kube-oidc-proxy.kube-oidc-proxy"
+    - "kube-oidc-proxy.kube-oidc-proxy.svc"
+    - "kube-oidc-proxy.kube-oidc-proxy.svc.cluster.local"
+  issuerRef:
+    kind: "ClusterIssuer"
+    name: "local"
+    group: "cert-manager.io"
+  secretName: "kube-oidc-proxy-tls"
+  usages:
+    - "server auth"
+---
+apiVersion: "cilium.io/v2"
+kind: "CiliumNetworkPolicy"
+metadata:
+  name: "kube-oidc-proxy-egress"
+  namespace: "kube-oidc-proxy"
+spec:
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: "kube-system"
+            k8s:k8s-app: "kube-dns"
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: "ANY"
+          rules:
+            dns:
+              - matchPattern: "*"
+    - toEntities:
+        - "kube-apiserver"
+      toPorts:
+        - ports:
+            - port: "6443"
+              protocol: "TCP"
+    - toFQDNs:
+        - matchName: "auth.walnuts.dev"
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: "TCP"
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: "envoy-gateway-system"
+            k8s:app.kubernetes.io/component: "proxy"
+            k8s:app.kubernetes.io/managed-by: "envoy-gateway"
+            k8s:app.kubernetes.io/name: "envoy"
+      toPorts:
+        - ports:
+            - port: "10443"
+              protocol: "TCP"
+  endpointSelector:
+    matchLabels:
+      k8s:app.kubernetes.io/name: "kube-oidc-proxy"
+---
 apiVersion: "apps/v1"
 kind: "Deployment"
 metadata:
@@ -116,126 +196,6 @@ spec:
               - key: "trust-bundle.pem"
                 path: "trust-bundle.pem"
 ---
-apiVersion: "cert-manager.io/v1"
-kind: "Certificate"
-metadata:
-  name: "kube-oidc-proxy"
-  namespace: "kube-oidc-proxy"
-spec:
-  dnsNames:
-    - "kube-oidc-proxy"
-    - "kube-oidc-proxy.kube-oidc-proxy"
-    - "kube-oidc-proxy.kube-oidc-proxy.svc"
-    - "kube-oidc-proxy.kube-oidc-proxy.svc.cluster.local"
-  issuerRef:
-    kind: "ClusterIssuer"
-    name: "local"
-    group: "cert-manager.io"
-  secretName: "kube-oidc-proxy-tls"
-  usages:
-    - "server auth"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "ClusterRole"
-metadata:
-  name: "kube-oidc-proxy"
-rules:
-  - apiGroups:
-      - ""
-    resources:
-      - "users"
-      - "groups"
-    verbs:
-      - "impersonate"
-  - apiGroups:
-      - "authentication.k8s.io"
-    resources:
-      - "userextras/originaluser.jetstack.io-user"
-      - "userextras/originaluser.jetstack.io-groups"
-      - "userextras/originaluser.jetstack.io-extra"
-    verbs:
-      - "impersonate"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "ClusterRoleBinding"
-metadata:
-  name: "kube-oidc-proxy"
-roleRef:
-  kind: "ClusterRole"
-  name: "kube-oidc-proxy"
-  apiGroup: "rbac.authorization.k8s.io"
-subjects:
-  - kind: "ServiceAccount"
-    name: "kube-oidc-proxy"
-    namespace: "kube-oidc-proxy"
----
-apiVersion: "v1"
-kind: "ServiceAccount"
-metadata:
-  name: "kube-oidc-proxy"
-  namespace: "kube-oidc-proxy"
----
-apiVersion: "gateway.networking.k8s.io/v1alpha3"
-kind: "BackendTLSPolicy"
-metadata:
-  name: "kube-oidc-proxy"
-  namespace: "kube-oidc-proxy"
-spec:
-  targetRefs:
-    - kind: "Service"
-      name: "kube-oidc-proxy"
-      group: ""
-  validation:
-    caCertificateRefs:
-      - kind: "ConfigMap"
-        name: "local-ca-bundle"
-        group: ""
-    hostname: "kube-oidc-proxy.kube-oidc-proxy.svc.cluster.local"
----
-apiVersion: "cilium.io/v2"
-kind: "CiliumNetworkPolicy"
-metadata:
-  name: "kube-oidc-proxy-egress"
-  namespace: "kube-oidc-proxy"
-spec:
-  egress:
-    - toEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: "kube-system"
-            k8s:k8s-app: "kube-dns"
-      toPorts:
-        - ports:
-            - port: "53"
-              protocol: "ANY"
-          rules:
-            dns:
-              - matchPattern: "*"
-    - toEntities:
-        - "kube-apiserver"
-      toPorts:
-        - ports:
-            - port: "6443"
-              protocol: "TCP"
-    - toFQDNs:
-        - matchName: "auth.walnuts.dev"
-      toPorts:
-        - ports:
-            - port: "443"
-              protocol: "TCP"
-    - toEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: "envoy-gateway-system"
-            k8s:app.kubernetes.io/component: "proxy"
-            k8s:app.kubernetes.io/managed-by: "envoy-gateway"
-            k8s:app.kubernetes.io/name: "envoy"
-      toPorts:
-        - ports:
-            - port: "10443"
-              protocol: "TCP"
-  endpointSelector:
-    matchLabels:
-      k8s:app.kubernetes.io/name: "kube-oidc-proxy"
----
 apiVersion: "gateway.networking.k8s.io/v1"
 kind: "HTTPRoute"
 metadata:
@@ -282,6 +242,46 @@ spec:
       app.kubernetes.io/name: "kube-oidc-proxy"
   policyTypes:
     - "Ingress"
+---
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRole"
+metadata:
+  name: "kube-oidc-proxy"
+rules:
+  - apiGroups:
+      - ""
+    resources:
+      - "users"
+      - "groups"
+    verbs:
+      - "impersonate"
+  - apiGroups:
+      - "authentication.k8s.io"
+    resources:
+      - "userextras/originaluser.jetstack.io-user"
+      - "userextras/originaluser.jetstack.io-groups"
+      - "userextras/originaluser.jetstack.io-extra"
+    verbs:
+      - "impersonate"
+---
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRoleBinding"
+metadata:
+  name: "kube-oidc-proxy"
+roleRef:
+  kind: "ClusterRole"
+  name: "kube-oidc-proxy"
+  apiGroup: "rbac.authorization.k8s.io"
+subjects:
+  - kind: "ServiceAccount"
+    name: "kube-oidc-proxy"
+    namespace: "kube-oidc-proxy"
+---
+apiVersion: "v1"
+kind: "ServiceAccount"
+metadata:
+  name: "kube-oidc-proxy"
+  namespace: "kube-oidc-proxy"
 ---
 apiVersion: "gateway.envoyproxy.io/v1alpha1"
 kind: "SecurityPolicy"
