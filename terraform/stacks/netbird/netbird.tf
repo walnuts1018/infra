@@ -64,6 +64,15 @@ resource "netbird_network_resource" "kubernetes_service_lan" {
   enabled     = true
 }
 
+resource "netbird_network_resource" "kubernetes_apiserver_lan" {
+  network_id  = netbird_network.kubernetes_lan.id
+  name        = "kubernetes-apiserver-lan"
+  description = "Kubernetes API server VIP subnet"
+  address     = "192.168.13.0/24"
+  groups      = [netbird_group.kubernetes_lan_resources.id]
+  enabled     = true
+}
+
 resource "netbird_network_resource" "berry_lan" {
   network_id  = netbird_network.kubernetes_lan.id
   name        = "berry-lan"
