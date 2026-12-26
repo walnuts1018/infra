@@ -60,6 +60,9 @@ spec:
             k8s:app.kubernetes.io/name: "fitbit-manager"
             k8s:io.kubernetes.pod.namespace: "fitbit-manager"
         - matchLabels:
+            k8s:app.kubernetes.io/name: "health-connect"
+            k8s:io.kubernetes.pod.namespace: "health-connect"
+        - matchLabels:
             k8s:app.kubernetes.io/name: "netbird-server"
             k8s:io.kubernetes.pod.namespace: "netbird"
         - matchLabels:
@@ -441,6 +444,27 @@ spec:
         passwordSecret:
           name: "pomerium-db-password"
         superuser: false
+      - ensure: "present"
+        inRoles: []
+        login: true
+        name: "health_connect"
+        passwordSecret:
+          name: "health-connect-db-password"
+        superuser: false
+      - ensure: "present"
+        inRoles: []
+        login: true
+        name: "health_connect_runtime"
+        passwordSecret:
+          name: "health-connect-runtime-db-password"
+        superuser: false
+      - ensure: "present"
+        inRoles: []
+        login: true
+        name: "health_connect_grafana"
+        passwordSecret:
+          name: "health-connect-grafana-db-password"
+        superuser: false
   plugins:
     - isWALArchiver: true
       name: "barman-cloud.cloudnative-pg.io"
@@ -772,6 +796,17 @@ spec:
     name: "postgresql-default"
   name: "pomerium"
   owner: "pomerium"
+---
+apiVersion: "postgresql.cnpg.io/v1"
+kind: "Database"
+metadata:
+  name: "health-connect"
+  namespace: "databases"
+spec:
+  cluster:
+    name: "postgresql-default"
+  name: "health_connect"
+  owner: "health_connect"
 ---
 apiVersion: "external-secrets.io/v1"
 kind: "ExternalSecret"
@@ -1414,6 +1449,75 @@ spec:
       data:
         password: "{{ .password }}"
         username: "pomerium"
+      engineVersion: "v2"
+      type: "kubernetes.io/basic-auth"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "health-connect-db-password"
+spec:
+  data:
+    - remoteRef:
+        key: "terraform-health-connect"
+        property: "db-password"
+      secretKey: "password"
+  refreshInterval: "5m"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword"
+  target:
+    name: "health-connect-db-password"
+    template:
+      data:
+        password: "{{ .password }}"
+        username: "health_connect"
+      engineVersion: "v2"
+      type: "kubernetes.io/basic-auth"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "health-connect-runtime-db-password"
+spec:
+  data:
+    - remoteRef:
+        key: "terraform-health-connect"
+        property: "runtime-db-password"
+      secretKey: "password"
+  refreshInterval: "5m"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword"
+  target:
+    name: "health-connect-runtime-db-password"
+    template:
+      data:
+        password: "{{ .password }}"
+        username: "health_connect_runtime"
+      engineVersion: "v2"
+      type: "kubernetes.io/basic-auth"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "health-connect-grafana-db-password"
+spec:
+  data:
+    - remoteRef:
+        key: "terraform-health-connect"
+        property: "grafana-db-password"
+      secretKey: "password"
+  refreshInterval: "5m"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword"
+  target:
+    name: "health-connect-grafana-db-password"
+    template:
+      data:
+        password: "{{ .password }}"
+        username: "health_connect_grafana"
       engineVersion: "v2"
       type: "kubernetes.io/basic-auth"
 ---

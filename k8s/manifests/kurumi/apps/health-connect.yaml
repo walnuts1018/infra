@@ -1,0 +1,432 @@
+apiVersion: "batch/v1"
+kind: "CronJob"
+metadata:
+  name: "health-connect-collect"
+  namespace: "health-connect"
+  labels:
+    app: "health-connect"
+    app.kubernetes.io/name: "health-connect"
+spec:
+  schedule: "*/15 * * * *"
+  concurrencyPolicy: "Forbid"
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      template:
+        metadata:
+          labels:
+            app: "health-connect"
+            app.kubernetes.io/name: "health-connect"
+        spec:
+          restartPolicy: "OnFailure"
+          automountServiceAccountToken: false
+          dnsConfig:
+            options:
+              - name: "ndots"
+                value: "1"
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            seccompProfile:
+              type: "RuntimeDefault"
+          imagePullSecrets:
+            - name: "ghcr-login-secret"
+          containers:
+            - name: "collect"
+              image: "ghcr.io/walnuts1018/health-connect:32211b1b8ac8868e603aedaa0d80cdbd248adc2d"
+              imagePullPolicy: "IfNotPresent"
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop:
+                    - "ALL"
+              args:
+                - "collect"
+              env:
+                - name: "DATABASE_URL"
+                  valueFrom:
+                    secretKeyRef:
+                      name: "health-connect"
+                      key: "DATABASE_URL"
+                - name: "GOOGLE_CLIENT_ID"
+                  valueFrom:
+                    secretKeyRef:
+                      name: "health-connect-google-oauth"
+                      key: "GOOGLE_CLIENT_ID"
+                - name: "GOOGLE_CLIENT_SECRET"
+                  valueFrom:
+                    secretKeyRef:
+                      name: "health-connect-google-oauth"
+                      key: "GOOGLE_CLIENT_SECRET"
+                - name: "GOOGLE_REDIRECT_URL"
+                  value: "https://health-connect.walnuts.dev/oauth/google/callback"
+                - name: "GOOGLE_TOKEN_KEY"
+                  valueFrom:
+                    secretKeyRef:
+                      name: "health-connect"
+                      key: "GOOGLE_TOKEN_KEY"
+                - name: "SYNC_HISTORY_START"
+                  value: "2007-01-01"
+              resources:
+                requests:
+                  cpu: "100m"
+                  memory: "128Mi"
+                limits:
+                  cpu: "500m"
+                  memory: "512Mi"
+---
+apiVersion: "apps/v1"
+kind: "Deployment"
+metadata:
+  name: "health-connect"
+  namespace: "health-connect"
+  labels:
+    app: "health-connect"
+    app.kubernetes.io/name: "health-connect"
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+    reloader.stakater.com/auto: "true"
+spec:
+  revisionHistoryLimit: 2
+  replicas: 1
+  selector:
+    matchLabels:
+      app: "health-connect"
+      app.kubernetes.io/name: "health-connect"
+  template:
+    metadata:
+      labels:
+        app: "health-connect"
+        app.kubernetes.io/name: "health-connect"
+    spec:
+      automountServiceAccountToken: false
+      dnsConfig:
+        options:
+          - name: "ndots"
+            value: "1"
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: "RuntimeDefault"
+      imagePullSecrets:
+        - name: "ghcr-login-secret"
+      initContainers:
+        - name: "migrate"
+          image: "ghcr.io/walnuts1018/health-connect:32211b1b8ac8868e603aedaa0d80cdbd248adc2d"
+          imagePullPolicy: "IfNotPresent"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - "ALL"
+          args:
+            - "migrate"
+            - "up"
+          env:
+            - name: "DATABASE_URL"
+              valueFrom:
+                secretKeyRef:
+                  name: "health-connect"
+                  key: "MIGRATE_DATABASE_URL"
+          resources:
+            requests:
+              cpu: "10m"
+              memory: "64Mi"
+            limits:
+              cpu: "500m"
+              memory: "256Mi"
+      containers:
+        - name: "api"
+          image: "ghcr.io/walnuts1018/health-connect:32211b1b8ac8868e603aedaa0d80cdbd248adc2d"
+          imagePullPolicy: "IfNotPresent"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - "ALL"
+          args:
+            - "run"
+          ports:
+            - name: "http"
+              containerPort: 8080
+          env:
+            - name: "DATABASE_URL"
+              valueFrom:
+                secretKeyRef:
+                  name: "health-connect"
+                  key: "DATABASE_URL"
+            - name: "OIDC_ISSUER"
+              value: "https://auth.walnuts.dev"
+            - name: "OIDC_AUDIENCE"
+              valueFrom:
+                secretKeyRef:
+                  name: "health-connect"
+                  key: "OIDC_AUDIENCE"
+            - name: "EXPECTED_OWNER_SUBJECT"
+              value: "237477703714865517"
+            - name: "GOOGLE_CLIENT_ID"
+              valueFrom:
+                secretKeyRef:
+                  name: "health-connect-google-oauth"
+                  key: "GOOGLE_CLIENT_ID"
+            - name: "GOOGLE_CLIENT_SECRET"
+              valueFrom:
+                secretKeyRef:
+                  name: "health-connect-google-oauth"
+                  key: "GOOGLE_CLIENT_SECRET"
+            - name: "GOOGLE_REDIRECT_URL"
+              value: "https://health-connect.walnuts.dev/oauth/google/callback"
+            - name: "GOOGLE_TOKEN_KEY"
+              valueFrom:
+                secretKeyRef:
+                  name: "health-connect"
+                  key: "GOOGLE_TOKEN_KEY"
+          livenessProbe:
+            httpGet:
+              path: "/livez"
+              port: "http"
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: "/readyz"
+              port: "http"
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "health-connect-google-oauth"
+  namespace: "health-connect"
+spec:
+  refreshInterval: "5m"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword"
+  target:
+    name: "health-connect-google-oauth"
+    template:
+      engineVersion: "v2"
+      type: "Opaque"
+      data:
+        GOOGLE_CLIENT_ID: "{{ .google_client_id }}"
+        GOOGLE_CLIENT_SECRET: "{{ .google_client_secret }}"
+  data:
+    - secretKey: "google_client_id"
+      remoteRef:
+        key: "health-connect-google-oauth"
+        property: "client-id"
+    - secretKey: "google_client_secret"
+      remoteRef:
+        key: "health-connect-google-oauth"
+        property: "client-secret"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "health-connect"
+  namespace: "health-connect"
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  refreshInterval: "5m"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword"
+  target:
+    name: "health-connect"
+    template:
+      engineVersion: "v2"
+      type: "Opaque"
+      data:
+        MIGRATE_DATABASE_URL: "postgresql://health_connect:{{ .db_password }}@postgresql-default-rw.databases.svc.cluster.local:5432/health_connect?sslmode=require"
+        DATABASE_URL: "postgresql://health_connect_runtime:{{ .runtime_db_password }}@postgresql-default-rw.databases.svc.cluster.local:5432/health_connect?sslmode=require"
+        GOOGLE_TOKEN_KEY: "{{ .google_token_key }}"
+        OIDC_AUDIENCE: "{{ .client_id }}"
+  data:
+    - secretKey: "db_password"
+      remoteRef:
+        key: "terraform-health-connect"
+        property: "db-password"
+    - secretKey: "runtime_db_password"
+      remoteRef:
+        key: "terraform-health-connect"
+        property: "runtime-db-password"
+    - secretKey: "google_token_key"
+      remoteRef:
+        key: "terraform-health-connect"
+        property: "google-token-key"
+    - secretKey: "client_id"
+      remoteRef:
+        key: "terraform-health-connect"
+        property: "client-id"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "ghcr-login-secret"
+  namespace: "health-connect"
+spec:
+  refreshInterval: "1h"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword"
+  target:
+    name: "ghcr-login-secret"
+    template:
+      type: "kubernetes.io/dockerconfigjson"
+  data:
+    - secretKey: ".dockerconfigjson"
+      remoteRef:
+        key: "github"
+        property: ".dockerconfigjson"
+---
+apiVersion: "gateway.networking.k8s.io/v1"
+kind: "HTTPRoute"
+metadata:
+  name: "health-connect"
+  namespace: "health-connect"
+  labels:
+    app: "health-connect"
+    app.kubernetes.io/name: "health-connect"
+spec:
+  parentRefs:
+    - name: "envoy-gateway"
+      namespace: "envoy-gateway-system"
+  hostnames:
+    - "health-connect.walnuts.dev"
+  rules:
+    - matches:
+        - path:
+            type: "PathPrefix"
+            value: "/graphql"
+        - path:
+            type: "PathPrefix"
+            value: "/oauth/google"
+      timeouts:
+        request: "60s"
+        backendRequest: "55s"
+      backendRefs:
+        - kind: "Service"
+          name: "health-connect"
+          port: 8080
+---
+apiVersion: "networking.k8s.io/v1"
+kind: "NetworkPolicy"
+metadata:
+  name: "health-connect-network"
+  namespace: "health-connect"
+spec:
+  podSelector:
+    matchLabels:
+      app: "health-connect"
+      app.kubernetes.io/name: "health-connect"
+  policyTypes:
+    - "Ingress"
+    - "Egress"
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "envoy-gateway-system"
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: "proxy"
+              app.kubernetes.io/managed-by: "envoy-gateway"
+              app.kubernetes.io/name: "envoy"
+      ports:
+        - protocol: "TCP"
+          port: 8080
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "kube-system"
+          podSelector:
+            matchLabels:
+              k8s-app: "kube-dns"
+      ports:
+        - protocol: "UDP"
+          port: 53
+        - protocol: "TCP"
+          port: 53
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "databases"
+          podSelector:
+            matchLabels:
+              cnpg.io/cluster: "postgresql-default"
+              cnpg.io/instanceRole: "primary"
+      ports:
+        - protocol: "TCP"
+          port: 5432
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "opentelemetry-collector"
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: "default-collector"
+      ports:
+        - protocol: "TCP"
+          port: 4318
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "envoy-gateway-system"
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: "proxy"
+              app.kubernetes.io/managed-by: "envoy-gateway"
+              app.kubernetes.io/name: "envoy"
+      ports:
+        - protocol: "TCP"
+          port: 10443
+    - to:
+        - ipBlock:
+            cidr: "0.0.0.0/0"
+            except:
+              - "10.0.0.0/8"
+              - "172.16.0.0/12"
+              - "192.168.0.0/16"
+        - ipBlock:
+            cidr: "::/0"
+            except:
+              - "fc00::/7"
+      ports:
+        - protocol: "TCP"
+          port: 443
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  name: "health-connect"
+  namespace: "health-connect"
+  labels:
+    app: "health-connect"
+    app.kubernetes.io/name: "health-connect"
+spec:
+  type: "ClusterIP"
+  selector:
+    app: "health-connect"
+    app.kubernetes.io/name: "health-connect"
+  ports:
+    - name: "http"
+      port: 8080
+      targetPort: "http"
+      protocol: "TCP"
