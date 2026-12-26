@@ -261,3 +261,53 @@ for url in "${webhook_urls[@]}"; do
   fi
 done
 '''
+
+[tasks."talos:kurumi"]
+description = "Run OpenTofu in terraform/stacks/talos-kurumi with 1Password secrets"
+shell = "bash -c"
+run = '''
+set -euo pipefail
+umask 077
+export AWS_PROFILE=walnuts1018
+unset OP_CONNECT_HOST OP_CONNECT_TOKEN OP_SERVICE_ACCOUNT_TOKEN
+export OP_ACCOUNT="$(op --account my account get --format json | jq -er .id)"
+
+state_passphrase="$(op --account my item get terraform-talos-kurumi --vault k8s-management --fields state_passphrase --reveal)"
+cake_key="$(op --account my item get terraform-talos-kurumi --vault k8s-management --fields recovery_key_cake --reveal)"
+hotate_key="$(op --account my item get terraform-talos-kurumi --vault k8s-management --fields recovery_key_hotate --reveal)"
+lemon_key="$(op --account my item get terraform-talos-kurumi --vault k8s-management --fields recovery_key_lemon --reveal)"
+
+mac_cake="$(op --account my item get vanilla --vault Network --fields dhcp_mac_cake --reveal)"
+mac_hotate="$(op --account my item get vanilla --vault Network --fields dhcp_mac_hotate --reveal)"
+mac_lemon="$(op --account my item get vanilla --vault Network --fields dhcp_mac_lemon --reveal)"
+mac_rusk="$(op --account my item get vanilla --vault Network --fields dhcp_mac_rusk --reveal)"
+
+export TF_VAR_state_passphrase="$state_passphrase"
+export TF_VAR_talos_recovery_keys="$(jq -nc --arg cake "$cake_key" --arg hotate "$hotate_key" --arg lemon "$lemon_key" '{cake: $cake, hotate: $hotate, lemon: $lemon}')"
+export TF_VAR_server_macs="$(jq -nc --arg cake "$mac_cake" --arg hotate "$mac_hotate" --arg lemon "$mac_lemon" --arg rusk "$mac_rusk" '{cake: $cake, hotate: $hotate, lemon: $lemon, rusk: $rusk}')"
+
+cd terraform/stacks/talos-kurumi
+tofu "$@"
+'''
+
+[tasks."talos:kurumi:iso"]
+description = "Generate Talos boot ISO URLs and validate machine configs for kurumi"
+shell = "bash -c"
+run = '''
+set -euo pipefail
+mise run talos:kurumi -- init -lockfile=readonly
+mise run talos:kurumi -- apply -auto-approve \
+  -target=module.talos.talos_machine_secrets.this \
+  -target=module.talos.talos_image_factory_schematic.node \
+  -target=module.talos.data.talos_image_factory_urls.node \
+  -target=module.talos.data.talos_machine_configuration.node \
+  -target=module.talos.data.talos_client_configuration.this
+
+configs="$(mise run talos:kurumi -- output -json machine_configurations)"
+for node in cake hotate lemon rusk; do
+  printf '%s' "$configs" | jq -er --arg node "$node" '.[$node]' |
+    talosctl validate --config /dev/stdin --mode metal --strict
+done
+
+mise run talos:kurumi -- output -json boot_iso_urls
+'''

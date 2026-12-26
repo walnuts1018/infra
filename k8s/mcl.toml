@@ -4,7 +4,7 @@ kind = "kubernetes"
 [project.kubernetes_versions]
 berry = "v1.35.10"
 biscuit = "v1.37.1"
-kurumi = "v1.36.4"
+kurumi = "v1.37.1"
 
 [[project.entries]]
 glob = "apps/*"
@@ -164,6 +164,30 @@ namespace = "seaweedfs"
 cluster = "biscuit"
 
 [[project.entries]]
+glob = "clusters/kurumi/bootstrap"
+variant = "kurumi"
+group = "bootstrap"
+namespace = "argocd"
+[project.entries.parameters]
+cluster = "kurumi"
+
+[[project.entries]]
+glob = "clusters/kurumi/cilium"
+variant = "kurumi"
+group = "steady"
+namespace = "cilium-system"
+[project.entries.parameters]
+cluster = "kurumi"
+
+[[project.entries]]
+glob = "clusters/kurumi/csr-approver"
+variant = "kurumi"
+group = "steady"
+namespace = "kube-system"
+[project.entries.parameters]
+cluster = "kurumi"
+
+[[project.entries]]
 glob = "clusters/kurumi/agent"
 variant = "kurumi"
 group = "steady"
@@ -287,3 +311,11 @@ kind = "Service"
 namespace = "picca-dev"
 name = "picca-dev-imgproxy"
 reason = "Skaffold deploys walnuts1018/picca:develop/manifests-remote/imgproxy/service.yaml"
+
+[[validation.external_resources]]
+variant = "kurumi"
+api_version = "v1"
+kind = "Service"
+namespace = "opentelemetry-collector"
+name = "default-collector"
+reason = "The OpenTelemetry operator creates the default-collector Service from the OpenTelemetryCollector custom resource"

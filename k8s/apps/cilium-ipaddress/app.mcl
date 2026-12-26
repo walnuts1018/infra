@@ -219,6 +219,7 @@ let hostFirewall = resource "cilium.io/v2/CiliumClusterwideNetworkPolicy":
                 values:
                   - "longhorn-system"
                   - "nvidia-gpu-operator"
+                  - "piraeus-datastore"
 
 let ingress = resource "cilium.io/v2/CiliumClusterwideNetworkPolicy":
   metadata:
@@ -275,12 +276,10 @@ let apiPortDeny =
           - port: "16443"
             protocol: "TCP"
   - toCIDR:
-      - "192.168.0.17/32"
+      - "192.168.13.1/32"
     toPorts:
       - ports:
           - port: "6443"
-            protocol: "TCP"
-          - port: "16443"
             protocol: "TCP"
 
 let workloadBoundaries = resource "cilium.io/v2/CiliumClusterwideNetworkPolicy":
@@ -543,8 +542,7 @@ let workloadBoundaries = resource "cilium.io/v2/CiliumClusterwideNetworkPolicy":
               - "terraform"
               - "valkey-operator-system"
               - "victoria-metrics"
-              - "topolvm-system"
-              - "local-path-storage"
+              - "piraeus-datastore"
               - "opentelemetry-operator-system"
               - "tidb-operator"
               - "elasticsearch"

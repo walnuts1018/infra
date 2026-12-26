@@ -1,0 +1,70 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: kube-vip
+  namespace: kube-system
+spec:
+  containers:
+    - name: kube-vip
+      image: ghcr.io/kube-vip/kube-vip:v1.3.3
+      imagePullPolicy: IfNotPresent
+      args:
+        - manager
+      env:
+        - name: vip_arp
+          value: "false"
+        - name: port
+          value: "6443"
+        - name: vip_nodename
+          valueFrom:
+            fieldRef:
+              fieldPath: spec.nodeName
+        - name: vip_interface
+          value: lo
+        - name: vip_cidr
+          value: "32"
+        - name: cp_enable
+          value: "true"
+        - name: cp_namespace
+          value: kube-system
+        - name: svc_enable
+          value: "false"
+        - name: bgp_enable
+          value: "true"
+        - name: bgp_routerid
+          value: "${peer}"
+        - name: bgp_sourceip
+          value: "${peer}"
+        - name: bgp_as
+          value: "65011"
+        - name: bgp_peeraddress
+          value: 192.168.0.1
+        - name: bgp_peeras
+          value: "65001"
+        - name: bgp_multihop
+          value: "true"
+        - name: address
+          value: 192.168.13.1
+        - name: prometheus_server
+          value: :2112
+      securityContext:
+        capabilities:
+          add:
+            - NET_ADMIN
+            - NET_RAW
+      volumeMounts:
+        - mountPath: /etc/kubernetes/admin.conf
+          name: kubeconfig
+          readOnly: true
+        - mountPath: /etc/kubernetes/pki/ca.crt
+          name: k8s-ca
+          readOnly: true
+  hostNetwork: true
+  volumes:
+    - hostPath:
+        path: /etc/kube-vip.conf
+      name: kubeconfig
+    - hostPath:
+        path: /etc/kubernetes/pki/ca.crt
+        type: File
+      name: k8s-ca

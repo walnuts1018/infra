@@ -1,0 +1,38 @@
+apiVersion: v1alpha1
+kind: KubePrismConfig
+port: 7445
+---
+apiVersion: v1alpha1
+kind: KernelModuleConfig
+name: drbd
+parameters:
+  - usermode_helper=disabled
+---
+apiVersion: v1alpha1
+kind: KernelModuleConfig
+name: drbd_transport_tcp
+---
+apiVersion: v1alpha1
+kind: KernelModuleConfig
+name: dm-thin-pool
+---
+apiVersion: v1alpha1
+kind: KernelModuleConfig
+name: dm_crypt
+---
+apiVersion: v1alpha1
+kind: KubeletConfig
+config:
+  maxPods: 300
+  failSwapOn: false
+  memorySwap:
+    swapBehavior: LimitedSwap
+---
+apiVersion: v1alpha1
+kind: KubeNodeConfig
+labels:
+  walnuts.dev/host-firewall: "enabled"
+---
+apiVersion: v1alpha1
+kind: FilesystemScrubConfig
+interval: 168h0m0s

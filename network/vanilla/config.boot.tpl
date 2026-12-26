@@ -377,6 +377,44 @@ firewall {
                         address "192.168.0.0/16"
                     }
                 }
+                rule 256 {
+                    action "accept"
+                    description "managers to kurumi API VIP"
+                    destination {
+                        address "192.168.13.1/32"
+                        port "6443"
+                    }
+                    inbound-interface {
+                        name "eth0.200"
+                    }
+                    outbound-interface {
+                        name "eth0.100"
+                    }
+                    protocol "tcp"
+                    source {
+                        group {
+                            address-group "CLUSTER-MANAGERS"
+                        }
+                    }
+                }
+                rule 257 {
+                    action "accept"
+                    description "netbird to kurumi API VIP"
+                    destination {
+                        address "192.168.13.1/32"
+                        port "6443"
+                    }
+                    inbound-interface {
+                        name "pod-netbird"
+                    }
+                    outbound-interface {
+                        name "eth0.100"
+                    }
+                    protocol "tcp"
+                    source {
+                        address "192.168.20.2"
+                    }
+                }
                 rule 258 {
                     action "accept"
                     description "berry to kurumi kube-apiserver cert-sync"
@@ -393,6 +431,26 @@ firewall {
                     protocol "tcp"
                     source {
                         address "192.168.110.14/32"
+                    }
+                }
+                rule 259 {
+                    action "accept"
+                    description "kurumi nodes to kurumi API VIP"
+                    destination {
+                        address "192.168.13.1/32"
+                        port "6443"
+                    }
+                    inbound-interface {
+                        name "eth0.100"
+                    }
+                    outbound-interface {
+                        name "eth0.100"
+                    }
+                    protocol "tcp"
+                    source {
+                        group {
+                            address-group "KURUMI-NODES"
+                        }
                     }
                 }
                 rule 260 {
@@ -643,6 +701,20 @@ firewall {
                     protocol "tcp"
                     source {
                         address "192.168.0.0/24"
+                    }
+                }
+                rule 152 {
+                    action "accept"
+                    description "kurumi kube-vip BGP"
+                    destination {
+                        port "179"
+                    }
+                    inbound-interface {
+                        name "eth0.100"
+                    }
+                    protocol "tcp"
+                    source {
+                        address "192.168.13.0/24"
                     }
                 }
                 rule 155 {
@@ -1635,6 +1707,14 @@ policy {
             prefix "192.168.16.10/32"
         }
     }
+    prefix-list KURUMI-API {
+        rule 10 {
+            action "permit"
+            ge "32"
+            le "32"
+            prefix "192.168.13.1/32"
+        }
+    }
     prefix-list IX-MAPE-DEFAULT {
         rule 10 {
             action "permit"
@@ -1752,6 +1832,21 @@ policy {
             action "deny"
         }
     }
+    route-map KURUMI-API-IN {
+        rule 10 {
+            action "permit"
+            match {
+                ip {
+                    address {
+                        prefix-list "KURUMI-API"
+                    }
+                }
+            }
+        }
+        rule 100 {
+            action "deny"
+        }
+    }
     route-map CILIUM-OUT {
         rule 100 {
             action "deny"
@@ -1801,6 +1896,9 @@ protocols {
                 }
             }
             ipv4-unicast {
+                maximum-paths {
+                    ebgp "4"
+                }
                 network 192.168.100.0/24 {
                 }
             }
@@ -1821,6 +1919,15 @@ protocols {
         }
         neighbor 192.168.0.101 {
             peer-group "CILIUM"
+        }
+        neighbor 192.168.13.19 {
+            peer-group "KURUMI-API"
+        }
+        neighbor 192.168.13.25 {
+            peer-group "KURUMI-API"
+        }
+        neighbor 192.168.13.26 {
+            peer-group "KURUMI-API"
         }
         neighbor fd7e:bc2d:5f4a:120::15 {
             peer-group "BISCUIT-V6"
@@ -1851,6 +1958,22 @@ protocols {
             password "{{ op://Network/vanilla/bgp_biscuit_password }}"
             remote-as "65020"
             update-source "fd7e:bc2d:5f4a:120::1"
+        }
+        peer-group KURUMI-API {
+            address-family {
+                ipv4-unicast {
+                    maximum-prefix "8"
+                    route-map {
+                        export "CILIUM-OUT"
+                        import "KURUMI-API-IN"
+                    }
+                }
+            }
+            description "kurumi kube-vip API server BGP"
+            ebgp-multihop "2"
+            passive
+            remote-as "65011"
+            update-source "192.168.0.1"
         }
         peer-group KURUMI-V6 {
             address-family {
@@ -1932,6 +2055,18 @@ protocols {
         }
         route 0.0.0.0/0 {
             interface tun0 {
+            }
+        }
+        route 192.168.13.19/32 {
+            next-hop 192.168.0.19 {
+            }
+        }
+        route 192.168.13.25/32 {
+            next-hop 192.168.0.25 {
+            }
+        }
+        route 192.168.13.26/32 {
+            next-hop 192.168.0.26 {
             }
         }
         route 192.168.16.0/24 {

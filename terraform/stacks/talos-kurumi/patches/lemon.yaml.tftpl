@@ -1,0 +1,69 @@
+apiVersion: v1alpha1
+kind: VolumeConfig
+name: CRI
+provisioning:
+  diskSelector:
+    match: 'system_disk'
+  minSize: 56GiB
+  maxSize: 56GiB
+---
+apiVersion: v1alpha1
+kind: VolumeConfig
+name: EPHEMERAL
+provisioning:
+  diskSelector:
+    match: 'system_disk'
+  minSize: 24GiB
+  maxSize: 24GiB
+---
+apiVersion: v1alpha1
+kind: UserVolumeConfig
+name: longhorn
+volumeType: partition
+provisioning:
+  diskSelector:
+    match: 'system_disk'
+  minSize: 128GiB
+  maxSize: 128GiB
+filesystem:
+  type: xfs
+encryption:
+  provider: luks2
+  allowDiscards: true
+  keys:
+    - slot: 0
+      lockToState: true
+      tpm:
+        checkSecurebootStatusOnEnroll: true
+    - slot: 1
+      static:
+        passphrase: ${jsonencode(recovery)}
+---
+apiVersion: v1alpha1
+kind: RawVolumeConfig
+name: piraeus-ssd
+provisioning:
+  diskSelector:
+    match: 'system_disk'
+  minSize: 240GiB
+  grow: true
+encryption:
+  provider: luks2
+  allowDiscards: true
+  keys:
+    - slot: 0
+      lockToState: true
+      tpm:
+        checkSecurebootStatusOnEnroll: true
+    - slot: 1
+      static:
+        passphrase: ${jsonencode(recovery)}
+---
+apiVersion: v1alpha1
+kind: KubeNodeConfig
+labels:
+  node.longhorn.io/create-default-disk: config
+  storage.walnuts.dev/fast: "true"
+annotations:
+  node.longhorn.io/default-disks-config: >-
+    [{"name":"longhorn","diskType":"filesystem","path":"/var/mnt/longhorn","allowScheduling":true,"storageReserved":21474836480}]

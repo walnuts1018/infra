@@ -49,7 +49,6 @@ deschedulerPolicy:
             PodsWithPVC:
               # local path provisionerのPodは他のNodeに移動できないので意味なし
               protectedStorageClasses:
-              - name: local-path
               - name: longhorn
               - name: longhorn-coder-workspace
               - name: longhorn-local
@@ -58,7 +57,9 @@ deschedulerPolicy:
               - name: longhorn-single
               - name: longhorn-single-encrypted
               - name: longhorn-static
-              - name: topolvm-hdd
+              - name: piraeus-local-hdd
+              - name: piraeus-local-ssd
+              - name: piraeus-local-ssd-slow
     - name: RemoveDuplicates
     - name: RemovePodsViolatingTopologySpreadConstraint
       args:
@@ -119,7 +120,6 @@ deschedulerPolicy:
           config:
             PodsWithPVC:
               protectedStorageClasses:
-              - name: local-path
               - name: longhorn
               - name: longhorn-coder-workspace
               - name: longhorn-local
@@ -128,7 +128,9 @@ deschedulerPolicy:
               - name: longhorn-single
               - name: longhorn-single-encrypted
               - name: longhorn-static
-              - name: topolvm-hdd
+              - name: piraeus-local-hdd
+              - name: piraeus-local-ssd
+              - name: piraeus-local-ssd-slow
     - name: LowNodeUtilization
       args:
         metricsUtilization:

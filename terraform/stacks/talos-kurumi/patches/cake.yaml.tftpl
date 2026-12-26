@@ -1,0 +1,111 @@
+apiVersion: v1alpha1
+kind: VolumeConfig
+name: CRI
+provisioning:
+  diskSelector:
+    match: 'system_disk'
+  minSize: 128GiB
+  maxSize: 128GiB
+---
+apiVersion: v1alpha1
+kind: VolumeConfig
+name: EPHEMERAL
+provisioning:
+  diskSelector:
+    match: 'system_disk'
+  minSize: 48GiB
+  maxSize: 48GiB
+---
+apiVersion: v1alpha1
+kind: RawVolumeConfig
+name: piraeus-ssd
+provisioning:
+  diskSelector:
+    match: 'system_disk'
+  minSize: 700GiB
+  grow: true
+encryption:
+  provider: luks2
+  allowDiscards: true
+  keys:
+    - slot: 0
+      lockToState: true
+      tpm:
+        checkSecurebootStatusOnEnroll: true
+    - slot: 1
+      static:
+        passphrase: ${jsonencode(recovery)}
+---
+apiVersion: v1alpha1
+kind: RawVolumeConfig
+name: piraeus-ssd-slow
+provisioning:
+  diskSelector:
+    match: '!system_disk && !disk.readonly && disk.size == 512110190592u && disk.wwid == "nvme.126f-4e4a4d333538523031353432385037304758-353132474220535344-00000001"'
+  minSize: 450GiB
+  grow: true
+encryption:
+  provider: luks2
+  allowDiscards: true
+  keys:
+    - slot: 0
+      lockToState: true
+      tpm:
+        checkSecurebootStatusOnEnroll: true
+    - slot: 1
+      static:
+        passphrase: ${jsonencode(recovery)}
+---
+apiVersion: v1alpha1
+kind: UserVolumeConfig
+name: longhorn
+volumeType: disk
+provisioning:
+  diskSelector:
+    match: '!disk.readonly && disk.size == 1000204886016u && disk.wwid == "naa.500a0751e625c7e6"'
+filesystem:
+  type: xfs
+encryption:
+  provider: luks2
+  allowDiscards: true
+  keys:
+    - slot: 0
+      lockToState: true
+      tpm:
+        checkSecurebootStatusOnEnroll: true
+    - slot: 1
+      static:
+        passphrase: ${jsonencode(recovery)}
+---
+apiVersion: v1alpha1
+kind: KernelModuleConfig
+name: nvidia
+---
+apiVersion: v1alpha1
+kind: KernelModuleConfig
+name: nvidia_uvm
+---
+apiVersion: v1alpha1
+kind: KernelModuleConfig
+name: nvidia_modeset
+---
+apiVersion: v1alpha1
+kind: KernelModuleConfig
+name: nvidia_drm
+---
+apiVersion: v1alpha1
+kind: SysctlConfig
+params:
+  net.core.bpf_jit_harden: "1"
+---
+apiVersion: v1alpha1
+kind: KubeNodeConfig
+labels:
+  node.longhorn.io/create-default-disk: config
+  storage.walnuts.dev/fast: "true"
+  topology.kubernetes.io/region: ap-japan-kansai
+  topology.kubernetes.io/zone: iwakura
+  topology.kubernetes.io/rack: rack1
+annotations:
+  node.longhorn.io/default-disks-config: >-
+    [{"name":"longhorn","diskType":"filesystem","path":"/var/mnt/longhorn","allowScheduling":true,"storageReserved":53687091200}]
