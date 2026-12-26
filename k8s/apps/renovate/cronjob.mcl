@@ -35,18 +35,6 @@ emit resource "batch/v1/CronJob":
                     value: "true"
                   - name: "PATH"
                     value: "/tools:/home/ubuntu/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
-                  - name: "MISE_SAFE"
-                    value: "1"
-                  - name: "MISE_DATA_DIR"
-                    value: "/cache/mise"
-                  - name: "MISE_CACHE_DIR"
-                    value: "/cache/mise/cache"
-                  - name: "MISE_CONFIG_DIR"
-                    value: "/tmp/renovate/mise-config"
-                  - name: "MISE_TRUSTED_CONFIG_PATHS"
-                    value: "/tmp/renovate/repos"
-                  - name: "MISE_EXEC_AUTO_INSTALL"
-                    value: "true"
                   - name: "GITHUB_APP_ID"
                     valueFrom:
                       secretKeyRef:
@@ -97,6 +85,18 @@ emit resource "batch/v1/CronJob":
                   - mountPath: "/tools"
                     name: "tools"
                     readOnly: true
+                  - mountPath: "/home/ubuntu/.cache/mise"
+                    name: "renovate-cache"
+                    subPath: "mise/cache"
+                  - mountPath: "/home/ubuntu/.local/share/mise"
+                    name: "renovate-cache"
+                    subPath: "mise/share"
+                  - mountPath: "/home/ubuntu/.local/state/mise"
+                    name: "renovate-cache"
+                    subPath: "mise/state"
+                  - mountPath: "/home/ubuntu/.config/mise"
+                    name: "renovate-cache"
+                    subPath: "mise/config"
             initContainers:
               - command:
                   - "sh"
