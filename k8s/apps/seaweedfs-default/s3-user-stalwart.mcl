@@ -1,3 +1,5 @@
+import text "./_configs/s3-policy-stalwart.json" as s3PolicyStalwart
+
 emit resource "seaweed.seaweedfs.com/v1/S3Credentials":
   metadata:
     name: "stalwart"
@@ -30,7 +32,7 @@ emit resource "seaweed.seaweedfs.com/v1/S3Policy":
     namespace: "seaweedfs"
   spec:
     name: "stalwart-access-key"
-    policyDocument: "{\n    \"Statement\": [\n        {\n            \"Action\": [\n                \"s3:Get*\",\n                \"s3:Put*\",\n                \"s3:Delete*\",\n                \"s3:AbortMultipartUpload\",\n                \"s3:List*\",\n                \"s3:*Tagging\"\n            ],\n            \"Effect\": \"Allow\",\n            \"Resource\": [\n                \"arn:aws:s3:::stalwart\",\n                \"arn:aws:s3:::stalwart/*\"\n            ]\n        }\n    ],\n    \"Version\": \"2012-10-17\"\n}"
+    policyDocument: s3PolicyStalwart
     reclaimPolicy: "Retain"
     seaweedRef:
       name: "seaweedfs-default"

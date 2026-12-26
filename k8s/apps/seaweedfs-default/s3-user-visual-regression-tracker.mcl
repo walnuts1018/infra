@@ -1,3 +1,5 @@
+import text "./_configs/s3-policy-visual-regression-tracker.json" as s3PolicyVisualRegressionTracker
+
 emit resource "seaweed.seaweedfs.com/v1/S3Credentials":
   metadata:
     name: "visual-regression-tracker"
@@ -30,7 +32,7 @@ emit resource "seaweed.seaweedfs.com/v1/S3Policy":
     namespace: "seaweedfs"
   spec:
     name: "visual-regression-tracker-access-key"
-    policyDocument: "{\n    \"Statement\": [\n        {\n            \"Action\": [\n                \"s3:Get*\",\n                \"s3:Put*\",\n                \"s3:Delete*\",\n                \"s3:AbortMultipartUpload\",\n                \"s3:List*\",\n                \"s3:*Tagging\"\n            ],\n            \"Effect\": \"Allow\",\n            \"Resource\": [\n                \"arn:aws:s3:::visual-regression-tracker\",\n                \"arn:aws:s3:::visual-regression-tracker/*\"\n            ]\n        }\n    ],\n    \"Version\": \"2012-10-17\"\n}"
+    policyDocument: s3PolicyVisualRegressionTracker
     reclaimPolicy: "Retain"
     seaweedRef:
       name: "seaweedfs-default"

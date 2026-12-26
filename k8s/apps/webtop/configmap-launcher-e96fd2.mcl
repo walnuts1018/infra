@@ -1,6 +1,8 @@
+import text "./_scripts/runtime-launcher.sh" as runtimeLauncherSh
+
 emit resource "v1/ConfigMap":
   data:
-    "runtime-launcher.sh": "#!/usr/bin/env bash\nset -Eeuo pipefail\n\nsysroot=/sysroot\nmarker=\"$sysroot/.infra-webtop-bootstrap-v1\"\n\nif [[ ! -f \"$marker\" ]]; then\n  echo 'Webtop root filesystem bootstrap marker is missing; refusing to start.' >&2\n  exit 1\nfi\n[[ -x \"$sysroot/init\" ]] || {\n  echo 'Webtop root filesystem has no executable /init.' >&2\n  exit 1\n}\n\nmount --make-rprivate /\n\nbind_tree() {\n  local source_path=$1\n  local target_path=$2\n  [[ -d \"$target_path\" ]] || {\n    printf 'Webtop root filesystem is missing mountpoint %s.\\n' \"$target_path\" >&2\n    exit 1\n  }\n  mount --rbind \"$source_path\" \"$target_path\"\n  mount --make-rslave \"$target_path\"\n}\n\ncat > /tmp/rtc.json <<'EOF'\n{\n  \"lifetimeDuration\": \"86400s\",\n  \"iceServers\": [],\n  \"blockStatus\": \"NOT_BLOCKED\",\n  \"iceTransportPolicy\": \"all\"\n}\nEOF\nchmod 0644 /tmp/rtc.json\nchown 0:0 /tmp/rtc.json\n\nbind_tree /proc \"$sysroot/proc\"\nbind_tree /sys \"$sysroot/sys\"\nbind_tree /dev \"$sysroot/dev\"\nbind_tree /run \"$sysroot/run\"\nbind_tree /tmp \"$sysroot/tmp\"\n\nmkdir -p \"$sysroot/run/infra-webtop-launcher\"\nmount --bind /launcher \"$sysroot/run/infra-webtop-launcher\"\n\nfor name in resolv.conf hosts hostname; do\n  source_path=\"/etc/$name\"\n  target_path=\"$sysroot/etc/$name\"\n  [[ -e \"$source_path\" ]] || {\n    printf 'Kubernetes-provided %s is missing.\\n' \"$source_path\" >&2\n    exit 1\n  }\n  if [[ -L \"$target_path\" ]]; then\n    rm -- \"$target_path\"\n  fi\n  [[ -e \"$target_path\" ]] || : > \"$target_path\"\n  mount --bind \"$source_path\" \"$target_path\"\ndone\n\nexec /usr/sbin/chroot \"$sysroot\" /init\n"
+    "runtime-launcher.sh": runtimeLauncherSh
   immutable: true
   metadata:
     labels: {}

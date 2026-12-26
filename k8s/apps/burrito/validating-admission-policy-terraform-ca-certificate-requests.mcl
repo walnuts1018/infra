@@ -1,3 +1,5 @@
+import text "./_configs/terraform-ca-certificate-requests.cel" as terraformCaCertificateRequestsCel
+
 emit resource "admissionregistration.k8s.io/v1/ValidatingAdmissionPolicy":
   metadata:
     name: "terraform-ca-certificate-requests"
@@ -15,7 +17,7 @@ emit resource "admissionregistration.k8s.io/v1/ValidatingAdmissionPolicy":
           resources:
             - "certificaterequests"
     validations:
-      - expression: "object.spec.issuerRef.name != 'terraform-ca' ||\n(request.userInfo.username == 'system:serviceaccount:cert-manager:cert-manager' &&\n request.namespace in ['terraform-runner-apps', 'terraform-runner-aws-sso', 'terraform-runner-cloudflare', 'terraform-runner-google-cloud', 'terraform-runner-horse', 'terraform-runner-mcp-platform', 'terraform-runner-seaweedfs-biscuit', 'terraform-runner-netbird', 'terraform-runner-seaweedfs', 'terraform-runner-stalwart', 'terraform-runner-zitadel'] &&\n object.spec.issuerRef.kind == 'ClusterIssuer' &&\n (!has(object.spec.isCA) || !object.spec.isCA))\n"
+      - expression: terraformCaCertificateRequestsCel
         message: "The Terraform CA is restricted to Terraform runner identities"
 
 emit resource "admissionregistration.k8s.io/v1/ValidatingAdmissionPolicyBinding":

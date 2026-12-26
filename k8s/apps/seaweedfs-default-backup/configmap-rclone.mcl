@@ -1,0 +1,14 @@
+import text "./_configs/filters.txt" as filtersTxt
+import text "./_configs/rclone.conf" as rcloneConf
+
+emit resource "v1/ConfigMap":
+  data:
+    "filters.txt": filtersTxt
+    "rclone.conf": rcloneConf
+  immutable: true
+  metadata:
+    labels:
+      app: "seaweedfs-default-backup"
+      "app.kubernetes.io/name": "seaweedfs-default-backup"
+    name: "seaweedfs-default-backup-rclone-6f683e"
+    namespace: "seaweedfs"

@@ -1,3 +1,5 @@
+import text "./_configs/template-patch.yaml.tmpl" as templatePatch
+
 emit resource "argoproj.io/v1alpha1/ApplicationSet":
   metadata:
     name: "apps"
@@ -62,6 +64,6 @@ emit resource "argoproj.io/v1alpha1/ApplicationSet":
             - "RespectIgnoreDifferences=true"
             - "FailOnSharedResource=true"
     # BurritoのRunner Namespaceはkurumi-namespacesでも宣言されているため、Burritoのチャートから外れても自動削除しない。
-    templatePatch: "{{- if eq .name \"burrito\" }}\nspec:\n  syncPolicy:\n    automated:\n      prune: false\n{{- end }}{{- with (dig \"annotations\" (dict) .) }}\nmetadata:\n  annotations: {{ . | toJson }}\n{{- end }}"
+    templatePatch: templatePatch
     goTemplateOptions:
       - "missingkey=error"

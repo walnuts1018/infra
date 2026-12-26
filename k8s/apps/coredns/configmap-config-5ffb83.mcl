@@ -1,6 +1,8 @@
+import text "./_configs/Corefile" as corefile
+
 emit resource "v1/ConfigMap":
   data:
-    Corefile: "(base) {\n    errors\n    log\n    loop\n    loadbalance\n    reload\n    ready\n    cache\n}\n\n. {\n    import base\n    health {\n        lameduck 5s\n    }\n    prometheus :9153\n    forward . 1.1.1.1 1.0.0.1 {\n        tls_servername cloudflare-dns.com\n        force_tcp\n    }\n}\n\n# http://.:443 {\n#     tls /etc/coredns/tls/tls.crt /etc/coredns/tls/tls.key\n#     forward . 127.0.0.1:53\n# }\n\n# tls://.:853 {\n#     tls /etc/coredns/tls/tls.crt /etc/coredns/tls/tls.key\n#     forward . 127.0.0.1:53\n# }\n\n\nlocal.walnuts.dev {\n    import base\n    etcd {\n        path /skydns\n        endpoint http://coredns-etcd.coredns.svc.cluster.local:2379\n        fallthrough\n    }\n    forward . 1.1.1.1 1.0.0.1 {\n        tls_servername cloudflare-dns.com\n        force_tcp\n    }\n}\n"
+    Corefile: corefile
   immutable: true
   metadata:
     labels:

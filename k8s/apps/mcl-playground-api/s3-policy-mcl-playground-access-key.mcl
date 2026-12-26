@@ -1,4 +1,5 @@
 import "./app.mcl" as app
+import text "./_configs/s3-policy-mcl-playground-access-key.json" as s3PolicyMclPlaygroundAccessKey
 
 emit resource "seaweed.seaweedfs.com/v1/S3Policy":
   metadata:
@@ -6,7 +7,7 @@ emit resource "seaweed.seaweedfs.com/v1/S3Policy":
     namespace: app.namespace
   spec:
     name: "mcl-playground-access-key"
-    policyDocument: "{\n    \"Statement\": [\n        {\n            \"Action\": [\n                \"s3:Get*\",\n                \"s3:Put*\",\n                \"s3:Delete*\",\n                \"s3:AbortMultipartUpload\",\n                \"s3:List*\",\n                \"Delete\"\n            ],\n            \"Effect\": \"Allow\",\n            \"Resource\": [\n                \"arn:aws:s3:::mcl-playground\",\n                \"arn:aws:s3:::mcl-playground/*\"\n            ]\n        }\n    ],\n    \"Version\": \"2012-10-17\"\n}"
+    policyDocument: s3PolicyMclPlaygroundAccessKey
     reclaimPolicy: "Retain"
     seaweedRef:
       name: "seaweedfs-default"

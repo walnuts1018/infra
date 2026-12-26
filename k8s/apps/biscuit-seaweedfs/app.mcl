@@ -1,7 +1,10 @@
 import "../../cluster.mcl" as fleet
 import "../../components/security.mcl" as security
 import "std:manifest" as manifest
-import "std:string" as text
+import text "./_configs/filer.toml" as filerToml
+import text "./_configs/tls.yaml" as tlsYaml
+import text "./_configs/rclone.conf" as rcloneConf
+import text "./_scripts/verify-mounts.sh" as verifyMountsSh
 
 param cluster: String
 
@@ -108,8 +111,8 @@ let config = resource "v1/ConfigMap":
     name: "seaweedfs-filer"
     namespace: namespace
   data:
-    "filer.toml": "[leveldb2]\nenabled = true\ndir = \"/meta/filer\"\n"
-    "tls.yaml": "tls_server_config:\n  cert_file: /certs/tls.crt\n  key_file: /certs/tls.key\n  min_version: TLS12\n"
+    "filer.toml": filerToml
+    "tls.yaml": tlsYaml
 
 let service = resource "v1/Service":
   metadata:
@@ -291,7 +294,7 @@ let workload = resource "apps/v1/StatefulSet":
               - "/bin/sh"
               - "-ec"
             args:
-              - "awk '\n  $4 == \"/\" && / - xfs / && $5 == \"/meta\" { meta = $3 }\n  $4 == \"/\" && / - xfs / && $5 == \"/data\" { data = $3 }\n  END { exit !(meta && data && meta != data) }\n' /proc/self/mountinfo\nmkdir -p /meta/master /meta/index /meta/filer /meta/admin\n"
+              - verifyMountsSh
             volumeMounts:
               - name: "meta"
                 mountPath: "/meta"
@@ -371,35 +374,12 @@ let ingress = resource "networking.k8s.io/v1/NetworkPolicy":
           - protocol: "TCP"
             port: 9443
 
-let rcloneConfigLines =
-  - "[biscuit]"
-  - "type = s3"
-  - "provider = SeaweedFS"
-  - "region = us-east-1"
-  - "endpoint = https://192.168.16.10:443"
-  - "force_path_style = true"
-  - "no_check_bucket = true"
-  - "upload_cutoff = 16M"
-  - ""
-  - "[biscuit_all]"
-  - "type = combine"
-  - "upstreams = kurumi-archive=biscuit:kurumi-archive longhorn-backup=biscuit:longhorn-backup misskey-backup=biscuit:misskey-backup postgres-default-backup=biscuit:postgres-default-backup qdrant-backup=biscuit:qdrant-backup scylla-backup=biscuit:scylla-backup seaweedfs-backup=biscuit:seaweedfs-backup velero-backup=biscuit:velero-backup"
-  - ""
-  - "[b2]"
-  - "type = b2"
-  - ""
-  - "[b2crypt]"
-  - "type = crypt"
-  - "remote = b2:walnuts-biscuit-seaweedfs-backup-81f18e5"
-  - "filename_encryption = off"
-  - "directory_name_encryption = false"
-
 let b2BackupConfig = resource "v1/ConfigMap":
   metadata:
     name: "seaweedfs-b2-backup-rclone"
     namespace: namespace
   data:
-    "rclone.conf": text.join(rcloneConfigLines, "\n")
+    "rclone.conf": rcloneConf
 
 let b2BackupCronJob = resource "batch/v1/CronJob":
   metadata:

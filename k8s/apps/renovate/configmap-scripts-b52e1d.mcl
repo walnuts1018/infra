@@ -1,6 +1,8 @@
+import text "./_scripts/disk-cleaner.sh" as diskCleanerSh
+
 emit resource "v1/ConfigMap":
   data:
-    "disk-cleaner.sh": "#!/bin/sh\n\nUSE=$(df /tmp/renovate/cache | awk 'NR==2{print $5}')\nIUSE=$(df -i /tmp/renovate/cache | awk 'NR==2{print $5}')\n\necho \"Disk usage: $USE, Inode usage: $IUSE\"\n\nif [ \"${USE%?}\" -gt 75 ] || [ \"${IUSE%?}\" -gt 75 ]; then\n  echo \"Cleaning cache...\"\n  rm -rf /tmp/renovate/cache\nfi\n"
+    "disk-cleaner.sh": diskCleanerSh
   immutable: true
   metadata:
     labels:

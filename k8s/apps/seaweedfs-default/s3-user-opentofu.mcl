@@ -1,3 +1,5 @@
+import text "./_configs/s3-policy-opentofu.json" as s3PolicyOpentofu
+
 emit resource "seaweed.seaweedfs.com/v1/S3Credentials":
   metadata:
     name: "opentofu"
@@ -30,7 +32,7 @@ emit resource "seaweed.seaweedfs.com/v1/S3Policy":
     namespace: "seaweedfs"
   spec:
     name: "opentofu-access-key"
-    policyDocument: "{\n    \"Statement\": [\n        {\n            \"Action\": [\n                \"s3:GetBucketPolicy\",\n                \"s3:PutBucketPolicy\",\n                \"s3:DeleteBucketPolicy\",\n                \"s3:GetBucketCORS\",\n                \"s3:PutBucketCORS\",\n                \"s3:DeleteBucketCORS\",\n                \"s3:GetBucketLocation\"\n            ],\n            \"Effect\": \"Allow\",\n            \"Resource\": [\n                \"arn:aws:s3:::picca\",\n                \"arn:aws:s3:::picca-dev\",\n                \"arn:aws:s3:::misskey\",\n                \"arn:aws:s3:::penpot\",\n                \"arn:aws:s3:::oekaki-dengon-game\",\n                \"arn:aws:s3:::picca/*\",\n                \"arn:aws:s3:::picca-dev/*\",\n                \"arn:aws:s3:::misskey/*\",\n                \"arn:aws:s3:::penpot/*\",\n                \"arn:aws:s3:::oekaki-dengon-game/*\"\n            ]\n        }\n    ],\n    \"Version\": \"2012-10-17\"\n}"
+    policyDocument: s3PolicyOpentofu
     reclaimPolicy: "Retain"
     seaweedRef:
       name: "seaweedfs-default"

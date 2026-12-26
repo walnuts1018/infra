@@ -1,0 +1,5 @@
+object.spec.issuerRef.name != 'terraform-ca' ||
+(request.userInfo.username == 'system:serviceaccount:cert-manager:cert-manager' &&
+ request.namespace in ['terraform-runner-apps', 'terraform-runner-aws-sso', 'terraform-runner-cloudflare', 'terraform-runner-google-cloud', 'terraform-runner-horse', 'terraform-runner-mcp-platform', 'terraform-runner-seaweedfs-biscuit', 'terraform-runner-netbird', 'terraform-runner-seaweedfs', 'terraform-runner-stalwart', 'terraform-runner-zitadel'] &&
+ object.spec.issuerRef.kind == 'ClusterIssuer' &&
+ (!has(object.spec.isCA) || !object.spec.isCA))

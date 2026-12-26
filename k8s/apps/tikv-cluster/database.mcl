@@ -1,3 +1,6 @@
+import text "./_configs/pd.toml" as pdConfig
+import text "./_configs/tikv.toml" as tikvConfig
+
 emit resource "pingcap.com/v1alpha1/TidbCluster":
   metadata:
     name: "tikv-cluster"
@@ -26,7 +29,7 @@ emit resource "pingcap.com/v1alpha1/TidbCluster":
                   "app.kubernetes.io/instance": "tikv-cluster"
               topologyKey: "kubernetes.io/hostname"
       baseImage: "pingcap/pd"
-      config: "[security]\n  cert-allowed-cn = [\"TiDB\", \"SeaweedFS\"]\n"
+      config: pdConfig
       limits:
         memory: "512Mi"
       maxFailoverCount: 0
@@ -62,7 +65,7 @@ emit resource "pingcap.com/v1alpha1/TidbCluster":
                   "app.kubernetes.io/instance": "tikv-cluster"
               topologyKey: "kubernetes.io/hostname"
       baseImage: "pingcap/tikv"
-      config: "[security]\n  cert-allowed-cn = [\"TiDB\", \"SeaweedFS\"]\n"
+      config: tikvConfig
       initContainers:
         - args:
             - "cp /tikv-server /opt/tikv-runtime/tikv-server && strip --strip-debug /opt/tikv-runtime/tikv-server && test -x /opt/tikv-runtime/tikv-server"

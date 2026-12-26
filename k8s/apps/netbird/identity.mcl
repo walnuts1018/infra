@@ -1,3 +1,5 @@
+import text "./_config/config.yaml" as configYaml
+
 emit resource "external-secrets.io/v1/ExternalSecret":
   metadata:
     name: "netbird-config-1c3823"
@@ -24,6 +26,6 @@ emit resource "external-secrets.io/v1/ExternalSecret":
       name: "netbird-config-1c3823"
       template:
         data:
-          "config.yaml": "server:\n  listenAddress: \":80\"\n  exposedAddress: \"https://netbird.walnuts.dev:443\"\n  stunPorts:\n  - 3478\n  metricsPort: 9090\n  healthcheckAddress: \":9000\"\n  logLevel: \"info\"\n  logFile: \"console\"\n  authSecret: \"{{ .auth_secret }}\"\n  dataDir: \"/var/lib/netbird\"\n  auth:\n    issuer: \"https://netbird.walnuts.dev/oauth2\"\n    localAuthDisabled: true # zitade loginを強制する。netbird-adminでログインする必要があれば一時的にfalseにすること\n    signKeyRefreshEnabled: true\n    dashboardRedirectURIs:\n    - \"https://netbird.walnuts.dev/auth\"\n    - \"https://netbird.walnuts.dev/silent-auth\"\n    dashboardPostLogoutRedirectURIs:\n    - \"https://netbird.walnuts.dev/\"\n    cliRedirectURIs:\n    - \"http://localhost:53000/\"\n  reverseProxy:\n    trustedPeers:\n    - \"10.0.0.0/24\"\n    - \"10.0.1.0/24\"\n    - \"10.0.3.0/24\"\n  store:\n    engine: \"postgres\"\n    dsn: \"host=postgresql-default-rw.databases.svc.cluster.local port=5432 user=netbird password={{ .postgres_password }} dbname=netbird sslmode=disable\"\n    encryptionKey: \"{{ .store_encryption_key | b64enc }}\"\n"
+          "config.yaml": configYaml
         engineVersion: "v2"
         type: "Opaque"

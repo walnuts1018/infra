@@ -1,0 +1,37 @@
+object.spec.issuerRef.name != 'terraform-ca' ||
+(object.spec.issuerRef.kind == 'ClusterIssuer' &&
+ {
+    "terraform-apps": "terraform-runner-apps",
+    "terraform-aws-sso": "terraform-runner-aws-sso",
+    "terraform-cloudflare": "terraform-runner-cloudflare",
+    "terraform-google-cloud": "terraform-runner-google-cloud",
+    "terraform-horse": "terraform-runner-horse",
+    "terraform-mcp-platform": "terraform-runner-mcp-platform",
+    "terraform-seaweedfs-biscuit": "terraform-runner-seaweedfs-biscuit",
+    "terraform-netbird": "terraform-runner-netbird",
+    "terraform-seaweedfs": "terraform-runner-seaweedfs",
+    "terraform-stalwart": "terraform-runner-stalwart",
+    "terraform-zitadel": "terraform-runner-zitadel"
+}.exists(name, name == object.metadata.name && {
+    "terraform-apps": "terraform-runner-apps",
+    "terraform-aws-sso": "terraform-runner-aws-sso",
+    "terraform-cloudflare": "terraform-runner-cloudflare",
+    "terraform-google-cloud": "terraform-runner-google-cloud",
+    "terraform-horse": "terraform-runner-horse",
+    "terraform-mcp-platform": "terraform-runner-mcp-platform",
+    "terraform-seaweedfs-biscuit": "terraform-runner-seaweedfs-biscuit",
+    "terraform-netbird": "terraform-runner-netbird",
+    "terraform-seaweedfs": "terraform-runner-seaweedfs",
+    "terraform-stalwart": "terraform-runner-stalwart",
+    "terraform-zitadel": "terraform-runner-zitadel"
+}[name] == request.namespace) &&
+ !has(object.spec.subject) &&
+ !has(object.spec.literalSubject) &&
+ !has(object.spec.dnsNames) &&
+ !has(object.spec.uris) &&
+ !has(object.spec.ipAddresses) &&
+ !has(object.spec.emailAddresses) &&
+ !has(object.spec.otherNames) &&
+ object.spec.commonName == object.metadata.name &&
+ object.spec.secretName == object.metadata.name + '-certificate' &&
+ (!has(object.spec.isCA) || !object.spec.isCA))
