@@ -69,6 +69,12 @@ fn collector(clusterName: String, namespace: String) -> Map<String, Any>:
             check_interval: "5s"
             limit_mib: 2000
             spike_limit_percentage: 15
+          # berryやbiscuitのcollectorから送信されたk8s.cluster.nameを上書きしないためinsertを使う。
+          "resource/cluster_name":
+            attributes:
+              - action: "insert"
+                key: "k8s.cluster.name"
+                value: clusterName
           "transform/picca_identity":
             error_mode: "ignore"
             log_statements:

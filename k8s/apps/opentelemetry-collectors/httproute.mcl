@@ -1,0 +1,21 @@
+import "./app.mcl" as app
+
+emit resource "gateway.networking.k8s.io/v1/HTTPRoute":
+  metadata:
+    name: "otlp-local"
+    namespace: app.namespace
+  spec:
+    hostnames:
+      - "otlp.local.walnuts.dev"
+    parentRefs:
+      - name: "envoy-gateway-internal"
+        namespace: "envoy-gateway-system"
+    rules:
+      - backendRefs:
+          - kind: "Service"
+            name: "default-collector"
+            port: 4318
+        matches:
+          - path:
+              type: "PathPrefix"
+              value: "/"
