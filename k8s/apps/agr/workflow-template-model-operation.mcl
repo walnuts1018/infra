@@ -44,6 +44,8 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
           command:
             - "/app/.venv/bin/agr-model-operation"
           env:
+            - name: "OTEL_EXPORTER_OTLP_ENDPOINT"
+              value: "http://default-collector.opentelemetry-collector.svc.cluster.local:4318"
             - name: "AWS_ENDPOINT_URL_S3"
               value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
             - name: "AWS_ENDPOINT_URL_STS"
