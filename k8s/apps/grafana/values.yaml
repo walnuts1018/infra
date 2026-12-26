@@ -78,11 +78,19 @@ grafana.ini:
     auth_url: https://auth.walnuts.dev/oauth/v2/authorize
     token_url: https://auth.walnuts.dev/oauth/v2/token
     api_url: https://auth.walnuts.dev/oidc/v1/userinfo
+    skip_org_role_sync: false
+    org_attribute_path: |
+      keys("urn:zitadel:iam:org:project:roles" || `{}`)
+    org_mapping: "grafana-admin:2:Admin grafana-admin:1:Viewer grafana-editor:2:Editor grafana-editor:1:Viewer grafana-viewer:1:Viewer"
     role_attribute_strict: true
     role_attribute_path: |
-      "urn:zitadel:iam:org:project:roles"."grafana-admin" && 'GrafanaAdmin' || "urn:zitadel:iam:org:project:roles"."grafana-editor" && 'Editor' || "urn:zitadel:iam:org:project:roles"."grafana-viewer" && 'Viewer'
+      "urn:zitadel:iam:org:project:roles"."grafana-admin" && 'GrafanaAdmin' || ("urn:zitadel:iam:org:project:roles"."grafana-editor" || "urn:zitadel:iam:org:project:roles"."grafana-viewer") && 'Viewer'
     allow_assign_grafana_admin: true
     use_pkce: true
+  users:
+    auto_assign_org: true
+    auto_assign_org_id: 1
+    auto_assign_org_role: Viewer
   auth.jwt:
     enabled: true
     header_name: X-Pomerium-Jwt-Assertion
@@ -126,23 +134,61 @@ plugins:
 - knightss27-weathermap-panel
 - grafana-github-datasource
 - volkovlabs-echarts-panel
-- ovhcloud-akvorado-datasource
 datasources:
   datasources.yaml:
     apiVersion: 1
+    deleteDatasources:
+    - name: Loki
+      orgId: 1
+    - name: health-connect
+      orgId: 1
     datasources:
     - name: VictoriaMetrics
+      orgId: 1
+      uid: P4169E866C3094E38
+      type: prometheus
+      url: http://victoria-metrics-victoria-metrics-cluster-vmselect.victoria-metrics.svc.cluster.local:8481/select/0/prometheus
+      access: proxy
+      isDefault: true
+    - name: Tempo
+      orgId: 1
+      uid: P214B5B846CF3925F
+      type: tempo
+      url: http://tempo-gateway.tempo.svc.cluster.local
+      access: proxy
+      isDefault: false
+      jsonData:
+        tracesToMetrics:
+          datasourceUid: 'P4169E866C3094E38'
+        serviceMap:
+          datasourceUid: 'P4169E866C3094E38'
+        streamingEnabled:
+          search: true
+          metrics: true
+    - name: Pyroscope
+      orgId: 1
+      uid: pyroscope
+      type: grafana-pyroscope-datasource
+      url: http://pyroscope.pyroscope.svc.cluster.local:4040
+      access: proxy
+      isDefault: false
+    - name: VictoriaMetrics
+      orgId: 2
       uid: P4169E866C3094E38
       type: prometheus
       url: http://victoria-metrics-victoria-metrics-cluster-vmselect.victoria-metrics.svc.cluster.local:8481/select/0/prometheus
       access: proxy
       isDefault: true
     - name: Loki
+      orgId: 2
+      uid: P8E80F9AEF21F6940
       type: loki
       url: http://loki-gateway.loki.svc.cluster.local
       access: proxy
       isDefault: false
     - name: Tempo
+      orgId: 2
+      uid: P214B5B846CF3925F
       type: tempo
       url: http://tempo-gateway.tempo.svc.cluster.local
       access: proxy
@@ -160,25 +206,14 @@ datasources:
           search: true
           metrics: true
     - name: Pyroscope
+      orgId: 2
       uid: pyroscope
       type: grafana-pyroscope-datasource
       url: http://pyroscope.pyroscope.svc.cluster.local:4040
       access: proxy
       isDefault: false
-    - name: influxdb
-      type: influxdb
-      url: http://influxdb-influxdb2.databases.svc.cluster.local
-      access: proxy
-      isDefault: false
-      user: admin
-      jsonData:
-        httpMode: POST
-        organization: influxdata
-        pdcInjected: false
-        version: Flux
-      secureJsonData:
-        token: $__file{/etc/secrets/influxdb_token}
     - name: health-connect
+      orgId: 2
       uid: health-connect-postgres
       type: postgres
       url: postgresql-default-rw.databases.svc.cluster.local:5432
@@ -196,7 +231,7 @@ alerting:
   mcl-playground-rules.yaml:
     apiVersion: 1
     groups:
-    - orgId: 1
+    - orgId: 2
       name: mcl-playground-availability
       folder: MCL Playground
       interval: 1m
