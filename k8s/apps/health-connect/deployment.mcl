@@ -39,7 +39,7 @@ emit resource "apps/v1/Deployment":
           - name: "ghcr-login-secret"
         initContainers:
           - name: "migrate"
-            image: "ghcr.io/walnuts1018/health-connect:7672798c4acdba2df641276177780bf3ea32ff9d"
+            image: "ghcr.io/walnuts1018/health-connect:88dcc410e32efc0247a8f31f2dd89e2b660c2494"
             imagePullPolicy: "IfNotPresent"
             securityContext: security.restrictedContainer
             args:
@@ -60,7 +60,7 @@ emit resource "apps/v1/Deployment":
                 memory: "256Mi"
         containers:
           - name: "api"
-            image: "ghcr.io/walnuts1018/health-connect:7672798c4acdba2df641276177780bf3ea32ff9d"
+            image: "ghcr.io/walnuts1018/health-connect:88dcc410e32efc0247a8f31f2dd89e2b660c2494"
             imagePullPolicy: "IfNotPresent"
             securityContext: security.restrictedContainer
             args:
@@ -86,6 +86,11 @@ emit resource "apps/v1/Deployment":
                   secretKeyRef:
                     name: "health-connect"
                     key: "OIDC_CLIENT_SECRET"
+              - name: "OIDC_PROJECT_ID"
+                valueFrom:
+                  secretKeyRef:
+                    name: "health-connect"
+                    key: "OIDC_PROJECT_ID"
               - name: "OIDC_REDIRECT_URL"
                 value: "https://health-connect.walnuts.dev/oauth2/callback"
               - name: "EXPECTED_OWNER_ROLE"
