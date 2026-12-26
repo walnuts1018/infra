@@ -58,6 +58,18 @@ emit resource "networking.k8s.io/v1/NetworkPolicy":
                 "app.kubernetes.io/component": "s3"
                 "app.kubernetes.io/instance": "seaweedfs-default"
                 "app.kubernetes.io/name": "seaweedfs"
+      - ports:
+          - port: 4318
+            protocol: "TCP"
+        to:
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "opentelemetry-collector"
+            podSelector:
+              matchLabels:
+                "app.kubernetes.io/component": "opentelemetry-collector"
+                "app.kubernetes.io/instance": "opentelemetry-collector.default"
+                "app.kubernetes.io/name": "default-collector"
     podSelector:
       matchLabels:
         app: "agr-workflow"
