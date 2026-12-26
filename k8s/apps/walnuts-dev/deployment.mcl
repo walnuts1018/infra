@@ -56,7 +56,26 @@ emit resource "apps/v1/Deployment":
                 value: "G-NB6F68ZQ9P"
               - name: "OTEL_EXPORTER_OTLP_ENDPOINT"
                 value: "http://default-collector.opentelemetry-collector.svc.cluster.local:4317"
-            image: "ghcr.io/walnuts1018/walnuts.dev:7eddc9a9695dcc25f434d4ba7e1f6c1083071e28-747@sha256:9e8c08bf5808e679755514587d0b0a1fb3d20f9975bf988837524382df59caab"
+              - name: "HEALTH_CONNECT_GRAPHQL_URL"
+                value: "http://health-connect.health-connect.svc.cluster.local:8080/graphql"
+              - name: "HEALTH_CONNECT_TOKEN_URL"
+                value: "https://auth.walnuts.dev/oauth/v2/token"
+              - name: "HEALTH_CONNECT_CLIENT_ID"
+                valueFrom:
+                  secretKeyRef:
+                    name: "walnuts-dev-health-connect"
+                    key: "HEALTH_CONNECT_CLIENT_ID"
+              - name: "HEALTH_CONNECT_CLIENT_SECRET"
+                valueFrom:
+                  secretKeyRef:
+                    name: "walnuts-dev-health-connect"
+                    key: "HEALTH_CONNECT_CLIENT_SECRET"
+              - name: "HEALTH_CONNECT_PROJECT_ID"
+                valueFrom:
+                  secretKeyRef:
+                    name: "walnuts-dev-health-connect"
+                    key: "HEALTH_CONNECT_PROJECT_ID"
+            image: "ghcr.io/walnuts1018/walnuts.dev:41bd4be389618b58e2253e87f83631fc724f06e2-748"
             imagePullPolicy: "IfNotPresent"
             livenessProbe:
               httpGet:
