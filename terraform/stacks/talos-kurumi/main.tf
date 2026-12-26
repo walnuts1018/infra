@@ -70,8 +70,12 @@ module "talos" {
       disk_size_bytes = 512110190592
       secure_boot     = true
       extensions = concat(local.storage_extensions, [
+        "siderolabs/intel-ucode",
         "siderolabs/usb-modem-drivers",
       ])
+      kernel_args = [
+        "usbcore.autosuspend=-1",
+      ]
       config_patches = [
         local.server_links["lemon"],
         file("${path.module}/patches/common.yaml"),

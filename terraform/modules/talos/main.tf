@@ -8,6 +8,7 @@ locals {
       disk_wwid       = node.disk_wwid
       disk_size_bytes = node.disk_size_bytes
       extensions      = node.extensions
+      kernel_args     = node.kernel_args
       secure_boot     = node.secure_boot
     }
   })
@@ -40,11 +41,14 @@ resource "talos_image_factory_schematic" "node" {
   for_each = local.inventory
 
   schematic = yamlencode({
-    customization = {
-      systemExtensions = {
-        officialExtensions = each.value.extensions
-      }
-    }
+    customization = merge(
+      {
+        systemExtensions = {
+          officialExtensions = each.value.extensions
+        }
+      },
+      length(each.value.kernel_args) > 0 ? { extraKernelArgs = each.value.kernel_args } : {},
+    )
   })
 }
 

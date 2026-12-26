@@ -47,6 +47,7 @@ variable "nodes" {
     disk_wwid       = string
     disk_size_bytes = optional(number)
     extensions      = optional(list(string), [])
+    kernel_args     = optional(list(string), [])
     secure_boot     = optional(bool, false)
     config_patches  = list(string)
   }))

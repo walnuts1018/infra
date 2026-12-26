@@ -579,6 +579,7 @@ let workloadBoundaries = resource "cilium.io/v2/CiliumClusterwideNetworkPolicy":
               - "prfexample"
               - "pyroscope"
               - "walnuk"
+              - "zitadel"
           - key: "k8s:workflows.argoproj.io/workflow"
             operator: "DoesNotExist"
       enableDefaultDeny:
@@ -607,6 +608,19 @@ let workloadBoundaries = resource "cilium.io/v2/CiliumClusterwideNetworkPolicy":
             operator: "NotIn"
             values:
               - "coder"
+          - key: "k8s:workflows.argoproj.io/workflow"
+            operator: "DoesNotExist"
+      enableDefaultDeny:
+        egress: false
+      egressDeny: apiPortDeny
+    - endpointSelector:
+        matchLabels:
+          "k8s:io.kubernetes.pod.namespace": "zitadel"
+        matchExpressions:
+          - key: "k8s:io.cilium.k8s.policy.serviceaccount"
+            operator: "NotIn"
+            values:
+              - "zitadel"
           - key: "k8s:workflows.argoproj.io/workflow"
             operator: "DoesNotExist"
       enableDefaultDeny:
