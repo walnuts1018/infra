@@ -178,6 +178,20 @@ datasources:
         version: Flux
       secureJsonData:
         token: $__file{/etc/secrets/influxdb_token}
+    - name: health-connect
+      uid: health-connect-postgres
+      type: postgres
+      url: postgresql-default-rw.databases.svc.cluster.local:5432
+      user: health_connect_grafana
+      access: proxy
+      isDefault: false
+      jsonData:
+        database: health_connect
+        sslmode: require
+        postgresVersion: 1800
+        timescaledb: false
+      secureJsonData:
+        password: $__file{/etc/secrets/health_connect_grafana_password}
 alerting:
   mcl-playground-rules.yaml:
     apiVersion: 1

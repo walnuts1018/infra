@@ -1,0 +1,119 @@
+import "../../components/security.mcl" as security
+import "./app.mcl" as app
+
+emit resource "apps/v1/Deployment":
+  metadata:
+    name: "health-connect"
+    namespace: app.namespace
+    labels:
+      app: "health-connect"
+      "app.kubernetes.io/name": "health-connect"
+    annotations:
+      "argocd.argoproj.io/sync-wave": "0"
+      "reloader.stakater.com/auto": "true"
+  spec:
+    revisionHistoryLimit: 2
+    replicas: 1
+    selector:
+      matchLabels:
+        app: "health-connect"
+        "app.kubernetes.io/name": "health-connect"
+    template:
+      metadata:
+        labels:
+          app: "health-connect"
+          "app.kubernetes.io/name": "health-connect"
+      spec:
+        automountServiceAccountToken: false
+        dnsConfig:
+          options:
+            - name: "ndots"
+              value: "1"
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 65532
+          runAsGroup: 65532
+          seccompProfile:
+            type: "RuntimeDefault"
+        imagePullSecrets:
+          - name: "ghcr-login-secret"
+        initContainers:
+          - name: "migrate"
+            image: "ghcr.io/walnuts1018/health-connect:08a586fb5761e627570db394843a2919b7461527"
+            imagePullPolicy: "IfNotPresent"
+            securityContext: security.restrictedContainer
+            args:
+              - "migrate"
+              - "up"
+            env:
+              - name: "DATABASE_URL"
+                valueFrom:
+                  secretKeyRef:
+                    name: "health-connect"
+                    key: "MIGRATE_DATABASE_URL"
+            resources:
+              requests:
+                cpu: "10m"
+                memory: "64Mi"
+              limits:
+                cpu: "500m"
+                memory: "256Mi"
+        containers:
+          - name: "api"
+            image: "ghcr.io/walnuts1018/health-connect:08a586fb5761e627570db394843a2919b7461527"
+            imagePullPolicy: "IfNotPresent"
+            securityContext: security.restrictedContainer
+            args:
+              - "run"
+            ports:
+              - name: "http"
+                containerPort: 8080
+            env:
+              - name: "DATABASE_URL"
+                valueFrom:
+                  secretKeyRef:
+                    name: "health-connect"
+                    key: "DATABASE_URL"
+              - name: "OIDC_ISSUER"
+                value: "https://auth.walnuts.dev"
+              - name: "OIDC_AUDIENCE"
+                valueFrom:
+                  secretKeyRef:
+                    name: "health-connect"
+                    key: "OIDC_AUDIENCE"
+              - name: "EXPECTED_OWNER_SUBJECT"
+                value: "237477703714865517"
+              - name: "GOOGLE_CLIENT_ID"
+                valueFrom:
+                  secretKeyRef:
+                    name: "health-connect-google-oauth"
+                    key: "GOOGLE_CLIENT_ID"
+              - name: "GOOGLE_CLIENT_SECRET"
+                valueFrom:
+                  secretKeyRef:
+                    name: "health-connect-google-oauth"
+                    key: "GOOGLE_CLIENT_SECRET"
+              - name: "GOOGLE_REDIRECT_URL"
+                value: "https://health-connect.walnuts.dev/oauth/google/callback"
+              - name: "GOOGLE_TOKEN_KEY"
+                valueFrom:
+                  secretKeyRef:
+                    name: "health-connect"
+                    key: "GOOGLE_TOKEN_KEY"
+            livenessProbe:
+              httpGet:
+                path: "/livez"
+                port: "http"
+              periodSeconds: 15
+            readinessProbe:
+              httpGet:
+                path: "/readyz"
+                port: "http"
+              periodSeconds: 10
+            resources:
+              requests:
+                cpu: "100m"
+                memory: "128Mi"
+              limits:
+                cpu: "500m"
+                memory: "512Mi"

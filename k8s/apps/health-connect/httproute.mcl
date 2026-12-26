@@ -1,0 +1,30 @@
+import "./app.mcl" as app
+
+emit resource "gateway.networking.k8s.io/v1/HTTPRoute":
+  metadata:
+    name: "health-connect"
+    namespace: app.namespace
+    labels:
+      app: "health-connect"
+      "app.kubernetes.io/name": "health-connect"
+  spec:
+    parentRefs:
+      - name: "envoy-gateway"
+        namespace: "envoy-gateway-system"
+    hostnames:
+      - "health-connect.walnuts.dev"
+    rules:
+      - matches:
+          - path:
+              type: "PathPrefix"
+              value: "/graphql"
+          - path:
+              type: "PathPrefix"
+              value: "/oauth/google"
+        timeouts:
+          request: "60s"
+          backendRequest: "55s"
+        backendRefs:
+          - kind: "Service"
+            name: "health-connect"
+            port: 8080

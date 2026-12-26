@@ -1,0 +1,19 @@
+import "./app.mcl" as app
+
+emit resource "v1/Service":
+  metadata:
+    name: "health-connect"
+    namespace: app.namespace
+    labels:
+      app: "health-connect"
+      "app.kubernetes.io/name": "health-connect"
+  spec:
+    type: "ClusterIP"
+    selector:
+      app: "health-connect"
+      "app.kubernetes.io/name": "health-connect"
+    ports:
+      - name: "http"
+        port: 8080
+        targetPort: "http"
+        protocol: "TCP"

@@ -42,6 +42,12 @@ resource "google_project_service" "currently_enabled" {
   disable_on_destroy = false
 }
 
+resource "google_project_service" "health" {
+  project            = google_project.existing.project_id
+  service            = "health.googleapis.com"
+  disable_on_destroy = false
+}
+
 import {
   for_each = local.current_project_services
 

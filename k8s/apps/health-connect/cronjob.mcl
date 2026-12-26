@@ -1,0 +1,77 @@
+import "../../components/security.mcl" as security
+import "./app.mcl" as app
+
+emit resource "batch/v1/CronJob":
+  metadata:
+    name: "health-connect-collect"
+    namespace: app.namespace
+    labels:
+      app: "health-connect"
+      "app.kubernetes.io/name": "health-connect"
+  spec:
+    schedule: "*/15 * * * *"
+    concurrencyPolicy: "Forbid"
+    successfulJobsHistoryLimit: 2
+    failedJobsHistoryLimit: 3
+    jobTemplate:
+      spec:
+        backoffLimit: 1
+        template:
+          metadata:
+            labels:
+              app: "health-connect"
+              "app.kubernetes.io/name": "health-connect"
+          spec:
+            restartPolicy: "OnFailure"
+            automountServiceAccountToken: false
+            dnsConfig:
+              options:
+                - name: "ndots"
+                  value: "1"
+            securityContext:
+              runAsNonRoot: true
+              runAsUser: 65532
+              runAsGroup: 65532
+              seccompProfile:
+                type: "RuntimeDefault"
+            imagePullSecrets:
+              - name: "ghcr-login-secret"
+            containers:
+              - name: "collect"
+                image: "ghcr.io/walnuts1018/health-connect:08a586fb5761e627570db394843a2919b7461527"
+                imagePullPolicy: "IfNotPresent"
+                securityContext: security.restrictedContainer
+                args:
+                  - "collect"
+                env:
+                  - name: "DATABASE_URL"
+                    valueFrom:
+                      secretKeyRef:
+                        name: "health-connect"
+                        key: "DATABASE_URL"
+                  - name: "GOOGLE_CLIENT_ID"
+                    valueFrom:
+                      secretKeyRef:
+                        name: "health-connect-google-oauth"
+                        key: "GOOGLE_CLIENT_ID"
+                  - name: "GOOGLE_CLIENT_SECRET"
+                    valueFrom:
+                      secretKeyRef:
+                        name: "health-connect-google-oauth"
+                        key: "GOOGLE_CLIENT_SECRET"
+                  - name: "GOOGLE_REDIRECT_URL"
+                    value: "https://health-connect.walnuts.dev/oauth/google/callback"
+                  - name: "GOOGLE_TOKEN_KEY"
+                    valueFrom:
+                      secretKeyRef:
+                        name: "health-connect"
+                        key: "GOOGLE_TOKEN_KEY"
+                  - name: "SYNC_HISTORY_START"
+                    value: "2007-01-01"
+                resources:
+                  requests:
+                    cpu: "100m"
+                    memory: "128Mi"
+                  limits:
+                    cpu: "500m"
+                    memory: "512Mi"
