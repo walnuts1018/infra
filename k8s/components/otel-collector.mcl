@@ -70,9 +70,6 @@ export fn renderConfig(cluster: String, extraScrapeConfigs: List<Map<String, Any
           - key: "k8s.cluster.name"
             action: "upsert"
             value: cluster
-      batch:
-        send_batch_size: 1024
-        timeout: "10s"
     exporters:
       "otlp_http/kurumi":
         endpoint: "https://otlp.local.walnuts.dev"
@@ -87,6 +84,9 @@ export fn renderConfig(cluster: String, extraScrapeConfigs: List<Map<String, Any
           enabled: true
           num_consumers: 2
           queue_size: 500
+          batch:
+            flush_timeout: "10s"
+            min_size: 1024
     service:
       pipelines:
         logs:
@@ -96,7 +96,6 @@ export fn renderConfig(cluster: String, extraScrapeConfigs: List<Map<String, Any
             - "memory_limiter"
             - "k8s_attributes"
             - "resource/cluster_name"
-            - "batch"
           exporters:
             - "otlp_http/kurumi"
         metrics:
@@ -109,7 +108,6 @@ export fn renderConfig(cluster: String, extraScrapeConfigs: List<Map<String, Any
             - "memory_limiter"
             - "k8s_attributes"
             - "resource/cluster_name"
-            - "batch"
           exporters:
             - "otlp_http/kurumi"
   json.encode(config)
