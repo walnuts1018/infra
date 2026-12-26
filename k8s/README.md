@@ -104,7 +104,6 @@ MCLやHelmの展開結果は、[`snapshot`ブランチの`k8s/manifests`](https:
 - **cloudnative-pg**: PostgreSQL オペレーター
 - **cloudnative-pg-barman-cloud-plugin**: PostgreSQL バックアッププラグイン
 - **cloudnative-pg-image-catalog**
-- **influxdb**: 時系列データベース
 - **minio-default-backup**
 - **moco**: MySQL オペレーター
 - **postgresql-default**: 複数サービスで共用の PostgreSQL インスタンス
@@ -124,7 +123,6 @@ MCLやHelmの展開結果は、[`snapshot`ブランチの`k8s/manifests`](https:
 
 - **affine**: ノート
 - **esp32-thermohygrometer-exporter**: ESP32 の温湿度データを OpenTelemetry にエクスポート
-- **fitbit-manager**: Fitbitのデータを収集し、InfluxDBに保存する /<https://walnuts.dev> に心拍数データを提供
 - **github-readme-stats**
 - **http-dump**: HTTP テスト用サイト / <https://httptest.walnuts.dev>
 - **ipu**: IPU Doc
