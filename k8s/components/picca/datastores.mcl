@@ -71,4 +71,12 @@ export fn resources(namespace: String, config: Map<String, Any>) -> List<Map<Str
                 - matchExpressions:
                     - key: "storage.walnuts.dev/slow"
                       operator: "DoesNotExist"
+          podAntiAffinity:
+            preferredDuringSchedulingIgnoredDuringExecution:
+              - weight: 100
+                podAffinityTerm:
+                  labelSelector:
+                    matchLabels:
+                      "valkey.io/cluster": namespace + "-valkey"
+                  topologyKey: "kubernetes.io/hostname"
       shards: 1
