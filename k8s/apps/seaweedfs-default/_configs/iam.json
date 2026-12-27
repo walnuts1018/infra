@@ -836,68 +836,6 @@
                 "Version": "2012-10-17"
             },
             "name": "seaweedfs-default-backup"
-        },
-        {
-            "document": {
-                "Statement": [
-                    {
-                        "Action": [
-                            "s3:ListAllMyBuckets"
-                        ],
-                        "Effect": "Allow",
-                        "Resource": "*"
-                    },
-                    {
-                        "Action": [
-                            "s3:GetBucketLocation",
-                            "s3:ListBucket",
-                            "s3:ListBucketMultipartUploads"
-                        ],
-                        "Effect": "Allow",
-                        "Resource": [
-                            "arn:aws:s3:::agr-ai",
-                            "arn:aws:s3:::burrito",
-                            "arn:aws:s3:::horse",
-                            "arn:aws:s3:::ipu",
-                            "arn:aws:s3:::mcl-playground",
-                            "arn:aws:s3:::misskey",
-                            "arn:aws:s3:::netbox-media",
-                            "arn:aws:s3:::netbox-scripts",
-                            "arn:aws:s3:::oekaki-dengon-game",
-                            "arn:aws:s3:::penpot",
-                            "arn:aws:s3:::picca",
-                            "arn:aws:s3:::stalwart",
-                            "arn:aws:s3:::visual-regression-tracker"
-                        ]
-                    },
-                    {
-                        "Action": [
-                            "s3:AbortMultipartUpload",
-                            "s3:GetObject",
-                            "s3:ListMultipartUploadParts",
-                            "s3:PutObject"
-                        ],
-                        "Effect": "Allow",
-                        "Resource": [
-                            "arn:aws:s3:::agr-ai/*",
-                            "arn:aws:s3:::burrito/*",
-                            "arn:aws:s3:::horse/*",
-                            "arn:aws:s3:::ipu/*",
-                            "arn:aws:s3:::mcl-playground/*",
-                            "arn:aws:s3:::misskey/*",
-                            "arn:aws:s3:::netbox-media/*",
-                            "arn:aws:s3:::netbox-scripts/*",
-                            "arn:aws:s3:::oekaki-dengon-game/*",
-                            "arn:aws:s3:::penpot/*",
-                            "arn:aws:s3:::picca/*",
-                            "arn:aws:s3:::stalwart/*",
-                            "arn:aws:s3:::visual-regression-tracker/*"
-                        ]
-                    }
-                ],
-                "Version": "2012-10-17"
-            },
-            "name": "seaweedfs-default-restore"
         }
     ],
     "roles": [
@@ -1604,37 +1542,6 @@
                 ],
                 "Version": "2012-10-17"
             }
-        },
-        {
-            "attachedPolicies": [
-                "seaweedfs-default-restore"
-            ],
-            "roleArn": "arn:aws:iam::role/seaweedfs-default-restore",
-            "roleName": "seaweedfs-default-restore",
-            "trustPolicy": {
-                "Statement": [
-                    {
-                        "Action": [
-                            "sts:AssumeRoleWithWebIdentity"
-                        ],
-                        "Condition": {
-                            "StringEquals": {
-                                "oidc:iss": "https://192.168.13.1:6443"
-                            },
-                            "StringLike": {
-                                "oidc:sub": [
-                                    "system:serviceaccount:seaweedfs:seaweedfs-default-restore"
-                                ]
-                            }
-                        },
-                        "Effect": "Allow",
-                        "Principal": {
-                            "Federated": "*"
-                        }
-                    }
-                ],
-                "Version": "2012-10-17"
-            }
         }
     ],
     "sts": {
@@ -1763,11 +1670,6 @@
                                 "claim": "sub",
                                 "role": "arn:aws:iam::role/seaweedfs-default-backup",
                                 "value": "system:serviceaccount:seaweedfs:seaweedfs-default-backup"
-                            },
-                            {
-                                "claim": "sub",
-                                "role": "arn:aws:iam::role/seaweedfs-default-restore",
-                                "value": "system:serviceaccount:seaweedfs:seaweedfs-default-restore"
                             }
                         ]
                     },

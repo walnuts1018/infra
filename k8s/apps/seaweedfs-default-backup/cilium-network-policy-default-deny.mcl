@@ -1,17 +1,16 @@
-# バックアップと復元JobはSeaweedFS S3とBiscuitだけへ接続するため、既定で全通信を拒否する。
+# バックアップJobはSeaweedFS S3とBiscuitだけへ接続するため、既定で全通信を拒否する。
 emit resource "cilium.io/v2/CiliumNetworkPolicy":
   metadata:
     name: "default-deny"
     namespace: "seaweedfs"
   spec:
-    # namespace全体ではなくバックアップと復元JobのPodだけを対象にする。SeaweedFS本体はmaster/filer/S3間で多様な通信をするため。
+    # namespace全体ではなくバックアップJobのPodだけを対象にする。SeaweedFS本体はmaster/filer/S3間で多様な通信をするため。
     endpointSelector:
       matchExpressions:
         - key: "k8s:app.kubernetes.io/name"
           operator: "In"
           values:
             - "seaweedfs-default-backup"
-            - "seaweedfs-default-restore"
     enableDefaultDeny:
       ingress: true
     egress:
