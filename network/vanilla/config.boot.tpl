@@ -42,6 +42,53 @@ container {
             mode "rw"
         }
     }
+    network tailscale {
+        no-name-server
+        prefix "172.31.254.0/29"
+    }
+    name tailscale {
+        image "docker.io/tailscale/tailscale:v1.106.6@sha256:320b8f8a9adcec597b44350b2e7eac78a7d0736b58853c49b9ec1d0da2c4a68b"
+        capability "net-admin"
+        device tun {
+            source "/dev/net/tun"
+            destination "/dev/net/tun"
+        }
+        environment TS_ACCEPT_DNS {
+            value "false"
+        }
+        environment TS_EXTRA_ARGS {
+            value "--accept-routes=false"
+        }
+        environment TS_HOSTNAME {
+            value "vanilla"
+        }
+        environment TS_ROUTES {
+            value "192.168.4.1/32"
+        }
+        environment TS_STATE_DIR {
+            value "/var/lib/tailscale"
+        }
+        memory "256"
+        name-server "1.1.1.1"
+        name-server "8.8.8.8"
+        network tailscale {
+            address "172.31.254.2"
+        }
+        restart "always"
+        sysctl {
+            parameter net.ipv4.ip_forward {
+                value "1"
+            }
+            parameter net.ipv4.conf.all.src_valid_mark {
+                value "1"
+            }
+        }
+        volume state {
+            source "/config/tailscale"
+            destination "/var/lib/tailscale"
+            mode "rw"
+        }
+    }
 }
 firewall {
     group {
@@ -150,6 +197,19 @@ firewall {
                     }
                     source {
                         address "192.168.20.2/32"
+                    }
+                }
+                rule 23 {
+                    action "accept"
+                    description "tailscale container to WAN"
+                    inbound-interface {
+                        name "pod-tailscale"
+                    }
+                    outbound-interface {
+                        name "tun0"
+                    }
+                    source {
+                        address "172.31.254.2/32"
                     }
                 }
                 rule 30 {
@@ -589,6 +649,21 @@ firewall {
                     }
                     inbound-interface {
                         name "eth0.200"
+                    }
+                }
+                rule 8 {
+                    action "accept"
+                    description "tailscale container to VyOS SSH"
+                    destination {
+                        address "192.168.4.1"
+                        port "22"
+                    }
+                    inbound-interface {
+                        name "pod-tailscale"
+                    }
+                    protocol "tcp"
+                    source {
+                        address "172.31.254.2/32"
                     }
                 }
                 rule 10 {
