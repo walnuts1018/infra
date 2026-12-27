@@ -1,0 +1,61 @@
+import text "./_scripts/bootstrap-app-roles.sh" as bootstrapAppRoles
+
+emit resource "batch/v1/Job":
+  metadata:
+    annotations:
+      "argocd.argoproj.io/sync-options": "Replace=true"
+    labels:
+      app: "scylla-cluster-default-app-roles-bootstrap"
+      "app.kubernetes.io/name": "scylla-cluster-default-app-roles-bootstrap"
+    name: "scylla-cluster-default-app-roles-bootstrap"
+    namespace: "databases"
+  spec:
+    activeDeadlineSeconds: 600
+    backoffLimit: 3
+    template:
+      metadata:
+        labels:
+          app: "scylla-cluster-default-app-roles-bootstrap"
+          "app.kubernetes.io/name": "scylla-cluster-default-app-roles-bootstrap"
+      spec:
+        affinity:
+          podAffinity:
+            requiredDuringSchedulingIgnoredDuringExecution:
+              - labelSelector:
+                  matchLabels:
+                    "statefulset.kubernetes.io/pod-name": "scylla-cluster-default-default-default-0"
+                topologyKey: "kubernetes.io/hostname"
+        containers:
+          - args:
+              - "-ec"
+              - bootstrapAppRoles
+            command:
+              - "/bin/bash"
+            env:
+              - name: "HOME"
+                value: "/tmp"
+            image: "scylladb/scylla:2026.3.2@sha256:27d6871286b28c2e47f5db8d4400735a7cba8a699426bb308566327bd8946fa1"
+            name: "bootstrap-app-roles"
+            resources:
+              requests:
+                cpu: "50m"
+                memory: "128Mi"
+            securityContext:
+              runAsGroup: 0
+              runAsUser: 0
+            volumeMounts:
+              - mountPath: "/var/lib/scylla"
+                name: "data"
+                readOnly: true
+              - mountPath: "/config/migrations.cql"
+                name: "migrations"
+                readOnly: true
+                subPath: "migrations.cql"
+        restartPolicy: "OnFailure"
+        volumes:
+          - name: "data"
+            persistentVolumeClaim:
+              claimName: "data-scylla-cluster-default-default-default-0"
+          - name: "migrations"
+            secret:
+              secretName: "scylla-cluster-default-migrations"

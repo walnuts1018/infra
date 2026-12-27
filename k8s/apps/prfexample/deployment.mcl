@@ -10,7 +10,7 @@ emit resource "apps/v1/Deployment":
       "app.kubernetes.io/name": "prfexample"
   spec:
     revisionHistoryLimit: 2
-    replicas: 1
+    replicas: 0
     selector:
       matchLabels:
         app: "prfexample"
@@ -37,7 +37,7 @@ emit resource "apps/v1/Deployment":
               - name: "SCYLLA_CLIENT_KEY_PATH"
                 value: "/etc/certs/scylla-db-client/tls.key"
               - name: "SCYLLA_HOST"
-                value: "scylla-cluster-client.databases.svc.cluster.local"
+                value: "scylla-cluster-default-client.databases.svc.cluster.local"
               - name: "SCYLLA_PORT"
                 value: "9142"
               - name: "SCYLLA_USER"
@@ -101,7 +101,7 @@ emit resource "apps/v1/Deployment":
               items:
                 - key: "tls.crt"
                   path: "ca.crt"
-              secretName: "scylla-cluster-local-serving-ca"
+              secretName: "scylla-cluster-default-local-serving-ca"
           - name: "scylla-db-client-cert"
             secret:
               items:
@@ -109,4 +109,4 @@ emit resource "apps/v1/Deployment":
                   path: "tls.crt"
                 - key: "tls.key"
                   path: "tls.key"
-              secretName: "scylla-cluster-local-client-ca"
+              secretName: "scylla-cluster-default-local-client-ca"

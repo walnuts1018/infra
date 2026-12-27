@@ -16,9 +16,9 @@ fn syncSecret(secretName: String, namespace: String, secretStoreName: String) ->
 
 # ScyllaDBのCA証明書をdatabases Namespaceから対象Namespaceへ同期するリソース群を生成する。
 # External SecretsのKubernetes SecretStoreに専用のServiceAccountと最小権限Roleを割り当てることで、対象アプリがdatabases Namespaceの他のSecretへアクセスできないようにしている。
-export fn clientCertSync(namespace: String) -> List<Map<String, Any>>:
-  let servingCA = "scylla-cluster-local-serving-ca"
-  let clientCA = "scylla-cluster-local-client-ca"
+export fn clientCertSync(namespace: String, clusterName: String) -> List<Map<String, Any>>:
+  let servingCA = clusterName + "-local-serving-ca"
+  let clientCA = clusterName + "-local-client-ca"
 
   let serviceAccount = resource "v1/ServiceAccount":
     metadata:

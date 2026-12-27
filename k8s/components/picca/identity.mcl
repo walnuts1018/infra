@@ -1,36 +1,39 @@
-export fn resources(namespace: String) -> List<Map<String, Any>>:
+export fn resources(namespace: String, clusterName: String) -> List<Map<String, Any>>:
+  let clientCA = clusterName + "-local-client-ca"
+  let servingCA = clusterName + "-local-serving-ca"
+
   - resource "v1/ServiceAccount":
     metadata:
       name: namespace
       namespace: namespace
   - resource "external-secrets.io/v1/ExternalSecret":
     metadata:
-      name: "scylla-cluster-local-client-ca"
+      name: clientCA
       namespace: namespace
     spec:
       dataFrom:
         - extract:
-            key: "scylla-cluster-local-client-ca"
+            key: clientCA
       refreshInterval: "1h"
       secretStoreRef:
         kind: "SecretStore"
         name: "scylla-client-cert"
       target:
-        name: "scylla-cluster-local-client-ca"
+        name: clientCA
   - resource "external-secrets.io/v1/ExternalSecret":
     metadata:
-      name: "scylla-cluster-local-serving-ca"
+      name: servingCA
       namespace: namespace
     spec:
       dataFrom:
         - extract:
-            key: "scylla-cluster-local-serving-ca"
+            key: servingCA
       refreshInterval: "1h"
       secretStoreRef:
         kind: "SecretStore"
         name: "scylla-client-cert"
       target:
-        name: "scylla-cluster-local-serving-ca"
+        name: servingCA
   - resource "rbac.authorization.k8s.io/v1/Role":
     metadata:
       name: namespace + "-read-scylla-client-cert"
@@ -39,8 +42,8 @@ export fn resources(namespace: String) -> List<Map<String, Any>>:
       - apiGroups:
           - ""
         resourceNames:
-          - "scylla-cluster-local-client-ca"
-          - "scylla-cluster-local-serving-ca"
+          - clientCA
+          - servingCA
         resources:
           - "secrets"
         verbs:
