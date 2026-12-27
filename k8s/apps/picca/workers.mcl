@@ -43,7 +43,7 @@ let workers: List<Worker> =
   - name: "outbox-worker"
     image: "ghcr.io/walnuts1018/picca/outbox-worker:v0.0.96@sha256:d7f4a9f827ea5000189d0f1ed9b2920bf71b24f64df4b389a471566d8efae2f5"
     resources: small
-    replicas: 0
+    replicas: 1
     connections: "2"
     scylla: true
     extra: []
@@ -78,7 +78,7 @@ let workers: List<Worker> =
   - name: "processing-reconciler"
     image: "ghcr.io/walnuts1018/picca/processing-reconciler:v0.0.96@sha256:9d7a83e7af5bf50909c559098cbdf86eb8d0e39e52d1c54ecd01447163727ba2"
     resources: small
-    replicas: 0
+    replicas: 1
     connections: "2"
     scylla: true
     extra: []
@@ -112,7 +112,7 @@ let workers: List<Worker> =
   - name: "storage-reconciler"
     image: "ghcr.io/walnuts1018/picca/storage-reconciler:v0.0.96@sha256:227178add57152b0b6d266d4cd69a4124d694b2e010cf007504e08b9bf950708"
     resources: small
-    replicas: 0
+    replicas: 1
     connections: "2"
     scylla: true
     extra: []
@@ -313,23 +313,11 @@ emit resource "keda.sh/v1alpha1/TriggerAuthentication":
         key: "KEDA_RABBITMQ_HOST"
         parameter: "host"
 
-emit scale(app.namespace, "download", 2, queue("download", "5")) with:
-  metadata:
-    annotations:
-      "autoscaling.keda.sh/paused": "true"
-      "autoscaling.keda.sh/paused-replicas": "0"
+emit scale(app.namespace, "download", 2, queue("download", "5"))
 
-emit scale(app.namespace, "image-processing", 3, queue("image-processing", "20")) with:
-  metadata:
-    annotations:
-      "autoscaling.keda.sh/paused": "true"
-      "autoscaling.keda.sh/paused-replicas": "0"
+emit scale(app.namespace, "image-processing", 3, queue("image-processing", "20"))
 
-emit scale(app.namespace, "stack-timeline", 4, queue("stack-timeline", "4")) with:
-  metadata:
-    annotations:
-      "autoscaling.keda.sh/paused": "true"
-      "autoscaling.keda.sh/paused-replicas": "0"
+emit scale(app.namespace, "stack-timeline", 4, queue("stack-timeline", "4"))
 
 emit scale(app.namespace, "empty-trash", 2, queue("empty-trash", "1")) with:
   metadata:
@@ -343,23 +331,11 @@ emit scale(
   3,
   queue("library-auto-stack", "20"),
   extra = notifications,
-) with:
-  metadata:
-    annotations:
-      "autoscaling.keda.sh/paused": "true"
-      "autoscaling.keda.sh/paused-replicas": "0"
+)
 
-emit scale(app.namespace, "video-processing", 3, queue("video-processing", "20")) with:
-  metadata:
-    annotations:
-      "autoscaling.keda.sh/paused": "true"
-      "autoscaling.keda.sh/paused-replicas": "0"
+emit scale(app.namespace, "video-processing", 3, queue("video-processing", "20"))
 
-emit scale(app.namespace, "video-transcode", 2, queue("video-transcode", "5")) with:
-  metadata:
-    annotations:
-      "autoscaling.keda.sh/paused": "true"
-      "autoscaling.keda.sh/paused-replicas": "0"
+emit scale(app.namespace, "video-transcode", 2, queue("video-transcode", "5"))
 
 emit scale(app.namespace, "index-commit", 2, queue("ai-result", "20"), cooldown = 300)
 
