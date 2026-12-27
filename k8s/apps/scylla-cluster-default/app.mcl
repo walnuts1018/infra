@@ -46,6 +46,11 @@ let options = fleet.helmOptions(fleet.clusters[cluster]) with:
           podAntiAffinity:
             requiredDuringSchedulingIgnoredDuringExecution:
               - labelSelector:
+                  matchExpressions:
+                    - key: "scylla-operator.scylladb.com/pod-type"
+                      operator: "NotIn"
+                      values:
+                        - "cleanup-job"
                   matchLabels:
                     "scylla/cluster": "scylla-cluster-default"
                 topologyKey: "kubernetes.io/hostname"
