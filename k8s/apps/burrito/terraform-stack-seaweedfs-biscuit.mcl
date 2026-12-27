@@ -108,6 +108,8 @@ emit resource "config.terraform.padok.cloud/v1alpha1/TerraformRepository":
       enabled: true
       version: config.opentofuVersion
     overrideRunnerSpec:
+      command: ["/bin/sh", "-c"]
+      args: ["export TENV_GITHUB_TOKEN=\"$(cat /github-token/token)\"; exec burrito runner start"]
       env:
         - name: "AWS_EC2_METADATA_SERVICE_ENDPOINT"
           value: "http://127.0.0.1:9911"
@@ -131,6 +133,20 @@ emit resource "config.terraform.padok.cloud/v1alpha1/TerraformRepository":
       extraPlanArgs:
         - "-lock-timeout=5m"
       initContainers:
+        - name: "github-app-token"
+          image: "ghcr.io/walnuts1018/infra/actions-runner:v1.0.13@sha256:3d3e23eca72905ec44f353ce847653a13272f26d13865a87ae13ce941cd85e3a"
+          command: ["/bin/sh", "/github-script/token.sh"]
+          resources:
+            limits: { memory: "128Mi" }
+            requests: { cpu: "10m", memory: "32Mi" }
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - { mountPath: "/github-script", name: "github-script", readOnly: true }
+            - { mountPath: "/github-app", name: "github-app", readOnly: true }
+            - { mountPath: "/github-token", name: "github-token" }
         - args:
             - "version=\"$(tofu version | head -n 1 | cut -d \" \" -f 2 | cut -c 2-)\"; mkdir -p \"/runner/bin/OpenTofu/$version\" && cp /usr/local/bin/tofu \"/runner/bin/OpenTofu/$version/tofu\""
           command:
@@ -217,9 +233,13 @@ emit resource "config.terraform.padok.cloud/v1alpha1/TerraformRepository":
             - "ALL"
       serviceAccountName: "terraform-seaweedfs-biscuit"
       volumeMounts:
+        - { mountPath: "/github-token", name: "github-token", readOnly: true }
         - mountPath: "/runner/bin"
           name: "tofu-bin"
       volumes:
+        - { name: "github-token", emptyDir: {} }
+        - { name: "github-script", configMap: { name: "burrito-github-app-token" } }
+        - { name: "github-app", secret: { secretName: "burrito-github-app" } }
         - emptyDir: {}
           name: "tofu-bin"
         - name: "aws-certificate"
