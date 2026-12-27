@@ -21,11 +21,12 @@ result = subprocess.run(
     ["cqlsh", "/var/lib/scylla/cql.m"],
     input=queries,
     text=True,
-    capture_output=True,
+    stdout=subprocess.DEVNULL,
+    stderr=subprocess.DEVNULL,
     check=False,
 )
 if result.returncode != 0:
-    print(result.stderr.replace(password, "<redacted>").replace(escaped_password, "<redacted>"), file=sys.stderr)
+    print(f"cqlsh failed with exit status {result.returncode}", file=sys.stderr)
     raise SystemExit(result.returncode)
 
 print("ScyllaDB admin role is ready")

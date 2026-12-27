@@ -2,6 +2,8 @@ import text "./_scripts/bootstrap-admin.sh" as bootstrapAdmin
 
 emit resource "batch/v1/Job":
   metadata:
+    annotations:
+      "argocd.argoproj.io/sync-options": "Replace=true"
     labels:
       app: "scylla-cluster-default-admin-bootstrap"
       "app.kubernetes.io/name": "scylla-cluster-default-admin-bootstrap"
@@ -35,6 +37,8 @@ emit resource "batch/v1/Job":
                   secretKeyRef:
                     key: "admin_password"
                     name: "scylla-cluster-default-admin"
+              - name: "HOME"
+                value: "/tmp"
             image: "scylladb/scylla:2026.3.2@sha256:27d6871286b28c2e47f5db8d4400735a7cba8a699426bb308566327bd8946fa1"
             name: "bootstrap-admin"
             resources:
