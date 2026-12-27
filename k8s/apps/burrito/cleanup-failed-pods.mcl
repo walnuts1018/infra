@@ -1,6 +1,5 @@
 import "std:list" as lists
 import "std:manifest" as manifest
-import "std:string" as strings
 import "../../components/security.mcl" as security
 import "./stacks.mcl" as config
 
@@ -10,8 +9,6 @@ let saName = "burrito-failed-pod-cleaner"
 let runnerNamespaces =
   for stack in config.stacks:
     "terraform-runner-" + stack.name
-
-let runnerNamespaceArgs = strings.join(runnerNamespaces, " ")
 
 fn cleanerRole(ns: String) -> Map<String, Any>:
   resource "rbac.authorization.k8s.io/v1/Role":
@@ -86,13 +83,18 @@ emit resource "batch/v1/CronJob":
               seccompProfile:
                 type: "RuntimeDefault"
             containers:
-              - name: "cleanup"
+              for ns in runnerNamespaces:
+                name: ns
                 image: "registry.k8s.io/kubectl:v1.38.0@sha256:7e9c684fa950b451d3e0a1a70f58ed5896873280819abdf83987bddbac65e9c5"
                 command:
-                  - "/bin/sh"
-                  - "-ec"
+                  - "kubectl"
                 args:
-                  - "for ns in " + runnerNamespaceArgs + "; do kubectl -n \"$ns\" delete pods --field-selector=status.phase=Failed --ignore-not-found=true; done"
+                  - "-n"
+                  - ns
+                  - "delete"
+                  - "pods"
+                  - "--field-selector=status.phase=Failed"
+                  - "--ignore-not-found=true"
                 resources:
                   limits:
                     memory: "128Mi"

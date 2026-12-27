@@ -1,4 +1,5 @@
 import "./app.mcl" as app
+import "../../components/security.mcl" as security
 
 emit resource "apps/v1/Deployment":
   metadata:
@@ -30,10 +31,14 @@ emit resource "apps/v1/Deployment":
         imagePullSecrets:
           - name: "ghcr-login-secret"
         securityContext:
+          runAsGroup: 65532
+          runAsNonRoot: true
+          runAsUser: 65532
           seccompProfile:
             type: "RuntimeDefault"
         containers:
           - name: "web"
+            securityContext: security.restrictedContainer
             image: "ghcr.io/walnuts1018/horse-web:v0.0.2095@sha256:b28f32f7a15655c241746a5628fd79df9d2b89675fdc688d930a43773fa8ef88"
             imagePullPolicy: "IfNotPresent"
             ports:

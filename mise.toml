@@ -143,18 +143,20 @@ if [ "$site" = kurumi ]; then
   hub get secret berry-ui-issuer -o json | jq -e '{apiVersion:"v1",kind:"ConfigMap",metadata:{name:"berry-argocd-ca",namespace:"argocd"},data:{"ca.crt":(.data["tls.crt"]|@base64d)}}' | apply
 fi
 registration=$(hub get secret "cluster-$site" --ignore-not-found -o name)
+resource_ca=$(hub get secret argocd-agent-resource-ca -o jsonpath='{.data.ca\.crt}')
+test -n "$resource_ca"
 if [ -n "$registration" ]; then
   hub get secret "cluster-$site" "$site-resource-tls" -o json |
-    jq -e --arg site "$site" --arg ca "$ca" '
+    jq -e --arg site "$site" --arg ca "$ca" --arg resource_ca "$resource_ca" '
       (.items[] | select(.metadata.name == ("cluster-"+$site))) as $cluster |
       (.items[] | select(.metadata.name == ($site+"-resource-tls"))) as $tls |
-      select($tls.data["tls.crt"] and $tls.data["tls.key"] and $tls.data["ca.crt"] == $ca) |
+      select($tls.data["tls.crt"] and $tls.data["tls.key"] and $tls.data["ca.crt"] == $resource_ca) |
       ($cluster.data.config | @base64d | fromjson) as $config |
-      select($config.tlsClientConfig.caData == $ca) |
-      {data:{config:($config | .tlsClientConfig.certData=$tls.data["tls.crt"] | .tlsClientConfig.keyData=$tls.data["tls.key"] | tojson | @base64)}}' |
+      select($config.tlsClientConfig.caData == $ca or $config.tlsClientConfig.caData == $resource_ca) |
+      {data:{config:($config | .tlsClientConfig.caData=$resource_ca | .tlsClientConfig.certData=$tls.data["tls.crt"] | .tlsClientConfig.keyData=$tls.data["tls.key"] | tojson | @base64)}}' |
     hub patch secret "cluster-$site" --type=merge --patch-file=/dev/stdin
 else
-  argocd-agentctl agent create "$site" --principal-context berry --principal-namespace argocd --tls-from-secret "$site-resource-tls" --ca-from-secret argocd-agent-ca
+  argocd-agentctl agent create "$site" --principal-context berry --principal-namespace argocd --tls-from-secret "$site-resource-tls" --ca-from-secret argocd-agent-resource-ca
 fi
 # A retry may see fresh Secrets but old processes. Neither Deployment exists at bootstrap.
 for name in argocd-redis argocd-agent-agent; do
