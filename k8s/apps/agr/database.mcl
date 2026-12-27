@@ -24,6 +24,16 @@ emit resource "valkey.io/v1alpha1/ValkeyCluster":
       requests:
         cpu: "10m"
         memory: "32Mi"
+    scheduling:
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    "valkey.io/cluster": "agr-valkey"
+                topologyKey: "kubernetes.io/hostname"
     shards: 1
     replicasPerShard: 2
     probes:
