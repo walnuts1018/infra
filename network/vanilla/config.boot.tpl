@@ -59,6 +59,9 @@ container {
         environment TS_EXTRA_ARGS {
             value "--accept-routes=false"
         }
+        environment TS_DEBUG_FIREWALL_MODE {
+            value "nftables"
+        }
         environment TS_HOSTNAME {
             value "vanilla"
         }
