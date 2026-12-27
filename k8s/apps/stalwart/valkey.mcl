@@ -30,6 +30,16 @@ emit resource "valkey.io/v1alpha1/ValkeyCluster":
         periodSeconds: 10
       startup:
         periodSeconds: 10
+    scheduling:
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    "valkey.io/cluster": "stalwart-valkey"
+                topologyKey: "kubernetes.io/hostname"
 
 emit resource "cilium.io/v2/CiliumClusterwideNetworkPolicy":
   metadata:
