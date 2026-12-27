@@ -23,7 +23,9 @@ emit resource "postgresql.cnpg.io/v1/Cluster":
     annotations:
       "argocd.argoproj.io/sync-options": "Prune=confirm,Delete=confirm"
   spec:
-    affinity: workload.avoidSlowNodeAffinity
+    affinity: workload.avoidSlowNodeAffinity with:
+      podAntiAffinityType: "required"
+      topologyKey: "kubernetes.io/hostname"
     bootstrap:
       initdb:
         database: "app"
@@ -35,6 +37,9 @@ emit resource "postgresql.cnpg.io/v1/Cluster":
       major: 18
       name: "standard"
     instances: 3
+    nodeMaintenanceWindow:
+      inProgress: true
+      reusePVC: false
     managed:
       roles:
         - ensure: "present"
