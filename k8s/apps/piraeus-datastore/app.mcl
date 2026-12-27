@@ -3,6 +3,7 @@ import "std:manifest" as manifest
 import "../../cluster.mcl" as fleet
 import "../../components/storage.mcl" as retention
 import "./storage.mcl" as storage
+import text "./strict-topology.json" as strictTopology
 
 param cluster: String
 
@@ -183,6 +184,13 @@ emit resource "piraeus.io/v1/LinstorCluster":
     apiTLS:
       certManager: storage.issuer("api")
     internalTLS: internalTLS
+    patches:
+      - target:
+          group: "apps"
+          version: "v1"
+          kind: "Deployment"
+          name: "linstor-csi-controller"
+        patch: strictTopology
 
 emit localClass("ssd", ["cake", "hotate", "lemon"])
 
