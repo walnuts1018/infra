@@ -68,6 +68,9 @@ container {
         environment TS_STATE_DIR {
             value "/var/lib/tailscale"
         }
+        environment TS_USERSPACE {
+            value "false"
+        }
         memory "256"
         name-server "1.1.1.1"
         name-server "8.8.8.8"
