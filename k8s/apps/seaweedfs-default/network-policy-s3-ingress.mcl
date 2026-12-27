@@ -144,8 +144,12 @@ emit resource "networking.k8s.io/v1/NetworkPolicy":
               matchLabels:
                 "kubernetes.io/metadata.name": "seaweedfs"
             podSelector:
-              matchLabels:
-                "app.kubernetes.io/name": "seaweedfs-default-backup"
+              matchExpressions:
+                - key: "app.kubernetes.io/name"
+                  operator: "In"
+                  values:
+                    - "seaweedfs-default-backup"
+                    - "seaweedfs-default-restore"
           - namespaceSelector:
               matchLabels:
                 "kubernetes.io/metadata.name": "tempo"
