@@ -13,8 +13,9 @@ export let namespaces: Map<String, security.NamespacePolicy> =
     podSecurity: "privileged"
   agones:
     podSecurity: "privileged"
+  # valkey-operator 0.10.1のValkeyCluster CRDはserver-init initContainerへcapabilities.drop=["ALL"]を設定できないため、restrictedではPod再作成が拒否される。baselineへ緩和する。
   agr:
-    podSecurity: "restricted"
+    podSecurity: "baseline"
     labels:
       "walnuts.dev/ghcr-login-secret": "true"
   akvorado:
