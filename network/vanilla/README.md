@@ -5,7 +5,7 @@ sudo install -d -m 700 /config/tailscale
 add container image docker.io/tailscale/tailscale:v1.106.6@sha256:320b8f8a9adcec597b44350b2e7eac78a7d0736b58853c49b9ec1d0da2c4a68b
 ```
 
-Tailscaleの初回認証後、管理コンソールで`192.168.4.1/32`のSubnet Routeを承認し、端末からVyOSのSSHだけを許可するACLを設定します。初回認証はVyOS上で`sudo podman exec -it tailscale tailscale up --hostname=vanilla --advertise-routes=192.168.4.1/32 --accept-routes=false --accept-dns=false`を実行します。
+Tailscaleの初回認証後、管理コンソールで`192.168.4.1/32`のSubnet Routeを承認します。Tailnet内の端末間通信はTailscale policyで制限せず、サブネットへの通信はVyOSのfirewallで制御します。初回認証はVyOS上で`sudo podman exec -it tailscale tailscale up --hostname=vanilla --advertise-routes=192.168.4.1/32 --accept-routes=false --accept-dns=false`を実行します。
 
 ```sh
 mise run network:render
