@@ -49,10 +49,10 @@ resource "cloudflare_dns_record" "amazonses_dkim_walnuts_dev" {
   proxied = false
 }
 
-# `mail.walnuts.dev` is reserved for SES's envelope sender and must not receive mail.
+# `bounce.walnuts.dev` is reserved for SES's envelope sender so `mail.walnuts.dev` can serve the WebUI.
 resource "cloudflare_dns_record" "amazonses_mail_from_mx_walnuts_dev" {
   zone_id  = data.cloudflare_zone.walnuts_dev.id
-  name     = "mail.walnuts.dev"
+  name     = "bounce.walnuts.dev"
   content  = "feedback-smtp.ap-northeast-1.amazonses.com"
   type     = "MX"
   priority = 10
@@ -62,7 +62,7 @@ resource "cloudflare_dns_record" "amazonses_mail_from_mx_walnuts_dev" {
 
 resource "cloudflare_dns_record" "spf_mail_walnuts_dev" {
   zone_id = data.cloudflare_zone.walnuts_dev.id
-  name    = "mail.walnuts.dev"
+  name    = "bounce.walnuts.dev"
   content = "v=spf1 include:amazonses.com -all"
   type    = "TXT"
   ttl     = 600

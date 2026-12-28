@@ -22,7 +22,7 @@ resource "aws_ses_domain_identity_verification" "verification_walnuts_dev" {
 
 resource "aws_ses_domain_mail_from" "walnuts_dev" {
   domain           = aws_ses_domain_identity.walnuts_dev.domain
-  mail_from_domain = "mail.${aws_ses_domain_identity.walnuts_dev.domain}"
+  mail_from_domain = "bounce.${aws_ses_domain_identity.walnuts_dev.domain}"
 
   depends_on = [cloudflare_dns_record.amazonses_mail_from_mx_walnuts_dev]
 
