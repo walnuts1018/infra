@@ -64,6 +64,22 @@ emit resource "apps/v1/Deployment":
           "app.kubernetes.io/name": "postfix"
       spec:
         automountServiceAccountToken: false
+        securityContext:
+          seccompProfile:
+            type: "RuntimeDefault"
+        initContainers:
+          - name: "initialize-spool"
+            image: "docker.io/boky/postfix:v4.3.0"
+            command:
+              - "/bin/sh"
+              - "-ec"
+            args:
+              - "postfix check && chown -R postfix:postfix /var/spool/postfix /var/lib/postfix && chown root:root /var/spool/postfix && chown root:postdrop /var/spool/postfix/public /var/spool/postfix/maildrop && chmod 0710 /var/spool/postfix/public && chmod 0730 /var/spool/postfix/maildrop"
+            volumeMounts:
+              - name: "spool"
+                mountPath: "/var/spool/postfix"
+              - name: "data"
+                mountPath: "/var/lib/postfix"
         containers:
           - name: "postfix"
             image: "docker.io/boky/postfix:v4.3.0"
@@ -87,6 +103,11 @@ emit resource "apps/v1/Deployment":
               tcpSocket:
                 port: "relay"
               initialDelaySeconds: 5
+            startupProbe:
+              tcpSocket:
+                port: "relay"
+              periodSeconds: 5
+              failureThreshold: 24
             volumeMounts:
               - name: "config"
                 mountPath: "/etc/postfix/main.cf"

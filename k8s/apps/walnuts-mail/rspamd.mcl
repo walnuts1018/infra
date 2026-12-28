@@ -23,23 +23,19 @@ emit resource "apps/v1/Deployment":
         automountServiceAccountToken: false
         securityContext:
           runAsNonRoot: true
-          runAsUser: 100
-          runAsGroup: 101
-          fsGroup: 101
+          runAsUser: 11333
+          runAsGroup: 11333
+          fsGroup: 11333
           seccompProfile:
             type: "RuntimeDefault"
         containers:
           - name: "rspamd"
-            image: "docker.io/rspamd/rspamd:3.11.1"
+            image: "docker.io/rspamd/rspamd:3.11.1@sha256:116c2e05bb03073f5ff3b41f407fb5f9ac13ae726e8f8d0cd56231e97d49d7b7"
             securityContext: security.restrictedContainer
             command:
               - "rspamd"
             args:
               - "-f"
-              - "-u"
-              - "_rspamd"
-              - "-g"
-              - "_rspamd"
             ports:
               - name: "milter"
                 containerPort: 11332

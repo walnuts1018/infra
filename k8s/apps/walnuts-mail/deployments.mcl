@@ -79,7 +79,13 @@ emit resource "apps/v1/Deployment":
             envFrom:
               - secretRef:
                   name: "walnuts-mail-backend"
+              - secretRef:
+                  name: "walnuts-mail-user-credentials"
             env:
+              - name: "RABBITMQ_HOST"
+                value: "default.rabbitmq.svc.cluster.local:5672"
+              - name: "RABBITMQ_VHOST"
+                value: "walnuts-mail"
               - name: "AWS_WEB_IDENTITY_TOKEN_FILE"
                 value: "/var/run/secrets/sts.seaweedfs.com/serviceaccount/token"
               - name: "AWS_ENDPOINT_URL_STS"
@@ -244,7 +250,13 @@ emit resource "apps/v1/Deployment":
             envFrom:
               - secretRef:
                   name: "walnuts-mail-backend"
+              - secretRef:
+                  name: "walnuts-mail-user-credentials"
             env:
+              - name: "RABBITMQ_HOST"
+                value: "default.rabbitmq.svc.cluster.local:5672"
+              - name: "RABBITMQ_VHOST"
+                value: "walnuts-mail"
               - name: "AWS_WEB_IDENTITY_TOKEN_FILE"
                 value: "/var/run/secrets/sts.seaweedfs.com/serviceaccount/token"
               - name: "AWS_ENDPOINT_URL_STS"

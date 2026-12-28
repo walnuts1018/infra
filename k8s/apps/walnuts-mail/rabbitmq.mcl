@@ -1,36 +1,13 @@
 import "./app.mcl" as app
 
-emit resource "external-secrets.io/v1/ExternalSecret":
-  metadata:
-    name: "walnuts-mail-rabbitmq-user-credentials"
-    namespace: app.namespace
-    annotations:
-      "argocd.argoproj.io/sync-wave": "-2"
-  spec:
-    refreshInterval: "5m"
-    secretStoreRef:
-      kind: "ClusterSecretStore"
-      name: "onepassword"
-    target:
-      name: "walnuts-mail-rabbitmq-user-credentials"
-      template:
-        engineVersion: "v2"
-        type: "Opaque"
-        data:
-          username: "walnuts-mail"
-          password: "{{ .rabbitmq_password }}"
-    data:
-      - secretKey: "rabbitmq_password"
-        remoteRef:
-          key: "terraform-walnuts-mail"
-          property: "rabbitmq-password"
-
 emit resource "rabbitmq.com/v1beta1/Vhost":
   metadata:
     name: "mail"
     namespace: app.namespace
+    annotations:
+      "argocd.argoproj.io/sync-wave": "-2"
   spec:
-    name: "mail"
+    name: "walnuts-mail"
     rabbitmqClusterReference:
       name: "default"
       namespace: "rabbitmq"
@@ -39,9 +16,9 @@ emit resource "rabbitmq.com/v1beta1/User":
   metadata:
     name: "walnuts-mail"
     namespace: app.namespace
+    annotations:
+      "argocd.argoproj.io/sync-wave": "-1"
   spec:
-    importCredentialsSecret:
-      name: "walnuts-mail-rabbitmq-user-credentials"
     rabbitmqClusterReference:
       name: "default"
       namespace: "rabbitmq"
@@ -54,12 +31,12 @@ emit resource "rabbitmq.com/v1beta1/Permission":
     namespace: app.namespace
   spec:
     permissions:
-      configure: ".*"
-      read: ".*"
-      write: ".*"
+      configure: "^mail[.]"
+      read: "^mail[.]"
+      write: "^mail[.]"
     rabbitmqClusterReference:
       name: "default"
       namespace: "rabbitmq"
     userReference:
       name: "walnuts-mail"
-    vhost: "mail"
+    vhost: "walnuts-mail"

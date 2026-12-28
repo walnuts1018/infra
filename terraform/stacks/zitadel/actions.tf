@@ -43,6 +43,26 @@ function flatMinioRoles(ctx, api) {
   allowed_to_fail = true
 }
 
+resource "zitadel_action" "walnuts_mail_allowed_from" {
+  org_id          = zitadel_org.ZITADEL.id
+  name            = "walnutsMailAllowedFrom"
+  timeout         = "10s"
+  allowed_to_fail = true
+  script          = <<-EOT
+function walnutsMailAllowedFrom(ctx, api) {
+  const result = ctx.v1.user.getMetadata();
+  if (result == undefined || result.metadata == undefined) {
+    return;
+  }
+  result.metadata.forEach((entry) => {
+    if (entry.key === "mail_allowed_from" && typeof entry.value === "string") {
+      api.v1.claims.setClaim("mail_allowed_from", entry.value);
+    }
+  });
+}
+  EOT
+}
+
 resource "zitadel_trigger_actions" "pre_userinfo_creation" {
   org_id       = zitadel_org.ZITADEL.id
   flow_type    = "FLOW_TYPE_CUSTOMISE_TOKEN"
@@ -51,6 +71,7 @@ resource "zitadel_trigger_actions" "pre_userinfo_creation" {
     zitadel_action.flat_roles.id,
     zitadel_action.flat_minio_roles.id,
     zitadel_action.pomerium_subject.id,
+    zitadel_action.walnuts_mail_allowed_from.id,
   ]
 }
 
@@ -61,5 +82,6 @@ resource "zitadel_trigger_actions" "pre_access_token_creation" {
   action_ids = [
     zitadel_action.flat_roles.id,
     zitadel_action.flat_minio_roles.id,
+    zitadel_action.walnuts_mail_allowed_from.id,
   ]
 }

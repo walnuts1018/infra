@@ -1,83 +1,42 @@
-import "../../components/security.mcl" as security
 import "./app.mcl" as app
 
-emit resource "apps/v1/Deployment":
+emit resource "valkey.io/v1alpha1/ValkeyCluster":
   metadata:
     name: "valkey"
     namespace: app.namespace
+    annotations:
+      "argocd.argoproj.io/sync-options": "SkipDryRunOnMissingResource=true"
     labels:
       app: "valkey"
       "app.kubernetes.io/name": "valkey"
   spec:
-    revisionHistoryLimit: 2
-    replicas: 1
-    selector:
-      matchLabels:
-        app: "valkey"
-    template:
-      metadata:
-        labels:
-          app: "valkey"
-          "app.kubernetes.io/name": "valkey"
-      spec:
-        automountServiceAccountToken: false
-        securityContext:
-          runAsNonRoot: true
-          runAsUser: 999
-          runAsGroup: 1000
-          fsGroup: 1000
-          seccompProfile:
-            type: "RuntimeDefault"
-        containers:
-          - name: "valkey"
-            image: "docker.io/valkey/valkey:8.1-alpine"
-            securityContext: security.restrictedContainer
-            args:
-              - "valkey-server"
-              - "--save"
-              - ""
-              - "--appendonly"
-              - "no"
-              - "--maxmemory"
-              - "128mb"
-              - "--maxmemory-policy"
-              - "allkeys-lru"
-            ports:
-              - name: "redis"
-                containerPort: 6379
-                protocol: "TCP"
-            livenessProbe:
-              tcpSocket:
-                port: "redis"
-            readinessProbe:
-              tcpSocket:
-                port: "redis"
-            volumeMounts:
-              - name: "data"
-                mountPath: "/data"
-            resources:
-              requests:
-                cpu: "10m"
-                memory: "32Mi"
-              limits:
-                cpu: "200m"
-                memory: "192Mi"
-        volumes:
-          - name: "data"
-            emptyDir: {}
-
-emit resource "v1/Service":
-  metadata:
-    name: "valkey"
-    namespace: app.namespace
-    labels:
-      app: "valkey"
-  spec:
-    type: "ClusterIP"
-    selector:
-      app: "valkey"
-    ports:
-      - name: "redis"
-        port: 6379
-        targetPort: "redis"
-        protocol: "TCP"
+    acl:
+      users:
+        - name: "default"
+          password:
+            type: "Any"
+          permissions: "+@all ~* &*"
+    replicasPerShard: 0
+    probes:
+      liveness:
+        periodSeconds: 15
+      readiness:
+        periodSeconds: 10
+      startup:
+        periodSeconds: 10
+    resources:
+      limits:
+        cpu: "250m"
+        memory: "128Mi"
+      requests:
+        cpu: "5m"
+        memory: "16Mi"
+    shards: 1
+    scheduling:
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: "storage.walnuts.dev/slow"
+                    operator: "DoesNotExist"

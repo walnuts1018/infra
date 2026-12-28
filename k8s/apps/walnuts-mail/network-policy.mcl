@@ -28,3 +28,70 @@ emit resource "networking.k8s.io/v1/NetworkPolicy":
         ports:
           - protocol: "TCP"
             port: 587
+
+emit resource "networking.k8s.io/v1/NetworkPolicy":
+  metadata:
+    name: "walnuts-mail-postfix"
+    namespace: app.namespace
+  spec:
+    podSelector:
+      matchLabels:
+        app: "postfix"
+    policyTypes:
+      - "Ingress"
+    ingress:
+      - from:
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "envoy-gateway-system"
+        ports:
+          - protocol: "TCP"
+            port: 2525
+      - from:
+          - podSelector:
+              matchLabels:
+                app: "walnuts-mail-worker"
+        ports:
+          - protocol: "TCP"
+            port: 10025
+
+emit resource "networking.k8s.io/v1/NetworkPolicy":
+  metadata:
+    name: "walnuts-mail-rspamd"
+    namespace: app.namespace
+  spec:
+    podSelector:
+      matchLabels:
+        app: "rspamd"
+    policyTypes:
+      - "Ingress"
+    ingress:
+      - from:
+          - podSelector:
+              matchLabels:
+                app: "postfix"
+        ports:
+          - protocol: "TCP"
+            port: 11332
+
+emit resource "networking.k8s.io/v1/NetworkPolicy":
+  metadata:
+    name: "walnuts-mail-valkey"
+    namespace: app.namespace
+  spec:
+    podSelector:
+      matchLabels:
+        "valkey.io/cluster": "valkey"
+    policyTypes:
+      - "Ingress"
+    ingress:
+      - from:
+          - podSelector:
+              matchLabels:
+                app: "walnuts-mail-api"
+          - podSelector:
+              matchLabels:
+                app: "walnuts-mail-ingress"
+        ports:
+          - protocol: "TCP"
+            port: 6379
