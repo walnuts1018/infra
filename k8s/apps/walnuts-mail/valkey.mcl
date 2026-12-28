@@ -1,0 +1,83 @@
+import "../../components/security.mcl" as security
+import "./app.mcl" as app
+
+emit resource "apps/v1/Deployment":
+  metadata:
+    name: "valkey"
+    namespace: app.namespace
+    labels:
+      app: "valkey"
+      "app.kubernetes.io/name": "valkey"
+  spec:
+    revisionHistoryLimit: 2
+    replicas: 1
+    selector:
+      matchLabels:
+        app: "valkey"
+    template:
+      metadata:
+        labels:
+          app: "valkey"
+          "app.kubernetes.io/name": "valkey"
+      spec:
+        automountServiceAccountToken: false
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 999
+          runAsGroup: 1000
+          fsGroup: 1000
+          seccompProfile:
+            type: "RuntimeDefault"
+        containers:
+          - name: "valkey"
+            image: "docker.io/valkey/valkey:8.1-alpine"
+            securityContext: security.restrictedContainer
+            args:
+              - "valkey-server"
+              - "--save"
+              - ""
+              - "--appendonly"
+              - "no"
+              - "--maxmemory"
+              - "128mb"
+              - "--maxmemory-policy"
+              - "allkeys-lru"
+            ports:
+              - name: "redis"
+                containerPort: 6379
+                protocol: "TCP"
+            livenessProbe:
+              tcpSocket:
+                port: "redis"
+            readinessProbe:
+              tcpSocket:
+                port: "redis"
+            volumeMounts:
+              - name: "data"
+                mountPath: "/data"
+            resources:
+              requests:
+                cpu: "10m"
+                memory: "32Mi"
+              limits:
+                cpu: "200m"
+                memory: "192Mi"
+        volumes:
+          - name: "data"
+            emptyDir: {}
+
+emit resource "v1/Service":
+  metadata:
+    name: "valkey"
+    namespace: app.namespace
+    labels:
+      app: "valkey"
+  spec:
+    type: "ClusterIP"
+    selector:
+      app: "valkey"
+    ports:
+      - name: "redis"
+        port: 6379
+        targetPort: "redis"
+        protocol: "TCP"
