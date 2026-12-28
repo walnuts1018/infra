@@ -17,14 +17,12 @@ emit resource "seaweed.seaweedfs.com/v1/Seaweed":
                   - key: "storage.walnuts.dev/slow"
                     operator: "DoesNotExist"
         podAntiAffinity:
-          preferredDuringSchedulingIgnoredDuringExecution:
-            - podAffinityTerm:
-                labelSelector:
-                  matchLabels:
-                    "app.kubernetes.io/component": "filer"
-                    "app.kubernetes.io/instance": "seaweedfs-default"
-                topologyKey: "kubernetes.io/hostname"
-              weight: 100
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels:
+                  "app.kubernetes.io/component": "filer"
+                  "app.kubernetes.io/instance": "seaweedfs-default"
+              topologyKey: "kubernetes.io/hostname"
       config: ""
       extraArgs:
         - "-disk=ssd"
@@ -68,14 +66,12 @@ emit resource "seaweed.seaweedfs.com/v1/Seaweed":
                   - key: "storage.walnuts.dev/slow"
                     operator: "DoesNotExist"
         podAntiAffinity:
-          preferredDuringSchedulingIgnoredDuringExecution:
-            - podAffinityTerm:
-                labelSelector:
-                  matchLabels:
-                    "app.kubernetes.io/component": "master"
-                    "app.kubernetes.io/instance": "seaweedfs-default"
-                topologyKey: "kubernetes.io/hostname"
-              weight: 100
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels:
+                  "app.kubernetes.io/component": "master"
+                  "app.kubernetes.io/instance": "seaweedfs-default"
+              topologyKey: "kubernetes.io/hostname"
       defaultReplication: "001"
       env:
         - name: "WEED_MASTER_VOLUME_GROWTH_COPY_1"
@@ -103,14 +99,12 @@ emit resource "seaweed.seaweedfs.com/v1/Seaweed":
                   - key: "storage.walnuts.dev/slow"
                     operator: "DoesNotExist"
         podAntiAffinity:
-          preferredDuringSchedulingIgnoredDuringExecution:
-            - podAffinityTerm:
-                labelSelector:
-                  matchLabels:
-                    "app.kubernetes.io/component": "s3"
-                    "app.kubernetes.io/instance": "seaweedfs-default"
-                topologyKey: "kubernetes.io/hostname"
-              weight: 100
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels:
+                  "app.kubernetes.io/component": "s3"
+                  "app.kubernetes.io/instance": "seaweedfs-default"
+              topologyKey: "kubernetes.io/hostname"
       domainName: "seaweedfs.local.walnuts.dev"
       extraArgs:
         - "-iam.config=/etc/seaweedfs/iam.json"

@@ -20,16 +20,14 @@ emit resource "apps/v1/Deployment":
       spec:
         affinity:
           podAntiAffinity:
-            preferredDuringSchedulingIgnoredDuringExecution:
-              - podAffinityTerm:
-                  labelSelector:
-                    matchExpressions:
-                      - key: "app"
-                        operator: "In"
-                        values:
-                          - "coredns"
-                  topologyKey: "kubernetes.io/hostname"
-                weight: 100
+            requiredDuringSchedulingIgnoredDuringExecution:
+              - labelSelector:
+                  matchExpressions:
+                    - key: "app"
+                      operator: "In"
+                      values:
+                        - "coredns"
+                topologyKey: "kubernetes.io/hostname"
         securityContext:
           seccompProfile:
             type: "RuntimeDefault"
