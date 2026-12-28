@@ -25,6 +25,9 @@ emit resource "networking.k8s.io/v1/NetworkPolicy":
           - namespaceSelector:
               matchLabels:
                 "kubernetes.io/metadata.name": "zitadel"
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "envoy-gateway-system"
         ports:
           - protocol: "TCP"
             port: 587
@@ -81,7 +84,7 @@ emit resource "networking.k8s.io/v1/NetworkPolicy":
   spec:
     podSelector:
       matchLabels:
-        "valkey.io/cluster": "valkey"
+        "valkey.io/cluster": "walnuts-mail-valkey"
     policyTypes:
       - "Ingress"
     ingress:
@@ -92,6 +95,17 @@ emit resource "networking.k8s.io/v1/NetworkPolicy":
           - podSelector:
               matchLabels:
                 app: "walnuts-mail-ingress"
+        ports:
+          - protocol: "TCP"
+            port: 6379
+      - from:
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "valkey-operator-system"
+            podSelector:
+              matchLabels:
+                "app.kubernetes.io/instance": "valkey-operator"
+                "app.kubernetes.io/name": "valkey-operator"
         ports:
           - protocol: "TCP"
             port: 6379

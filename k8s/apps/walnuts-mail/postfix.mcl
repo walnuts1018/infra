@@ -74,8 +74,16 @@ emit resource "apps/v1/Deployment":
               - "/bin/sh"
               - "-ec"
             args:
-              - "postfix check && chown -R postfix:postfix /var/spool/postfix /var/lib/postfix && chown root:root /var/spool/postfix && chown root:postdrop /var/spool/postfix/public /var/spool/postfix/maildrop && chmod 0710 /var/spool/postfix/public && chmod 0730 /var/spool/postfix/maildrop"
+              - "postfix -c /etc/postfix check && chown -R postfix:postfix /var/spool/postfix /var/lib/postfix && chown root:root /var/spool/postfix && chown root:postdrop /var/spool/postfix/public /var/spool/postfix/maildrop && chmod 0710 /var/spool/postfix/public && chmod 0730 /var/spool/postfix/maildrop"
             volumeMounts:
+              - name: "config"
+                mountPath: "/etc/postfix/main.cf"
+                subPath: "main.cf"
+                readOnly: true
+              - name: "config"
+                mountPath: "/etc/postfix/master.cf"
+                subPath: "master.cf"
+                readOnly: true
               - name: "spool"
                 mountPath: "/var/spool/postfix"
               - name: "data"
@@ -185,3 +193,20 @@ emit resource "gateway.networking.k8s.io/v1alpha2/TCPRoute":
           - kind: "Service"
             name: "postfix"
             port: 25
+
+emit resource "gateway.networking.k8s.io/v1alpha2/TCPRoute":
+  metadata:
+    name: "walnuts-mail-submission"
+    namespace: app.namespace
+    labels:
+      app: "walnuts-mail-ingress"
+  spec:
+    parentRefs:
+      - name: "envoy-gateway"
+        namespace: "envoy-gateway-system"
+        sectionName: "submission"
+    rules:
+      - backendRefs:
+          - kind: "Service"
+            name: "walnuts-mail-ingress"
+            port: 587

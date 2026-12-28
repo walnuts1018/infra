@@ -79,9 +79,17 @@ emit resource "apps/v1/Deployment":
             envFrom:
               - secretRef:
                   name: "walnuts-mail-backend"
-              - secretRef:
-                  name: "walnuts-mail-user-credentials"
             env:
+              - name: "RABBITMQ_USERNAME"
+                valueFrom:
+                  secretKeyRef:
+                    name: "walnuts-mail-user-credentials"
+                    key: "username"
+              - name: "RABBITMQ_PASSWORD"
+                valueFrom:
+                  secretKeyRef:
+                    name: "walnuts-mail-user-credentials"
+                    key: "password"
               - name: "RABBITMQ_HOST"
                 value: "default.rabbitmq.svc.cluster.local:5672"
               - name: "RABBITMQ_VHOST"
@@ -178,6 +186,10 @@ emit resource "apps/v1/Deployment":
               - secretRef:
                   name: "walnuts-mail-ingress"
             env:
+              - name: "INGRESS_TLS_CERT_FILE"
+                value: "/var/run/walnuts-mail-tls/tls.crt"
+              - name: "INGRESS_TLS_KEY_FILE"
+                value: "/var/run/walnuts-mail-tls/tls.key"
               - name: "AWS_WEB_IDENTITY_TOKEN_FILE"
                 value: "/var/run/secrets/sts.seaweedfs.com/serviceaccount/token"
               - name: "AWS_ENDPOINT_URL_STS"
@@ -194,7 +206,13 @@ emit resource "apps/v1/Deployment":
                 value: "walnuts-mail-blobs"
               - name: "OTEL_EXPORTER_OTLP_ENDPOINT"
                 value: "http://default-collector.opentelemetry-collector.svc.cluster.local:4318"
-            volumeMounts: stsVolumeMount
+            volumeMounts:
+              - name: "seaweedfs-sts-token"
+                mountPath: "/var/run/secrets/sts.seaweedfs.com/serviceaccount"
+                readOnly: true
+              - name: "submission-tls"
+                mountPath: "/var/run/walnuts-mail-tls"
+                readOnly: true
             livenessProbe:
               tcpSocket:
                 port: "lmtp"
@@ -208,7 +226,17 @@ emit resource "apps/v1/Deployment":
               limits:
                 cpu: "500m"
                 memory: "256Mi"
-        volumes: stsVolume
+        volumes:
+          - name: "seaweedfs-sts-token"
+            projected:
+              sources:
+                - serviceAccountToken:
+                    audience: "sts.seaweedfs.com"
+                    expirationSeconds: 86400
+                    path: "token"
+          - name: "submission-tls"
+            secret:
+              secretName: "postfix-tls"
 
 emit resource "apps/v1/Deployment":
   metadata:
@@ -250,9 +278,17 @@ emit resource "apps/v1/Deployment":
             envFrom:
               - secretRef:
                   name: "walnuts-mail-backend"
-              - secretRef:
-                  name: "walnuts-mail-user-credentials"
             env:
+              - name: "RABBITMQ_USERNAME"
+                valueFrom:
+                  secretKeyRef:
+                    name: "walnuts-mail-user-credentials"
+                    key: "username"
+              - name: "RABBITMQ_PASSWORD"
+                valueFrom:
+                  secretKeyRef:
+                    name: "walnuts-mail-user-credentials"
+                    key: "password"
               - name: "RABBITMQ_HOST"
                 value: "default.rabbitmq.svc.cluster.local:5672"
               - name: "RABBITMQ_VHOST"
