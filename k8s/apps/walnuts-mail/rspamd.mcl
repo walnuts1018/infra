@@ -1,0 +1,100 @@
+import "../../components/security.mcl" as security
+import "./app.mcl" as app
+
+emit resource "apps/v1/Deployment":
+  metadata:
+    name: "rspamd"
+    namespace: app.namespace
+    labels:
+      app: "rspamd"
+      "app.kubernetes.io/name": "rspamd"
+  spec:
+    revisionHistoryLimit: 2
+    replicas: 1
+    selector:
+      matchLabels:
+        app: "rspamd"
+    template:
+      metadata:
+        labels:
+          app: "rspamd"
+          "app.kubernetes.io/name": "rspamd"
+      spec:
+        automountServiceAccountToken: false
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 100
+          runAsGroup: 101
+          fsGroup: 101
+          seccompProfile:
+            type: "RuntimeDefault"
+        containers:
+          - name: "rspamd"
+            image: "docker.io/rspamd/rspamd:3.11.1"
+            securityContext: security.restrictedContainer
+            args:
+              - "-f"
+              - "-u"
+              - "_rspamd"
+              - "-g"
+              - "_rspamd"
+            ports:
+              - name: "milter"
+                containerPort: 11332
+                protocol: "TCP"
+            livenessProbe:
+              tcpSocket:
+                port: "milter"
+              initialDelaySeconds: 10
+            readinessProbe:
+              tcpSocket:
+                port: "milter"
+              initialDelaySeconds: 5
+            volumeMounts:
+              - name: "config"
+                mountPath: "/etc/rspamd/local.d/worker-proxy.inc"
+                subPath: "worker-proxy.inc"
+                readOnly: true
+              - name: "config"
+                mountPath: "/etc/rspamd/local.d/milter_headers.conf"
+                subPath: "milter_headers.conf"
+                readOnly: true
+              - name: "var-lib"
+                mountPath: "/var/lib/rspamd"
+              - name: "run"
+                mountPath: "/run/rspamd"
+              - name: "tmp"
+                mountPath: "/tmp"
+            resources:
+              requests:
+                cpu: "20m"
+                memory: "128Mi"
+              limits:
+                cpu: "500m"
+                memory: "512Mi"
+        volumes:
+          - name: "config"
+            configMap:
+              name: "walnuts-mail-postfix"
+          - name: "var-lib"
+            emptyDir: {}
+          - name: "run"
+            emptyDir: {}
+          - name: "tmp"
+            emptyDir: {}
+
+emit resource "v1/Service":
+  metadata:
+    name: "rspamd"
+    namespace: app.namespace
+    labels:
+      app: "rspamd"
+  spec:
+    type: "ClusterIP"
+    selector:
+      app: "rspamd"
+    ports:
+      - name: "milter"
+        port: 11332
+        targetPort: "milter"
+        protocol: "TCP"

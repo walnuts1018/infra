@@ -1,0 +1,175 @@
+import "../../components/security.mcl" as security
+import "./app.mcl" as app
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "walnuts-mail-ses"
+    namespace: app.namespace
+    annotations:
+      "argocd.argoproj.io/sync-wave": "-2"
+  spec:
+    refreshInterval: "5m"
+    secretStoreRef:
+      kind: "ClusterSecretStore"
+      name: "onepassword"
+    target:
+      name: "walnuts-mail-ses"
+      template:
+        engineVersion: "v2"
+        type: "Opaque"
+        data:
+          ses_sasl_passwd: "[email-smtp.ap-northeast-1.amazonaws.com]:587 {{ .smtp_username }}:{{ .smtp_password }}\n"
+    data:
+      - secretKey: "smtp_username"
+        remoteRef:
+          key: "terraform-ses"
+          property: "smtp-username"
+      - secretKey: "smtp_password"
+        remoteRef:
+          key: "terraform-ses"
+          property: "smtp-password"
+
+emit resource "cert-manager.io/v1/Certificate":
+  metadata:
+    name: "postfix-tls"
+    namespace: app.namespace
+  spec:
+    commonName: "mx.walnuts.dev"
+    dnsNames:
+      - "mx.walnuts.dev"
+    issuerRef:
+      group: "cert-manager.io"
+      kind: "ClusterIssuer"
+      name: "letsencrypt-prod"
+    secretName: "postfix-tls"
+
+emit resource "apps/v1/Deployment":
+  metadata:
+    name: "postfix"
+    namespace: app.namespace
+    labels:
+      app: "postfix"
+      "app.kubernetes.io/name": "postfix"
+    annotations:
+      "reloader.stakater.com/auto": "true"
+  spec:
+    revisionHistoryLimit: 2
+    replicas: 1
+    selector:
+      matchLabels:
+        app: "postfix"
+    template:
+      metadata:
+        labels:
+          app: "postfix"
+          "app.kubernetes.io/name": "postfix"
+      spec:
+        automountServiceAccountToken: false
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 100
+          runAsGroup: 101
+          fsGroup: 101
+          seccompProfile:
+            type: "RuntimeDefault"
+        containers:
+          - name: "postfix"
+            image: "ghcr.io/bokysan/docker-postfix:v4.3.0"
+            securityContext: security.restrictedContainer
+            command:
+              - "postfix"
+              - "-c"
+              - "/etc/postfix"
+              - "start-fg"
+            ports:
+              - name: "smtp"
+                containerPort: 2525
+                protocol: "TCP"
+              - name: "relay"
+                containerPort: 10025
+                protocol: "TCP"
+            livenessProbe:
+              tcpSocket:
+                port: "relay"
+              initialDelaySeconds: 10
+            readinessProbe:
+              tcpSocket:
+                port: "relay"
+              initialDelaySeconds: 5
+            volumeMounts:
+              - name: "config"
+                mountPath: "/etc/postfix/main.cf"
+                subPath: "main.cf"
+                readOnly: true
+              - name: "config"
+                mountPath: "/etc/postfix/master.cf"
+                subPath: "master.cf"
+                readOnly: true
+              - name: "ses"
+                mountPath: "/etc/postfix/secrets"
+                readOnly: true
+              - name: "tls"
+                mountPath: "/etc/postfix/tls"
+                readOnly: true
+              - name: "spool"
+                mountPath: "/var/spool/postfix"
+              - name: "data"
+                mountPath: "/var/lib/postfix"
+            resources:
+              requests:
+                cpu: "20m"
+                memory: "64Mi"
+              limits:
+                cpu: "500m"
+                memory: "256Mi"
+        volumes:
+          - name: "config"
+            configMap:
+              name: "walnuts-mail-postfix"
+          - name: "ses"
+            secret:
+              secretName: "walnuts-mail-ses"
+          - name: "tls"
+            secret:
+              secretName: "postfix-tls"
+          - name: "spool"
+            emptyDir: {}
+          - name: "data"
+            emptyDir: {}
+
+emit resource "v1/Service":
+  metadata:
+    name: "postfix"
+    namespace: app.namespace
+    labels:
+      app: "postfix"
+  spec:
+    type: "ClusterIP"
+    selector:
+      app: "postfix"
+    ports:
+      - name: "smtp"
+        port: 25
+        targetPort: "smtp"
+        protocol: "TCP"
+      - name: "relay"
+        port: 10025
+        targetPort: "relay"
+        protocol: "TCP"
+
+emit resource "gateway.networking.k8s.io/v1alpha2/TCPRoute":
+  metadata:
+    name: "walnuts-mail-smtp"
+    namespace: app.namespace
+    labels:
+      app: "postfix"
+  spec:
+    parentRefs:
+      - name: "envoy-gateway"
+        namespace: "envoy-gateway-system"
+        sectionName: "smtp"
+    rules:
+      - backendRefs:
+          - kind: "Service"
+            name: "postfix"
+            port: 25
