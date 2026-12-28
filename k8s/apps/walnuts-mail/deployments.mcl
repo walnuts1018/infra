@@ -1,0 +1,279 @@
+import "../../components/security.mcl" as security
+import "./app.mcl" as app
+
+let backendImage = "ghcr.io/walnuts1018/postfix-jmap/backend:latest"
+let frontendImage = "ghcr.io/walnuts1018/postfix-jmap/frontend:latest"
+
+emit resource "apps/v1/Deployment":
+  metadata:
+    name: "walnuts-mail-api"
+    namespace: app.namespace
+    labels:
+      app: "walnuts-mail-api"
+      "app.kubernetes.io/name": "walnuts-mail-api"
+    annotations:
+      "reloader.stakater.com/auto": "true"
+  spec:
+    revisionHistoryLimit: 2
+    replicas: 2
+    selector:
+      matchLabels:
+        app: "walnuts-mail-api"
+    template:
+      metadata:
+        labels:
+          app: "walnuts-mail-api"
+          "app.kubernetes.io/name": "walnuts-mail-api"
+      spec:
+        automountServiceAccountToken: false
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 65532
+          runAsGroup: 65532
+          seccompProfile:
+            type: "RuntimeDefault"
+        imagePullSecrets:
+          - name: "ghcr-login-secret"
+        initContainers:
+          - name: "migrate"
+            image: backendImage
+            securityContext: security.restrictedContainer
+            args:
+              - "migrate"
+              - "up"
+            envFrom:
+              - secretRef:
+                  name: "walnuts-mail"
+            resources:
+              requests:
+                cpu: "20m"
+                memory: "64Mi"
+              limits:
+                cpu: "200m"
+                memory: "256Mi"
+        containers:
+          - name: "api"
+            image: backendImage
+            securityContext: security.restrictedContainer
+            args:
+              - "api"
+            ports:
+              - name: "http"
+                containerPort: 8080
+                protocol: "TCP"
+            envFrom:
+              - secretRef:
+                  name: "walnuts-mail"
+            env:
+              - name: "ZITADEL_ISSUER"
+                value: "https://auth.walnuts.dev"
+              - name: "MAIL_DOMAIN"
+                value: "walnuts.dev"
+              - name: "PUBLIC_JMAP_BASE_URL"
+                value: "https://jmap.walnuts.dev"
+              - name: "PUBLIC_JMAP_WS_URL"
+                value: "wss://jmap.walnuts.dev/jmap/ws"
+              - name: "S3_ENDPOINT"
+                value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
+              - name: "S3_BUCKET"
+                value: "walnuts-mail-blobs"
+              - name: "OTEL_EXPORTER_OTLP_ENDPOINT"
+                value: "http://default-collector.opentelemetry-collector.svc.cluster.local:4318"
+              - name: "POD_NAME"
+                valueFrom:
+                  fieldRef:
+                    fieldPath: "metadata.name"
+            livenessProbe:
+              httpGet:
+                path: "/healthz"
+                port: "http"
+            readinessProbe:
+              httpGet:
+                path: "/readyz"
+                port: "http"
+            resources:
+              requests:
+                cpu: "50m"
+                memory: "64Mi"
+              limits:
+                cpu: "500m"
+                memory: "256Mi"
+
+emit resource "apps/v1/Deployment":
+  metadata:
+    name: "walnuts-mail-ingress"
+    namespace: app.namespace
+    labels:
+      app: "walnuts-mail-ingress"
+      "app.kubernetes.io/name": "walnuts-mail-ingress"
+    annotations:
+      "reloader.stakater.com/auto": "true"
+  spec:
+    revisionHistoryLimit: 2
+    replicas: 2
+    selector:
+      matchLabels:
+        app: "walnuts-mail-ingress"
+    template:
+      metadata:
+        labels:
+          app: "walnuts-mail-ingress"
+          "app.kubernetes.io/name": "walnuts-mail-ingress"
+      spec:
+        automountServiceAccountToken: false
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 65532
+          runAsGroup: 65532
+          seccompProfile:
+            type: "RuntimeDefault"
+        imagePullSecrets:
+          - name: "ghcr-login-secret"
+        containers:
+          - name: "ingress"
+            image: backendImage
+            securityContext: security.restrictedContainer
+            args:
+              - "ingress"
+            ports:
+              - name: "lmtp"
+                containerPort: 2024
+                protocol: "TCP"
+              - name: "submission"
+                containerPort: 587
+                protocol: "TCP"
+            envFrom:
+              - secretRef:
+                  name: "walnuts-mail"
+            env:
+              - name: "ZITADEL_ISSUER"
+                value: "https://auth.walnuts.dev"
+              - name: "MAIL_DOMAIN"
+                value: "walnuts.dev"
+              - name: "S3_ENDPOINT"
+                value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
+              - name: "S3_BUCKET"
+                value: "walnuts-mail-blobs"
+              - name: "OTEL_EXPORTER_OTLP_ENDPOINT"
+                value: "http://default-collector.opentelemetry-collector.svc.cluster.local:4318"
+            resources:
+              requests:
+                cpu: "50m"
+                memory: "64Mi"
+              limits:
+                cpu: "500m"
+                memory: "256Mi"
+
+emit resource "apps/v1/Deployment":
+  metadata:
+    name: "walnuts-mail-worker"
+    namespace: app.namespace
+    labels:
+      app: "walnuts-mail-worker"
+      "app.kubernetes.io/name": "walnuts-mail-worker"
+    annotations:
+      "reloader.stakater.com/auto": "true"
+  spec:
+    revisionHistoryLimit: 2
+    replicas: 2
+    selector:
+      matchLabels:
+        app: "walnuts-mail-worker"
+    template:
+      metadata:
+        labels:
+          app: "walnuts-mail-worker"
+          "app.kubernetes.io/name": "walnuts-mail-worker"
+      spec:
+        automountServiceAccountToken: false
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 65532
+          runAsGroup: 65532
+          seccompProfile:
+            type: "RuntimeDefault"
+        imagePullSecrets:
+          - name: "ghcr-login-secret"
+        containers:
+          - name: "worker"
+            image: backendImage
+            securityContext: security.restrictedContainer
+            args:
+              - "worker"
+            envFrom:
+              - secretRef:
+                  name: "walnuts-mail"
+            env:
+              - name: "MAIL_DOMAIN"
+                value: "walnuts.dev"
+              - name: "POSTFIX_RELAY_ADDR"
+                value: "postfix.mail.svc.cluster.local:10025"
+              - name: "S3_ENDPOINT"
+                value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
+              - name: "S3_BUCKET"
+                value: "walnuts-mail-blobs"
+              - name: "OTEL_EXPORTER_OTLP_ENDPOINT"
+                value: "http://default-collector.opentelemetry-collector.svc.cluster.local:4318"
+            resources:
+              requests:
+                cpu: "50m"
+                memory: "64Mi"
+              limits:
+                cpu: "500m"
+                memory: "256Mi"
+
+emit resource "apps/v1/Deployment":
+  metadata:
+    name: "walnuts-mail-web"
+    namespace: app.namespace
+    labels:
+      app: "walnuts-mail-web"
+      "app.kubernetes.io/name": "walnuts-mail-web"
+    annotations:
+      "reloader.stakater.com/auto": "true"
+  spec:
+    revisionHistoryLimit: 2
+    replicas: 2
+    selector:
+      matchLabels:
+        app: "walnuts-mail-web"
+    template:
+      metadata:
+        labels:
+          app: "walnuts-mail-web"
+          "app.kubernetes.io/name": "walnuts-mail-web"
+      spec:
+        automountServiceAccountToken: false
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 65532
+          runAsGroup: 65532
+          seccompProfile:
+            type: "RuntimeDefault"
+        imagePullSecrets:
+          - name: "ghcr-login-secret"
+        containers:
+          - name: "web"
+            image: frontendImage
+            securityContext: security.restrictedContainer
+            ports:
+              - name: "http"
+                containerPort: 3000
+                protocol: "TCP"
+            envFrom:
+              - secretRef:
+                  name: "walnuts-mail"
+            env:
+              - name: "OIDC_ISSUER"
+                value: "https://auth.walnuts.dev"
+              - name: "OIDC_REDIRECT_URI"
+                value: "https://mail.walnuts.dev/auth/callback"
+              - name: "MAIL_API_INTERNAL_URL"
+                value: "http://walnuts-mail-api.mail.svc.cluster.local:8080"
+            resources:
+              requests:
+                cpu: "50m"
+                memory: "128Mi"
+              limits:
+                cpu: "500m"
+                memory: "512Mi"

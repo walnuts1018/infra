@@ -1,0 +1,30 @@
+import "./app.mcl" as app
+
+emit resource "networking.k8s.io/v1/NetworkPolicy":
+  metadata:
+    name: "walnuts-mail-ingress"
+    namespace: app.namespace
+  spec:
+    podSelector:
+      matchLabels:
+        app: "walnuts-mail-ingress"
+    policyTypes:
+      - "Ingress"
+    ingress:
+      - from:
+          - podSelector:
+              matchLabels:
+                app: "postfix"
+        ports:
+          - protocol: "TCP"
+            port: 2024
+      - from:
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "monitoring"
+          - namespaceSelector:
+              matchLabels:
+                "kubernetes.io/metadata.name": "zitadel"
+        ports:
+          - protocol: "TCP"
+            port: 587

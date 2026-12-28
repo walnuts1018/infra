@@ -1,0 +1,45 @@
+import "./app.mcl" as app
+
+emit resource "gateway.networking.k8s.io/v1/HTTPRoute":
+  metadata:
+    name: "walnuts-mail-jmap"
+    namespace: app.namespace
+    labels:
+      app: "walnuts-mail-api"
+  spec:
+    parentRefs:
+      - name: "envoy-gateway"
+        namespace: "envoy-gateway-system"
+    hostnames:
+      - "jmap.walnuts.dev"
+    rules:
+      - matches:
+          - path:
+              type: "PathPrefix"
+              value: "/"
+        backendRefs:
+          - kind: "Service"
+            name: "walnuts-mail-api"
+            port: 8080
+
+emit resource "gateway.networking.k8s.io/v1/HTTPRoute":
+  metadata:
+    name: "walnuts-mail-web"
+    namespace: app.namespace
+    labels:
+      app: "walnuts-mail-web"
+  spec:
+    parentRefs:
+      - name: "envoy-gateway"
+        namespace: "envoy-gateway-system"
+    hostnames:
+      - "mail.walnuts.dev"
+    rules:
+      - matches:
+          - path:
+              type: "PathPrefix"
+              value: "/"
+        backendRefs:
+          - kind: "Service"
+            name: "walnuts-mail-web"
+            port: 3000

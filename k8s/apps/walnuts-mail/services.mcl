@@ -1,0 +1,53 @@
+import "./app.mcl" as app
+
+emit resource "v1/Service":
+  metadata:
+    name: "walnuts-mail-api"
+    namespace: app.namespace
+    labels:
+      app: "walnuts-mail-api"
+  spec:
+    type: "ClusterIP"
+    selector:
+      app: "walnuts-mail-api"
+    ports:
+      - name: "http"
+        port: 8080
+        targetPort: "http"
+        protocol: "TCP"
+
+emit resource "v1/Service":
+  metadata:
+    name: "walnuts-mail-ingress"
+    namespace: app.namespace
+    labels:
+      app: "walnuts-mail-ingress"
+  spec:
+    type: "ClusterIP"
+    selector:
+      app: "walnuts-mail-ingress"
+    ports:
+      - name: "lmtp"
+        port: 2024
+        targetPort: "lmtp"
+        protocol: "TCP"
+      - name: "submission"
+        port: 587
+        targetPort: "submission"
+        protocol: "TCP"
+
+emit resource "v1/Service":
+  metadata:
+    name: "walnuts-mail-web"
+    namespace: app.namespace
+    labels:
+      app: "walnuts-mail-web"
+  spec:
+    type: "ClusterIP"
+    selector:
+      app: "walnuts-mail-web"
+    ports:
+      - name: "http"
+        port: 3000
+        targetPort: "http"
+        protocol: "TCP"
