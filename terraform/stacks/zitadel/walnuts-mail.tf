@@ -94,3 +94,28 @@ resource "zitadel_personal_access_token" "mail_zitadel" {
   org_id  = zitadel_org.ZITADEL.id
   user_id = zitadel_machine_user.mail_zitadel.id
 }
+
+resource "zitadel_user_grant" "walnuts_mail_user" {
+  org_id     = zitadel_org.ZITADEL.id
+  project_id = zitadel_project.walnuts_mail.id
+  user_id    = local.zitadel_human_user_ids.walnuts
+  role_keys  = [zitadel_project_role.mail_user.role_key]
+}
+
+resource "onepassword_item" "walnuts_mail_zitadel" {
+  vault    = var.onepassword_vault
+  title    = "terraform-walnuts-mail-zitadel"
+  category = "login"
+
+  section_map = {
+    terraform = {
+      field_map = {
+        "zitadel-project-id"     = { type = "STRING", value = zitadel_project.walnuts_mail.id }
+        "web-oidc-client-id"     = { type = "STRING", value = zitadel_application_oidc.walnuts_mail_web.client_id }
+        "web-oidc-client-secret" = { type = "CONCEALED", value = zitadel_application_oidc.walnuts_mail_web.client_secret }
+        "mail-grafana-pat"       = { type = "CONCEALED", value = zitadel_personal_access_token.mail_grafana.token }
+        "mail-zitadel-pat"       = { type = "CONCEALED", value = zitadel_personal_access_token.mail_zitadel.token }
+      }
+    }
+  }
+}
