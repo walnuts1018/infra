@@ -78,7 +78,7 @@ resource "zitadel_machine_user" "walnuts_mail_metadata_reader" {
 resource "zitadel_org_member" "walnuts_mail_metadata_reader" {
   org_id  = zitadel_org.ZITADEL.id
   user_id = zitadel_machine_user.walnuts_mail_metadata_reader.id
-  roles   = ["ORG_USER_VIEWER"]
+  roles   = ["ORG_OWNER_VIEWER"]
 }
 
 resource "zitadel_personal_access_token" "walnuts_mail_metadata_reader" {

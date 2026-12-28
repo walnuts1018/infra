@@ -10,7 +10,7 @@ resource "random_password" "walnuts_mail_web_session" {
 
 resource "onepassword_item" "walnuts_mail" {
   vault    = var.onepassword_vault
-  title    = "terraform-walnuts-mail"
+  title    = "terraform-walnuts-mail-runtime"
   category = "login"
 
   section_map = {
