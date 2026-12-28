@@ -58,7 +58,7 @@ emit resource "apps/v1/Deployment":
               - "up"
             envFrom:
               - secretRef:
-                  name: "walnuts-mail"
+                  name: "walnuts-mail-backend"
             resources:
               requests:
                 cpu: "20m"
@@ -78,7 +78,7 @@ emit resource "apps/v1/Deployment":
                 protocol: "TCP"
             envFrom:
               - secretRef:
-                  name: "walnuts-mail"
+                  name: "walnuts-mail-backend"
             env:
               - name: "AWS_WEB_IDENTITY_TOKEN_FILE"
                 value: "/var/run/secrets/sts.seaweedfs.com/serviceaccount/token"
@@ -168,7 +168,9 @@ emit resource "apps/v1/Deployment":
                 protocol: "TCP"
             envFrom:
               - secretRef:
-                  name: "walnuts-mail"
+                  name: "walnuts-mail-backend"
+              - secretRef:
+                  name: "walnuts-mail-ingress"
             env:
               - name: "AWS_WEB_IDENTITY_TOKEN_FILE"
                 value: "/var/run/secrets/sts.seaweedfs.com/serviceaccount/token"
@@ -187,6 +189,12 @@ emit resource "apps/v1/Deployment":
               - name: "OTEL_EXPORTER_OTLP_ENDPOINT"
                 value: "http://default-collector.opentelemetry-collector.svc.cluster.local:4318"
             volumeMounts: stsVolumeMount
+            livenessProbe:
+              tcpSocket:
+                port: "lmtp"
+            readinessProbe:
+              tcpSocket:
+                port: "lmtp"
             resources:
               requests:
                 cpu: "50m"
@@ -235,7 +243,7 @@ emit resource "apps/v1/Deployment":
               - "worker"
             envFrom:
               - secretRef:
-                  name: "walnuts-mail"
+                  name: "walnuts-mail-backend"
             env:
               - name: "AWS_WEB_IDENTITY_TOKEN_FILE"
                 value: "/var/run/secrets/sts.seaweedfs.com/serviceaccount/token"
@@ -303,7 +311,7 @@ emit resource "apps/v1/Deployment":
                 protocol: "TCP"
             envFrom:
               - secretRef:
-                  name: "walnuts-mail"
+                  name: "walnuts-mail-web"
             env:
               - name: "OIDC_ISSUER"
                 value: "https://auth.walnuts.dev"
@@ -311,6 +319,14 @@ emit resource "apps/v1/Deployment":
                 value: "https://mail.walnuts.dev/auth/callback"
               - name: "MAIL_API_INTERNAL_URL"
                 value: "http://walnuts-mail-api.mail.svc.cluster.local:8080"
+            livenessProbe:
+              httpGet:
+                path: "/"
+                port: "http"
+            readinessProbe:
+              httpGet:
+                path: "/"
+                port: "http"
             resources:
               requests:
                 cpu: "50m"
