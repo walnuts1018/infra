@@ -41,6 +41,12 @@ distributor:
               path: token
 querier:
   replicas: 1
+  livenessProbe:
+    tcpSocket:
+      port: http-metrics
+    initialDelaySeconds: 60
+    periodSeconds: 10
+    timeoutSeconds: 5
   autoscaling:
     enabled: false
     minReplicas: 1
