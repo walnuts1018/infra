@@ -69,6 +69,18 @@
     "net.ipv6.conf.eth0.accept_ra" = 2;
   };
   boot.kernelParams = [ "cgroup_enable=memory" "cgroup_memory=1" ];
+  boot.initrd.availableKernelModules = [
+    "pcie-brcmstb"
+    "xhci-pci-renesas"
+    "xhci-pci"
+    "xhci-hcd"
+    "uas"
+    "usb-storage"
+    "sd_mod"
+    "usbhid"
+    "ext4"
+    "vc4"
+  ];
   services.k3s = {
     enable = true;
     role = "server";
