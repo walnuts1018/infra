@@ -1,7 +1,8 @@
 resource "zitadel_project" "walnuts_mail" {
-  org_id             = var.zitadel_org_id
-  name               = "walnuts-mail"
-  project_role_check = true
+  org_id                 = var.zitadel_org_id
+  name                   = "walnuts-mail"
+  project_role_assertion = true
+  project_role_check     = true
 }
 
 resource "zitadel_project_role" "mail_user" {
