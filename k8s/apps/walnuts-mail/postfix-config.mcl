@@ -1,0 +1,15 @@
+import "./app.mcl" as app
+import text "./_configs/postfix/main.cf" as mainCf
+import text "./_configs/postfix/master.cf" as masterCf
+import text "./_configs/postfix/rspamd/local.d/worker-proxy.inc" as workerProxy
+import text "./_configs/postfix/rspamd/local.d/milter_headers.conf" as milterHeaders
+
+emit resource "v1/ConfigMap":
+  metadata:
+    name: "walnuts-mail-postfix"
+    namespace: app.namespace
+  data:
+    "main.cf": mainCf
+    "master.cf": masterCf
+    "worker-proxy.inc": workerProxy
+    "milter_headers.conf": milterHeaders

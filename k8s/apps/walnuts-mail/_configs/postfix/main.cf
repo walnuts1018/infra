@@ -1,0 +1,38 @@
+# walnuts-mail Edge MTA (stateless: no user DB, no auth logic)
+myhostname = mx.walnuts.dev
+mydomain = walnuts.dev
+myorigin = $mydomain
+inet_interfaces = all
+inet_protocols = all
+
+# External inbound (:25) -> Rspamd milter -> LMTP walnuts-mail-ingress:2024
+mydestination =
+virtual_mailbox_domains = walnuts.dev
+virtual_mailbox_maps = static:OK
+virtual_transport = lmtp:inet:walnuts-mail-ingress.mail.svc.cluster.local:2024
+smtpd_milters = inet:rspamd.mail.svc.cluster.local:11332
+non_smtpd_milters = $smtpd_milters
+milter_default_action = accept
+milter_protocol = 6
+
+# TLS (cert-manager mounted certificate)
+smtpd_tls_cert_file = /etc/postfix/tls/tls.crt
+smtpd_tls_key_file = /etc/postfix/tls/tls.key
+smtpd_tls_security_level = may
+smtpd_tls_protocols = >=TLSv1.2
+
+# Relay outbound exclusively to Amazon SES (configured via master.cf :10025 listener)
+mynetworks = 127.0.0.0/8 [::1]/128 10.0.0.0/8
+relayhost = [email-smtp.ap-northeast-1.amazonaws.com]:587
+smtp_sasl_auth_enable = yes
+smtp_sasl_password_maps = texthash:/etc/postfix/secrets/ses_sasl_passwd
+smtp_sasl_security_options = noanonymous
+smtp_tls_security_level = encrypt
+smtp_tls_CAfile = /etc/ssl/certs/ca-certificates.crt
+
+message_size_limit = 26214400
+smtpd_recipient_restrictions = reject_unauth_destination
+smtpd_relay_restrictions = reject_unauth_destination
+unverified_recipient_reject_code = 550
+address_verify_map = btree:$data_directory/verify_cache
+maillog_file = /dev/stdout
