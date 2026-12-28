@@ -92,95 +92,17 @@ resource "cloudflare_dns_record" "mx_walnuts_dev" {
   proxied  = false
 }
 
-resource "cloudflare_dns_record" "stalwart_autoconfig" {
-  zone_id = data.cloudflare_zone.walnuts_dev.id
-  name    = "autoconfig.walnuts.dev"
-  content = "mx.walnuts.dev"
-  type    = "CNAME"
-  ttl     = 600
-  proxied = false
-}
-
-resource "cloudflare_dns_record" "stalwart_autodiscover" {
-  zone_id = data.cloudflare_zone.walnuts_dev.id
-  name    = "autodiscover.walnuts.dev"
-  content = "mx.walnuts.dev"
-  type    = "CNAME"
-  ttl     = 600
-  proxied = false
-}
-
-resource "cloudflare_dns_record" "srv_imap" {
+resource "cloudflare_dns_record" "srv_jmap" {
   zone_id  = data.cloudflare_zone.walnuts_dev.id
-  name     = "_imap._tcp.walnuts.dev"
+  name     = "_jmap._tcp.walnuts.dev"
   type     = "SRV"
   ttl      = 600
-  priority = 10
+  priority = 0
   proxied  = false
   data = {
-    priority = 10
-    weight   = 10
-    port     = 143
-    target   = "mx.walnuts.dev"
-  }
-}
-
-resource "cloudflare_dns_record" "srv_imaps" {
-  zone_id  = data.cloudflare_zone.walnuts_dev.id
-  name     = "_imaps._tcp.walnuts.dev"
-  type     = "SRV"
-  ttl      = 600
-  priority = 10
-  proxied  = false
-  data = {
-    priority = 10
-    weight   = 10
-    port     = 993
-    target   = "mx.walnuts.dev"
-  }
-}
-
-resource "cloudflare_dns_record" "srv_submission" {
-  zone_id  = data.cloudflare_zone.walnuts_dev.id
-  name     = "_submission._tcp.walnuts.dev"
-  type     = "SRV"
-  ttl      = 600
-  priority = 10
-  proxied  = false
-  data = {
-    priority = 10
-    weight   = 10
-    port     = 587
-    target   = "mx.walnuts.dev"
-  }
-}
-
-resource "cloudflare_dns_record" "srv_submissions" {
-  zone_id  = data.cloudflare_zone.walnuts_dev.id
-  name     = "_submissions._tcp.walnuts.dev"
-  type     = "SRV"
-  ttl      = 600
-  priority = 10
-  proxied  = false
-  data = {
-    priority = 10
-    weight   = 10
-    port     = 465
-    target   = "mx.walnuts.dev"
-  }
-}
-
-resource "cloudflare_dns_record" "srv_smtps" {
-  zone_id  = data.cloudflare_zone.walnuts_dev.id
-  name     = "_smtps._tcp.walnuts.dev"
-  type     = "SRV"
-  ttl      = 600
-  priority = 10
-  proxied  = false
-  data = {
-    priority = 10
-    weight   = 10
-    port     = 465
-    target   = "mx.walnuts.dev"
+    priority = 0
+    weight   = 1
+    port     = 443
+    target   = "jmap.walnuts.dev"
   }
 }
