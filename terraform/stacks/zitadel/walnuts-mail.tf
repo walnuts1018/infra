@@ -38,9 +38,10 @@ resource "zitadel_application_oidc" "walnuts_mail_web" {
   app_type                  = "OIDC_APP_TYPE_WEB"
   auth_method_type          = "OIDC_AUTH_METHOD_TYPE_BASIC"
   version                   = "OIDC_VERSION_1_0"
-  access_token_type         = "OIDC_TOKEN_TYPE_JWT"
-  id_token_role_assertion   = true
-  dev_mode                  = false
+  access_token_type           = "OIDC_TOKEN_TYPE_JWT"
+  access_token_role_assertion = true
+  id_token_role_assertion     = true
+  dev_mode                    = false
 }
 
 resource "zitadel_application_oidc" "walnuts_mail_native" {
@@ -54,9 +55,10 @@ resource "zitadel_application_oidc" "walnuts_mail_native" {
   app_type                = "OIDC_APP_TYPE_NATIVE"
   auth_method_type        = "OIDC_AUTH_METHOD_TYPE_NONE"
   version                 = "OIDC_VERSION_1_0"
-  access_token_type       = "OIDC_TOKEN_TYPE_JWT"
-  id_token_role_assertion = true
-  dev_mode                = true
+  access_token_type           = "OIDC_TOKEN_TYPE_JWT"
+  access_token_role_assertion = true
+  id_token_role_assertion     = true
+  dev_mode                    = true
 }
 
 resource "zitadel_application_api" "walnuts_mail_introspect" {
