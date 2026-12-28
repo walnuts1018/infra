@@ -31,13 +31,13 @@ resource "zitadel_application_oidc" "walnuts_mail_web" {
   project_id = zitadel_project.walnuts_mail.id
   name       = "walnuts-mail-web"
 
-  redirect_uris             = ["https://mail.walnuts.dev/auth/callback"]
-  post_logout_redirect_uris = ["https://mail.walnuts.dev/"]
-  response_types            = ["OIDC_RESPONSE_TYPE_CODE"]
-  grant_types               = ["OIDC_GRANT_TYPE_AUTHORIZATION_CODE", "OIDC_GRANT_TYPE_REFRESH_TOKEN"]
-  app_type                  = "OIDC_APP_TYPE_WEB"
-  auth_method_type          = "OIDC_AUTH_METHOD_TYPE_BASIC"
-  version                   = "OIDC_VERSION_1_0"
+  redirect_uris               = ["https://mail.walnuts.dev/auth/callback"]
+  post_logout_redirect_uris   = ["https://mail.walnuts.dev/"]
+  response_types              = ["OIDC_RESPONSE_TYPE_CODE"]
+  grant_types                 = ["OIDC_GRANT_TYPE_AUTHORIZATION_CODE", "OIDC_GRANT_TYPE_REFRESH_TOKEN"]
+  app_type                    = "OIDC_APP_TYPE_WEB"
+  auth_method_type            = "OIDC_AUTH_METHOD_TYPE_BASIC"
+  version                     = "OIDC_VERSION_1_0"
   access_token_type           = "OIDC_TOKEN_TYPE_JWT"
   access_token_role_assertion = true
   id_token_role_assertion     = true
@@ -49,12 +49,12 @@ resource "zitadel_application_oidc" "walnuts_mail_native" {
   project_id = zitadel_project.walnuts_mail.id
   name       = "walnuts-mail-native"
 
-  redirect_uris           = ["http://127.0.0.1/callback"]
-  response_types          = ["OIDC_RESPONSE_TYPE_CODE"]
-  grant_types             = ["OIDC_GRANT_TYPE_AUTHORIZATION_CODE", "OIDC_GRANT_TYPE_REFRESH_TOKEN"]
-  app_type                = "OIDC_APP_TYPE_NATIVE"
-  auth_method_type        = "OIDC_AUTH_METHOD_TYPE_NONE"
-  version                 = "OIDC_VERSION_1_0"
+  redirect_uris               = ["http://127.0.0.1/callback"]
+  response_types              = ["OIDC_RESPONSE_TYPE_CODE"]
+  grant_types                 = ["OIDC_GRANT_TYPE_AUTHORIZATION_CODE", "OIDC_GRANT_TYPE_REFRESH_TOKEN"]
+  app_type                    = "OIDC_APP_TYPE_NATIVE"
+  auth_method_type            = "OIDC_AUTH_METHOD_TYPE_NONE"
+  version                     = "OIDC_VERSION_1_0"
   access_token_type           = "OIDC_TOKEN_TYPE_JWT"
   access_token_role_assertion = true
   id_token_role_assertion     = true
@@ -66,6 +66,24 @@ resource "zitadel_application_api" "walnuts_mail_introspect" {
   project_id       = zitadel_project.walnuts_mail.id
   name             = "walnuts-mail-introspect"
   auth_method_type = "API_AUTH_METHOD_TYPE_BASIC"
+}
+
+resource "zitadel_machine_user" "walnuts_mail_metadata_reader" {
+  org_id            = zitadel_org.ZITADEL.id
+  user_name         = "walnuts-mail-metadata-reader"
+  name              = "Walnuts Mail Metadata Reader"
+  access_token_type = "ACCESS_TOKEN_TYPE_JWT"
+}
+
+resource "zitadel_org_member" "walnuts_mail_metadata_reader" {
+  org_id  = zitadel_org.ZITADEL.id
+  user_id = zitadel_machine_user.walnuts_mail_metadata_reader.id
+  roles   = ["ORG_USER_VIEWER"]
+}
+
+resource "zitadel_personal_access_token" "walnuts_mail_metadata_reader" {
+  org_id  = zitadel_org.ZITADEL.id
+  user_id = zitadel_machine_user.walnuts_mail_metadata_reader.id
 }
 
 resource "zitadel_machine_user" "mail_grafana" {
@@ -135,13 +153,14 @@ resource "onepassword_item" "walnuts_mail_zitadel" {
   section_map = {
     terraform = {
       field_map = {
-        "zitadel-project-id"             = { type = "STRING", value = zitadel_project.walnuts_mail.id }
-        "web-oidc-client-id"             = { type = "STRING", value = zitadel_application_oidc.walnuts_mail_web.client_id }
-        "web-oidc-client-secret"         = { type = "CONCEALED", value = zitadel_application_oidc.walnuts_mail_web.client_secret }
+        "zitadel-project-id"               = { type = "STRING", value = zitadel_project.walnuts_mail.id }
+        "web-oidc-client-id"               = { type = "STRING", value = zitadel_application_oidc.walnuts_mail_web.client_id }
+        "web-oidc-client-secret"           = { type = "CONCEALED", value = zitadel_application_oidc.walnuts_mail_web.client_secret }
         "zitadel-introspect-client-id"     = { type = "STRING", value = zitadel_application_api.walnuts_mail_introspect.client_id }
         "zitadel-introspect-client-secret" = { type = "CONCEALED", value = zitadel_application_api.walnuts_mail_introspect.client_secret }
-        "mail-grafana-pat"               = { type = "CONCEALED", value = zitadel_personal_access_token.mail_grafana.token }
-        "mail-zitadel-pat"               = { type = "CONCEALED", value = zitadel_personal_access_token.mail_zitadel.token }
+        "mail-metadata-reader-pat"         = { type = "CONCEALED", value = zitadel_personal_access_token.walnuts_mail_metadata_reader.token }
+        "mail-grafana-pat"                 = { type = "CONCEALED", value = zitadel_personal_access_token.mail_grafana.token }
+        "mail-zitadel-pat"                 = { type = "CONCEALED", value = zitadel_personal_access_token.mail_zitadel.token }
       }
     }
   }
