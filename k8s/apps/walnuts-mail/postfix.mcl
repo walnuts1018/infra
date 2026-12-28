@@ -1,4 +1,3 @@
-import "../../components/security.mcl" as security
 import "./app.mcl" as app
 
 emit resource "external-secrets.io/v1/ExternalSecret":
@@ -65,17 +64,9 @@ emit resource "apps/v1/Deployment":
           "app.kubernetes.io/name": "postfix"
       spec:
         automountServiceAccountToken: false
-        securityContext:
-          runAsNonRoot: true
-          runAsUser: 100
-          runAsGroup: 101
-          fsGroup: 101
-          seccompProfile:
-            type: "RuntimeDefault"
         containers:
           - name: "postfix"
             image: "docker.io/boky/postfix:v4.3.0"
-            securityContext: security.restrictedContainer
             command:
               - "postfix"
               - "-c"

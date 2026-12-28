@@ -44,14 +44,19 @@ emit resource "apps/v1/Deployment":
               - name: "milter"
                 containerPort: 11332
                 protocol: "TCP"
+            startupProbe:
+              tcpSocket:
+                port: "milter"
+              periodSeconds: 10
+              failureThreshold: 30
             livenessProbe:
               tcpSocket:
                 port: "milter"
-              initialDelaySeconds: 10
+              periodSeconds: 15
             readinessProbe:
               tcpSocket:
                 port: "milter"
-              initialDelaySeconds: 5
+              periodSeconds: 10
             volumeMounts:
               - name: "config"
                 mountPath: "/etc/rspamd/local.d/worker-proxy.inc"
@@ -69,11 +74,11 @@ emit resource "apps/v1/Deployment":
                 mountPath: "/tmp"
             resources:
               requests:
-                cpu: "20m"
+                cpu: "50m"
                 memory: "128Mi"
               limits:
-                cpu: "500m"
-                memory: "512Mi"
+                cpu: "1000m"
+                memory: "768Mi"
         volumes:
           - name: "config"
             configMap:
