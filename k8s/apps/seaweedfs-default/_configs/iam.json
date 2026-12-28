@@ -836,6 +836,27 @@
                 "Version": "2012-10-17"
             },
             "name": "seaweedfs-default-backup"
+        },
+        {
+            "document": {
+                "Statement": [
+                    {
+                        "Action": [
+                            "s3:GetObject",
+                            "s3:PutObject",
+                            "s3:DeleteObject",
+                            "s3:ListBucket"
+                        ],
+                        "Effect": "Allow",
+                        "Resource": [
+                            "arn:aws:s3:::walnuts-mail-blobs",
+                            "arn:aws:s3:::walnuts-mail-blobs/*"
+                        ]
+                    }
+                ],
+                "Version": "2012-10-17"
+            },
+            "name": "walnuts-mail"
         }
     ],
     "roles": [
@@ -1531,6 +1552,37 @@
                             "StringLike": {
                                 "oidc:sub": [
                                     "system:serviceaccount:seaweedfs:seaweedfs-default-backup"
+                                ]
+                            }
+                        },
+                        "Effect": "Allow",
+                        "Principal": {
+                            "Federated": "*"
+                        }
+                    }
+                ],
+                "Version": "2012-10-17"
+            }
+        },
+        {
+            "attachedPolicies": [
+                "walnuts-mail"
+            ],
+            "roleArn": "arn:aws:iam::role/walnuts-mail",
+            "roleName": "walnuts-mail",
+            "trustPolicy": {
+                "Statement": [
+                    {
+                        "Action": [
+                            "sts:AssumeRoleWithWebIdentity"
+                        ],
+                        "Condition": {
+                            "StringEquals": {
+                                "oidc:iss": "https://192.168.13.1:6443"
+                            },
+                            "StringLike": {
+                                "oidc:sub": [
+                                    "system:serviceaccount:mail:walnuts-mail"
                                 ]
                             }
                         },

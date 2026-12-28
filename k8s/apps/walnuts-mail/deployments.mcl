@@ -4,6 +4,20 @@ import "./app.mcl" as app
 let backendImage = "ghcr.io/walnuts1018/postfix-jmap/backend:0.1.0@sha256:6f6103bacc3d5132a45518cd60c42f18e5a3b5b9bb5c4e2537d954eba5b98c64"
 let frontendImage = "ghcr.io/walnuts1018/postfix-jmap/frontend:0.1.0@sha256:85dbaf0756b2fadd9b6c53a64ba9268f25183813a990968f30c35fe04bcffdf4"
 
+let stsVolumeMount =
+  - name: "seaweedfs-sts-token"
+    mountPath: "/var/run/secrets/sts.seaweedfs.com/serviceaccount"
+    readOnly: true
+
+let stsVolume =
+  - name: "seaweedfs-sts-token"
+    projected:
+      sources:
+        - serviceAccountToken:
+            audience: "sts.seaweedfs.com"
+            expirationSeconds: 86400
+            path: "token"
+
 emit resource "apps/v1/Deployment":
   metadata:
     name: "walnuts-mail-api"
@@ -25,6 +39,7 @@ emit resource "apps/v1/Deployment":
           app: "walnuts-mail-api"
           "app.kubernetes.io/name": "walnuts-mail-api"
       spec:
+        serviceAccountName: "walnuts-mail"
         automountServiceAccountToken: false
         securityContext:
           runAsNonRoot: true
@@ -65,6 +80,12 @@ emit resource "apps/v1/Deployment":
               - secretRef:
                   name: "walnuts-mail"
             env:
+              - name: "AWS_WEB_IDENTITY_TOKEN_FILE"
+                value: "/var/run/secrets/sts.seaweedfs.com/serviceaccount/token"
+              - name: "AWS_ENDPOINT_URL_STS"
+                value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
+              - name: "AWS_ROLE_ARN"
+                value: "arn:aws:iam::role/walnuts-mail"
               - name: "ZITADEL_ISSUER"
                 value: "https://auth.walnuts.dev"
               - name: "MAIL_DOMAIN"
@@ -83,6 +104,7 @@ emit resource "apps/v1/Deployment":
                 valueFrom:
                   fieldRef:
                     fieldPath: "metadata.name"
+            volumeMounts: stsVolumeMount
             livenessProbe:
               httpGet:
                 path: "/healthz"
@@ -98,6 +120,7 @@ emit resource "apps/v1/Deployment":
               limits:
                 cpu: "500m"
                 memory: "256Mi"
+        volumes: stsVolume
 
 emit resource "apps/v1/Deployment":
   metadata:
@@ -120,6 +143,7 @@ emit resource "apps/v1/Deployment":
           app: "walnuts-mail-ingress"
           "app.kubernetes.io/name": "walnuts-mail-ingress"
       spec:
+        serviceAccountName: "walnuts-mail"
         automountServiceAccountToken: false
         securityContext:
           runAsNonRoot: true
@@ -146,6 +170,12 @@ emit resource "apps/v1/Deployment":
               - secretRef:
                   name: "walnuts-mail"
             env:
+              - name: "AWS_WEB_IDENTITY_TOKEN_FILE"
+                value: "/var/run/secrets/sts.seaweedfs.com/serviceaccount/token"
+              - name: "AWS_ENDPOINT_URL_STS"
+                value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
+              - name: "AWS_ROLE_ARN"
+                value: "arn:aws:iam::role/walnuts-mail"
               - name: "ZITADEL_ISSUER"
                 value: "https://auth.walnuts.dev"
               - name: "MAIL_DOMAIN"
@@ -156,6 +186,7 @@ emit resource "apps/v1/Deployment":
                 value: "walnuts-mail-blobs"
               - name: "OTEL_EXPORTER_OTLP_ENDPOINT"
                 value: "http://default-collector.opentelemetry-collector.svc.cluster.local:4318"
+            volumeMounts: stsVolumeMount
             resources:
               requests:
                 cpu: "50m"
@@ -163,6 +194,7 @@ emit resource "apps/v1/Deployment":
               limits:
                 cpu: "500m"
                 memory: "256Mi"
+        volumes: stsVolume
 
 emit resource "apps/v1/Deployment":
   metadata:
@@ -185,6 +217,7 @@ emit resource "apps/v1/Deployment":
           app: "walnuts-mail-worker"
           "app.kubernetes.io/name": "walnuts-mail-worker"
       spec:
+        serviceAccountName: "walnuts-mail"
         automountServiceAccountToken: false
         securityContext:
           runAsNonRoot: true
@@ -204,6 +237,12 @@ emit resource "apps/v1/Deployment":
               - secretRef:
                   name: "walnuts-mail"
             env:
+              - name: "AWS_WEB_IDENTITY_TOKEN_FILE"
+                value: "/var/run/secrets/sts.seaweedfs.com/serviceaccount/token"
+              - name: "AWS_ENDPOINT_URL_STS"
+                value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
+              - name: "AWS_ROLE_ARN"
+                value: "arn:aws:iam::role/walnuts-mail"
               - name: "MAIL_DOMAIN"
                 value: "walnuts.dev"
               - name: "POSTFIX_RELAY_ADDR"
@@ -214,6 +253,7 @@ emit resource "apps/v1/Deployment":
                 value: "walnuts-mail-blobs"
               - name: "OTEL_EXPORTER_OTLP_ENDPOINT"
                 value: "http://default-collector.opentelemetry-collector.svc.cluster.local:4318"
+            volumeMounts: stsVolumeMount
             resources:
               requests:
                 cpu: "50m"
@@ -221,6 +261,7 @@ emit resource "apps/v1/Deployment":
               limits:
                 cpu: "500m"
                 memory: "256Mi"
+        volumes: stsVolume
 
 emit resource "apps/v1/Deployment":
   metadata:
