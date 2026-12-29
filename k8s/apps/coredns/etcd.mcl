@@ -28,12 +28,14 @@ emit resource "apps/v1/StatefulSet":
                     - key: "storage.walnuts.dev/slow"
                       operator: "DoesNotExist"
           podAntiAffinity:
-            requiredDuringSchedulingIgnoredDuringExecution:
-              - labelSelector:
-                  matchLabels:
-                    app: "coredns-etcd"
-                    "app.kubernetes.io/name": "coredns-etcd"
-                topologyKey: "kubernetes.io/hostname"
+            preferredDuringSchedulingIgnoredDuringExecution:
+              - weight: 100
+                podAffinityTerm:
+                  labelSelector:
+                    matchLabels:
+                      app: "coredns-etcd"
+                      "app.kubernetes.io/name": "coredns-etcd"
+                  topologyKey: "kubernetes.io/hostname"
         securityContext:
           seccompProfile:
             type: "RuntimeDefault"
