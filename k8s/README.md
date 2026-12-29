@@ -111,7 +111,6 @@ MCLやHelmの展開結果は、[`snapshot`ブランチの`k8s/manifests`](https:
 - **rabbitmq-default**
 - **rabbitmq-topology-operator**
 - **samba**
-- **scylla-cluster**
 - **scylla-manager**
 - **scylla-node-config**
 - **scylla-operator**

@@ -35,8 +35,13 @@ labels:
 ---
 apiVersion: v1alpha1
 kind: FilesystemScrubConfig
-interval: 168h0m0s
+interval: 720h0m0s
 ---
-machine:
-  sysctls:
-    fs.aio-max-nr: "30000000"
+apiVersion: v1alpha1
+kind: SysctlConfig
+params:
+  fs.aio-max-nr: "30000000"
+  vm.swappiness: "1"
+  vm.dirty_background_ratio: "5"
+  vm.dirty_ratio: "15"
+  vm.dirty_writeback_centisecs: "1500"

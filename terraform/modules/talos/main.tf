@@ -138,9 +138,11 @@ data "talos_machine_configuration" "node" {
         containerLogMaxSize         = "10Mi"
         containerLogMaxFiles        = 3
         evictionHard = {
-          "memory.available"  = "512Mi"
-          "nodefs.available"  = "10%"
-          "imagefs.available" = "10%"
+          "memory.available"   = "512Mi"
+          "nodefs.available"   = "10%"
+          "imagefs.available"  = "10%"
+          "nodefs.inodesFree"  = "5%"
+          "imagefs.inodesFree" = "5%"
         }
       }
     }),

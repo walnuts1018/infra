@@ -32,6 +32,8 @@ emit resource "apps/v1/StatefulSet":
                       operator: "DoesNotExist"
         containers:
           - args:
+              - "--maxmemory"
+              - "200mb"
               - "--maxmemory-policy"
               - "noeviction"
               - "--appendonly"
@@ -97,7 +99,7 @@ emit resource "apps/v1/StatefulSet":
           resources:
             requests:
               storage: "1Gi"
-          storageClassName: "longhorn"
+          storageClassName: "piraeus-local-ssd"
 
 emit resource "v1/Service":
   metadata:

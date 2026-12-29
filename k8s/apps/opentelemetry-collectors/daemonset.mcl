@@ -89,7 +89,7 @@ fn collector(clusterName: String, namespace: String) -> Map<String, Any>:
                   - from: "connection"
           memory_limiter:
             check_interval: "1s"
-            limit_mib: 2000
+            limit_mib: 1600
             spike_limit_percentage: 15
           resource_detection:
             detectors:
@@ -116,7 +116,7 @@ fn collector(clusterName: String, namespace: String) -> Map<String, Any>:
               - id: "container-parser"
                 type: "container"
           host_metrics:
-            collection_interval: "10s"
+            collection_interval: "30s"
             scrapers:
               cpu:
                 metrics:
@@ -135,7 +135,7 @@ fn collector(clusterName: String, namespace: String) -> Map<String, Any>:
           kubelet_stats:
             auth_type: "serviceAccount"
             ca_file: "/var/run/secrets/kubernetes.io/serviceaccount/ca.crt"
-            collection_interval: "10s"
+            collection_interval: "30s"
             endpoint: "${env:K8S_NODE_IP}:10250"
             extra_metadata_labels:
               - "k8s.volume.type"
@@ -188,6 +188,7 @@ fn collector(clusterName: String, namespace: String) -> Map<String, Any>:
       resources:
         limits:
           cpu: "500m"
+          memory: "2Gi"
         requests:
           cpu: "100m"
           memory: "384Mi"

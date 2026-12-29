@@ -15,7 +15,7 @@ export fn postgresObjectStore(bucket: String, namespace: String) -> Map<String, 
     spec:
       configuration:
         data:
-          compression: "bzip2"
+          compression: "zstd"
         destinationPath: "s3://" + bucket + "/"
         endpointCA:
           key: "ca_cert"
@@ -29,7 +29,7 @@ export fn postgresObjectStore(bucket: String, namespace: String) -> Map<String, 
             key: "secret_key"
             name: secret
         wal:
-          compression: "xz"
+          compression: "zstd"
       instanceSidecarConfiguration:
         env:
           - name: "AWS_REGION"

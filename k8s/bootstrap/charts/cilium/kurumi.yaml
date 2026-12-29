@@ -5,6 +5,15 @@ cilium:
   autoDirectNodeRoutes: true
   ipv4NativeRoutingCIDR: 10.244.0.0/16
   ipv6NativeRoutingCIDR: fd7e:bc2d:5f4a:1100::/56
+  bpf:
+    masquerade: true
+    hostLegacyRouting: false
+  bandwidthManager:
+    enabled: true
+    bbr: true
+  loadBalancer:
+    mode: hybrid
+  localRedirectPolicy: true
   cluster:
     id: 1
     name: kurumi
@@ -67,11 +76,10 @@ cilium:
       - dns
       - drop
       - tcp
-      - flow:labelsContext=source_namespace,source_workload_kind,source_workload,destination_namespace,destination_workload_kind,destination_workload,traffic_direction
+      - flow:labelsContext=source_namespace,destination_namespace,traffic_direction
       - flows-to-world
       - port-distribution
       - icmp
-      - httpV2:exemplars=true;
       serviceMonitor:
         enabled: true
       dashboards:

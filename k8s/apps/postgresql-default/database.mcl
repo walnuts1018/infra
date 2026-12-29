@@ -15,7 +15,7 @@ emit resource "postgresql.cnpg.io/v1/ScheduledBackup":
     method: "plugin"
     pluginConfiguration:
       name: "barman-cloud.cloudnative-pg.io"
-    schedule: "0 0 19 */7 * *"
+    schedule: "0 0 19 */3 * *"
 
 emit resource "postgresql.cnpg.io/v1/Cluster":
   metadata:
@@ -37,9 +37,6 @@ emit resource "postgresql.cnpg.io/v1/Cluster":
       major: 18
       name: "standard"
     instances: 3
-    nodeMaintenanceWindow:
-      inProgress: true
-      reusePVC: false
     managed:
       roles:
         - ensure: "present"
@@ -277,12 +274,25 @@ emit resource "postgresql.cnpg.io/v1/Cluster":
         - name: "postgis"
       parameters:
         max_connections: "200"
+        shared_buffers: "1GB"
+        effective_cache_size: "3GB"
+        work_mem: "16MB"
+        maintenance_work_mem: "256MB"
+        wal_buffers: "16MB"
+        wal_compression: "zstd"
+        checkpoint_timeout: "15min"
+        checkpoint_completion_target: "0.9"
+        max_wal_size: "4GB"
+        min_wal_size: "1GB"
+        max_slot_wal_keep_size: "12GB"
+        random_page_cost: "1.1"
+        effective_io_concurrency: "200"
     resources:
       requests:
-        cpu: "100m"
-        memory: "768Mi"
+        cpu: "250m"
+        memory: "2Gi"
     storage:
-      size: "48Gi"
+      size: "64Gi"
       storageClass: "piraeus-local-ssd"
     superuserSecret:
       name: "postgres-superuser-password-e616d3"
