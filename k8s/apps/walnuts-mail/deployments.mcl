@@ -1,8 +1,8 @@
 import "../../components/security.mcl" as security
 import "./app.mcl" as app
 
-let backendImage = "ghcr.io/walnuts1018/postfix-jmap/backend:0.1.9@sha256:6378d7971017a2bed3bd913401a4ee653500c2cfee53a6a9756211db6a81b79d"
-let frontendImage = "ghcr.io/walnuts1018/postfix-jmap/frontend:0.1.9@sha256:36dcdf63efc4f5013aead0c875c9205bbc49804e2f556537f481799cfe154536"
+let backendImage = "ghcr.io/walnuts1018/postfix-jmap/backend:0.1.10@sha256:0f6be690211de8f5c9f51bdea686c8c58a24cb895d45f6cb60d27c6d5a7ef7a8"
+let frontendImage = "ghcr.io/walnuts1018/postfix-jmap/frontend:0.1.10@sha256:cb884026fa50020835f026226ee5bf059716e904efcc724c6b4a13c5be533518"
 
 let stsVolumeMount =
   - name: "seaweedfs-sts-token"
@@ -108,6 +108,8 @@ emit resource "apps/v1/Deployment":
                 value: "https://jmap.walnuts.dev"
               - name: "PUBLIC_JMAP_WS_URL"
                 value: "wss://jmap.walnuts.dev/jmap/ws"
+              - name: "VAPID_SUBSCRIBER"
+                value: "admin@walnuts.dev"
               - name: "S3_ENDPOINT"
                 value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
               - name: "S3_BUCKET"
@@ -301,6 +303,8 @@ emit resource "apps/v1/Deployment":
                 value: "arn:aws:iam::role/walnuts-mail"
               - name: "MAIL_DOMAIN"
                 value: "walnuts.dev"
+              - name: "VAPID_SUBSCRIBER"
+                value: "admin@walnuts.dev"
               - name: "POSTFIX_RELAY_ADDR"
                 value: "postfix.mail.svc.cluster.local:10025"
               - name: "S3_ENDPOINT"
