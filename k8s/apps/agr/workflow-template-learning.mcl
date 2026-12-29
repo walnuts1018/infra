@@ -443,6 +443,14 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
           - emptyDir:
               sizeLimit: "1Gi"
             name: "tmp"
+        retryStrategy:
+          backoff:
+            duration: "10s"
+            factor: 2
+            maxDuration: "2h"
+          expression: "lastRetry.status == \"Error\" || asInt(lastRetry.exitCode) == 75 || asInt(lastRetry.exitCode) == 137 || lastRetry.message contains \"low on resource\" || lastRetry.message contains \"Evicted\" || lastRetry.message contains \"S3 error\" || lastRetry.message contains \"DiskPressure\" || lastRetry.message contains \"Pod was rejected\""
+          limit: "5"
+          retryPolicy: "Always"
       - dag:
           tasks:
             - arguments:
