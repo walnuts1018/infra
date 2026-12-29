@@ -15,7 +15,7 @@ cluster.local:5353 {
     reload
     loop
     bind 0.0.0.0
-    forward . 10.96.0.10:53 {
+    forward . 10.96.0.11:53 {
         force_tcp
     }
     prometheus :9253
@@ -30,7 +30,7 @@ in-addr.arpa:5353 {
     reload
     loop
     bind 0.0.0.0
-    forward . 10.96.0.10:53 {
+    forward . 10.96.0.11:53 {
         force_tcp
     }
     prometheus :9253
@@ -41,7 +41,7 @@ ip6.arpa:5353 {
     reload
     loop
     bind 0.0.0.0
-    forward . 10.96.0.10:53 {
+    forward . 10.96.0.11:53 {
         force_tcp
     }
     prometheus :9253
@@ -58,6 +58,26 @@ ip6.arpa:5353 {
     prometheus :9253
 }
 """
+
+emit resource "v1/Service":
+  metadata:
+    name: "kube-dns-upstream"
+    namespace: namespace
+    labels:
+      "k8s-app": "kube-dns"
+  spec:
+    clusterIP: "10.96.0.11"
+    selector:
+      "k8s-app": "kube-dns"
+    ports:
+      - name: "dns"
+        port: 53
+        protocol: "UDP"
+        targetPort: 53
+      - name: "dns-tcp"
+        port: 53
+        protocol: "TCP"
+        targetPort: 53
 
 emit resource "v1/ServiceAccount":
   metadata:
@@ -202,6 +222,8 @@ emit resource "cilium.io/v2/CiliumNetworkPolicy":
           - ports:
               - port: "53"
                 protocol: "TCP"
+              - port: "53"
+                protocol: "UDP"
       - toCIDRSet:
           - cidr: "192.168.0.1/32"
           - cidr: "fd7e:bc2d:5f4a:100::1/128"
