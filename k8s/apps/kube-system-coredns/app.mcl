@@ -1,9 +1,17 @@
 import "../../cluster.mcl" as fleet
 import "std:manifest" as manifest
+import text "./_configs/Corefile" as corefile
 
 param cluster: String
 
 let namespace = manifest.loadOne("./app.json").namespace
+
+emit resource "v1/ConfigMap":
+  data:
+    Corefile: corefile
+  metadata:
+    name: "coredns"
+    namespace: namespace
 
 emit resource "cilium.io/v2/CiliumNetworkPolicy":
   metadata:
