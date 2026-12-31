@@ -1,0 +1,2274 @@
+apiVersion: 1
+groups:
+  - orgId: 2
+    name: backup-health-postgres
+    folder: Alerts/Databases
+    interval: 1m
+    rules:
+      - uid: biscuit-postgres
+        title: PostgreSQL base backup failed or missing
+        condition: B
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              datasource:
+                type: prometheus
+                uid: P4169E866C3094E38
+              editorMode: code
+              expr: (count(count by (namespace) (barman_cloud_cloudnative_pg_io_last_available_backup_timestamp{namespace=~"databases|misskey"})) != bool 2) + (time() - min(max by (namespace) (barman_cloud_cloudnative_pg_io_last_available_backup_timestamp{namespace=~"databases|misskey"})) > bool 302400) + (max(max by (namespace) (barman_cloud_cloudnative_pg_io_last_failed_backup_timestamp{namespace=~"databases|misskey"}) > bool max by (namespace) (barman_cloud_cloudnative_pg_io_last_available_backup_timestamp{namespace=~"databases|misskey"})) or vector(0))
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: B
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - B
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: B
+              type: threshold
+        noDataState: Alerting
+        execErrState: Alerting
+        for: 5m
+        annotations:
+          summary: Check both Barman Cloud stores, WAL archiving and last successful base backup (84h limit).
+        labels:
+          cluster: kurumi
+          severity: critical
+          storage: kurumi-biscuit
+  - orgId: 2
+    name: backups
+    folder: Alerts/Databases
+    interval: 1m
+    rules:
+      - uid: kurumi-308
+        title: PostgreSQLWalArchiveFailures
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: max by (namespace) (increase_prometheus(cnpg_pg_stat_archiver_failed_count_total{namespace=~"databases|misskey"}[15m]))
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+            queryType: expression
+        noDataState: Alerting
+        execErrState: Alerting
+        for: 5m
+        annotations:
+          description: 15分間にWAL archiveの失敗counterが増加しました。Barman Cloud plugin、SeaweedFS endpoint、credentialとarchiver状態を確認してください。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: PostgreSQL WAL archive failureが発生しています
+        labels:
+          category: backups
+          cluster: kurumi
+          service: postgresql
+          severity: warning
+      - uid: kurumi-309
+        title: PostgreSQLWalArchiveStale
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: max by(namespace) (cnpg_pg_stat_archiver_seconds_since_last_archival{namespace=~"databases|misskey"})
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: B
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: max by(namespace) (cnpg_collector_pg_wal_archive_status{namespace=~"databases|misskey",value="ready"} * on(namespace,pod) group_left() (1 - cnpg_pg_replication_in_recovery))
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: B
+          - refId: T1
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 1800
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - T1
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: T1
+              type: threshold
+            queryType: expression
+          - refId: T2
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - T2
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: B
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: T2
+              type: threshold
+            queryType: expression
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: ($T1 && $T2)
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: math
+            queryType: expression
+        noDataState: Alerting
+        execErrState: Alerting
+        for: 10m
+        annotations:
+          description: primaryに未archiveのWALが残り、30分以上成功archiveがありません。継続すると復旧可能時点が古くなります。Barman Cloud、object storage、archive statusとlogsを確認してください。WALが発生しないidle期間は除外します.
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: PostgreSQL WAL archiveが30分以上更新されていません
+        labels:
+          category: backups
+          cluster: kurumi
+          service: postgresql
+          severity: critical
+      - uid: kurumi-310
+        title: PostgreSQLBackupFailure
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: max by (namespace) (barman_cloud_cloudnative_pg_io_last_failed_backup_timestamp{namespace=~"databases|misskey"})
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: B
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: max by (namespace) (barman_cloud_cloudnative_pg_io_last_available_backup_timestamp{namespace=~"databases|misskey"})
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: B
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: $A > $B
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: math
+            queryType: expression
+        noDataState: Alerting
+        execErrState: Alerting
+        for: 5m
+        annotations:
+          description: 最後に失敗したbackupの時刻が最後に利用可能なbackupより新しい状態です。Backup CR、Barman Cloud plugin、SeaweedFSへの保存結果を確認してください。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: postgresql-defaultで最後の成功backup以降に失敗があります
+        labels:
+          category: backups
+          cluster: kurumi
+          service: postgresql-default
+          severity: warning
+      - uid: kurumi-311
+        title: PostgreSQLBackupStale
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: time() - max by (namespace) (barman_cloud_cloudnative_pg_io_last_available_backup_timestamp{namespace="databases"})
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 777600
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+            queryType: expression
+        noDataState: Alerting
+        execErrState: Alerting
+        for: 5m
+        annotations:
+          description: backup周期7日に2日のgrace periodを加えた期限を超えています。ScheduledBackup、Backup CR、WAL archivingとobject storageを確認してください。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: postgresql-defaultの成功backupが9日以上ありません
+        labels:
+          category: backups
+          cluster: kurumi
+          service: postgresql-default
+          severity: critical
+      - uid: kurumi-312
+        title: MisskeyPostgreSQLBackupStale
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: time() - max by (namespace) (barman_cloud_cloudnative_pg_io_last_available_backup_timestamp{namespace="misskey"})
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 345600
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+            queryType: expression
+        noDataState: Alerting
+        execErrState: Alerting
+        for: 5m
+        annotations:
+          description: backup周期3日に1日のgrace periodを加えた期限を超えています。ScheduledBackup、Backup CR、WAL archivingとobject storageを確認してください。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: Misskey PostgreSQLの成功backupが4日以上ありません
+        labels:
+          category: backups
+          cluster: kurumi
+          service: misskey-postgresql
+          severity: critical
+  - orgId: 2
+    name: databases
+    folder: Alerts/Databases
+    interval: 1m
+    rules:
+      - uid: kurumi-023
+        title: RabbitMQ disk alarm
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: max by(namespace) (rabbitmq_alarms_free_disk_space_watermark)
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+            queryType: expression
+        noDataState: Alerting
+        execErrState: Alerting
+        for: 3m
+        annotations:
+          description: 単一replicaのbrokerがpublishをブロックし処理が停止するおそれがあります。disk/memory、接続とqueueを確認してください。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: RabbitMQのresource alarmが継続しています。
+        labels:
+          category: databases
+          cluster: kurumi
+          service: rabbitmq
+          severity: critical
+      - uid: kurumi-024
+        title: RabbitMQ memory alarm
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: max by(namespace) (rabbitmq_alarms_memory_used_watermark)
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+            queryType: expression
+        noDataState: Alerting
+        execErrState: Alerting
+        for: 3m
+        annotations:
+          description: 単一replicaのbrokerがpublishをブロックし処理が停止するおそれがあります。disk/memory、接続とqueueを確認してください。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: RabbitMQのresource alarmが継続しています。
+        labels:
+          category: databases
+          cluster: kurumi
+          service: rabbitmq
+          severity: critical
+      - uid: kurumi-025
+        title: RabbitMQ file descriptor逼迫
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: max by(namespace) (rabbitmq_process_open_fds / rabbitmq_process_max_fds)
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0.85
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+            queryType: expression
+        noDataState: OK
+        execErrState: Alerting
+        for: 15m
+        annotations:
+          description: 接続数、channel数、FD limitを確認してください。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: RabbitMQのfile descriptor使用率が85%を超えています。
+        labels:
+          category: databases
+          cluster: kurumi
+          service: rabbitmq
+          severity: warning
+      - uid: kurumi-026
+        title: RabbitMQ consumer不在backlog
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: max by(namespace,vhost,queue) (rabbitmq_detailed_queue_messages_ready{queue!~"amq[.]gen-.*|.*[.]dlq",vhost!="picca-dev"})
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: B
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: max by(namespace,vhost,queue) (rabbitmq_detailed_queue_consumers{queue!~"amq[.]gen-.*|.*[.]dlq",vhost!="picca-dev"})
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: B
+          - refId: T1
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - T1
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: T1
+              type: threshold
+            queryType: expression
+          - refId: T2
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0
+                    type: eq
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - T2
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: B
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: T2
+              type: threshold
+            queryType: expression
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: ($T1 && $T2)
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: math
+            queryType: expression
+        noDataState: OK
+        execErrState: Alerting
+        for: 15m
+        annotations:
+          description: 対象queueを消費するworkerとKEDA scaler、認証およびPod起動状況を確認してください。scale-to-zero後の短時間は通知しません。 自動生成queue、dead-letter queueと開発用vhostは除外します。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: メッセージがあるqueueでconsumerが15分間存在しません。
+        labels:
+          category: databases
+          cluster: kurumi
+          service: rabbitmq
+          severity: warning
+      - uid: kurumi-027
+        title: RabbitMQ backlog継続増加
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: max by(namespace,vhost,queue) (rabbitmq_detailed_queue_messages_ready{queue!~"amq.gen-.*"})
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: B
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: max by(namespace,vhost,queue) (delta(rabbitmq_detailed_queue_messages_ready{queue!~"amq.gen-.*"}[30m]))
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: B
+          - refId: T1
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 100
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - T1
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: T1
+              type: threshold
+            queryType: expression
+          - refId: T2
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 100
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - T2
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: B
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: T2
+              type: threshold
+            queryType: expression
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: ($T1 && $T2)
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: math
+            queryType: expression
+        noDataState: OK
+        execErrState: Alerting
+        for: 30m
+        annotations:
+          description: publish/consume率、worker処理失敗、KEDA/HPA上限を確認してください。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: queue backlogが30分以上継続して増加しています。
+        labels:
+          category: databases
+          cluster: kurumi
+          service: rabbitmq
+          severity: warning
+      - uid: kurumi-033
+        title: Valkey cluster degraded
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: max by(target_namespace,valkey_cluster,state) (valkey_operator_cluster_state_info{state=~"Degraded|Failed"})
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+            queryType: expression
+        noDataState: OK
+        execErrState: Alerting
+        for: 15m
+        annotations:
+          description: 対象CR status、shard readiness、Podとoperatorログを確認してください。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: ValkeyClusterがDegradedまたはFailedです。
+        labels:
+          category: databases
+          cluster: kurumi
+          service: valkey
+          severity: warning
+      - uid: kurumi-034
+        title: Qdrant dead replica
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: max by(namespace) (collection_dead_replicas{job="qdrant-headless"})
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+            queryType: expression
+        noDataState: OK
+        execErrState: Alerting
+        for: 15m
+        annotations:
+          description: Picca検索結果に影響するおそれがあります。対象collectionのshardとQdrantログを確認してください。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: Qdrant collectionのreplicaが利用不能です。
+        labels:
+          category: databases
+          cluster: kurumi
+          service: qdrant
+          severity: warning
+      - uid: kurumi-301
+        title: PostgreSQLDefaultReplicaCountLow
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: sum by(namespace)(cnpg_pg_replication_in_recovery{namespace="databases"})
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 2
+                    type: lt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+            queryType: expression
+        noDataState: Alerting
+        execErrState: Alerting
+        for: 5m
+        annotations:
+          description: postgresql-defaultの3 instance構成で、primary以外のreplicaが2台未満です。CNPG Cluster status、instance readiness、replication状態を確認してください。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: postgresql-defaultのreplica数が不足しています
+        labels:
+          category: databases
+          cluster: kurumi
+          service: postgresql-default
+          severity: warning
+      - uid: kurumi-302
+        title: PostgreSQLReplicationLagHigh
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: max by (namespace,pod) (cnpg_pg_replication_lag{namespace="databases"})
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 30
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+            queryType: expression
+        noDataState: Alerting
+        execErrState: Alerting
+        for: 10m
+        annotations:
+          description: postgresql-defaultのreplicaがprimaryから30秒以上遅れています。WAL受信、replication slot、nodeとnetwork状態を確認してください。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: PostgreSQL replica lagが30秒を超えています
+        labels:
+          category: databases
+          cluster: kurumi
+          service: postgresql-default
+          severity: warning
+      - uid: kurumi-303
+        title: PostgreSQLReplicationLagCritical
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: max by (namespace,pod) (cnpg_pg_replication_lag{namespace="databases"})
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 300
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+            queryType: expression
+        noDataState: Alerting
+        execErrState: Alerting
+        for: 5m
+        annotations:
+          description: postgresql-defaultのreplicaがprimaryから5分以上遅れており、failover時にデータ欠損が起きる可能性があります。primary負荷、replication、WAL蓄積を確認してください。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: PostgreSQL replica lagが5分を超えています
+        labels:
+          category: databases
+          cluster: kurumi
+          service: postgresql-default
+          severity: critical
+      - uid: kurumi-304
+        title: PostgreSQLConnectionsHigh
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: sum by (namespace,pod) (cnpg_backends_total{namespace=~"databases|misskey"}) / on (namespace,pod) max by (namespace,pod) (cnpg_pg_settings_setting{namespace=~"databases|misskey",name="max_connections"})
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0.8
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+            queryType: expression
+        noDataState: Alerting
+        execErrState: Alerting
+        for: 10m
+        annotations:
+          description: instanceのbackend数が同じinstanceのmax_connectionsの80%を超えています。接続プール、idle接続、接続増加元を確認してください。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: PostgreSQL connection使用率が80%を超えています
+        labels:
+          category: databases
+          cluster: kurumi
+          service: postgresql
+          severity: warning
+      - uid: kurumi-305
+        title: PostgreSQLConnectionsCritical
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: sum by (namespace,pod) (cnpg_backends_total{namespace=~"databases|misskey"}) / on (namespace,pod) max by (namespace,pod) (cnpg_pg_settings_setting{namespace=~"databases|misskey",name="max_connections"})
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0.95
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+            queryType: expression
+        noDataState: Alerting
+        execErrState: Alerting
+        for: 5m
+        annotations:
+          description: 新規接続を受け付けられなくなる可能性があります。接続プール、長時間接続、接続増加元を確認してください。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: PostgreSQL connection使用率が95%を超えています
+        labels:
+          category: databases
+          cluster: kurumi
+          service: postgresql
+          severity: critical
+      - uid: kurumi-306
+        title: PostgreSQLDeadlocksIncreasing
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: sum by (namespace,datname) (increase_prometheus(cnpg_pg_stat_database_deadlocks_total{namespace=~"databases|misskey"}[10m]))
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 4
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+            queryType: expression
+        noDataState: OK
+        execErrState: Alerting
+        for: 5m
+        annotations:
+          description: 同一databaseで10分に5件以上のdeadlockが発生しています。競合するtransaction、lock取得順序、アプリケーションのretryを確認してください。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: PostgreSQL deadlockが短時間に増加しています
+        labels:
+          category: databases
+          cluster: kurumi
+          service: postgresql
+          severity: warning
+      - uid: kurumi-307
+        title: PostgreSQLLongActiveTransaction
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: max by (namespace,pod) (cnpg_backends_max_tx_duration_seconds{namespace=~"databases|misskey",state="active"})
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 1800
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+            queryType: expression
+        noDataState: OK
+        execErrState: Alerting
+        for: 10m
+        annotations:
+          description: active stateのtransactionが30分を超えています。長時間query、transaction終了漏れ、lock待ちを確認してください。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: PostgreSQLのactive transactionが30分以上継続しています
+        labels:
+          category: databases
+          cluster: kurumi
+          service: postgresql
+          severity: warning
+      - uid: kurumi-313
+        title: PDMemberHealthDegraded
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: sum by (namespace) (min by (namespace,name) (pd_cluster_health_status{namespace="databases"}))
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 3
+                    type: lt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+            queryType: expression
+        noDataState: Alerting
+        execErrState: Alerting
+        for: 5m
+        annotations:
+          description: 3-member PD clusterでhealthy member数が3未満です。PD member stateとTiDBCluster statusを確認してください。2台未満ではquorumを失うためcritical ruleも発火します。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: PD memberのhealthが3台未満です
+        labels:
+          category: databases
+          cluster: kurumi
+          service: tikv-cluster-pd
+          severity: warning
+      - uid: kurumi-314
+        title: PDQuorumAtRisk
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: sum by (namespace) (min by (namespace,name) (pd_cluster_health_status{namespace="databases"}))
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 2
+                    type: lt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+            queryType: expression
+        noDataState: Alerting
+        execErrState: Alerting
+        for: 2m
+        annotations:
+          description: 3-member PD quorumを維持できない可能性があります。PD member availability、network、persistent volume、TiDBCluster statusを直ちに確認してください。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: PD healthy memberが2台未満でquorum喪失の危険があります
+        labels:
+          category: databases
+          cluster: kurumi
+          service: tikv-cluster-pd
+          severity: critical
+      - uid: kurumi-315
+        title: PDRegionPeerUnavailable
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: max by (namespace,type) (pd_regions_status{namespace="databases",type=~"down-peer-region-count|miss-peer-region-count"})
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+            queryType: expression
+        noDataState: Alerting
+        execErrState: Alerting
+        for: 5m
+        annotations:
+          description: PDがregion peerのdownまたはmissingを報告し、冗長性が低下しています。PD region status、TiKV store state、peer schedulingを確認してください。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: TiKV regionにdownまたはmissing peerがあります
+        labels:
+          category: databases
+          cluster: kurumi
+          service: tikv-cluster
+          severity: warning
+      - uid: kurumi-316
+        title: PDRegionsUnderReplicated
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: max by (namespace) (pd_regions_status{namespace="databases",type="miss-peer-region-count"})
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+            queryType: expression
+        noDataState: Alerting
+        execErrState: Alerting
+        for: 30m
+        annotations:
+          description: regionのreplicaが不足した状態が30分以上続いています。store容量、peer schedulingとmaintenanceの状態を確認してください。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: TiKVにunder-replicated regionがあります
+        labels:
+          category: databases
+          cluster: kurumi
+          service: tikv-cluster
+          severity: warning
+      - uid: kurumi-317
+        title: PDStoreUnavailable
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: max by (namespace,store,type) (pd_cluster_status{namespace="databases",type=~"store_down_count|store_offline_count|store_disconnected_count"})
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+            queryType: expression
+        noDataState: Alerting
+        execErrState: Alerting
+        for: 5m
+        annotations:
+          description: PDが一部TiKV storeの利用不能を報告しています。store state、node、network、PVC状態を確認してください。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: TiKV storeがdown、offline、またはdisconnectedです
+        labels:
+          category: databases
+          cluster: kurumi
+          service: tikv-cluster
+          severity: warning
+      - uid: kurumi-318
+        title: TiKVReplicasUnavailable
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: sum by (namespace) (up{namespace="databases",job="databases/tikv-cluster-tikv"})
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 3
+                    type: lt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+            queryType: expression
+        noDataState: Alerting
+        execErrState: Alerting
+        for: 5m
+        annotations:
+          description: 3 replica構成のTiKV storeがすべてscrape可能ではありません。TiKV pod、node、network、mTLS scrape状態を確認してください。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: TiKV replicaが3台未満です
+        labels:
+          category: databases
+          cluster: kurumi
+          service: tikv-cluster
+          severity: warning
+      - uid: kurumi-319
+        title: TiKVQuorumAtRisk
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: sum by (namespace) (up{namespace="databases",job="databases/tikv-cluster-tikv"})
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 2
+                    type: lt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+            queryType: expression
+        noDataState: Alerting
+        execErrState: Alerting
+        for: 2m
+        annotations:
+          description: 3 replicaのTiKV clusterで過半数のstoreを利用できない状態です。SeaweedFS metadata操作が失敗する可能性があります。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: 利用可能なTiKV storeが2台未満です
+        labels:
+          category: databases
+          cluster: kurumi
+          service: tikv-cluster
+          severity: critical
+      - uid: kurumi-320
+        title: TiKVLeaderMissing
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: max by (namespace,pod) (tikv_raftstore_leader_missing{namespace="databases"})
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+            queryType: expression
+        noDataState: Alerting
+        execErrState: Alerting
+        for: 5m
+        annotations:
+          description: TiKVはleaderを持たないregionを報告しています。SeaweedFS metadata read/write availabilityに影響するため、region statusとPD schedulingを確認してください。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: TiKVでleaderを持たないregionがあります
+        labels:
+          category: databases
+          cluster: kurumi
+          service: tikv-cluster
+          severity: critical
+      - uid: kurumi-321
+        title: TiKVStoreSpaceLow
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: 100 * max by (namespace,pod) (1 - (tikv_store_size_bytes{namespace="databases",type="available"} / on (namespace,pod) tikv_store_size_bytes{namespace="databases",type="capacity"}))
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 85
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+            queryType: expression
+        noDataState: Alerting
+        execErrState: Alerting
+        for: 15m
+        annotations:
+          description: store容量逼迫が続いています。PD store capacity、node filesystem、PVCとregion placementを確認してください。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: TiKV store容量の85%を使用しています
+        labels:
+          category: databases
+          cluster: kurumi
+          service: tikv-cluster
+          severity: warning
+      - uid: kurumi-322
+        title: TiKVStoreSpaceCritical
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: 100 * max by (namespace,pod) (1 - (tikv_store_size_bytes{namespace="databases",type="available"} / on (namespace,pod) tikv_store_size_bytes{namespace="databases",type="capacity"}))
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 95
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+            queryType: expression
+        noDataState: Alerting
+        execErrState: Alerting
+        for: 10m
+        annotations:
+          description: 書き込み不能やreplication failureにつながる容量逼迫です。store data、node disk、PVC拡張とregion schedulingを直ちに確認してください。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: TiKV store容量の95%を使用しています
+        labels:
+          category: databases
+          cluster: kurumi
+          service: tikv-cluster
+          severity: critical
+      - uid: kurumi-323
+        title: TiKVCompactionBacklog
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: sum by (namespace,pod) (tikv_engine_pending_compaction_bytes{namespace="databases"})
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 10737418240
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+            queryType: expression
+        noDataState: Alerting
+        execErrState: Alerting
+        for: 15m
+        annotations:
+          description: compactionが長時間追いつかず、read amplificationやwrite stallにつながる可能性があります。store throughput、disk latency、compaction schedulerを確認してください。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: TiKV pending compactionが10GiBを超えています
+        labels:
+          category: databases
+          cluster: kurumi
+          service: tikv-cluster
+          severity: warning
+      - uid: kurumi-324
+        title: TiKVUnreachableReportsIncreasing
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: sum by (namespace,store_id) (increase_prometheus(tikv_server_report_failure_msg_total{namespace="databases",type="unreachable"}[5m]))
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 10
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+            queryType: expression
+        noDataState: OK
+        execErrState: Alerting
+        for: 5m
+        annotations:
+          description: 同じstoreに対する5分間のunreachable reportが10件を超えています。PD/TiKV peer connectivity、node network、store healthを確認してください。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: TiKV unreachable failure reportが増加しています
+        labels:
+          category: databases
+          cluster: kurumi
+          service: tikv-cluster
+          severity: warning
+      - uid: kurumi-325
+        title: TiKVSchedulerThrottling
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: max by (namespace,pod,cf) (tikv_scheduler_throttle_cf{namespace="databases"})
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+            queryType: expression
+        noDataState: Alerting
+        execErrState: Alerting
+        for: 10m
+        annotations:
+          description: scheduler throttlingが10分継続しています。write pressure、compaction、memory quotaとstore loadを確認してください。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: TiKV schedulerがcolumn familyをthrottleしています
+        labels:
+          category: databases
+          cluster: kurumi
+          service: tikv-cluster
+          severity: warning
+      - uid: kurumi-326
+        title: PostgreSQL primary不在 databases
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: sum(1 - cnpg_pg_replication_in_recovery{namespace="databases"}) or (0 * absent(cnpg_pg_replication_in_recovery{namespace="databases"}))
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 1
+                    type: lt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+            queryType: expression
+        noDataState: Alerting
+        execErrState: Alerting
+        for: 2m
+        annotations:
+          description: DBへの読み書きが停止するおそれがあります。CNPG Cluster status、instance readiness、failoverとlogsを確認してください。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: PostgreSQL primaryが存在しません。
+        labels:
+          category: databases
+          cluster: kurumi
+          service: postgresql-default
+          severity: critical
+      - uid: kurumi-327
+        title: PostgreSQL primary不在 misskey
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: sum(1 - cnpg_pg_replication_in_recovery{namespace="misskey"}) or (0 * absent(cnpg_pg_replication_in_recovery{namespace="misskey"}))
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 1
+                    type: lt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+            queryType: expression
+        noDataState: Alerting
+        execErrState: Alerting
+        for: 2m
+        annotations:
+          description: DBへの読み書きが停止するおそれがあります。CNPG Cluster status、instance readiness、failoverとlogsを確認してください。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: PostgreSQL primaryが存在しません。
+        labels:
+          category: databases
+          cluster: kurumi
+          service: misskey-postgresql
+          severity: critical
+      - uid: kurumi-601
+        title: PD leader API利用不能
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: max by(instance)(probe_success{target="pd-leader"}) or (1 - absent(probe_success{target="pd-leader"}))
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0
+                    type: eq
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+            queryType: expression
+        noDataState: Alerting
+        execErrState: Alerting
+        for: 5m
+        annotations:
+          description: TiKVの配置管理を継続できない可能性があります。PDのquorum、client TLS、prober到達性と/pd/api/v1/leaderの応答を確認してください。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: PD leader APIでleaderを確認できません。
+        labels:
+          category: databases
+          cluster: kurumi
+          service: pd
+          severity: critical

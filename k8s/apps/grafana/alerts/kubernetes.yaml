@@ -1,0 +1,2449 @@
+apiVersion: 1
+groups:
+  - orgId: 2
+    name: applications
+    folder: Alerts/Kubernetes
+    interval: 1m
+    rules:
+      - uid: kurumi-028
+        title: KEDA scaler error
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: label_replace(sum by(exported_namespace,scaledObject)(increase_prometheus(keda_scaled_object_errors_total[10m])),"namespace","$1","exported_namespace","(.+)")
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+            queryType: expression
+        noDataState: OK
+        execErrState: Alerting
+        for: 10m
+        annotations:
+          description: 対象ScaledObjectのevents、認証、RabbitMQ/外部metric接続とoperatorログを確認してください。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: KEDAのScaledObjectでscaler errorが継続しています。
+        labels:
+          category: applications
+          cluster: kurumi
+          service: keda
+          severity: warning
+  - orgId: 2
+    name: control-plane
+    folder: Alerts/Kubernetes
+    interval: 1m
+    rules:
+      - uid: kurumi-113
+        title: etcd WAL fsync latency high
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: histogram_quantile(0.99, sum by(instance,le) (rate(etcd_disk_wal_fsync_duration_seconds_bucket{job="kube-etcd"}[5m])))
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0.025
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    type: last
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+            queryType: expression
+        noDataState: OK
+        execErrState: Alerting
+        for: 15m
+        annotations:
+          description: memberごとのWAL fsync p99が25msを超える状態が15分続いています。etcd保存先ディスクの遅延とI/O負荷、同居Pod数を確認してください。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: etcd WAL fsyncのp99 latencyが高くなっています。
+        labels:
+          category: control-plane
+          cluster: kurumi
+          service: etcd
+          severity: warning
+      - uid: kurumi-110
+        title: etcd member scrape unavailable
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: sum(max by(instance) (up{job="kube-etcd"}))
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 3
+                    type: lt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+            queryType: expression
+        noDataState: Alerting
+        execErrState: Alerting
+        for: 3m
+        annotations:
+          description: etcdのscrape targetが3台未満の状態が3分続いています。instance単位の通信、メンバー状態、control-plane nodeを確認してください。 対象resourceのeventsとcomponentログを確認してください。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: etcd memberのmetrics targetが3台未満です。
+        labels:
+          category: control-plane
+          cluster: kurumi
+          service: etcd
+          severity: warning
+      - uid: kurumi-111
+        title: etcd quorum lost
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: sum(max by(instance) (up{job="kube-etcd"}))
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 2
+                    type: lt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+            queryType: expression
+        noDataState: Alerting
+        execErrState: Alerting
+        for: 1m
+        annotations:
+          description: scrape可能なetcd memberが2台未満の状態です。Kubernetes APIの読み書きが停止する可能性があります。 対象resourceのeventsとcomponentログを確認してください。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: etcdが過半数のmemberを失っています。
+        labels:
+          category: control-plane
+          cluster: kurumi
+          service: etcd
+          severity: critical
+      - uid: kurumi-112
+        title: etcd leader missing
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: min by(instance)(etcd_server_has_leader{job="kube-etcd"})
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0
+                    type: eq
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+            queryType: expression
+        noDataState: Alerting
+        execErrState: Alerting
+        for: 1m
+        annotations:
+          description: etcd_server_has_leaderがfalseを1分以上報告しています。etcd memberの接続性とログを確認してください。 対象resourceのeventsとcomponentログを確認してください。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: etcd memberがleader不在を報告しています。
+        labels:
+          category: control-plane
+          cluster: kurumi
+          service: etcd
+          severity: critical
+      - uid: kurumi-114
+        title: etcd backend commit latency high
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: histogram_quantile(0.99, sum by(instance,le) (rate(etcd_disk_backend_commit_duration_seconds_bucket{job="kube-etcd"}[5m])))
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0.25
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+            queryType: expression
+        noDataState: OK
+        execErrState: Alerting
+        for: 10m
+        annotations:
+          description: memberごとのbackend commit p99が250msを超える状態が10分続いています。etcd保存先ディスクとbackend DB状態を確認してください。 対象resourceのeventsとcomponentログを確認してください。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: etcd backend commitのp99 latencyが高くなっています。
+        labels:
+          category: control-plane
+          cluster: kurumi
+          service: etcd
+          severity: warning
+      - uid: kurumi-115
+        title: etcd proposal failures increased
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: max by(instance) (increase_prometheus(etcd_server_proposals_failed_total{job="kube-etcd"}[10m]))
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 5
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+            queryType: expression
+        noDataState: OK
+        execErrState: Alerting
+        for: 5m
+        annotations:
+          description: memberごとに10分間のproposal failureが5回を超える状態が5分続いています。member間通信とディスク遅延を確認してください。 対象resourceのeventsとcomponentログを確認してください。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: etcd proposal failureが短時間に増加しています。
+        labels:
+          category: control-plane
+          cluster: kurumi
+          service: etcd
+          severity: warning
+      - uid: kurumi-116
+        title: API server scrape targets reduced
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: sum(max by(instance) (up{job="apiserver"}))
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 3
+                    type: lt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+            queryType: expression
+        noDataState: Alerting
+        execErrState: Alerting
+        for: 3m
+        annotations:
+          description: API serverのscrape可能targetが3台未満の状態が3分続いています。対象control-plane nodeのAPI serverとscrape経路を確認してください。 対象resourceのeventsとcomponentログを確認してください。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: API server metrics targetが3台未満です。
+        labels:
+          category: control-plane
+          cluster: kurumi
+          service: kube-apiserver
+          severity: warning
+      - uid: kurumi-117
+        title: API server 5xx ratio high
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: sum(rate(apiserver_request_total{code=~"5.."}[5m])) / sum(rate(apiserver_request_total[5m]))
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0.05
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+            queryType: expression
+        noDataState: OK
+        execErrState: Alerting
+        for: 10m
+        annotations:
+          description: API server request全体に占める5xx比率が5%を超える状態が10分続いています。流量がない期間はNoDataを正常として扱います。 対象resourceのeventsとcomponentログを確認してください。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: API server requestの5xx比率が高くなっています。
+        labels:
+          category: control-plane
+          cluster: kurumi
+          service: kube-apiserver
+          severity: warning
+      - uid: kurumi-118
+        title: API server request latency high
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: histogram_quantile(0.99, sum by(le) (rate(apiserver_request_duration_seconds_bucket{verb!~"WATCH|WATCHLIST|CONNECT"}[5m])))
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 1
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+            queryType: expression
+        noDataState: OK
+        execErrState: Alerting
+        for: 10m
+        annotations:
+          description: API server request duration p99が1秒を超える状態が10分続いています。低trafficでhistogramが得られない期間はNoDataを正常として扱います。 対象resourceのeventsとcomponentログを確認してください。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: API server request p99 latencyが高くなっています。
+        labels:
+          category: control-plane
+          cluster: kurumi
+          service: kube-apiserver
+          severity: warning
+      - uid: kurumi-119
+        title: scheduler/controller manager targets reduced
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: sum by(job) (max by(job,instance) (up{job=~"kube-scheduler|kube-controller-manager"}))
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 3
+                    type: lt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+            queryType: expression
+        noDataState: Alerting
+        execErrState: Alerting
+        for: 3m
+        annotations:
+          description: job単位でscrape可能targetが3台未満の状態が3分続いています。leader electionの短時間変化では発火しません。 対象resourceのeventsとcomponentログを確認してください。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: schedulerまたはcontroller-manager metrics targetが3台未満です。
+        labels:
+          category: control-plane
+          cluster: kurumi
+          service: scheduler-controller-manager
+          severity: warning
+      - uid: kurumi-120
+        title: scheduler/controller manager fully unavailable
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: sum by(job) (max by(job,instance) (up{job=~"kube-scheduler|kube-controller-manager"}))
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 1
+                    type: lt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+            queryType: expression
+        noDataState: Alerting
+        execErrState: Alerting
+        for: 2m
+        annotations:
+          description: job単位でscrape可能targetが2分間0台です。Kubernetes schedulingまたはcontroller reconciliationへの影響を確認してください。 対象resourceのeventsとcomponentログを確認してください。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: schedulerまたはcontroller-managerのmetrics targetが全台停止しています。
+        labels:
+          category: control-plane
+          cluster: kurumi
+          service: scheduler-controller-manager
+          severity: critical
+      - uid: kurumi-604
+        title: etcd backend quota warning
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: max by(namespace,instance)(etcd_mvcc_db_total_size_in_bytes / etcd_server_quota_backend_bytes)
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0.8
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+            queryType: expression
+        noDataState: Alerting
+        execErrState: Alerting
+        for: 15m
+        annotations:
+          description: etcdの書き込み停止を予防する必要があります。backend quota、DB使用量、compactionとfragmentationを確認してください。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: etcdのbackend容量がquotaに近づいています。
+        labels:
+          category: control-plane
+          cluster: kurumi
+          service: etcd
+          severity: warning
+      - uid: kurumi-605
+        title: etcd backend quota critical
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: max by(namespace,instance)(etcd_mvcc_db_total_size_in_bytes / etcd_server_quota_backend_bytes)
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0.95
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+            queryType: expression
+        noDataState: Alerting
+        execErrState: Alerting
+        for: 5m
+        annotations:
+          description: quota到達でKubernetesまたはPDの書き込みが停止します。etcd endpoint status、NOSPACE alarmとcompaction/defragmentationの必要性を確認してください。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: etcdのbackend容量がquotaに近づいています。
+        labels:
+          category: control-plane
+          cluster: kurumi
+          service: etcd
+          severity: critical
+      - uid: kurumi-606
+        title: Admission webhook呼び出し失敗
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: sum by(name)(increase_prometheus(apiserver_admission_webhook_rejection_count_total{error_type="calling_webhook_error"}[10m]))
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 5
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+            queryType: expression
+        noDataState: OK
+        execErrState: Alerting
+        for: 10m
+        annotations:
+          description: リソース作成・更新が失敗する可能性があります。webhookのService/Endpoints、TLS、timeout、apiserver logを確認してください。ポリシーによる通常の拒否は含めません。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: Admission webhookの呼び出しが繰り返し失敗しています。
+        labels:
+          category: control-plane
+          cluster: kurumi
+          service: apiserver
+          severity: warning
+  - orgId: 2
+    name: dns
+    folder: Alerts/Kubernetes
+    interval: 1m
+    rules:
+      - uid: kurumi-121
+        title: CoreDNS instance scrape unavailable
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: min by(instance)(up{job="kubernetes-coredns"})
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0
+                    type: eq
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+            queryType: expression
+        noDataState: Alerting
+        execErrState: Alerting
+        for: 5m
+        annotations:
+          description: instance単位でCoreDNS scrape targetが5分間unhealthyです。CoreDNS PodとDNS Serviceの状態を確認してください。 対象resourceのeventsとcomponentログを確認してください。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: CoreDNS metrics targetが停止しています。
+        labels:
+          category: dns
+          cluster: kurumi
+          service: CoreDNS
+          severity: warning
+      - uid: kurumi-122
+        title: CoreDNS SERVFAIL ratio high
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: sum(rate(coredns_dns_responses_total{rcode="SERVFAIL"}[5m])) / sum(rate(coredns_dns_responses_total[5m]))
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0.05
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+            queryType: expression
+        noDataState: OK
+        execErrState: Alerting
+        for: 10m
+        annotations:
+          description: 5分rateで集計したDNS responseのSERVFAIL比率が5%を超える状態が10分続いています。trafficがない期間はNoDataを正常として扱い、NXDOMAINは対象にしません。 対象resourceのeventsとcomponentログを確認してください。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: CoreDNS DNS responseのSERVFAIL比率が高くなっています。
+        labels:
+          category: dns
+          cluster: kurumi
+          service: CoreDNS
+          severity: warning
+      - uid: kurumi-123
+        title: CoreDNS request latency high
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: histogram_quantile(0.95, sum by(le) (rate(coredns_dns_request_duration_seconds_bucket[5m])))
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0.5
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+            queryType: expression
+        noDataState: OK
+        execErrState: Alerting
+        for: 10m
+        annotations:
+          description: CoreDNS DNS request duration p95が500msを超える状態が10分続いています。trafficがない期間はNoDataを正常として扱います。 対象resourceのeventsとcomponentログを確認してください。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: CoreDNS request p95 latencyが高くなっています。
+        labels:
+          category: dns
+          cluster: kurumi
+          service: CoreDNS
+          severity: warning
+  - orgId: 2
+    name: kubernetes
+    folder: Alerts/Kubernetes
+    interval: 1m
+    rules:
+      - uid: kurumi-101
+        title: Deployment replicas unavailable
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: label_replace(max by(exported_namespace,deployment) (kube_deployment_spec_replicas{k8s_cluster_name=""}),"namespace","$1","exported_namespace","(.+)")
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: B
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: label_replace(max by(exported_namespace,deployment) (kube_deployment_status_replicas_available{k8s_cluster_name=""}),"namespace","$1","exported_namespace","(.+)")
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: B
+          - refId: T1
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - T1
+                  reducer:
+                    type: last
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: T1
+              type: threshold
+            queryType: expression
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: ($T1 && $B < $A)
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: math
+            queryType: expression
+        noDataState: OK
+        execErrState: Alerting
+        for: 10m
+        annotations:
+          description: namespace/deployment単位でdesired replicasが0より大きく、available replicasがdesiredに届かない状態が10分続いています。scale-to-zeroは対象外です。 対象resourceのeventsとcomponentログを確認してください。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: Deploymentの利用可能replicaがdesiredを下回っています。
+        labels:
+          category: kubernetes
+          cluster: kurumi
+          service: kube-state-metrics
+          severity: warning
+      - uid: kurumi-102
+        title: StatefulSet replicas unavailable
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: label_replace(max by(exported_namespace,statefulset) (kube_statefulset_replicas{k8s_cluster_name=""}),"namespace","$1","exported_namespace","(.+)")
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: B
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: label_replace(max by(exported_namespace,statefulset) (kube_statefulset_status_replicas_ready{k8s_cluster_name=""}),"namespace","$1","exported_namespace","(.+)")
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: B
+          - refId: T1
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - T1
+                  reducer:
+                    type: last
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: T1
+              type: threshold
+            queryType: expression
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: ($T1 && $B < $A)
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: math
+            queryType: expression
+        noDataState: OK
+        execErrState: Alerting
+        for: 10m
+        annotations:
+          description: namespace/statefulset単位でdesired replicasが0より大きく、ready replicasがdesiredに届かない状態が10分続いています。 対象resourceのeventsとcomponentログを確認してください。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: StatefulSetのready replicaがdesiredを下回っています。
+        labels:
+          category: kubernetes
+          cluster: kurumi
+          service: kube-state-metrics
+          severity: warning
+      - uid: kurumi-103
+        title: DaemonSet replicas unavailable
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: label_replace(max by(exported_namespace,daemonset) (kube_daemonset_status_desired_number_scheduled{k8s_cluster_name=""}),"namespace","$1","exported_namespace","(.+)")
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: B
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: label_replace(max by(exported_namespace,daemonset) (kube_daemonset_status_number_available{k8s_cluster_name=""}),"namespace","$1","exported_namespace","(.+)")
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: B
+          - refId: T1
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - T1
+                  reducer:
+                    type: last
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: T1
+              type: threshold
+            queryType: expression
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: ($T1 && $B < $A)
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: math
+            queryType: expression
+        noDataState: OK
+        execErrState: Alerting
+        for: 10m
+        annotations:
+          description: namespace/daemonset単位でdesired number scheduledが0より大きく、available Pod数がdesiredに届かない状態が10分続いています。 対象resourceのeventsとcomponentログを確認してください。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: DaemonSetのavailable Pod数がdesiredを下回っています。
+        labels:
+          category: kubernetes
+          cluster: kurumi
+          service: kube-state-metrics
+          severity: warning
+      - uid: kurumi-201
+        title: 重要Deployment全replica unavailable
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: label_replace(max by(exported_namespace,deployment) (kube_deployment_spec_replicas{exported_namespace=~"monitoring|opentelemetry-collector|envoy-gateway-system|cert-manager|external-secrets|cilium-system|zitadel|stalwart|netbird",deployment!~"netbird-dashboard|hubble-ui"}),"namespace","$1","exported_namespace","(.+)")
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: B
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: label_replace(max by(exported_namespace,deployment) (kube_deployment_status_replicas_available{exported_namespace=~"monitoring|opentelemetry-collector|envoy-gateway-system|cert-manager|external-secrets|cilium-system|zitadel|stalwart|netbird",deployment!~"netbird-dashboard|hubble-ui"}),"namespace","$1","exported_namespace","(.+)")
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: B
+          - refId: T1
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - T1
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: T1
+              type: threshold
+            queryType: expression
+          - refId: T2
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0
+                    type: eq
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - T2
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: B
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: T2
+              type: threshold
+            queryType: expression
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: ($T1 && $T2)
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: math
+            queryType: expression
+        noDataState: Alerting
+        execErrState: Alerting
+        for: 5m
+        annotations:
+          description: HTTP入口、認証、メール、VPNまたは監視基盤に利用者影響があります。対象Deploymentのevents、Node Readyと依存DBを確認してください。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: 重要基盤Deploymentの全replicaが利用不能です。
+        labels:
+          category: kubernetes
+          cluster: kurumi
+          service: critical-workloads
+          severity: critical
+      - uid: kurumi-202
+        title: 重要StatefulSet全replica unavailable
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: label_replace(max by(exported_namespace,statefulset) (kube_statefulset_replicas{exported_namespace=~"victoria-metrics|opentelemetry-collector|databases|rabbitmq|seaweedfs|samba|netbird|qdrant"}),"namespace","$1","exported_namespace","(.+)")
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: B
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: label_replace(max by(exported_namespace,statefulset) (kube_statefulset_status_replicas_ready{exported_namespace=~"victoria-metrics|opentelemetry-collector|databases|rabbitmq|seaweedfs|samba|netbird|qdrant"}),"namespace","$1","exported_namespace","(.+)")
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: B
+          - refId: T1
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - T1
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: T1
+              type: threshold
+            queryType: expression
+          - refId: T2
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0
+                    type: eq
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - T2
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: B
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: T2
+              type: threshold
+            queryType: expression
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: ($T1 && $T2)
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: math
+            queryType: expression
+        noDataState: Alerting
+        execErrState: Alerting
+        for: 5m
+        annotations:
+          description: データアクセス、永続化、VPNまたは監視が停止するおそれがあります。対象workloadのevents、PVC、Nodeとlogsを確認してください。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: 重要StatefulSetの全replicaが利用不能です。
+        labels:
+          category: kubernetes
+          cluster: kurumi
+          service: critical-stateful-workloads
+          severity: critical
+      - uid: kurumi-501
+        title: Pod CrashLoopBackOff persists
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: label_replace((max by(exported_namespace,owner_kind,owner_name)((max by(exported_namespace,exported_pod)(label_replace(max by(exported_namespace,exported_pod)(kube_pod_container_status_waiting_reason{reason="CrashLoopBackOff"}),"container_type","regular","","") or label_replace(max by(exported_namespace,exported_pod)(kube_pod_init_container_status_waiting_reason{reason="CrashLoopBackOff"}),"container_type","init","","")) unless on(exported_namespace,exported_pod) max by(exported_namespace,exported_pod)(kube_pod_info{node!=""} * on(node) group_left() max by(node)(kube_node_status_condition{condition="Ready",status!="true"} == 1))) * on(exported_namespace,exported_pod) group_left(owner_kind,owner_name) kube_pod_owner{owner_kind!="Job"})),"namespace","$1","exported_namespace","(.+)")
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 1
+                    type: eq
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+            queryType: expression
+        noDataState: OK
+        execErrState: Alerting
+        for: 5m
+        annotations:
+          description: owner_kind/owner_name単位に集約し、Job所有PodとNotReady node上のPodを除外しています。Completed Job Podは対象になりません。 対象resourceのevents、依存サービスとPodログを確認してください。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: PodのcontainerがCrashLoopBackOffを繰り返しています。
+        labels:
+          category: kubernetes
+          cluster: kurumi
+          service: pod-container
+          severity: warning
+      - uid: kurumi-502
+        title: Pod image pull or container config error persists
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: label_replace((max by(exported_namespace,owner_kind,owner_name)((max by(exported_namespace,exported_pod)(label_replace(max by(exported_namespace,exported_pod)(kube_pod_container_status_waiting_reason{reason=~"ImagePullBackOff|ErrImagePull|CreateContainerConfigError|CreateContainerError|RunContainerError|InvalidImageName"}),"container_type","regular","","") or label_replace(max by(exported_namespace,exported_pod)(kube_pod_init_container_status_waiting_reason{reason=~"ImagePullBackOff|ErrImagePull|CreateContainerConfigError|CreateContainerError|RunContainerError|InvalidImageName"}),"container_type","init","","")) unless on(exported_namespace,exported_pod) max by(exported_namespace,exported_pod)(kube_pod_info{node!=""} * on(node) group_left() max by(node)(kube_node_status_condition{condition="Ready",status!="true"} == 1))) * on(exported_namespace,exported_pod) group_left(owner_kind,owner_name) kube_pod_owner{owner_kind!="Job"})),"namespace","$1","exported_namespace","(.+)")
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 1
+                    type: eq
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+            queryType: expression
+        noDataState: OK
+        execErrState: Alerting
+        for: 10m
+        annotations:
+          description: ImagePullBackOff、ErrImagePull、CreateContainerConfigError、CreateContainerError、RunContainerError、InvalidImageNameの継続をowner workload単位に集約します。Job所有PodとNotReady node上のPodは除外します。 対象resourceのevents、依存サービスとPodログを確認してください。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: Podのimage取得またはcontainer作成が失敗しています。
+        labels:
+          category: kubernetes
+          cluster: kurumi
+          service: pod-container
+          severity: warning
+      - uid: kurumi-503
+        title: Pod Pending persists
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: label_replace(max by(exported_namespace,owner_kind,owner_name) (((max by(exported_namespace,exported_pod) (kube_pod_status_phase{job="kube-state-metrics",k8s_cluster_name="",phase="Pending"})) unless on(exported_namespace,exported_pod) (max by(exported_namespace,exported_pod) (kube_pod_info{job="kube-state-metrics",k8s_cluster_name="",node!=""} * on(node) group_left() max by(node) (kube_node_status_condition{job="kube-state-metrics",k8s_cluster_name="",condition="Ready",status!="true"} == 1)))) * on(exported_namespace,exported_pod) group_left(owner_kind,owner_name) kube_pod_owner{job="kube-state-metrics",k8s_cluster_name="",owner_kind!="Job"}),"namespace","$1","exported_namespace","(.+)")
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 1
+                    type: eq
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    type: last
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+            queryType: expression
+        noDataState: OK
+        execErrState: Alerting
+        for: 10m
+        annotations:
+          description: Pending phaseが10分続くPodをowner workload単位に集約します。NotReady node上のPodは除外してNode NotReadyとの重複通知を抑えます。 対象resourceのevents、依存サービスとPodログを確認してください。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: PodがPending状態から進んでいません。
+        labels:
+          category: kubernetes
+          cluster: kurumi
+          service: pod-container
+          severity: warning
+      - uid: kurumi-504
+        title: Pod Unknown persists
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: label_replace(max by(exported_namespace,owner_kind,owner_name) (((max by(exported_namespace,exported_pod) (kube_pod_status_phase{job="kube-state-metrics",k8s_cluster_name="",phase="Unknown"})) unless on(exported_namespace,exported_pod) (max by(exported_namespace,exported_pod) (kube_pod_info{job="kube-state-metrics",k8s_cluster_name="",node!=""} * on(node) group_left() max by(node) (kube_node_status_condition{job="kube-state-metrics",k8s_cluster_name="",condition="Ready",status!="true"} == 1)))) * on(exported_namespace,exported_pod) group_left(owner_kind,owner_name) kube_pod_owner{job="kube-state-metrics",k8s_cluster_name="",owner_kind!="Job"}),"namespace","$1","exported_namespace","(.+)")
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 1
+                    type: eq
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    type: last
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+            queryType: expression
+        noDataState: OK
+        execErrState: Alerting
+        for: 10m
+        annotations:
+          description: Unknown phaseが10分続くPodをowner workload単位に集約します。NotReady node上のPodはNode NotReady側で扱うため除外します。 対象resourceのevents、依存サービスとPodログを確認してください。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: PodのphaseがUnknownです。
+        labels:
+          category: kubernetes
+          cluster: kurumi
+          service: pod-container
+          severity: warning
+      - uid: kurumi-505
+        title: Container restarts surge
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: label_replace((max by(exported_namespace,owner_kind,owner_name)((max by(exported_namespace,exported_pod)(label_replace((sum by(exported_namespace,exported_pod)(max by(exported_namespace,exported_pod,exported_container,uid)(increase_prometheus(kube_pod_container_status_restarts_total[15m])))),"container_type","regular","","") or label_replace((sum by(exported_namespace,exported_pod)(max by(exported_namespace,exported_pod,exported_container,uid)(increase_prometheus(kube_pod_init_container_status_restarts_total[15m])))),"container_type","init","","")) unless on(exported_namespace,exported_pod) max by(exported_namespace,exported_pod)(kube_pod_info{node!=""} * on(node) group_left() max by(node)(kube_node_status_condition{condition="Ready",status!="true"} == 1))) * on(exported_namespace,exported_pod) group_left(owner_kind,owner_name) max by(exported_namespace,exported_pod,owner_kind,owner_name)(kube_pod_owner{owner_kind!="Job"}))),"namespace","$1","exported_namespace","(.+)")
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: $A >= 5
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: math
+            queryType: expression
+        noDataState: OK
+        execErrState: Alerting
+        for: 5m
+        annotations:
+          description: 通常またはinit containerのrestartが15分間に5回以上増えた場合にowner workload単位で通知します。Job所有Pod、Completed Job Pod、NotReady node上のPodを除外します。 対象resourceのevents、依存サービスとPodログを確認してください。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: workload内でcontainer restartが短時間に増えています。
+        labels:
+          category: kubernetes
+          cluster: kurumi
+          service: pod-container
+          severity: warning
+      - uid: kurumi-506
+        title: Repeated OOMKilled
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: label_replace((max by(exported_namespace,owner_kind,owner_name)((max by(exported_namespace,exported_pod)(label_replace((max by(exported_namespace,exported_pod)(kube_pod_container_status_last_terminated_reason{reason="OOMKilled"}) * on(exported_namespace,exported_pod) (sum by(exported_namespace,exported_pod)(max by(exported_namespace,exported_pod,exported_container,uid)(increase_prometheus(kube_pod_container_status_restarts_total[30m]))))),"container_type","regular","","") or label_replace((max by(exported_namespace,exported_pod)(kube_pod_init_container_status_last_terminated_reason{reason="OOMKilled"}) * on(exported_namespace,exported_pod) (sum by(exported_namespace,exported_pod)(max by(exported_namespace,exported_pod,exported_container,uid)(increase_prometheus(kube_pod_init_container_status_restarts_total[30m]))))),"container_type","init","","")) unless on(exported_namespace,exported_pod) max by(exported_namespace,exported_pod)(kube_pod_info{node!=""} * on(node) group_left() max by(node)(kube_node_status_condition{condition="Ready",status!="true"} == 1))) * on(exported_namespace,exported_pod) group_left(owner_kind,owner_name) max by(exported_namespace,exported_pod,owner_kind,owner_name)(kube_pod_owner{owner_kind!="Job"}))),"namespace","$1","exported_namespace","(.+)")
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: $A >= 2
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: math
+            queryType: expression
+        noDataState: OK
+        execErrState: Alerting
+        for: 5m
+        annotations:
+          description: 最後の終了reasonがOOMKilledであり、同一Podのrestartが30分間に2回以上増えた場合にowner workload単位で通知します。Job所有PodとNotReady node上のPodは対象外です。 対象resourceのevents、依存サービスとPodログを確認してください。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: workloadでOOMKilledが繰り返されています。
+        labels:
+          category: kubernetes
+          cluster: kurumi
+          service: pod-container
+          severity: warning
+      - uid: kurumi-512
+        title: CronJob latest run failed
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: label_replace(min by(exported_namespace,cronjob) (max by(exported_namespace,cronjob) (kube_cronjob_status_last_schedule_time{k8s_cluster_name=""})),"namespace","$1","exported_namespace","(.+)")
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: B
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: label_replace(min by(exported_namespace,cronjob) (max by(exported_namespace,cronjob) (kube_cronjob_status_last_successful_time{k8s_cluster_name=""})),"namespace","$1","exported_namespace","(.+)")
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: B
+          - refId: D
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: label_replace(min by(exported_namespace,cronjob) (max by(exported_namespace,cronjob) (kube_cronjob_status_active{k8s_cluster_name=""})),"namespace","$1","exported_namespace","(.+)")
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: D
+          - refId: T1
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0
+                    type: eq
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - T1
+                  reducer:
+                    type: last
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: D
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: T1
+              type: threshold
+            queryType: expression
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: ($A > $B && $T1)
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: math
+            queryType: expression
+        noDataState: Alerting
+        execErrState: Alerting
+        for: 10m
+        annotations:
+          description: last schedule timeがlast successful timeより新しく、実行中Jobもない状態が10分続いています。古い失敗Jobや完了PodではなくCronJobごとの最新状態を評価します。 対象resourceのevents、依存サービスとPodログを確認してください。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: CronJobの最新実行が成功していません。
+        labels:
+          category: kubernetes
+          cluster: kurumi
+          service: cronjob
+          severity: warning
+      - uid: kurumi-513
+        title: Non-CronJob Job terminal failure
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: label_replace((max by(exported_namespace,job_name)(kube_job_failed{condition="true"} unless on(exported_namespace,job_name) kube_job_owner{owner_kind="CronJob"})),"namespace","$1","exported_namespace","(.+)")
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: B
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: label_replace((time() - max by(exported_namespace,job_name)(kube_job_created unless on(exported_namespace,job_name) kube_job_owner{owner_kind="CronJob"})),"namespace","$1","exported_namespace","(.+)")
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: B
+          - refId: T1
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 1
+                    type: eq
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - T1
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: T1
+              type: threshold
+            queryType: expression
+          - refId: T2
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 3600
+                    type: lt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - T2
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: B
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: T2
+              type: threshold
+            queryType: expression
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: $T1 && $T2
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: math
+            queryType: expression
+        noDataState: OK
+        execErrState: Alerting
+        for: 2m
+        annotations:
+          description: 直近1時間以内に作成されたterminal Failed Jobを検出します。CronJob所有Jobは直近実行のCronJob ruleにまとめ、Job PodのCompleted状態は対象にしません。 対象resourceのevents、依存サービスとPodログを確認してください。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: Jobがterminal Failed状態になりました。
+        labels:
+          category: kubernetes
+          cluster: kurumi
+          service: job
+          severity: warning
+      - uid: kurumi-514
+        title: Job runs unusually long
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: label_replace(max by(exported_namespace,job_name) (max by(exported_namespace,job_name) (kube_job_status_active)),"namespace","$1","exported_namespace","(.+)")
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: B
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: label_replace(max by(exported_namespace,job_name) (time() - max by(exported_namespace,job_name) (kube_job_status_start_time)),"namespace","$1","exported_namespace","(.+)")
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: B
+          - refId: D
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: label_replace(max by(exported_namespace,job_name) (0.8 * (max by(exported_namespace,job_name) (kube_job_spec_active_deadline_seconds) or on(exported_namespace,job_name) (0 * max by(exported_namespace,job_name) (kube_job_status_start_time) + 7200))),"namespace","$1","exported_namespace","(.+)")
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: D
+          - refId: T1
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - T1
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: T1
+              type: threshold
+            queryType: expression
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: ($T1 && $B > $D)
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: math
+            queryType: expression
+        noDataState: OK
+        execErrState: Alerting
+        for: 10m
+        annotations:
+          description: active Jobがspec.activeDeadlineSecondsの80%を超えた場合に通知します。上限が設定されていないJobには2時間の基準を適用します。activeが0のCompleted Jobは対象外です。 対象resourceのevents、依存サービスとPodログを確認してください。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: Jobが実行時間の上限に近づいています。
+        labels:
+          category: kubernetes
+          cluster: kurumi
+          service: job
+          severity: warning
+      - uid: kurumi-515
+        title: Renovate CronJob missed schedule
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: label_replace((time() - (max by(exported_namespace,cronjob)(kube_cronjob_status_last_schedule_time{cronjob="renovate"}) or on(exported_namespace,cronjob) max by(exported_namespace,cronjob)(kube_cronjob_created{cronjob="renovate"}))),"namespace","$1","exported_namespace","(.+)")
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: B
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: label_replace((max by(exported_namespace,cronjob)(kube_cronjob_status_active{cronjob="renovate"})),"namespace","$1","exported_namespace","(.+)")
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: B
+          - refId: D
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: label_replace((max by(exported_namespace,cronjob)(kube_cronjob_spec_suspend{cronjob="renovate"})),"namespace","$1","exported_namespace","(.+)")
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: D
+          - refId: T1
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 2100
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - T1
+                  reducer:
+                    type: last
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: T1
+              type: threshold
+            queryType: expression
+          - refId: T2
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0
+                    type: eq
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - T2
+                  reducer:
+                    type: last
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: B
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: T2
+              type: threshold
+            queryType: expression
+          - refId: T3
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0
+                    type: eq
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - T3
+                  reducer:
+                    type: last
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: D
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: T3
+              type: threshold
+            queryType: expression
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: $T1 && $T2 && $T3
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: math
+            queryType: expression
+        noDataState: OK
+        execErrState: Alerting
+        for: 10m
+        annotations:
+          description: '*/10 * * * * scheduleに対して、最終scheduleから35分以上経過し、active Jobがない状態を検出します。対象resourceのevents、依存サービスとPodログを確認してください。'
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: Renovate CronJobの実行予定を逃しています。
+        labels:
+          category: kubernetes
+          cluster: kurumi
+          service: cronjob
+          severity: warning
+      - uid: kurumi-520
+        title: HPA max replicas reached with scale limit
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: label_replace(max by(exported_namespace,horizontalpodautoscaler) (kube_horizontalpodautoscaler_spec_max_replicas),"namespace","$1","exported_namespace","(.+)")
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: B
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: label_replace(max by(exported_namespace,horizontalpodautoscaler) (kube_horizontalpodautoscaler_status_desired_replicas),"namespace","$1","exported_namespace","(.+)")
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: B
+          - refId: D
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: label_replace(max by(exported_namespace,horizontalpodautoscaler) (kube_horizontalpodautoscaler_status_current_replicas),"namespace","$1","exported_namespace","(.+)")
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: D
+          - refId: E
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: label_replace(max by(exported_namespace,horizontalpodautoscaler) (kube_horizontalpodautoscaler_status_condition{condition="ScalingLimited",status="true"}),"namespace","$1","exported_namespace","(.+)")
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: E
+          - refId: F
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: label_replace(max by(exported_namespace,horizontalpodautoscaler) (kube_horizontalpodautoscaler_spec_min_replicas),"namespace","$1","exported_namespace","(.+)")
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: F
+          - refId: T1
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 1
+                    type: eq
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - T1
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: E
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: T1
+              type: threshold
+            queryType: expression
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: (($A == $B && ($D >= $A && $T1)) && $F < $A)
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: math
+            queryType: expression
+        noDataState: OK
+        execErrState: Alerting
+        for: 15m
+        annotations:
+          description: min replicasがmax replicas未満であり、desired/current replicasがmax replicasに達し、ScalingLimited conditionがtrueの状態が15分続いた場合に通知します。min=maxに固定されたHPAを除外します。 対象resourceのevents、依存サービスとPodログを確認してください。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: HPAのreplica上限に達してもスケーリング要求が残っています。
+        labels:
+          category: kubernetes
+          cluster: kurumi
+          service: hpa
+          severity: warning

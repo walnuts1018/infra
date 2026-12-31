@@ -1,0 +1,691 @@
+apiVersion: 1
+groups:
+  - orgId: 2
+    name: applications
+    folder: Alerts/Monitoring
+    interval: 1m
+    rules:
+      - uid: kurumi-629
+        title: Loki ingestion rejectionまたはstorage書き込み失敗
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: sum by(namespace)(increase_prometheus(loki_discarded_samples_total[10m])) or on(namespace) (0 * (sum by(namespace)(increase_prometheus(loki_ingester_chunks_flush_failures_total[10m])) or sum by(namespace)(increase_prometheus(loki_objstore_bucket_operation_failures_total[10m]))))
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: B
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: sum by(namespace)(increase_prometheus(loki_ingester_chunks_flush_failures_total[10m])) or on(namespace) (0 * (sum by(namespace)(increase_prometheus(loki_discarded_samples_total[10m])) or sum by(namespace)(increase_prometheus(loki_objstore_bucket_operation_failures_total[10m]))))
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: B
+          - refId: D
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: sum by(namespace)(increase_prometheus(loki_objstore_bucket_operation_failures_total[10m])) or on(namespace) (0 * (sum by(namespace)(increase_prometheus(loki_discarded_samples_total[10m])) or sum by(namespace)(increase_prometheus(loki_ingester_chunks_flush_failures_total[10m]))))
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: D
+          - refId: T1
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 100
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - T1
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: T1
+              type: threshold
+            queryType: expression
+          - refId: T2
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 5
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - T2
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: B
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: T2
+              type: threshold
+            queryType: expression
+          - refId: T3
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 5
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - T3
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: D
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: T3
+              type: threshold
+            queryType: expression
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: $T1 || $T2 || $T3
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: math
+            queryType: expression
+        noDataState: OK
+        execErrState: Alerting
+        for: 10m
+        annotations:
+          description: 障害調査に必要なlogが欠落する可能性があります。discard reason、ingesterとobject storageへの接続、容量を確認してください。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: Lokiへのlog取り込みまたはstorage保存で失敗が続いています。
+        labels:
+          category: applications
+          cluster: kurumi
+          service: loki
+          severity: warning
+      - uid: kurumi-630
+        title: Tempo span破棄またはflush失敗
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: sum by(namespace)(increase_prometheus(tempo_discarded_spans_total[10m])) or on(namespace) (0 * (sum by(namespace)(increase_prometheus(tempo_ingester_failed_flushes_total[10m]))))
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: B
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: sum by(namespace)(increase_prometheus(tempo_ingester_failed_flushes_total[10m])) or on(namespace) (0 * (sum by(namespace)(increase_prometheus(tempo_discarded_spans_total[10m]))))
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: B
+          - refId: T1
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 100
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - T1
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: T1
+              type: threshold
+            queryType: expression
+          - refId: T2
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 5
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - T2
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: B
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: T2
+              type: threshold
+            queryType: expression
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: $T1 || $T2
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: math
+            queryType: expression
+        noDataState: OK
+        execErrState: Alerting
+        for: 10m
+        annotations:
+          description: traceが欠落する可能性があります。discard reason、ingester、object storageとcollector経路を確認してください。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: Tempoでspanの破棄または保存失敗が続いています。
+        labels:
+          category: applications
+          cluster: kurumi
+          service: tempo
+          severity: warning
+  - orgId: 2
+    name: ingress-http
+    folder: Alerts/Monitoring
+    interval: 1m
+    rules:
+      - uid: kurumi-223
+        title: 重要HTTP外形監視継続失敗
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: min by(instance) (probe_success)
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 1
+                    type: lt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+            queryType: expression
+        noDataState: Alerting
+        execErrState: Alerting
+        for: 5m
+        annotations:
+          description: 実際の利用者経路でサービスまたは保存objectにアクセスできません。対象instanceのDNS、TLS、HTTP response、Envoy/backendを確認してください。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: HTTP外形監視が5分以上失敗しています。
+        labels:
+          category: ingress-http
+          cluster: kurumi
+          service: blackbox
+          severity: critical
+  - orgId: 2
+    name: monitoring-self
+    folder: Alerts/Monitoring
+    interval: 1m
+    rules:
+      - uid: kurumi-203
+        title: 監視メトリクス全体欠落
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: max(up{job="kube-state-metrics"}) or (1 - absent(up{job="kube-state-metrics"}))
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0
+                    type: eq
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+            queryType: expression
+        noDataState: Alerting
+        execErrState: Alerting
+        for: 5m
+        annotations:
+          description: クラスタ障害を検知できなくなります。kube-state-metrics、OTel Collector、Target Allocator、remote writeとVictoriaMetricsを確認してください。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: Kubernetes状態メトリクスが収集できません。
+        labels:
+          category: monitoring-self
+          cluster: kurumi
+          service: metrics-pipeline
+          severity: critical
+      - uid: kurumi-207
+        title: grafana metrics unavailable
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: sum(max by(instance)(up{job="grafana"})) or (0 * absent(up{job="grafana"}))
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 1
+                    type: lt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+            queryType: expression
+        noDataState: Alerting
+        execErrState: Alerting
+        for: 5m
+        annotations:
+          description: alert評価またはメトリクス収集・保存が停止するおそれがあります。対象component Pod、Service、ログとscrape経路を確認してください。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: 監視基盤componentのmetrics targetが利用不能です。
+        labels:
+          category: monitoring-self
+          cluster: kurumi
+          service: grafana
+          severity: critical
+      - uid: kurumi-213
+        title: Grafana rule evaluation失敗
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: sum(increase_prometheus(grafana_alerting_rule_evaluation_failures_total[10m]))
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+            queryType: expression
+        noDataState: Alerting
+        execErrState: Alerting
+        for: 5m
+        annotations:
+          description: 障害を正しく判定できません。alert rule health、datasource応答とGrafanaログを確認してください。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: Grafanaのalert rule評価が継続して失敗しています。
+        labels:
+          category: monitoring-self
+          cluster: kurumi
+          service: grafana
+          severity: critical
+      - uid: kurumi-214
+        title: Grafana通知メール送信失敗
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: sum(increase_prometheus(grafana_emails_sent_failed[10m]))
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 0
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    params: []
+                    type: last
+                  type: query
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+            queryType: expression
+        noDataState: OK
+        execErrState: Alerting
+        for: 5m
+        annotations:
+          description: 障害通知が運用者へ届かないおそれがあります。既存contact point、SMTP接続とGrafanaログを確認してください。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: Grafanaのメール通知送信が失敗しています。
+        labels:
+          category: monitoring-self
+          cluster: kurumi
+          service: grafana
+          severity: critical
+      - uid: kurumi-loki-ingestion-spike
+        title: Loki ingestion rate spike
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: sum(rate(loki_distributor_bytes_received_total[5m]))
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 1048576
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    type: last
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+            queryType: expression
+        noDataState: OK
+        execErrState: Alerting
+        for: 10m
+        annotations:
+          description: Lokiのログ受信レートが1MB/sを超えています(通常時は数十KB/s)。特定コンテナのエラーログ無限ループやOTel収集量の急増がないか確認してください。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: Lokiのログ取り込みレートが急増しています。
+        labels:
+          category: monitoring-self
+          cluster: kurumi
+          service: loki
+          severity: warning
+      - uid: kurumi-tempo-kafka-reader-errors
+        title: Tempo Kafka reader errors
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 600
+              to: 0
+            datasourceUid: P4169E866C3094E38
+            model:
+              editorMode: code
+              expr: sum by (pod) (increase_prometheus(tempo_ingest_storage_reader_read_errors_total[5m]) + increase_prometheus(tempo_ingest_storage_reader_connect_errors_total[5m]))
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              range: false
+              refId: A
+          - refId: C
+            relativeTimeRange:
+              from: 0
+              to: 0
+            datasourceUid: __expr__
+            model:
+              conditions:
+                - evaluator:
+                    params:
+                      - 5
+                    type: gt
+                  operator:
+                    type: and
+                  query:
+                    params:
+                      - C
+                  reducer:
+                    type: last
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: A
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: C
+              type: threshold
+            queryType: expression
+        noDataState: OK
+        execErrState: Alerting
+        for: 5m
+        annotations:
+          description: TempoのKafka readerでread/connectエラーが継続発生しています。UNKNOWN_TOPIC_IDなどで無限エラーログを出力し、Loki書き込みとOTelキューを圧迫するおそれがあります。tempo-kafkaとlive-store/block-builderの起動状態を確認してください。
+          runbook_url: https://grafana.walnuts.dev/alerting/list
+          summary: TempoのKafka readerでエラーが継続発生しています。
+        labels:
+          category: monitoring-self
+          cluster: kurumi
+          service: tempo
+          severity: warning
