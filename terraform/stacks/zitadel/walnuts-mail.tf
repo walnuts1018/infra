@@ -141,6 +141,18 @@ resource "zitadel_personal_access_token" "mail_zitadel" {
   expiration_date = "9999-12-31T23:59:59Z" # 未指定だとAPI既定値との差分でapplyごとに強制再作成されるため明示する。
 }
 
+# ZITADEL自身の送信SMTP認証情報(`mail-zitadel-pat`)をGitOps管理し、PAT更新時に管理画面の手動更新漏れによるメール送信障害を防ぐ。
+resource "zitadel_email_provider_smtp" "default" {
+  host           = "mx.walnuts.dev:587"
+  sender_address = "zitadel@walnuts.dev"
+  sender_name    = "ZITADEL"
+  tls            = true
+  user           = "zitadel@walnuts.dev"
+  password       = zitadel_personal_access_token.mail_zitadel.token
+  description    = "walnuts-mail SMTP submission"
+  set_active     = true
+}
+
 resource "zitadel_user_grant" "walnuts_mail_user" {
   org_id     = zitadel_org.ZITADEL.id
   project_id = zitadel_project.walnuts_mail.id
