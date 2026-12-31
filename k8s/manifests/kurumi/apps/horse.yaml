@@ -218,10 +218,19 @@ spec:
       imagePullSecrets:
         - name: "ghcr-login-secret"
       securityContext:
+        runAsGroup: 65532
+        runAsNonRoot: true
+        runAsUser: 65532
         seccompProfile:
           type: "RuntimeDefault"
       containers:
         - name: "web"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - "ALL"
           image: "ghcr.io/walnuts1018/horse-web:v0.0.2095@sha256:b28f32f7a15655c241746a5628fd79df9d2b89675fdc688d930a43773fa8ef88"
           imagePullPolicy: "IfNotPresent"
           ports:
@@ -267,6 +276,9 @@ spec:
   target:
     name: "horse-1d79a6"
     template:
+      metadata:
+        labels:
+          walnuts.dev/reloader: "true"
       engineVersion: "v2"
       type: "Opaque"
       data:
@@ -582,6 +594,9 @@ spec:
     name: "horse-s3-credentials"
     creationPolicy: "Merge"
     template:
+      metadata:
+        labels:
+          walnuts.dev/reloader: "true"
       engineVersion: "v2"
       type: "Opaque"
   data:

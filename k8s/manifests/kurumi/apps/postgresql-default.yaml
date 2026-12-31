@@ -63,6 +63,15 @@ spec:
             k8s:app.kubernetes.io/name: "health-connect"
             k8s:io.kubernetes.pod.namespace: "health-connect"
         - matchLabels:
+            k8s:app.kubernetes.io/name: "walnuts-mail-api"
+            k8s:io.kubernetes.pod.namespace: "mail"
+        - matchLabels:
+            k8s:app.kubernetes.io/name: "walnuts-mail-ingress"
+            k8s:io.kubernetes.pod.namespace: "mail"
+        - matchLabels:
+            k8s:app.kubernetes.io/name: "walnuts-mail-worker"
+            k8s:io.kubernetes.pod.namespace: "mail"
+        - matchLabels:
             k8s:app.kubernetes.io/name: "netbird-server"
             k8s:io.kubernetes.pod.namespace: "netbird"
         - matchLabels:
@@ -183,7 +192,7 @@ metadata:
 spec:
   configuration:
     data:
-      compression: "bzip2"
+      compression: "zstd"
     destinationPath: "s3://postgres-default-backup/"
     endpointCA:
       key: "ca_cert"
@@ -197,7 +206,7 @@ spec:
         key: "secret_key"
         name: "biscuit-postgres-default-backup"
     wal:
-      compression: "xz"
+      compression: "zstd"
   instanceSidecarConfiguration:
     env:
       - name: "AWS_REGION"
@@ -219,7 +228,7 @@ spec:
   method: "plugin"
   pluginConfiguration:
     name: "barman-cloud.cloudnative-pg.io"
-  schedule: "0 0 19 */7 * *"
+  schedule: "0 0 19 */3 * *"
 ---
 apiVersion: "postgresql.cnpg.io/v1"
 kind: "Cluster"
@@ -227,6 +236,7 @@ metadata:
   name: "postgresql-default"
   annotations:
     argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
+    walnuts.dev/restore-from: "postgresql-default-20261227"
 spec:
   affinity:
     nodeAffinity:
@@ -235,11 +245,21 @@ spec:
           - matchExpressions:
               - key: "storage.walnuts.dev/slow"
                 operator: "DoesNotExist"
+    podAntiAffinityType: "required"
+    topologyKey: "kubernetes.io/hostname"
   bootstrap:
-    initdb:
+    recovery:
       database: "app"
       owner: "app"
+      source: "source-backup"
   enableSuperuserAccess: true
+  externalClusters:
+    - name: "source-backup"
+      plugin:
+        name: "barman-cloud.cloudnative-pg.io"
+        parameters:
+          barmanObjectName: "biscuit-store"
+          serverName: "postgresql-default-20261227"
   imageCatalogRef:
     apiGroup: "postgresql.cnpg.io"
     kind: "ClusterImageCatalog"
@@ -465,23 +485,44 @@ spec:
         passwordSecret:
           name: "health-connect-grafana-db-password"
         superuser: false
+      - ensure: "present"
+        inRoles: []
+        login: true
+        name: "walnuts_mail"
+        passwordSecret:
+          name: "walnuts-mail-db-password"
+        superuser: false
   plugins:
     - isWALArchiver: true
       name: "barman-cloud.cloudnative-pg.io"
       parameters:
         barmanObjectName: "biscuit-store"
+        serverName: "postgresql-default-20261231"
   postgresql:
     extensions:
       - name: "postgis"
     parameters:
       max_connections: "200"
+      shared_buffers: "1GB"
+      effective_cache_size: "3GB"
+      work_mem: "16MB"
+      maintenance_work_mem: "256MB"
+      wal_buffers: "16MB"
+      wal_compression: "zstd"
+      checkpoint_timeout: "15min"
+      checkpoint_completion_target: "0.9"
+      max_wal_size: "4GB"
+      min_wal_size: "1GB"
+      max_slot_wal_keep_size: "12GB"
+      random_page_cost: "1.1"
+      effective_io_concurrency: "200"
   resources:
     requests:
-      cpu: "100m"
-      memory: "768Mi"
+      cpu: "250m"
+      memory: "2Gi"
   storage:
-    size: "10Gi"
-    storageClass: "local-path"
+    size: "48Gi"
+    storageClass: "piraeus-local-ssd"
   superuserSecret:
     name: "postgres-superuser-password-e616d3"
 ---
@@ -807,6 +848,17 @@ spec:
     name: "postgresql-default"
   name: "health_connect"
   owner: "health_connect"
+---
+apiVersion: "postgresql.cnpg.io/v1"
+kind: "Database"
+metadata:
+  name: "walnuts-mail"
+  namespace: "databases"
+spec:
+  cluster:
+    name: "postgresql-default"
+  name: "walnuts_mail"
+  owner: "walnuts_mail"
 ---
 apiVersion: "external-secrets.io/v1"
 kind: "ExternalSecret"
@@ -1518,6 +1570,29 @@ spec:
       data:
         password: "{{ .password }}"
         username: "health_connect_grafana"
+      engineVersion: "v2"
+      type: "kubernetes.io/basic-auth"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "walnuts-mail-db-password"
+spec:
+  data:
+    - remoteRef:
+        key: "terraform-walnuts-mail-database"
+        property: "password"
+      secretKey: "password"
+  refreshInterval: "5m"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword"
+  target:
+    name: "walnuts-mail-db-password"
+    template:
+      data:
+        password: "{{ .password }}"
+        username: "walnuts_mail"
       engineVersion: "v2"
       type: "kubernetes.io/basic-auth"
 ---

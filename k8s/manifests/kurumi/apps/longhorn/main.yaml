@@ -5656,7 +5656,7 @@ metadata:
     app.kubernetes.io/instance: "longhorn"
     app.kubernetes.io/version: "v1.13.1"
 data:
-  default-setting.yaml: "replica-auto-balance: \"disabled\"\ndefault-replica-count: \"2\"\nbackup-execution-timeout: \"15\"\nsystem-managed-csi-components-resource-limits: \"{\\n  \\\"csi-attacher\\\": {\\n    \\\"requests\\\": {\\\"cpu\\\": \\\"10m\\\", \\\"memory\\\": \\\"64Mi\\\"}\\n  },\\n  \\\"csi-provisioner\\\": {\\n    \\\"requests\\\": {\\\"cpu\\\": \\\"10m\\\", \\\"memory\\\": \\\"64Mi\\\"}\\n  },\\n  \\\"csi-resizer\\\": {\\n    \\\"requests\\\": {\\\"cpu\\\": \\\"10m\\\", \\\"memory\\\": \\\"32Mi\\\"}\\n  },\\n  \\\"csi-snapshotter\\\": {\\n    \\\"requests\\\": {\\\"cpu\\\": \\\"50m\\\", \\\"memory\\\": \\\"64Mi\\\"}\\n  },\\n  \\\"longhorn-csi-plugin\\\": {\\n    \\\"requests\\\": {\\\"cpu\\\": \\\"30m\\\", \\\"memory\\\": \\\"128Mi\\\"}\\n  },\\n  \\\"node-driver-registrar\\\": {\\n    \\\"requests\\\": {\\\"cpu\\\": \\\"10m\\\", \\\"memory\\\": \\\"16Mi\\\"}\\n  },\\n  \\\"longhorn-liveness-probe\\\": {\\n    \\\"requests\\\": {\\\"cpu\\\": \\\"10m\\\", \\\"memory\\\": \\\"32Mi\\\"}\\n  }\\n}\\n\"\npriority-class: \"longhorn-critical\"\ndisable-revision-counter: \"{\\\"v1\\\":\\\"true\\\"}\"\nguaranteed-instance-manager-cpu: \"0\"\norphan-resource-auto-deletion: \"replica-data\"\nsnapshot-data-integrity: \"true\"\nsnapshot-data-integrity-immediate-check-after-snapshot-creation: \"false\"\nsnapshot-data-integrity-cronjob: \"5 18 */7 * *\"\nauto-cleanup-when-delete-backup: true"
+  default-setting.yaml: "allow-recurring-job-while-volume-detached: true\ncreate-default-disk-labeled-nodes: true\nreplica-auto-balance: \"disabled\"\ndefault-replica-count: \"2\"\nbackup-execution-timeout: \"15\"\nsystem-managed-csi-components-resource-limits: \"{\\n  \\\"csi-attacher\\\": {\\n    \\\"requests\\\": {\\\"cpu\\\": \\\"10m\\\", \\\"memory\\\": \\\"64Mi\\\"}\\n  },\\n  \\\"csi-provisioner\\\": {\\n    \\\"requests\\\": {\\\"cpu\\\": \\\"10m\\\", \\\"memory\\\": \\\"64Mi\\\"}\\n  },\\n  \\\"csi-resizer\\\": {\\n    \\\"requests\\\": {\\\"cpu\\\": \\\"10m\\\", \\\"memory\\\": \\\"32Mi\\\"}\\n  },\\n  \\\"csi-snapshotter\\\": {\\n    \\\"requests\\\": {\\\"cpu\\\": \\\"50m\\\", \\\"memory\\\": \\\"64Mi\\\"}\\n  },\\n  \\\"longhorn-csi-plugin\\\": {\\n    \\\"requests\\\": {\\\"cpu\\\": \\\"30m\\\", \\\"memory\\\": \\\"128Mi\\\"}\\n  },\\n  \\\"node-driver-registrar\\\": {\\n    \\\"requests\\\": {\\\"cpu\\\": \\\"10m\\\", \\\"memory\\\": \\\"16Mi\\\"}\\n  },\\n  \\\"longhorn-liveness-probe\\\": {\\n    \\\"requests\\\": {\\\"cpu\\\": \\\"10m\\\", \\\"memory\\\": \\\"32Mi\\\"}\\n  }\\n}\\n\"\npriority-class: \"longhorn-critical\"\ndisable-revision-counter: \"{\\\"v1\\\":\\\"true\\\"}\"\nguaranteed-instance-manager-cpu: \"0\"\norphan-resource-auto-deletion: \"replica-data\"\nsnapshot-data-integrity: \"true\"\nsnapshot-data-integrity-immediate-check-after-snapshot-creation: \"false\"\nsnapshot-data-integrity-cronjob: \"5 18 */7 * *\"\nauto-cleanup-when-delete-backup: true"
 ---
 apiVersion: "apps/v1"
 kind: "Deployment"
@@ -6455,17 +6455,17 @@ reclaimPolicy: "Retain"
 apiVersion: "longhorn.io/v1beta2"
 kind: "RecurringJob"
 metadata:
-  name: "snapshot"
+  name: "biscuit-backup"
   namespace: "longhorn-system"
 spec:
   concurrency: 1
   cron: "30 16 * * ?"
   groups:
     - "biscuit"
-  name: "snapshot"
+  name: "biscuit-backup"
   parameters: {}
   retain: 2
-  task: "snapshot"
+  task: "backup"
 ---
 apiVersion: "networking.k8s.io/v1"
 kind: "NetworkPolicy"

@@ -59,6 +59,16 @@ spec:
       cpu: "5m"
       memory: "32Mi"
   shards: 1
+  scheduling:
+    affinity:
+      podAntiAffinity:
+        preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            podAffinityTerm:
+              labelSelector:
+                matchLabels:
+                  valkey.io/cluster: "mcl-playground-api-valkey"
+              topologyKey: "kubernetes.io/hostname"
 ---
 apiVersion: "apps/v1"
 kind: "Deployment"

@@ -35,7 +35,7 @@ spec:
             - name: "SCYLLA_CLIENT_KEY_PATH"
               value: "/etc/certs/scylla-db-client/tls.key"
             - name: "SCYLLA_HOST"
-              value: "scylla-cluster-client.databases.svc.cluster.local"
+              value: "scylla-cluster-default-client.databases.svc.cluster.local"
             - name: "SCYLLA_PORT"
               value: "9142"
             - name: "SCYLLA_USER"
@@ -103,7 +103,7 @@ spec:
             items:
               - key: "tls.crt"
                 path: "ca.crt"
-            secretName: "scylla-cluster-local-serving-ca"
+            secretName: "scylla-cluster-default-local-serving-ca"
         - name: "scylla-db-client-cert"
           secret:
             items:
@@ -111,7 +111,7 @@ spec:
                 path: "tls.crt"
               - key: "tls.key"
                 path: "tls.key"
-            secretName: "scylla-cluster-local-client-ca"
+            secretName: "scylla-cluster-default-local-client-ca"
 ---
 apiVersion: "gateway.networking.k8s.io/v1"
 kind: "HTTPRoute"
@@ -225,7 +225,7 @@ spec:
               kubernetes.io/metadata.name: "databases"
           podSelector:
             matchLabels:
-              scylla/cluster: "scylla-cluster"
+              scylla/cluster: "scylla-cluster-default"
     - ports:
         - port: 443
           protocol: "TCP"
@@ -306,34 +306,34 @@ spec:
 apiVersion: "external-secrets.io/v1"
 kind: "ExternalSecret"
 metadata:
-  name: "scylla-cluster-local-serving-ca"
+  name: "scylla-cluster-default-local-serving-ca"
   namespace: "prfexample"
 spec:
   dataFrom:
     - extract:
-        key: "scylla-cluster-local-serving-ca"
+        key: "scylla-cluster-default-local-serving-ca"
   refreshInterval: "1h"
   secretStoreRef:
     kind: "SecretStore"
     name: "scylla-client-cert"
   target:
-    name: "scylla-cluster-local-serving-ca"
+    name: "scylla-cluster-default-local-serving-ca"
 ---
 apiVersion: "external-secrets.io/v1"
 kind: "ExternalSecret"
 metadata:
-  name: "scylla-cluster-local-client-ca"
+  name: "scylla-cluster-default-local-client-ca"
   namespace: "prfexample"
 spec:
   dataFrom:
     - extract:
-        key: "scylla-cluster-local-client-ca"
+        key: "scylla-cluster-default-local-client-ca"
   refreshInterval: "1h"
   secretStoreRef:
     kind: "SecretStore"
     name: "scylla-client-cert"
   target:
-    name: "scylla-cluster-local-client-ca"
+    name: "scylla-cluster-default-local-client-ca"
 ---
 apiVersion: "rbac.authorization.k8s.io/v1"
 kind: "Role"
@@ -344,8 +344,8 @@ rules:
   - apiGroups:
       - ""
     resourceNames:
-      - "scylla-cluster-local-client-ca"
-      - "scylla-cluster-local-serving-ca"
+      - "scylla-cluster-default-local-client-ca"
+      - "scylla-cluster-default-local-serving-ca"
     resources:
       - "secrets"
     verbs:

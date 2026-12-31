@@ -115,7 +115,7 @@ spec:
       cpu: "100m"
       memory: "256Mi"
       storage: "1Gi"
-    storageClassName: "local-path"
+    storageClassName: "piraeus-local-ssd"
   pvReclaimPolicy: "Retain"
   tikv:
     additionalVolumeMounts:
@@ -142,7 +142,7 @@ spec:
                 app.kubernetes.io/instance: "tikv-cluster"
             topologyKey: "kubernetes.io/hostname"
     baseImage: "pingcap/tikv"
-    config: "[security]\n  cert-allowed-cn = [\"TiDB\", \"SeaweedFS\"]\n"
+    config: "[security]\n  cert-allowed-cn = [\"TiDB\", \"SeaweedFS\"]\n\n[storage.block-cache]\n  capacity = \"768MiB\"\n"
     initContainers:
       - args:
           - "cp /tikv-server /opt/tikv-runtime/tikv-server && strip --strip-debug /opt/tikv-runtime/tikv-server && test -x /opt/tikv-runtime/tikv-server"
@@ -174,7 +174,7 @@ spec:
       cpu: "150m"
       memory: "1024Mi"
       storage: "8Gi"
-    storageClassName: "local-path"
+    storageClassName: "piraeus-local-ssd"
   timezone: "Asia/Tokyo"
   tlsCluster:
     enabled: true

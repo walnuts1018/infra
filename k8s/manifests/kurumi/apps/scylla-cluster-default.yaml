@@ -1,0 +1,504 @@
+apiVersion: "scylla.scylladb.com/v1"
+kind: "ScyllaCluster"
+metadata:
+  name: "scylla-cluster-default"
+  namespace: "databases"
+  annotations:
+    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
+spec:
+  version: "2026.3.2"
+  agentVersion: "3.12.1@sha256:b04eedb439652d1c949dead49de4837cf3f2a3656c8ecc5f574c340556da7673"
+  repository: "scylladb/scylla"
+  agentRepository: "scylladb/scylla-manager-agent"
+  developerMode: true
+  backups:
+    - cron: "15 20 * * *"
+      location:
+        - "s3:scylla-backup"
+      name: "biscuit-daily"
+      retention: 7
+  datacenter:
+    name: "default"
+    racks:
+      - agentVolumeMounts:
+          - mountPath: "/etc/ssl/certs/biscuit-ca.crt"
+            name: "biscuit-ca"
+            readOnly: true
+            subPath: "biscuit-ca.crt"
+        members: 3
+        name: "default"
+        placement:
+          nodeAffinity:
+            requiredDuringSchedulingIgnoredDuringExecution:
+              nodeSelectorTerms:
+                - matchExpressions:
+                    - key: "storage.walnuts.dev/slow"
+                      operator: "DoesNotExist"
+          podAffinity: {}
+          podAntiAffinity:
+            requiredDuringSchedulingIgnoredDuringExecution:
+              - labelSelector:
+                  matchLabels:
+                    scylla/cluster: "scylla-cluster-default"
+                matchLabelKeys:
+                  - "scylla-operator.scylladb.com/pod-type"
+                topologyKey: "kubernetes.io/hostname"
+          tolerations: []
+        resources:
+          limits:
+            cpu: "1"
+            memory: "2Gi"
+          requests:
+            cpu: "100m"
+            memory: "512Mi"
+        scyllaAgentConfig: "biscuit-scylla-backup-default"
+        scyllaConfig: "scylla-config-default"
+        storage:
+          capacity: "8Gi"
+          storageClassName: "piraeus-local-ssd"
+        volumes:
+          - name: "biscuit-ca"
+            secret:
+              items:
+                - key: "biscuit-ca.crt"
+                  path: "biscuit-ca.crt"
+              secretName: "biscuit-scylla-backup-default"
+---
+apiVersion: "monitoring.coreos.com/v1"
+kind: "ServiceMonitor"
+metadata:
+  name: "scylla-cluster-default-service-monitor"
+  namespace: "databases"
+spec:
+  jobLabel: "app"
+  targetLabels:
+    - "scylla/cluster"
+  podTargetLabels:
+    - "scylla/datacenter"
+  selector:
+    matchLabels:
+      app: "scylla"
+  endpoints:
+    - port: "agent-prometheus"
+      metricRelabelings:
+        - sourceLabels:
+            - "endpoint"
+          targetLabel: "job"
+          regex: "agent-prometheus"
+          replacement: "manager_agent"
+    - port: "prometheus"
+      metricRelabelings:
+        - sourceLabels:
+            - "scylla_cluster"
+          targetLabel: "cluster"
+          regex: "(.*)"
+          replacement: "${1}"
+          action: "replace"
+        - sourceLabels:
+            - "scylla_datacenter"
+          targetLabel: "dc"
+          regex: "(.*)"
+          replacement: "${1}"
+          action: "replace"
+---
+apiVersion: "v1"
+kind: "ConfigMap"
+data:
+  schema.cql: "CREATE KEYSPACE IF NOT EXISTS audit WITH replication = {'class': 'org.apache.cassandra.locator.NetworkTopologyStrategy', 'default': '3'} AND durable_writes = true AND tablets = {'enabled': false};\n\nCREATE TABLE IF NOT EXISTS audit.audit_log (\n    date timestamp,\n    node inet,\n    event_time timeuuid,\n    category text,\n    consistency text,\n    error boolean,\n    keyspace_name text,\n    operation text,\n    source inet,\n    table_name text,\n    username text,\n    PRIMARY KEY ((date, node), event_time)\n) WITH CLUSTERING ORDER BY (event_time ASC)\n    AND bloom_filter_fp_chance = 0.01\n    AND caching = {'enabled': 'false', 'keys': 'NONE', 'rows_per_partition': 'NONE'}\n    AND comment = ''\n    AND compaction = {'class': 'IncrementalCompactionStrategy'}\n    AND compression = {'sstable_compression': 'LZ4WithDictsCompressor'}\n    AND crc_check_chance = 1\n    AND default_time_to_live = 0\n    AND gc_grace_seconds = 864000\n    AND max_index_interval = 2048\n    AND memtable_flush_period_in_ms = 0\n    AND min_index_interval = 128\n    AND speculative_retry = '99.0PERCENTILE'\n    AND tombstone_gc = {'mode': 'repair', 'propagation_delay_in_seconds': '3600'};\n\nCREATE KEYSPACE IF NOT EXISTS picca WITH replication = {'class': 'org.apache.cassandra.locator.NetworkTopologyStrategy', 'default': '3'} AND durable_writes = true AND tablets = {'enabled': false};\n\nCREATE TABLE IF NOT EXISTS picca.gocqlx_migrate (\n    name text,\n    checksum text,\n    done int,\n    end_time timestamp,\n    start_time timestamp,\n    PRIMARY KEY (name)\n) WITH bloom_filter_fp_chance = 0.01\n    AND caching = {'keys': 'ALL', 'rows_per_partition': 'ALL'}\n    AND comment = ''\n    AND compaction = {'class': 'IncrementalCompactionStrategy'}\n    AND compression = {'sstable_compression': 'LZ4WithDictsCompressor'}\n    AND crc_check_chance = 1\n    AND default_time_to_live = 0\n    AND gc_grace_seconds = 864000\n    AND max_index_interval = 2048\n    AND memtable_flush_period_in_ms = 0\n    AND min_index_interval = 128\n    AND speculative_retry = '99.0PERCENTILE'\n    AND tombstone_gc = {'mode': 'timeout', 'propagation_delay_in_seconds': '3600'};\n\n\nCREATE TABLE IF NOT EXISTS picca.stack_projection_location_by_id (\n    stack_id uuid,\n    captured_at timestamp,\n    captured_month text,\n    owner_id uuid,\n    PRIMARY KEY (stack_id)\n) WITH bloom_filter_fp_chance = 0.01\n    AND caching = {'keys': 'ALL', 'rows_per_partition': 'ALL'}\n    AND comment = ''\n    AND compaction = {'class': 'IncrementalCompactionStrategy'}\n    AND compression = {'sstable_compression': 'LZ4WithDictsCompressor'}\n    AND crc_check_chance = 1\n    AND default_time_to_live = 0\n    AND gc_grace_seconds = 864000\n    AND max_index_interval = 2048\n    AND memtable_flush_period_in_ms = 0\n    AND min_index_interval = 128\n    AND speculative_retry = '99.0PERCENTILE'\n    AND tombstone_gc = {'mode': 'timeout', 'propagation_delay_in_seconds': '3600'};\n\n\nCREATE TABLE IF NOT EXISTS picca.stack_timeline_by_owner (\n    owner_id uuid,\n    captured_month text,\n    captured_at timestamp,\n    stack_id uuid,\n    member_count int,\n    rating int,\n    representative_blur_hash text,\n    representative_height int,\n    representative_media_id uuid,\n    representative_mime_type text,\n    representative_status text,\n    representative_thumbnail_key text,\n    representative_width int,\n    PRIMARY KEY ((owner_id, captured_month), captured_at, stack_id)\n) WITH CLUSTERING ORDER BY (captured_at DESC, stack_id DESC)\n    AND bloom_filter_fp_chance = 0.01\n    AND caching = {'keys': 'ALL', 'rows_per_partition': 'ALL'}\n    AND comment = ''\n    AND compaction = {'class': 'IncrementalCompactionStrategy'}\n    AND compression = {'sstable_compression': 'LZ4WithDictsCompressor'}\n    AND crc_check_chance = 1\n    AND default_time_to_live = 0\n    AND gc_grace_seconds = 864000\n    AND max_index_interval = 2048\n    AND memtable_flush_period_in_ms = 0\n    AND min_index_interval = 128\n    AND speculative_retry = '99.0PERCENTILE'\n    AND tombstone_gc = {'mode': 'timeout', 'propagation_delay_in_seconds': '3600'};\n\n\nCREATE TABLE IF NOT EXISTS picca.stack_timeline_months_by_owner (\n    owner_id uuid,\n    captured_month text,\n    PRIMARY KEY (owner_id, captured_month)\n) WITH CLUSTERING ORDER BY (captured_month DESC)\n    AND bloom_filter_fp_chance = 0.01\n    AND caching = {'keys': 'ALL', 'rows_per_partition': 'ALL'}\n    AND comment = ''\n    AND compaction = {'class': 'IncrementalCompactionStrategy'}\n    AND compression = {'sstable_compression': 'LZ4WithDictsCompressor'}\n    AND crc_check_chance = 1\n    AND default_time_to_live = 0\n    AND gc_grace_seconds = 864000\n    AND max_index_interval = 2048\n    AND memtable_flush_period_in_ms = 0\n    AND min_index_interval = 128\n    AND speculative_retry = '99.0PERCENTILE'\n    AND tombstone_gc = {'mode': 'timeout', 'propagation_delay_in_seconds': '3600'};\n\n\nCREATE TABLE IF NOT EXISTS picca.stack_timeline_watermark_by_owner (\n    owner_id uuid,\n    applied_revision bigint,\n    PRIMARY KEY (owner_id)\n) WITH bloom_filter_fp_chance = 0.01\n    AND caching = {'keys': 'ALL', 'rows_per_partition': 'ALL'}\n    AND comment = ''\n    AND compaction = {'class': 'IncrementalCompactionStrategy'}\n    AND compression = {'sstable_compression': 'LZ4WithDictsCompressor'}\n    AND crc_check_chance = 1\n    AND default_time_to_live = 0\n    AND gc_grace_seconds = 864000\n    AND max_index_interval = 2048\n    AND memtable_flush_period_in_ms = 0\n    AND min_index_interval = 128\n    AND speculative_retry = '99.0PERCENTILE'\n    AND tombstone_gc = {'mode': 'timeout', 'propagation_delay_in_seconds': '3600'};\n\nCREATE KEYSPACE IF NOT EXISTS picca_dev WITH replication = {'class': 'org.apache.cassandra.locator.NetworkTopologyStrategy', 'default': '3'} AND durable_writes = true AND tablets = {'enabled': false};\n\nCREATE TABLE IF NOT EXISTS picca_dev.gocqlx_migrate (\n    name text,\n    checksum text,\n    done int,\n    end_time timestamp,\n    start_time timestamp,\n    PRIMARY KEY (name)\n) WITH bloom_filter_fp_chance = 0.01\n    AND caching = {'keys': 'ALL', 'rows_per_partition': 'ALL'}\n    AND comment = ''\n    AND compaction = {'class': 'IncrementalCompactionStrategy'}\n    AND compression = {'sstable_compression': 'LZ4WithDictsCompressor'}\n    AND crc_check_chance = 1\n    AND default_time_to_live = 0\n    AND gc_grace_seconds = 864000\n    AND max_index_interval = 2048\n    AND memtable_flush_period_in_ms = 0\n    AND min_index_interval = 128\n    AND speculative_retry = '99.0PERCENTILE'\n    AND tombstone_gc = {'mode': 'timeout', 'propagation_delay_in_seconds': '3600'};\n\n\nCREATE TABLE IF NOT EXISTS picca_dev.stack_projection_location_by_id (\n    stack_id uuid,\n    captured_at timestamp,\n    captured_month text,\n    owner_id uuid,\n    PRIMARY KEY (stack_id)\n) WITH bloom_filter_fp_chance = 0.01\n    AND caching = {'keys': 'ALL', 'rows_per_partition': 'ALL'}\n    AND comment = ''\n    AND compaction = {'class': 'IncrementalCompactionStrategy'}\n    AND compression = {'sstable_compression': 'LZ4WithDictsCompressor'}\n    AND crc_check_chance = 1\n    AND default_time_to_live = 0\n    AND gc_grace_seconds = 864000\n    AND max_index_interval = 2048\n    AND memtable_flush_period_in_ms = 0\n    AND min_index_interval = 128\n    AND speculative_retry = '99.0PERCENTILE'\n    AND tombstone_gc = {'mode': 'timeout', 'propagation_delay_in_seconds': '3600'};\n\n\nCREATE TABLE IF NOT EXISTS picca_dev.stack_timeline_by_owner (\n    owner_id uuid,\n    captured_month text,\n    captured_at timestamp,\n    stack_id uuid,\n    member_count int,\n    rating int,\n    representative_blur_hash text,\n    representative_height int,\n    representative_media_id uuid,\n    representative_mime_type text,\n    representative_status text,\n    representative_thumbnail_key text,\n    representative_width int,\n    PRIMARY KEY ((owner_id, captured_month), captured_at, stack_id)\n) WITH CLUSTERING ORDER BY (captured_at DESC, stack_id DESC)\n    AND bloom_filter_fp_chance = 0.01\n    AND caching = {'keys': 'ALL', 'rows_per_partition': 'ALL'}\n    AND comment = ''\n    AND compaction = {'class': 'IncrementalCompactionStrategy'}\n    AND compression = {'sstable_compression': 'LZ4WithDictsCompressor'}\n    AND crc_check_chance = 1\n    AND default_time_to_live = 0\n    AND gc_grace_seconds = 864000\n    AND max_index_interval = 2048\n    AND memtable_flush_period_in_ms = 0\n    AND min_index_interval = 128\n    AND speculative_retry = '99.0PERCENTILE'\n    AND tombstone_gc = {'mode': 'timeout', 'propagation_delay_in_seconds': '3600'};\n\n\nCREATE TABLE IF NOT EXISTS picca_dev.stack_timeline_watermark_by_owner (\n    owner_id uuid,\n    applied_revision bigint,\n    PRIMARY KEY (owner_id)\n) WITH bloom_filter_fp_chance = 0.01\n    AND caching = {'keys': 'ALL', 'rows_per_partition': 'ALL'}\n    AND comment = ''\n    AND compaction = {'class': 'IncrementalCompactionStrategy'}\n    AND compression = {'sstable_compression': 'LZ4WithDictsCompressor'}\n    AND crc_check_chance = 1\n    AND default_time_to_live = 0\n    AND gc_grace_seconds = 864000\n    AND max_index_interval = 2048\n    AND memtable_flush_period_in_ms = 0\n    AND min_index_interval = 128\n    AND speculative_retry = '99.0PERCENTILE'\n    AND tombstone_gc = {'mode': 'timeout', 'propagation_delay_in_seconds': '3600'};\n\nCREATE KEYSPACE IF NOT EXISTS prfexample WITH replication = {'class': 'org.apache.cassandra.locator.NetworkTopologyStrategy', 'default': '3'} AND durable_writes = true AND tablets = {'enabled': false};\n\nCREATE TABLE IF NOT EXISTS prfexample.encrypted_data (\n    user_id uuid,\n    id uuid,\n    data blob,\n    iv blob,\n    updated_at timestamp,\n    PRIMARY KEY (user_id, id)\n) WITH CLUSTERING ORDER BY (id ASC)\n    AND bloom_filter_fp_chance = 0.01\n    AND caching = {'keys': 'ALL', 'rows_per_partition': 'ALL'}\n    AND comment = ''\n    AND compaction = {'class': 'IncrementalCompactionStrategy'}\n    AND compression = {'sstable_compression': 'LZ4WithDictsCompressor'}\n    AND crc_check_chance = 1\n    AND default_time_to_live = 0\n    AND gc_grace_seconds = 864000\n    AND max_index_interval = 2048\n    AND memtable_flush_period_in_ms = 0\n    AND min_index_interval = 128\n    AND speculative_retry = '99.0PERCENTILE'\n    AND tombstone_gc = {'mode': 'timeout', 'propagation_delay_in_seconds': '3600'};\n\n\nCREATE TABLE IF NOT EXISTS prfexample.gocqlx_migrate (\n    name text,\n    checksum text,\n    done int,\n    end_time timestamp,\n    start_time timestamp,\n    PRIMARY KEY (name)\n) WITH bloom_filter_fp_chance = 0.01\n    AND caching = {'keys': 'ALL', 'rows_per_partition': 'ALL'}\n    AND comment = ''\n    AND compaction = {'class': 'IncrementalCompactionStrategy'}\n    AND compression = {'sstable_compression': 'LZ4WithDictsCompressor'}\n    AND crc_check_chance = 1\n    AND default_time_to_live = 0\n    AND gc_grace_seconds = 864000\n    AND max_index_interval = 2048\n    AND memtable_flush_period_in_ms = 0\n    AND min_index_interval = 128\n    AND speculative_retry = '99.0PERCENTILE'\n    AND tombstone_gc = {'mode': 'timeout', 'propagation_delay_in_seconds': '3600'};\n\n\nCREATE TABLE IF NOT EXISTS prfexample.sessions (\n    session_id text,\n    key text,\n    data blob,\n    PRIMARY KEY ((session_id, key))\n) WITH bloom_filter_fp_chance = 0.01\n    AND caching = {'keys': 'ALL', 'rows_per_partition': 'ALL'}\n    AND comment = ''\n    AND compaction = {'class': 'IncrementalCompactionStrategy'}\n    AND compression = {'sstable_compression': 'LZ4WithDictsCompressor'}\n    AND crc_check_chance = 1\n    AND default_time_to_live = 0\n    AND gc_grace_seconds = 864000\n    AND max_index_interval = 2048\n    AND memtable_flush_period_in_ms = 0\n    AND min_index_interval = 128\n    AND speculative_retry = '99.0PERCENTILE'\n    AND tombstone_gc = {'mode': 'timeout', 'propagation_delay_in_seconds': '3600'};\n\n\nCREATE TABLE IF NOT EXISTS prfexample.stack_timeline_watermark_by_owner (\n    owner_id uuid,\n    applied_revision bigint,\n    PRIMARY KEY (owner_id)\n) WITH bloom_filter_fp_chance = 0.01\n    AND caching = {'keys': 'ALL', 'rows_per_partition': 'ALL'}\n    AND comment = ''\n    AND compaction = {'class': 'IncrementalCompactionStrategy'}\n    AND compression = {'sstable_compression': 'LZ4WithDictsCompressor'}\n    AND crc_check_chance = 1\n    AND default_time_to_live = 0\n    AND gc_grace_seconds = 864000\n    AND max_index_interval = 2048\n    AND memtable_flush_period_in_ms = 0\n    AND min_index_interval = 128\n    AND speculative_retry = '99.0PERCENTILE'\n    AND tombstone_gc = {'mode': 'timeout', 'propagation_delay_in_seconds': '3600'};\n\n\nCREATE TABLE IF NOT EXISTS prfexample.users (\n    id uuid,\n    is_temporary boolean,\n    prfsalt text,\n    PRIMARY KEY (id)\n) WITH bloom_filter_fp_chance = 0.01\n    AND caching = {'keys': 'ALL', 'rows_per_partition': 'ALL'}\n    AND comment = ''\n    AND compaction = {'class': 'IncrementalCompactionStrategy'}\n    AND compression = {'sstable_compression': 'LZ4WithDictsCompressor'}\n    AND crc_check_chance = 1\n    AND default_time_to_live = 0\n    AND gc_grace_seconds = 864000\n    AND max_index_interval = 2048\n    AND memtable_flush_period_in_ms = 0\n    AND min_index_interval = 128\n    AND speculative_retry = '99.0PERCENTILE'\n    AND tombstone_gc = {'mode': 'timeout', 'propagation_delay_in_seconds': '3600'};\n\n\nCREATE TABLE IF NOT EXISTS prfexample.webauthn_credentials (\n    user_id uuid,\n    id text,\n    created_at timestamp,\n    credential blob,\n    PRIMARY KEY (user_id, id)\n) WITH CLUSTERING ORDER BY (id ASC)\n    AND bloom_filter_fp_chance = 0.01\n    AND caching = {'keys': 'ALL', 'rows_per_partition': 'ALL'}\n    AND comment = ''\n    AND compaction = {'class': 'IncrementalCompactionStrategy'}\n    AND compression = {'sstable_compression': 'LZ4WithDictsCompressor'}\n    AND crc_check_chance = 1\n    AND default_time_to_live = 0\n    AND gc_grace_seconds = 864000\n    AND max_index_interval = 2048\n    AND memtable_flush_period_in_ms = 0\n    AND min_index_interval = 128\n    AND speculative_retry = '99.0PERCENTILE'\n    AND tombstone_gc = {'mode': 'timeout', 'propagation_delay_in_seconds': '3600'};\n\nCREATE KEYSPACE IF NOT EXISTS walnuk WITH replication = {'class': 'org.apache.cassandra.locator.NetworkTopologyStrategy', 'default': '3'} AND durable_writes = true AND tablets = {'enabled': false};\n\nCREATE TABLE IF NOT EXISTS walnuk.id_seq (\n    name text,\n    current_id bigint,\n    PRIMARY KEY (name)\n) WITH bloom_filter_fp_chance = 0.01\n    AND caching = {'keys': 'ALL', 'rows_per_partition': 'ALL'}\n    AND comment = ''\n    AND compaction = {'class': 'IncrementalCompactionStrategy'}\n    AND compression = {'sstable_compression': 'org.apache.cassandra.io.compress.LZ4Compressor'}\n    AND crc_check_chance = 1\n    AND default_time_to_live = 0\n    AND gc_grace_seconds = 864000\n    AND max_index_interval = 2048\n    AND memtable_flush_period_in_ms = 0\n    AND min_index_interval = 128\n    AND speculative_retry = '99.0PERCENTILE'\n    AND tombstone_gc = {'mode': 'timeout', 'propagation_delay_in_seconds': '3600'};\n\n\nCREATE TABLE IF NOT EXISTS walnuk.short_url_access_logs (\n    id text,\n    ts timestamp,\n    ip text,\n    request_id text,\n    status_code int,\n    user_agent text,\n    PRIMARY KEY (id, ts)\n) WITH CLUSTERING ORDER BY (ts DESC)\n    AND bloom_filter_fp_chance = 0.01\n    AND caching = {'keys': 'ALL', 'rows_per_partition': 'ALL'}\n    AND comment = ''\n    AND compaction = {'class': 'IncrementalCompactionStrategy'}\n    AND compression = {'sstable_compression': 'org.apache.cassandra.io.compress.LZ4Compressor'}\n    AND crc_check_chance = 1\n    AND default_time_to_live = 0\n    AND gc_grace_seconds = 864000\n    AND max_index_interval = 2048\n    AND memtable_flush_period_in_ms = 0\n    AND min_index_interval = 128\n    AND speculative_retry = '99.0PERCENTILE'\n    AND tombstone_gc = {'mode': 'timeout', 'propagation_delay_in_seconds': '3600'};\n\n\nCREATE TABLE IF NOT EXISTS walnuk.short_url_create_logs (\n    id text,\n    ts timestamp,\n    ip text,\n    original_url text,\n    request_id text,\n    user_agent text,\n    PRIMARY KEY (id, ts)\n) WITH CLUSTERING ORDER BY (ts DESC)\n    AND bloom_filter_fp_chance = 0.01\n    AND caching = {'keys': 'ALL', 'rows_per_partition': 'ALL'}\n    AND comment = ''\n    AND compaction = {'class': 'IncrementalCompactionStrategy'}\n    AND compression = {'sstable_compression': 'org.apache.cassandra.io.compress.LZ4Compressor'}\n    AND crc_check_chance = 1\n    AND default_time_to_live = 0\n    AND gc_grace_seconds = 864000\n    AND max_index_interval = 2048\n    AND memtable_flush_period_in_ms = 0\n    AND min_index_interval = 128\n    AND speculative_retry = '99.0PERCENTILE'\n    AND tombstone_gc = {'mode': 'timeout', 'propagation_delay_in_seconds': '3600'};\n\n\nCREATE TABLE IF NOT EXISTS walnuk.short_url_create_meta (\n    id text,\n    created_at timestamp,\n    ip text,\n    request_id text,\n    user_agent text,\n    PRIMARY KEY (id)\n) WITH bloom_filter_fp_chance = 0.01\n    AND caching = {'keys': 'ALL', 'rows_per_partition': 'ALL'}\n    AND comment = ''\n    AND compaction = {'class': 'IncrementalCompactionStrategy'}\n    AND compression = {'sstable_compression': 'org.apache.cassandra.io.compress.LZ4Compressor'}\n    AND crc_check_chance = 1\n    AND default_time_to_live = 0\n    AND gc_grace_seconds = 864000\n    AND max_index_interval = 2048\n    AND memtable_flush_period_in_ms = 0\n    AND min_index_interval = 128\n    AND speculative_retry = '99.0PERCENTILE'\n    AND tombstone_gc = {'mode': 'timeout', 'propagation_delay_in_seconds': '3600'};\n\n\nCREATE TABLE IF NOT EXISTS walnuk.short_url_last_access (\n    id text,\n    last_access_at timestamp,\n    last_status_code int,\n    PRIMARY KEY (id)\n) WITH bloom_filter_fp_chance = 0.01\n    AND caching = {'keys': 'ALL', 'rows_per_partition': 'ALL'}\n    AND comment = ''\n    AND compaction = {'class': 'IncrementalCompactionStrategy'}\n    AND compression = {'sstable_compression': 'org.apache.cassandra.io.compress.LZ4Compressor'}\n    AND crc_check_chance = 1\n    AND default_time_to_live = 0\n    AND gc_grace_seconds = 864000\n    AND max_index_interval = 2048\n    AND memtable_flush_period_in_ms = 0\n    AND min_index_interval = 128\n    AND speculative_retry = '99.0PERCENTILE'\n    AND tombstone_gc = {'mode': 'timeout', 'propagation_delay_in_seconds': '3600'};\n\n\nCREATE TABLE IF NOT EXISTS walnuk.short_url_state (\n    id text,\n    disabled_at timestamp,\n    enabled boolean,\n    updated_at timestamp,\n    PRIMARY KEY (id)\n) WITH bloom_filter_fp_chance = 0.01\n    AND caching = {'keys': 'ALL', 'rows_per_partition': 'ALL'}\n    AND comment = ''\n    AND compaction = {'class': 'IncrementalCompactionStrategy'}\n    AND compression = {'sstable_compression': 'org.apache.cassandra.io.compress.LZ4Compressor'}\n    AND crc_check_chance = 1\n    AND default_time_to_live = 0\n    AND gc_grace_seconds = 864000\n    AND max_index_interval = 2048\n    AND memtable_flush_period_in_ms = 0\n    AND min_index_interval = 128\n    AND speculative_retry = '99.0PERCENTILE'\n    AND tombstone_gc = {'mode': 'timeout', 'propagation_delay_in_seconds': '3600'};\n\n\nCREATE TABLE IF NOT EXISTS walnuk.short_urls (\n    id text,\n    created_at timestamp,\n    expires_at timestamp,\n    original_url text,\n    PRIMARY KEY (id)\n) WITH bloom_filter_fp_chance = 0.01\n    AND caching = {'keys': 'ALL', 'rows_per_partition': 'ALL'}\n    AND comment = ''\n    AND compaction = {'class': 'IncrementalCompactionStrategy'}\n    AND compression = {'sstable_compression': 'org.apache.cassandra.io.compress.LZ4Compressor'}\n    AND crc_check_chance = 1\n    AND default_time_to_live = 0\n    AND gc_grace_seconds = 864000\n    AND max_index_interval = 2048\n    AND memtable_flush_period_in_ms = 0\n    AND min_index_interval = 128\n    AND speculative_retry = '99.0PERCENTILE'\n    AND tombstone_gc = {'mode': 'timeout', 'propagation_delay_in_seconds': '3600'};\n\n\nCREATE TABLE IF NOT EXISTS walnuk.short_urls_by_created_at (\n    bucket text,\n    created_at timestamp,\n    id text,\n    expires_at timestamp,\n    original_url text,\n    PRIMARY KEY (bucket, created_at, id)\n) WITH CLUSTERING ORDER BY (created_at DESC, id ASC)\n    AND bloom_filter_fp_chance = 0.01\n    AND caching = {'keys': 'ALL', 'rows_per_partition': 'ALL'}\n    AND comment = ''\n    AND compaction = {'class': 'IncrementalCompactionStrategy'}\n    AND compression = {'sstable_compression': 'org.apache.cassandra.io.compress.LZ4Compressor'}\n    AND crc_check_chance = 1\n    AND default_time_to_live = 0\n    AND gc_grace_seconds = 864000\n    AND max_index_interval = 2048\n    AND memtable_flush_period_in_ms = 0\n    AND min_index_interval = 128\n    AND speculative_retry = '99.0PERCENTILE'\n    AND tombstone_gc = {'mode': 'timeout', 'propagation_delay_in_seconds': '3600'};\n"
+immutable: true
+metadata:
+  name: "scylla-cluster-default-schema"
+  namespace: "databases"
+---
+apiVersion: "v1"
+kind: "ConfigMap"
+data:
+  scylla.yaml: "authenticator: PasswordAuthenticator\nauthorizer: CassandraAuthorizer\n"
+immutable: true
+metadata:
+  labels: {}
+  name: "scylla-config-default"
+  namespace: "databases"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "scylla-cluster-default-admin"
+  namespace: "databases"
+spec:
+  data:
+    - remoteRef:
+        key: "scylladb"
+        property: "admin"
+      secretKey: "admin_password"
+  refreshInterval: "5m"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword"
+  target:
+    name: "scylla-cluster-default-admin"
+    template:
+      data:
+        admin_password: "{{ .admin_password }}"
+        admin_username: "cassandra"
+      engineVersion: "v2"
+      type: "Opaque"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "biscuit-scylla-backup-default"
+  namespace: "databases"
+spec:
+  data:
+    - remoteRef:
+        key: "biscuit-scylla-backup"
+        property: "access_key"
+      secretKey: "access_key"
+    - remoteRef:
+        key: "biscuit-scylla-backup"
+        property: "secret_key"
+      secretKey: "secret_key"
+    - remoteRef:
+        key: "biscuit-scylla-backup"
+        property: "ca_cert"
+      secretKey: "ca_cert"
+  refreshInterval: "5m"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword"
+  target:
+    name: "biscuit-scylla-backup-default"
+    template:
+      data:
+        biscuit-ca.crt: "{{ .ca_cert }}"
+        scylla-manager-agent.yaml: "{\n    \"s3\": {\n        \"access_key_id\": \"{{ .access_key }}\",\n        \"endpoint\": \"https://192.168.16.10:443\",\n        \"env_auth\": \"false\",\n        \"force_path_style\": \"true\",\n        \"provider\": \"Other\",\n        \"region\": \"us-east-1\",\n        \"secret_access_key\": \"{{ .secret_key }}\"\n    }\n}\n"
+      engineVersion: "v2"
+      type: "Opaque"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "scylla-cluster-default-migrations"
+  namespace: "databases"
+spec:
+  data:
+    - remoteRef:
+        key: "scylladb"
+        property: "walnuk"
+      secretKey: "walnuk_password"
+    - remoteRef:
+        key: "scylladb"
+        property: "prfexample"
+      secretKey: "prfexample_password"
+    - remoteRef:
+        key: "scylladb"
+        property: "picca"
+      secretKey: "picca_password"
+    - remoteRef:
+        key: "scylladb"
+        property: "picca_dev"
+      secretKey: "picca_dev_password"
+  refreshInterval: "5m"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword"
+  target:
+    name: "scylla-cluster-default-migrations"
+    template:
+      data:
+        migrations.cql: "ALTER KEYSPACE system_auth\n    WITH replication = {'class': 'NetworkTopologyStrategy', 'default': '3'};\n\nCREATE KEYSPACE IF NOT EXISTS walnuk\n    WITH replication = {'class': 'NetworkTopologyStrategy', 'default': '3'}\n    AND tablets = {'enabled': false};\nCREATE ROLE IF NOT EXISTS 'walnuk'\n    WITH PASSWORD = '{{ .walnuk_password }}'\n    AND SUPERUSER = false\n    AND LOGIN = true;\nGRANT ALL PERMISSIONS ON KEYSPACE walnuk TO 'walnuk';\n\n\nCREATE KEYSPACE IF NOT EXISTS picca\n    WITH replication = {'class': 'NetworkTopologyStrategy', 'default': '3'}\n    AND tablets = {'enabled': false};\nCREATE ROLE IF NOT EXISTS 'picca'\n    WITH PASSWORD = '{{ .picca_password }}'\n    AND SUPERUSER = false\n    AND LOGIN = true;\nGRANT ALL PERMISSIONS ON KEYSPACE picca TO 'picca';\n\nCREATE TABLE IF NOT EXISTS picca.stack_timeline_watermark_by_owner (\n    owner_id uuid PRIMARY KEY,\n    applied_revision bigint\n);\n\nCREATE KEYSPACE IF NOT EXISTS picca_dev\n    WITH replication = {'class': 'NetworkTopologyStrategy', 'default': '3'}\n    AND tablets = {'enabled': false};\nCREATE ROLE IF NOT EXISTS 'picca_dev'\n    WITH PASSWORD = '{{ .picca_dev_password }}'\n    AND SUPERUSER = false\n    AND LOGIN = true;\nGRANT ALL PERMISSIONS ON KEYSPACE picca_dev TO 'picca_dev';\nCREATE TABLE IF NOT EXISTS picca_dev.stack_timeline_watermark_by_owner (\n    owner_id uuid PRIMARY KEY,\n    applied_revision bigint\n);\n\nCREATE KEYSPACE IF NOT EXISTS prfexample\n    WITH replication = {'class': 'NetworkTopologyStrategy', 'default': '3'}\n    AND tablets = {'enabled': false};\nCREATE ROLE IF NOT EXISTS 'prfexample'\n    WITH PASSWORD = '{{ .prfexample_password }}'\n    AND SUPERUSER = false\n    AND LOGIN = true;\nGRANT ALL PERMISSIONS ON KEYSPACE prfexample TO 'prfexample';\nCREATE TABLE IF NOT EXISTS prfexample.stack_timeline_watermark_by_owner (\n    owner_id uuid PRIMARY KEY,\n    applied_revision bigint\n);\n"
+      engineVersion: "v2"
+      type: "Opaque"
+---
+apiVersion: "batch/v1"
+kind: "Job"
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-options: "Force=true,Replace=true"
+  labels:
+    app: "scylla-cluster-default-admin-bootstrap"
+    app.kubernetes.io/name: "scylla-cluster-default-admin-bootstrap"
+  name: "scylla-cluster-default-admin-bootstrap"
+  namespace: "databases"
+spec:
+  activeDeadlineSeconds: 600
+  backoffLimit: 6
+  template:
+    metadata:
+      labels:
+        app: "scylla-cluster-default-admin-bootstrap"
+        app.kubernetes.io/name: "scylla-cluster-default-admin-bootstrap"
+    spec:
+      affinity:
+        podAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels:
+                  statefulset.kubernetes.io/pod-name: "scylla-cluster-default-default-default-0"
+              topologyKey: "kubernetes.io/hostname"
+      containers:
+        - args:
+            - "-ec"
+            - "set -euo pipefail\numask 077\n\npython3 - <<'PY'\nimport os\nimport subprocess\nimport sys\n\npassword = os.environ[\"SCYLLA_ADMIN_PASSWORD\"]\nif \"\\n\" in password or \"\\r\" in password:\n    raise SystemExit(\"ScyllaDB admin password contains a line break\")\n\nescaped_password = password.replace(\"'\", \"''\")\nqueries = f\"\"\"CREATE ROLE IF NOT EXISTS 'cassandra'\nWITH PASSWORD = '{escaped_password}' AND SUPERUSER = true AND LOGIN = true;\nALTER ROLE 'cassandra'\nWITH PASSWORD = '{escaped_password}' AND SUPERUSER = true AND LOGIN = true;\n\"\"\"\n\nresult = subprocess.run(\n    [\"cqlsh\", \"/var/lib/scylla/cql.m\"],\n    input=queries,\n    text=True,\n    stdout=subprocess.DEVNULL,\n    stderr=subprocess.DEVNULL,\n    check=False,\n)\nif result.returncode != 0:\n    print(f\"cqlsh failed with exit status {result.returncode}\", file=sys.stderr)\n    raise SystemExit(result.returncode)\n\nprint(\"ScyllaDB admin role is ready\")\nPY\n"
+          command:
+            - "/bin/bash"
+          env:
+            - name: "SCYLLA_ADMIN_PASSWORD"
+              valueFrom:
+                secretKeyRef:
+                  key: "admin_password"
+                  name: "scylla-cluster-default-admin"
+            - name: "HOME"
+              value: "/tmp"
+          image: "scylladb/scylla:2026.3.2@sha256:27d6871286b28c2e47f5db8d4400735a7cba8a699426bb308566327bd8946fa1"
+          name: "bootstrap-admin"
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "128Mi"
+          securityContext:
+            runAsGroup: 0
+            runAsUser: 0
+          volumeMounts:
+            - mountPath: "/var/lib/scylla"
+              name: "data"
+              readOnly: true
+      restartPolicy: "OnFailure"
+      volumes:
+        - name: "data"
+          persistentVolumeClaim:
+            claimName: "data-scylla-cluster-default-default-default-0"
+---
+apiVersion: "batch/v1"
+kind: "Job"
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-options: "Force=true,Replace=true"
+  labels:
+    app: "scylla-cluster-default-app-roles-bootstrap"
+    app.kubernetes.io/name: "scylla-cluster-default-app-roles-bootstrap"
+  name: "scylla-cluster-default-app-roles-bootstrap"
+  namespace: "databases"
+spec:
+  activeDeadlineSeconds: 600
+  backoffLimit: 3
+  template:
+    metadata:
+      labels:
+        app: "scylla-cluster-default-app-roles-bootstrap"
+        app.kubernetes.io/name: "scylla-cluster-default-app-roles-bootstrap"
+    spec:
+      affinity:
+        podAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels:
+                  statefulset.kubernetes.io/pod-name: "scylla-cluster-default-default-default-0"
+              topologyKey: "kubernetes.io/hostname"
+      containers:
+        - args:
+            - "-ec"
+            - "set -euo pipefail\numask 077\n\ncqlsh /var/lib/scylla/cql.m -f /config/migrations.cql\n"
+          command:
+            - "/bin/bash"
+          env:
+            - name: "HOME"
+              value: "/tmp"
+          image: "scylladb/scylla:2026.3.2@sha256:27d6871286b28c2e47f5db8d4400735a7cba8a699426bb308566327bd8946fa1"
+          name: "bootstrap-app-roles"
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "128Mi"
+          securityContext:
+            runAsGroup: 0
+            runAsUser: 0
+          volumeMounts:
+            - mountPath: "/var/lib/scylla"
+              name: "data"
+              readOnly: true
+            - mountPath: "/config/migrations.cql"
+              name: "migrations"
+              readOnly: true
+              subPath: "migrations.cql"
+      restartPolicy: "OnFailure"
+      volumes:
+        - name: "data"
+          persistentVolumeClaim:
+            claimName: "data-scylla-cluster-default-default-default-0"
+        - name: "migrations"
+          secret:
+            secretName: "scylla-cluster-default-migrations"
+---
+apiVersion: "batch/v1"
+kind: "Job"
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-options: "Force=true,Replace=true"
+  labels:
+    app: "scylla-cluster-default-schema-restore"
+    app.kubernetes.io/name: "scylla-cluster-default-schema-restore"
+  name: "scylla-cluster-default-schema-restore"
+  namespace: "databases"
+spec:
+  activeDeadlineSeconds: 600
+  backoffLimit: 3
+  template:
+    metadata:
+      labels:
+        app: "scylla-cluster-default-schema-restore"
+        app.kubernetes.io/name: "scylla-cluster-default-schema-restore"
+    spec:
+      affinity:
+        podAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels:
+                  statefulset.kubernetes.io/pod-name: "scylla-cluster-default-default-default-0"
+              topologyKey: "kubernetes.io/hostname"
+      containers:
+        - args:
+            - "-ec"
+            - "set -euo pipefail\numask 077\n\ncqlsh /var/lib/scylla/cql.m -f /config/schema.cql\n"
+          command:
+            - "/bin/bash"
+          env:
+            - name: "HOME"
+              value: "/tmp"
+          image: "scylladb/scylla:2026.3.2@sha256:27d6871286b28c2e47f5db8d4400735a7cba8a699426bb308566327bd8946fa1"
+          name: "restore-schema"
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "128Mi"
+          securityContext:
+            runAsGroup: 0
+            runAsUser: 0
+          volumeMounts:
+            - mountPath: "/var/lib/scylla"
+              name: "data"
+              readOnly: true
+            - mountPath: "/config/schema.cql"
+              name: "schema"
+              readOnly: true
+              subPath: "schema.cql"
+      restartPolicy: "OnFailure"
+      volumes:
+        - name: "data"
+          persistentVolumeClaim:
+            claimName: "data-scylla-cluster-default-default-default-0"
+        - configMap:
+            name: "scylla-cluster-default-schema"
+          name: "schema"
+---
+apiVersion: "cilium.io/v2"
+kind: "CiliumNetworkPolicy"
+metadata:
+  name: "scylla-cluster-default-ingress"
+  namespace: "databases"
+spec:
+  endpointSelector:
+    matchLabels:
+      k8s:io.kubernetes.pod.namespace: "databases"
+      k8s:scylla/cluster: "scylla-cluster-default"
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: "databases"
+            k8s:scylla/cluster: "scylla-cluster-default"
+      toPorts:
+        - ports:
+            - endPort: 65535
+              port: "1"
+              protocol: "TCP"
+    - fromEndpoints:
+        - matchLabels:
+            k8s:app.kubernetes.io/name: "picca-apiserver"
+            k8s:io.kubernetes.pod.namespace: "picca"
+        - matchLabels:
+            k8s:app.kubernetes.io/name: "picca-stack-timeline-worker"
+            k8s:io.kubernetes.pod.namespace: "picca"
+        - matchLabels:
+            k8s:app.kubernetes.io/name: "picca-download-worker"
+            k8s:io.kubernetes.pod.namespace: "picca"
+        - matchLabels:
+            k8s:app.kubernetes.io/name: "picca-empty-trash-worker"
+            k8s:io.kubernetes.pod.namespace: "picca"
+        - matchLabels:
+            k8s:app.kubernetes.io/name: "picca-image-processing-worker"
+            k8s:io.kubernetes.pod.namespace: "picca"
+        - matchLabels:
+            k8s:app.kubernetes.io/name: "picca-video-processing-worker"
+            k8s:io.kubernetes.pod.namespace: "picca"
+        - matchLabels:
+            k8s:app.kubernetes.io/name: "picca-index-commit-worker"
+            k8s:io.kubernetes.pod.namespace: "picca"
+        - matchLabels:
+            k8s:app.kubernetes.io/name: "picca-dev-apiserver"
+            k8s:io.kubernetes.pod.namespace: "picca-dev"
+        - matchLabels:
+            k8s:app.kubernetes.io/name: "picca-dev-stack-timeline-worker"
+            k8s:io.kubernetes.pod.namespace: "picca-dev"
+        - matchLabels:
+            k8s:app.kubernetes.io/name: "picca-dev-download-worker"
+            k8s:io.kubernetes.pod.namespace: "picca-dev"
+        - matchLabels:
+            k8s:app.kubernetes.io/name: "picca-dev-empty-trash-worker"
+            k8s:io.kubernetes.pod.namespace: "picca-dev"
+        - matchLabels:
+            k8s:app.kubernetes.io/name: "picca-dev-image-processing-worker"
+            k8s:io.kubernetes.pod.namespace: "picca-dev"
+        - matchLabels:
+            k8s:app.kubernetes.io/name: "picca-dev-video-processing-worker"
+            k8s:io.kubernetes.pod.namespace: "picca-dev"
+        - matchLabels:
+            k8s:app.kubernetes.io/name: "picca-dev-index-commit-worker"
+            k8s:io.kubernetes.pod.namespace: "picca-dev"
+        - matchLabels:
+            k8s:app.kubernetes.io/name: "prfexample"
+            k8s:io.kubernetes.pod.namespace: "prfexample"
+        - matchLabels:
+            k8s:app.kubernetes.io/name: "walnuk-backend"
+            k8s:io.kubernetes.pod.namespace: "walnuk"
+        - matchLabels:
+            k8s:app: "scylla-cluster-setup"
+            k8s:io.kubernetes.pod.namespace: "databases"
+      toPorts:
+        - ports:
+            - port: "9142"
+              protocol: "TCP"
+    - fromEndpoints:
+        - matchLabels:
+            k8s:app.kubernetes.io/instance: "scylla-manager"
+            k8s:app.kubernetes.io/name: "scylla-manager"
+            k8s:io.kubernetes.pod.namespace: "scylla-manager"
+      toPorts:
+        - ports:
+            - port: "9042"
+              protocol: "TCP"
+            - port: "10001"
+              protocol: "TCP"
+    - fromEndpoints:
+        - matchLabels:
+            k8s:app.kubernetes.io/component: "opentelemetry-collector"
+            k8s:app.kubernetes.io/instance: "opentelemetry-collector.prometheus"
+            k8s:io.kubernetes.pod.namespace: "opentelemetry-collector"
+      toPorts:
+        - ports:
+            - port: "5090"
+              protocol: "TCP"
+            - port: "9180"
+              protocol: "TCP"
+    - fromEntities:
+        - "host"
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: "TCP"
+            - port: "9100"
+              protocol: "TCP"
+            - port: "10001"
+              protocol: "TCP"
+            - port: "42081"
+              protocol: "TCP"

@@ -48,7 +48,7 @@ metadata:
 spec:
   configuration:
     data:
-      compression: "bzip2"
+      compression: "zstd"
     destinationPath: "s3://misskey-backup/"
     endpointCA:
       key: "ca_cert"
@@ -62,7 +62,7 @@ spec:
         key: "secret_key"
         name: "biscuit-misskey-backup"
     wal:
-      compression: "xz"
+      compression: "zstd"
   instanceSidecarConfiguration:
     env:
       - name: "AWS_REGION"
@@ -117,6 +117,7 @@ spec:
       name: "barman-cloud.cloudnative-pg.io"
       parameters:
         barmanObjectName: "biscuit-store"
+        serverName: "misskey-postgresql-20261227"
   resources:
     limits:
       cpu: "2"
@@ -125,8 +126,8 @@ spec:
       cpu: "12m"
       memory: "600Mi"
   storage:
-    size: "10Gi"
-    storageClass: "local-path"
+    size: "20Gi"
+    storageClass: "piraeus-local-ssd"
   superuserSecret:
     name: "superuser-secret"
 ---
@@ -491,6 +492,8 @@ spec:
                     operator: "DoesNotExist"
       containers:
         - args:
+            - "--maxmemory"
+            - "200mb"
             - "--maxmemory-policy"
             - "noeviction"
             - "--appendonly"
@@ -556,7 +559,7 @@ spec:
         resources:
           requests:
             storage: "1Gi"
-        storageClassName: "longhorn"
+        storageClassName: "piraeus-local-ssd"
 ---
 apiVersion: "v1"
 kind: "Service"

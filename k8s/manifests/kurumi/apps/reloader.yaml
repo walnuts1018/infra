@@ -172,10 +172,25 @@ spec:
             periodSeconds: 10
             successThreshold: 1
             initialDelaySeconds: 10
-          securityContext: {}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - "ALL"
+            readOnlyRootFilesystem: true
           args:
             - "--log-level=info"
+            - "--resource-label-selector=walnuts.dev/reloader=true"
+            - "--reload-strategy=annotations"
+          resources:
+            limits:
+              cpu: "100m"
+              memory: "128Mi"
+            requests:
+              cpu: "10m"
+              memory: "32Mi"
       securityContext:
+        runAsGroup: 65534
         runAsNonRoot: true
         runAsUser: 65534
         seccompProfile:
@@ -287,3 +302,39 @@ spec:
               protocol: "UDP"
             - port: "53"
               protocol: "TCP"
+---
+apiVersion: "admissionregistration.k8s.io/v1"
+kind: "MutatingAdmissionPolicy"
+metadata:
+  name: "reloader-generated-secret-label"
+spec:
+  failurePolicy: "Fail"
+  reinvocationPolicy: "IfNeeded"
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: "mail"
+    resourceRules:
+      - apiGroups:
+          - ""
+        apiVersions:
+          - "v1"
+        operations:
+          - "CREATE"
+          - "UPDATE"
+        resources:
+          - "secrets"
+        resourceNames:
+          - "walnuts-mail-client-user-credentials"
+        scope: "Namespaced"
+  mutations:
+    - patchType: "ApplyConfiguration"
+      applyConfiguration:
+        expression: "Object{metadata: Object.metadata{labels: {\"walnuts.dev/reloader\": \"true\"}}}"
+---
+apiVersion: "admissionregistration.k8s.io/v1"
+kind: "MutatingAdmissionPolicyBinding"
+metadata:
+  name: "reloader-generated-secret-label"
+spec:
+  policyName: "reloader-generated-secret-label"

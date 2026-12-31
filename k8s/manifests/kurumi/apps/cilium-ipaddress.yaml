@@ -159,6 +159,23 @@ spec:
             - port: "6443"
               protocol: "TCP"
     - fromCIDR:
+        - "192.168.0.19/32"
+        - "fd7e:bc2d:5f4a:100::19/128"
+        - "192.168.0.25/32"
+        - "fd7e:bc2d:5f4a:100::25/128"
+        - "192.168.0.26/32"
+        - "fd7e:bc2d:5f4a:100::26/128"
+        - "192.168.0.101/32"
+        - "fd7e:bc2d:5f4a:100::101/128"
+      toPorts:
+        - ports:
+            - port: "50000"
+              protocol: "TCP"
+            - port: "50001"
+              protocol: "TCP"
+            - port: "6443"
+              protocol: "TCP"
+    - fromCIDR:
         - "192.168.0.1/32"
       toPorts:
         - ports:
@@ -179,6 +196,14 @@ spec:
       toPorts:
         - ports:
             - port: "6443"
+              protocol: "TCP"
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: "kube-system"
+            k8s:io.cilium.k8s.policy.serviceaccount: "metrics-server"
+      toPorts:
+        - ports:
+            - port: "10250"
               protocol: "TCP"
     - fromEndpoints:
         - matchExpressions:
@@ -215,6 +240,7 @@ spec:
               values:
                 - "longhorn-system"
                 - "nvidia-gpu-operator"
+                - "piraeus-datastore"
 ---
 apiVersion: "cilium.io/v2"
 kind: "CiliumClusterwideNetworkPolicy"
@@ -451,8 +477,6 @@ specs:
           - "kube-apiserver"
         toPorts:
           - ports:
-              - port: "10250"
-                protocol: "TCP"
               - port: "10257"
                 protocol: "TCP"
               - port: "10259"
@@ -464,6 +488,47 @@ specs:
               - port: "11059"
                 protocol: "TCP"
               - port: "12381"
+                protocol: "TCP"
+  - endpointSelector:
+      matchExpressions:
+        - key: "k8s:io.kubernetes.pod.namespace"
+          operator: "NotIn"
+          values:
+            - "kube-system"
+            - "monitoring"
+            - "opentelemetry-collector"
+            - "victoria-metrics"
+            - "longhorn-system"
+            - "velero"
+    enableDefaultDeny:
+      egress: false
+    egressDeny:
+      - toEntities:
+          - "host"
+          - "remote-node"
+          - "kube-apiserver"
+        toPorts:
+          - ports:
+              - port: "10250"
+                protocol: "TCP"
+  - endpointSelector:
+      matchLabels:
+        k8s:io.kubernetes.pod.namespace: "kube-system"
+      matchExpressions:
+        - key: "k8s:io.cilium.k8s.policy.serviceaccount"
+          operator: "NotIn"
+          values:
+            - "metrics-server"
+    enableDefaultDeny:
+      egress: false
+    egressDeny:
+      - toEntities:
+          - "host"
+          - "remote-node"
+          - "kube-apiserver"
+        toPorts:
+          - ports:
+              - port: "10250"
                 protocol: "TCP"
   - endpointSelector:
       matchExpressions:
@@ -512,8 +577,7 @@ specs:
             - "terraform"
             - "valkey-operator-system"
             - "victoria-metrics"
-            - "topolvm-system"
-            - "local-path-storage"
+            - "piraeus-datastore"
             - "opentelemetry-operator-system"
             - "tidb-operator"
             - "elasticsearch"
@@ -529,6 +593,7 @@ specs:
             - "prfexample"
             - "pyroscope"
             - "walnuk"
+            - "zitadel"
         - key: "k8s:workflows.argoproj.io/workflow"
           operator: "DoesNotExist"
     enableDefaultDeny:
@@ -554,12 +619,10 @@ specs:
               - port: "16443"
                 protocol: "TCP"
       - toCIDR:
-          - "192.168.0.17/32"
+          - "192.168.13.1/32"
         toPorts:
           - ports:
               - port: "6443"
-                protocol: "TCP"
-              - port: "16443"
                 protocol: "TCP"
   - endpointSelector:
       matchLabels:
@@ -596,12 +659,10 @@ specs:
               - port: "16443"
                 protocol: "TCP"
       - toCIDR:
-          - "192.168.0.17/32"
+          - "192.168.13.1/32"
         toPorts:
           - ports:
               - port: "6443"
-                protocol: "TCP"
-              - port: "16443"
                 protocol: "TCP"
   - endpointSelector:
       matchLabels:
@@ -636,12 +697,48 @@ specs:
               - port: "16443"
                 protocol: "TCP"
       - toCIDR:
-          - "192.168.0.17/32"
+          - "192.168.13.1/32"
+        toPorts:
+          - ports:
+              - port: "6443"
+                protocol: "TCP"
+  - endpointSelector:
+      matchLabels:
+        k8s:io.kubernetes.pod.namespace: "zitadel"
+      matchExpressions:
+        - key: "k8s:io.cilium.k8s.policy.serviceaccount"
+          operator: "NotIn"
+          values:
+            - "zitadel"
+        - key: "k8s:workflows.argoproj.io/workflow"
+          operator: "DoesNotExist"
+    enableDefaultDeny:
+      egress: false
+    egressDeny:
+      - toEntities:
+          - "kube-apiserver"
+        toPorts:
+          - ports:
+              - port: "6443"
+                protocol: "TCP"
+              - port: "443"
+                protocol: "TCP"
+              - port: "16443"
+                protocol: "TCP"
+      - toEntities:
+          - "host"
+          - "remote-node"
         toPorts:
           - ports:
               - port: "6443"
                 protocol: "TCP"
               - port: "16443"
+                protocol: "TCP"
+      - toCIDR:
+          - "192.168.13.1/32"
+        toPorts:
+          - ports:
+              - port: "6443"
                 protocol: "TCP"
   - endpointSelector:
       matchLabels:
@@ -676,12 +773,10 @@ specs:
               - port: "16443"
                 protocol: "TCP"
       - toCIDR:
-          - "192.168.0.17/32"
+          - "192.168.13.1/32"
         toPorts:
           - ports:
               - port: "6443"
-                protocol: "TCP"
-              - port: "16443"
                 protocol: "TCP"
   - endpointSelector:
       matchLabels:
@@ -716,12 +811,10 @@ specs:
               - port: "16443"
                 protocol: "TCP"
       - toCIDR:
-          - "192.168.0.17/32"
+          - "192.168.13.1/32"
         toPorts:
           - ports:
               - port: "6443"
-                protocol: "TCP"
-              - port: "16443"
                 protocol: "TCP"
   - endpointSelector:
       matchLabels:
@@ -756,12 +849,10 @@ specs:
               - port: "16443"
                 protocol: "TCP"
       - toCIDR:
-          - "192.168.0.17/32"
+          - "192.168.13.1/32"
         toPorts:
           - ports:
               - port: "6443"
-                protocol: "TCP"
-              - port: "16443"
                 protocol: "TCP"
   - endpointSelector:
       matchLabels:
@@ -796,12 +887,10 @@ specs:
               - port: "16443"
                 protocol: "TCP"
       - toCIDR:
-          - "192.168.0.17/32"
+          - "192.168.13.1/32"
         toPorts:
           - ports:
               - port: "6443"
-                protocol: "TCP"
-              - port: "16443"
                 protocol: "TCP"
   - endpointSelector:
       matchLabels:
@@ -836,12 +925,10 @@ specs:
               - port: "16443"
                 protocol: "TCP"
       - toCIDR:
-          - "192.168.0.17/32"
+          - "192.168.13.1/32"
         toPorts:
           - ports:
               - port: "6443"
-                protocol: "TCP"
-              - port: "16443"
                 protocol: "TCP"
   - endpointSelector:
       matchLabels:
@@ -876,12 +963,10 @@ specs:
               - port: "16443"
                 protocol: "TCP"
       - toCIDR:
-          - "192.168.0.17/32"
+          - "192.168.13.1/32"
         toPorts:
           - ports:
               - port: "6443"
-                protocol: "TCP"
-              - port: "16443"
                 protocol: "TCP"
   - endpointSelector:
       matchLabels:
@@ -916,12 +1001,10 @@ specs:
               - port: "16443"
                 protocol: "TCP"
       - toCIDR:
-          - "192.168.0.17/32"
+          - "192.168.13.1/32"
         toPorts:
           - ports:
               - port: "6443"
-                protocol: "TCP"
-              - port: "16443"
                 protocol: "TCP"
   - endpointSelector:
       matchLabels:
@@ -956,12 +1039,10 @@ specs:
               - port: "16443"
                 protocol: "TCP"
       - toCIDR:
-          - "192.168.0.17/32"
+          - "192.168.13.1/32"
         toPorts:
           - ports:
               - port: "6443"
-                protocol: "TCP"
-              - port: "16443"
                 protocol: "TCP"
   - endpointSelector:
       matchLabels:
@@ -997,12 +1078,10 @@ specs:
               - port: "16443"
                 protocol: "TCP"
       - toCIDR:
-          - "192.168.0.17/32"
+          - "192.168.13.1/32"
         toPorts:
           - ports:
               - port: "6443"
-                protocol: "TCP"
-              - port: "16443"
                 protocol: "TCP"
   - endpointSelector:
       matchLabels:
@@ -1035,12 +1114,10 @@ specs:
               - port: "16443"
                 protocol: "TCP"
       - toCIDR:
-          - "192.168.0.17/32"
+          - "192.168.13.1/32"
         toPorts:
           - ports:
               - port: "6443"
-                protocol: "TCP"
-              - port: "16443"
                 protocol: "TCP"
   - endpointSelector:
       matchLabels:
@@ -1073,10 +1150,8 @@ specs:
               - port: "16443"
                 protocol: "TCP"
       - toCIDR:
-          - "192.168.0.17/32"
+          - "192.168.13.1/32"
         toPorts:
           - ports:
               - port: "6443"
-                protocol: "TCP"
-              - port: "16443"
                 protocol: "TCP"

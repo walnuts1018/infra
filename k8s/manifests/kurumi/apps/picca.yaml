@@ -46,9 +46,9 @@ spec:
             - name: "IMGPROXY_TTL"
               value: "900"
             - name: "SCYLLA_HOSTS"
-              value: "scylla-cluster-client.databases.svc.cluster.local:9142"
+              value: "scylla-cluster-default-client.databases.svc.cluster.local:9142"
             - name: "SCYLLA_DATACENTER"
-              value: "iwakura"
+              value: "default"
             - name: "SCYLLA_USER"
               value: "picca"
             - name: "POSTGRES_MAX_CONNS"
@@ -186,9 +186,9 @@ spec:
             - name: "IMGPROXY_TTL"
               value: "900"
             - name: "SCYLLA_HOSTS"
-              value: "scylla-cluster-client.databases.svc.cluster.local:9142"
+              value: "scylla-cluster-default-client.databases.svc.cluster.local:9142"
             - name: "SCYLLA_DATACENTER"
-              value: "iwakura"
+              value: "default"
             - name: "SCYLLA_USER"
               value: "picca"
             - name: "POSTGRES_MAX_CONNS"
@@ -278,7 +278,7 @@ spec:
             items:
               - key: "tls.crt"
                 path: "ca.crt"
-            secretName: "scylla-cluster-local-serving-ca"
+            secretName: "scylla-cluster-default-local-serving-ca"
         - name: "scylla-db-client-cert"
           secret:
             items:
@@ -286,7 +286,7 @@ spec:
                 path: "tls.crt"
               - key: "tls.key"
                 path: "tls.key"
-            secretName: "scylla-cluster-local-client-ca"
+            secretName: "scylla-cluster-default-local-client-ca"
         - name: "picca-plans"
           configMap:
             name: "picca-plans-14c2eb"
@@ -700,7 +700,7 @@ spec:
               kubernetes.io/metadata.name: "databases"
           podSelector:
             matchLabels:
-              scylla/cluster: "scylla-cluster"
+              scylla/cluster: "scylla-cluster-default"
     - ports:
         - protocol: "TCP"
           port: 6379
@@ -1143,7 +1143,7 @@ spec:
               kubernetes.io/metadata.name: "databases"
           podSelector:
             matchLabels:
-              scylla/cluster: "scylla-cluster"
+              scylla/cluster: "scylla-cluster-default"
     - ports:
         - protocol: "TCP"
           port: 6379
@@ -1334,7 +1334,7 @@ spec:
               kubernetes.io/metadata.name: "databases"
           podSelector:
             matchLabels:
-              scylla/cluster: "scylla-cluster"
+              scylla/cluster: "scylla-cluster-default"
     - ports:
         - protocol: "TCP"
           port: 5672
@@ -1414,7 +1414,7 @@ spec:
               kubernetes.io/metadata.name: "databases"
           podSelector:
             matchLabels:
-              scylla/cluster: "scylla-cluster"
+              scylla/cluster: "scylla-cluster-default"
     - ports:
         - protocol: "TCP"
           port: 6379
@@ -1760,7 +1760,7 @@ spec:
               kubernetes.io/metadata.name: "databases"
           podSelector:
             matchLabels:
-              scylla/cluster: "scylla-cluster"
+              scylla/cluster: "scylla-cluster-default"
     - ports:
         - protocol: "TCP"
           port: 6379
@@ -1895,7 +1895,7 @@ spec:
               kubernetes.io/metadata.name: "databases"
           podSelector:
             matchLabels:
-              scylla/cluster: "scylla-cluster"
+              scylla/cluster: "scylla-cluster-default"
     - ports:
         - protocol: "TCP"
           port: 6379
@@ -2192,6 +2192,14 @@ spec:
             - matchExpressions:
                 - key: "storage.walnuts.dev/slow"
                   operator: "DoesNotExist"
+      podAntiAffinity:
+        preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            podAffinityTerm:
+              labelSelector:
+                matchLabels:
+                  valkey.io/cluster: "picca-valkey"
+              topologyKey: "kubernetes.io/hostname"
   shards: 1
 ---
 apiVersion: "v1"
@@ -2203,34 +2211,34 @@ metadata:
 apiVersion: "external-secrets.io/v1"
 kind: "ExternalSecret"
 metadata:
-  name: "scylla-cluster-local-client-ca"
+  name: "scylla-cluster-default-local-client-ca"
   namespace: "picca"
 spec:
   dataFrom:
     - extract:
-        key: "scylla-cluster-local-client-ca"
+        key: "scylla-cluster-default-local-client-ca"
   refreshInterval: "1h"
   secretStoreRef:
     kind: "SecretStore"
     name: "scylla-client-cert"
   target:
-    name: "scylla-cluster-local-client-ca"
+    name: "scylla-cluster-default-local-client-ca"
 ---
 apiVersion: "external-secrets.io/v1"
 kind: "ExternalSecret"
 metadata:
-  name: "scylla-cluster-local-serving-ca"
+  name: "scylla-cluster-default-local-serving-ca"
   namespace: "picca"
 spec:
   dataFrom:
     - extract:
-        key: "scylla-cluster-local-serving-ca"
+        key: "scylla-cluster-default-local-serving-ca"
   refreshInterval: "1h"
   secretStoreRef:
     kind: "SecretStore"
     name: "scylla-client-cert"
   target:
-    name: "scylla-cluster-local-serving-ca"
+    name: "scylla-cluster-default-local-serving-ca"
 ---
 apiVersion: "rbac.authorization.k8s.io/v1"
 kind: "Role"
@@ -2241,8 +2249,8 @@ rules:
   - apiGroups:
       - ""
     resourceNames:
-      - "scylla-cluster-local-client-ca"
-      - "scylla-cluster-local-serving-ca"
+      - "scylla-cluster-default-local-client-ca"
+      - "scylla-cluster-default-local-serving-ca"
     resources:
       - "secrets"
     verbs:
@@ -3740,9 +3748,9 @@ spec:
             - name: "IMGPROXY_TTL"
               value: "900"
             - name: "SCYLLA_HOSTS"
-              value: "scylla-cluster-client.databases.svc.cluster.local:9142"
+              value: "scylla-cluster-default-client.databases.svc.cluster.local:9142"
             - name: "SCYLLA_DATACENTER"
-              value: "iwakura"
+              value: "default"
             - name: "SCYLLA_USER"
               value: "picca"
             - name: "POSTGRES_MAX_CONNS"
@@ -3866,13 +3874,13 @@ spec:
                   path: "token"
         - name: "scylla-db-ca-cert"
           secret:
-            secretName: "scylla-cluster-local-serving-ca"
+            secretName: "scylla-cluster-default-local-serving-ca"
             items:
               - key: "tls.crt"
                 path: "ca.crt"
         - name: "scylla-db-client-cert"
           secret:
-            secretName: "scylla-cluster-local-client-ca"
+            secretName: "scylla-cluster-default-local-client-ca"
             items:
               - key: "tls.crt"
                 path: "tls.crt"
@@ -3935,9 +3943,9 @@ spec:
             - name: "IMGPROXY_TTL"
               value: "900"
             - name: "SCYLLA_HOSTS"
-              value: "scylla-cluster-client.databases.svc.cluster.local:9142"
+              value: "scylla-cluster-default-client.databases.svc.cluster.local:9142"
             - name: "SCYLLA_DATACENTER"
-              value: "iwakura"
+              value: "default"
             - name: "SCYLLA_USER"
               value: "picca"
             - name: "POSTGRES_MAX_CONNS"
@@ -4061,13 +4069,13 @@ spec:
                   path: "token"
         - name: "scylla-db-ca-cert"
           secret:
-            secretName: "scylla-cluster-local-serving-ca"
+            secretName: "scylla-cluster-default-local-serving-ca"
             items:
               - key: "tls.crt"
                 path: "ca.crt"
         - name: "scylla-db-client-cert"
           secret:
-            secretName: "scylla-cluster-local-client-ca"
+            secretName: "scylla-cluster-default-local-client-ca"
             items:
               - key: "tls.crt"
                 path: "tls.crt"
@@ -4130,9 +4138,9 @@ spec:
             - name: "IMGPROXY_TTL"
               value: "900"
             - name: "SCYLLA_HOSTS"
-              value: "scylla-cluster-client.databases.svc.cluster.local:9142"
+              value: "scylla-cluster-default-client.databases.svc.cluster.local:9142"
             - name: "SCYLLA_DATACENTER"
-              value: "iwakura"
+              value: "default"
             - name: "SCYLLA_USER"
               value: "picca"
             - name: "POSTGRES_MAX_CONNS"
@@ -4256,13 +4264,13 @@ spec:
                   path: "token"
         - name: "scylla-db-ca-cert"
           secret:
-            secretName: "scylla-cluster-local-serving-ca"
+            secretName: "scylla-cluster-default-local-serving-ca"
             items:
               - key: "tls.crt"
                 path: "ca.crt"
         - name: "scylla-db-client-cert"
           secret:
-            secretName: "scylla-cluster-local-client-ca"
+            secretName: "scylla-cluster-default-local-client-ca"
             items:
               - key: "tls.crt"
                 path: "tls.crt"
@@ -4325,9 +4333,9 @@ spec:
             - name: "IMGPROXY_TTL"
               value: "900"
             - name: "SCYLLA_HOSTS"
-              value: "scylla-cluster-client.databases.svc.cluster.local:9142"
+              value: "scylla-cluster-default-client.databases.svc.cluster.local:9142"
             - name: "SCYLLA_DATACENTER"
-              value: "iwakura"
+              value: "default"
             - name: "SCYLLA_USER"
               value: "picca"
             - name: "POSTGRES_MAX_CONNS"
@@ -4451,13 +4459,13 @@ spec:
                   path: "token"
         - name: "scylla-db-ca-cert"
           secret:
-            secretName: "scylla-cluster-local-serving-ca"
+            secretName: "scylla-cluster-default-local-serving-ca"
             items:
               - key: "tls.crt"
                 path: "ca.crt"
         - name: "scylla-db-client-cert"
           secret:
-            secretName: "scylla-cluster-local-client-ca"
+            secretName: "scylla-cluster-default-local-client-ca"
             items:
               - key: "tls.crt"
                 path: "tls.crt"
@@ -4520,9 +4528,9 @@ spec:
             - name: "IMGPROXY_TTL"
               value: "900"
             - name: "SCYLLA_HOSTS"
-              value: "scylla-cluster-client.databases.svc.cluster.local:9142"
+              value: "scylla-cluster-default-client.databases.svc.cluster.local:9142"
             - name: "SCYLLA_DATACENTER"
-              value: "iwakura"
+              value: "default"
             - name: "SCYLLA_USER"
               value: "picca"
             - name: "POSTGRES_MAX_CONNS"
@@ -4646,13 +4654,13 @@ spec:
                   path: "token"
         - name: "scylla-db-ca-cert"
           secret:
-            secretName: "scylla-cluster-local-serving-ca"
+            secretName: "scylla-cluster-default-local-serving-ca"
             items:
               - key: "tls.crt"
                 path: "ca.crt"
         - name: "scylla-db-client-cert"
           secret:
-            secretName: "scylla-cluster-local-client-ca"
+            secretName: "scylla-cluster-default-local-client-ca"
             items:
               - key: "tls.crt"
                 path: "tls.crt"
@@ -4715,9 +4723,9 @@ spec:
             - name: "IMGPROXY_TTL"
               value: "900"
             - name: "SCYLLA_HOSTS"
-              value: "scylla-cluster-client.databases.svc.cluster.local:9142"
+              value: "scylla-cluster-default-client.databases.svc.cluster.local:9142"
             - name: "SCYLLA_DATACENTER"
-              value: "iwakura"
+              value: "default"
             - name: "SCYLLA_USER"
               value: "picca"
             - name: "POSTGRES_MAX_CONNS"
@@ -4841,13 +4849,13 @@ spec:
                   path: "token"
         - name: "scylla-db-ca-cert"
           secret:
-            secretName: "scylla-cluster-local-serving-ca"
+            secretName: "scylla-cluster-default-local-serving-ca"
             items:
               - key: "tls.crt"
                 path: "ca.crt"
         - name: "scylla-db-client-cert"
           secret:
-            secretName: "scylla-cluster-local-client-ca"
+            secretName: "scylla-cluster-default-local-client-ca"
             items:
               - key: "tls.crt"
                 path: "tls.crt"
@@ -4910,9 +4918,9 @@ spec:
             - name: "IMGPROXY_TTL"
               value: "900"
             - name: "SCYLLA_HOSTS"
-              value: "scylla-cluster-client.databases.svc.cluster.local:9142"
+              value: "scylla-cluster-default-client.databases.svc.cluster.local:9142"
             - name: "SCYLLA_DATACENTER"
-              value: "iwakura"
+              value: "default"
             - name: "SCYLLA_USER"
               value: "picca"
             - name: "POSTGRES_MAX_CONNS"
@@ -5036,13 +5044,13 @@ spec:
                   path: "token"
         - name: "scylla-db-ca-cert"
           secret:
-            secretName: "scylla-cluster-local-serving-ca"
+            secretName: "scylla-cluster-default-local-serving-ca"
             items:
               - key: "tls.crt"
                 path: "ca.crt"
         - name: "scylla-db-client-cert"
           secret:
-            secretName: "scylla-cluster-local-client-ca"
+            secretName: "scylla-cluster-default-local-client-ca"
             items:
               - key: "tls.crt"
                 path: "tls.crt"
@@ -5105,9 +5113,9 @@ spec:
             - name: "IMGPROXY_TTL"
               value: "900"
             - name: "SCYLLA_HOSTS"
-              value: "scylla-cluster-client.databases.svc.cluster.local:9142"
+              value: "scylla-cluster-default-client.databases.svc.cluster.local:9142"
             - name: "SCYLLA_DATACENTER"
-              value: "iwakura"
+              value: "default"
             - name: "SCYLLA_USER"
               value: "picca"
             - name: "POSTGRES_MAX_CONNS"
@@ -5231,13 +5239,13 @@ spec:
                   path: "token"
         - name: "scylla-db-ca-cert"
           secret:
-            secretName: "scylla-cluster-local-serving-ca"
+            secretName: "scylla-cluster-default-local-serving-ca"
             items:
               - key: "tls.crt"
                 path: "ca.crt"
         - name: "scylla-db-client-cert"
           secret:
-            secretName: "scylla-cluster-local-client-ca"
+            secretName: "scylla-cluster-default-local-client-ca"
             items:
               - key: "tls.crt"
                 path: "tls.crt"
@@ -5300,9 +5308,9 @@ spec:
             - name: "IMGPROXY_TTL"
               value: "900"
             - name: "SCYLLA_HOSTS"
-              value: "scylla-cluster-client.databases.svc.cluster.local:9142"
+              value: "scylla-cluster-default-client.databases.svc.cluster.local:9142"
             - name: "SCYLLA_DATACENTER"
-              value: "iwakura"
+              value: "default"
             - name: "SCYLLA_USER"
               value: "picca"
             - name: "POSTGRES_MAX_CONNS"
@@ -5426,13 +5434,13 @@ spec:
                   path: "token"
         - name: "scylla-db-ca-cert"
           secret:
-            secretName: "scylla-cluster-local-serving-ca"
+            secretName: "scylla-cluster-default-local-serving-ca"
             items:
               - key: "tls.crt"
                 path: "ca.crt"
         - name: "scylla-db-client-cert"
           secret:
-            secretName: "scylla-cluster-local-client-ca"
+            secretName: "scylla-cluster-default-local-client-ca"
             items:
               - key: "tls.crt"
                 path: "tls.crt"
@@ -5495,9 +5503,9 @@ spec:
             - name: "IMGPROXY_TTL"
               value: "900"
             - name: "SCYLLA_HOSTS"
-              value: "scylla-cluster-client.databases.svc.cluster.local:9142"
+              value: "scylla-cluster-default-client.databases.svc.cluster.local:9142"
             - name: "SCYLLA_DATACENTER"
-              value: "iwakura"
+              value: "default"
             - name: "SCYLLA_USER"
               value: "picca"
             - name: "POSTGRES_MAX_CONNS"
@@ -5657,9 +5665,9 @@ spec:
             - name: "IMGPROXY_TTL"
               value: "900"
             - name: "SCYLLA_HOSTS"
-              value: "scylla-cluster-client.databases.svc.cluster.local:9142"
+              value: "scylla-cluster-default-client.databases.svc.cluster.local:9142"
             - name: "SCYLLA_DATACENTER"
-              value: "iwakura"
+              value: "default"
             - name: "SCYLLA_USER"
               value: "picca"
             - name: "POSTGRES_MAX_CONNS"
@@ -5813,9 +5821,9 @@ spec:
             - name: "IMGPROXY_TTL"
               value: "900"
             - name: "SCYLLA_HOSTS"
-              value: "scylla-cluster-client.databases.svc.cluster.local:9142"
+              value: "scylla-cluster-default-client.databases.svc.cluster.local:9142"
             - name: "SCYLLA_DATACENTER"
-              value: "iwakura"
+              value: "default"
             - name: "SCYLLA_USER"
               value: "picca"
             - name: "POSTGRES_MAX_CONNS"
@@ -5939,13 +5947,13 @@ spec:
                   path: "token"
         - name: "scylla-db-ca-cert"
           secret:
-            secretName: "scylla-cluster-local-serving-ca"
+            secretName: "scylla-cluster-default-local-serving-ca"
             items:
               - key: "tls.crt"
                 path: "ca.crt"
         - name: "scylla-db-client-cert"
           secret:
-            secretName: "scylla-cluster-local-client-ca"
+            secretName: "scylla-cluster-default-local-client-ca"
             items:
               - key: "tls.crt"
                 path: "tls.crt"

@@ -1,123 +1,8 @@
-apiVersion: "apps/v1"
-kind: "Deployment"
-metadata:
-  annotations:
-    meta.helm.sh/release-namespace: "seaweedfs"
-    meta.helm.sh/release-name: "reloader"
-  labels:
-    app: "reloader-reloader"
-    release: "reloader"
-    app.kubernetes.io/name: "reloader"
-    app.kubernetes.io/instance: "reloader"
-    helm.sh/chart: "reloader-2.2.21"
-    chart: "reloader-2.2.21"
-    heritage: "Helm"
-    app.kubernetes.io/managed-by: "Helm"
-    app.kubernetes.io/version: "v1.4.25"
-    group: "com.stakater.platform"
-    provider: "stakater"
-    version: "v1.4.25"
-  name: "reloader-reloader"
-  namespace: "seaweedfs"
-spec:
-  replicas: 1
-  revisionHistoryLimit: 2
-  selector:
-    matchLabels:
-      app: "reloader-reloader"
-      release: "reloader"
-  template:
-    metadata:
-      labels:
-        app: "reloader-reloader"
-        release: "reloader"
-        app.kubernetes.io/name: "reloader"
-        app.kubernetes.io/instance: "reloader"
-        helm.sh/chart: "reloader-2.2.21"
-        chart: "reloader-2.2.21"
-        heritage: "Helm"
-        app.kubernetes.io/managed-by: "Helm"
-        app.kubernetes.io/version: "v1.4.25"
-        group: "com.stakater.platform"
-        provider: "stakater"
-        version: "v1.4.25"
-    spec:
-      containers:
-        - image: "ghcr.io/stakater/reloader:v1.4.25"
-          imagePullPolicy: "IfNotPresent"
-          name: "reloader-reloader"
-          env:
-            - name: "GOMAXPROCS"
-              valueFrom:
-                resourceFieldRef:
-                  resource: "limits.cpu"
-                  divisor: "1"
-            - name: "GOMEMLIMIT"
-              valueFrom:
-                resourceFieldRef:
-                  resource: "limits.memory"
-                  divisor: "1"
-            - name: "KUBERNETES_NAMESPACE"
-              valueFrom:
-                fieldRef:
-                  fieldPath: "metadata.namespace"
-            - name: "RELOADER_NAMESPACE"
-              valueFrom:
-                fieldRef:
-                  fieldPath: "metadata.namespace"
-            - name: "RELOADER_DEPLOYMENT_NAME"
-              value: "reloader-reloader"
-          ports:
-            - name: "http"
-              containerPort: 9090
-          livenessProbe:
-            httpGet:
-              path: "/live"
-              port: "http"
-            timeoutSeconds: 5
-            failureThreshold: 5
-            periodSeconds: 10
-            successThreshold: 1
-            initialDelaySeconds: 10
-          readinessProbe:
-            httpGet:
-              path: "/metrics"
-              port: "http"
-            timeoutSeconds: 5
-            failureThreshold: 5
-            periodSeconds: 10
-            successThreshold: 1
-            initialDelaySeconds: 10
-          securityContext:
-            allowPrivilegeEscalation: false
-            capabilities:
-              drop:
-                - "ALL"
-            readOnlyRootFilesystem: true
-          args:
-            - "--log-level=info"
-            - "--resources-to-ignore=configmaps"
-            - "--reload-strategy=annotations"
-          resources:
-            limits:
-              cpu: "100m"
-              memory: "128Mi"
-            requests:
-              cpu: "10m"
-              memory: "32Mi"
-      securityContext:
-        runAsGroup: 65534
-        runAsNonRoot: true
-        runAsUser: 65534
-        seccompProfile:
-          type: "RuntimeDefault"
-      serviceAccountName: "reloader-reloader"
----
 apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "Role"
+kind: "ClusterRole"
 metadata:
   annotations:
-    meta.helm.sh/release-namespace: "seaweedfs"
+    meta.helm.sh/release-namespace: "reloader"
     meta.helm.sh/release-name: "reloader"
   labels:
     app: "reloader-reloader"
@@ -130,7 +15,6 @@ metadata:
     app.kubernetes.io/managed-by: "Helm"
     app.kubernetes.io/version: "v1.4.25"
   name: "reloader-reloader-role"
-  namespace: "seaweedfs"
 rules:
   - apiGroups:
       - ""
@@ -176,10 +60,149 @@ rules:
       - "patch"
 ---
 apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRoleBinding"
+metadata:
+  annotations:
+    meta.helm.sh/release-namespace: "reloader"
+    meta.helm.sh/release-name: "reloader"
+  labels:
+    app: "reloader-reloader"
+    release: "reloader"
+    app.kubernetes.io/name: "reloader"
+    app.kubernetes.io/instance: "reloader"
+    helm.sh/chart: "reloader-2.2.21"
+    chart: "reloader-2.2.21"
+    heritage: "Helm"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/version: "v1.4.25"
+  name: "reloader-reloader-role-binding"
+roleRef:
+  apiGroup: "rbac.authorization.k8s.io"
+  kind: "ClusterRole"
+  name: "reloader-reloader-role"
+subjects:
+  - kind: "ServiceAccount"
+    name: "reloader-reloader"
+    namespace: "reloader"
+---
+apiVersion: "apps/v1"
+kind: "Deployment"
+metadata:
+  annotations:
+    meta.helm.sh/release-namespace: "reloader"
+    meta.helm.sh/release-name: "reloader"
+  labels:
+    app: "reloader-reloader"
+    release: "reloader"
+    app.kubernetes.io/name: "reloader"
+    app.kubernetes.io/instance: "reloader"
+    helm.sh/chart: "reloader-2.2.21"
+    chart: "reloader-2.2.21"
+    heritage: "Helm"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/version: "v1.4.25"
+    group: "com.stakater.platform"
+    provider: "stakater"
+    version: "v1.4.25"
+  name: "reloader-reloader"
+  namespace: "reloader"
+spec:
+  replicas: 1
+  revisionHistoryLimit: 2
+  selector:
+    matchLabels:
+      app: "reloader-reloader"
+      release: "reloader"
+  template:
+    metadata:
+      labels:
+        app: "reloader-reloader"
+        release: "reloader"
+        app.kubernetes.io/name: "reloader"
+        app.kubernetes.io/instance: "reloader"
+        helm.sh/chart: "reloader-2.2.21"
+        chart: "reloader-2.2.21"
+        heritage: "Helm"
+        app.kubernetes.io/managed-by: "Helm"
+        app.kubernetes.io/version: "v1.4.25"
+        group: "com.stakater.platform"
+        provider: "stakater"
+        version: "v1.4.25"
+    spec:
+      containers:
+        - image: "ghcr.io/stakater/reloader:v1.4.25"
+          imagePullPolicy: "IfNotPresent"
+          name: "reloader-reloader"
+          env:
+            - name: "GOMAXPROCS"
+              valueFrom:
+                resourceFieldRef:
+                  resource: "limits.cpu"
+                  divisor: "1"
+            - name: "GOMEMLIMIT"
+              valueFrom:
+                resourceFieldRef:
+                  resource: "limits.memory"
+                  divisor: "1"
+            - name: "RELOADER_NAMESPACE"
+              valueFrom:
+                fieldRef:
+                  fieldPath: "metadata.namespace"
+            - name: "RELOADER_DEPLOYMENT_NAME"
+              value: "reloader-reloader"
+          ports:
+            - name: "http"
+              containerPort: 9090
+          livenessProbe:
+            httpGet:
+              path: "/live"
+              port: "http"
+            timeoutSeconds: 5
+            failureThreshold: 5
+            periodSeconds: 10
+            successThreshold: 1
+            initialDelaySeconds: 10
+          readinessProbe:
+            httpGet:
+              path: "/metrics"
+              port: "http"
+            timeoutSeconds: 5
+            failureThreshold: 5
+            periodSeconds: 10
+            successThreshold: 1
+            initialDelaySeconds: 10
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - "ALL"
+            readOnlyRootFilesystem: true
+          args:
+            - "--log-level=info"
+            - "--resources-to-ignore=configmaps"
+            - "--resource-label-selector=walnuts.dev/reloader=true"
+            - "--reload-strategy=annotations"
+            - "--auto-reload-all=true"
+          resources:
+            limits:
+              cpu: "100m"
+              memory: "128Mi"
+            requests:
+              cpu: "10m"
+              memory: "32Mi"
+      securityContext:
+        runAsGroup: 65534
+        runAsNonRoot: true
+        runAsUser: 65534
+        seccompProfile:
+          type: "RuntimeDefault"
+      serviceAccountName: "reloader-reloader"
+---
+apiVersion: "rbac.authorization.k8s.io/v1"
 kind: "Role"
 metadata:
   annotations:
-    meta.helm.sh/release-namespace: "seaweedfs"
+    meta.helm.sh/release-namespace: "reloader"
     meta.helm.sh/release-name: "reloader"
   labels:
     app: "reloader-reloader"
@@ -192,7 +215,7 @@ metadata:
     app.kubernetes.io/managed-by: "Helm"
     app.kubernetes.io/version: "v1.4.25"
   name: "reloader-reloader-metadata-role"
-  namespace: "seaweedfs"
+  namespace: "reloader"
 rules:
   - apiGroups:
       - ""
@@ -209,34 +232,7 @@ apiVersion: "rbac.authorization.k8s.io/v1"
 kind: "RoleBinding"
 metadata:
   annotations:
-    meta.helm.sh/release-namespace: "seaweedfs"
-    meta.helm.sh/release-name: "reloader"
-  labels:
-    app: "reloader-reloader"
-    release: "reloader"
-    app.kubernetes.io/name: "reloader"
-    app.kubernetes.io/instance: "reloader"
-    helm.sh/chart: "reloader-2.2.21"
-    chart: "reloader-2.2.21"
-    heritage: "Helm"
-    app.kubernetes.io/managed-by: "Helm"
-    app.kubernetes.io/version: "v1.4.25"
-  name: "reloader-reloader-role-binding"
-  namespace: "seaweedfs"
-roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "Role"
-  name: "reloader-reloader-role"
-subjects:
-  - kind: "ServiceAccount"
-    name: "reloader-reloader"
-    namespace: "seaweedfs"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "RoleBinding"
-metadata:
-  annotations:
-    meta.helm.sh/release-namespace: "seaweedfs"
+    meta.helm.sh/release-namespace: "reloader"
     meta.helm.sh/release-name: "reloader"
   labels:
     app: "reloader-reloader"
@@ -249,7 +245,7 @@ metadata:
     app.kubernetes.io/managed-by: "Helm"
     app.kubernetes.io/version: "v1.4.25"
   name: "reloader-reloader-metadata-role-binding"
-  namespace: "seaweedfs"
+  namespace: "reloader"
 roleRef:
   apiGroup: "rbac.authorization.k8s.io"
   kind: "Role"
@@ -257,13 +253,13 @@ roleRef:
 subjects:
   - kind: "ServiceAccount"
     name: "reloader-reloader"
-    namespace: "seaweedfs"
+    namespace: "reloader"
 ---
 apiVersion: "v1"
 kind: "ServiceAccount"
 metadata:
   annotations:
-    meta.helm.sh/release-namespace: "seaweedfs"
+    meta.helm.sh/release-namespace: "reloader"
     meta.helm.sh/release-name: "reloader"
   labels:
     app: "reloader-reloader"
@@ -276,4 +272,4 @@ metadata:
     app.kubernetes.io/managed-by: "Helm"
     app.kubernetes.io/version: "v1.4.25"
   name: "reloader-reloader"
-  namespace: "seaweedfs"
+  namespace: "reloader"

@@ -1,0 +1,1215 @@
+apiVersion: "apps/v1"
+kind: "Deployment"
+metadata:
+  name: "walnuts-mail-api"
+  namespace: "mail"
+  labels:
+    app: "walnuts-mail-api"
+    app.kubernetes.io/name: "walnuts-mail-api"
+  annotations:
+    reloader.stakater.com/auto: "true"
+spec:
+  revisionHistoryLimit: 2
+  replicas: 2
+  selector:
+    matchLabels:
+      app: "walnuts-mail-api"
+  template:
+    metadata:
+      labels:
+        app: "walnuts-mail-api"
+        app.kubernetes.io/name: "walnuts-mail-api"
+    spec:
+      serviceAccountName: "walnuts-mail"
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: "RuntimeDefault"
+      imagePullSecrets:
+        - name: "ghcr-login-secret"
+      initContainers:
+        - name: "migrate"
+          image: "ghcr.io/walnuts1018/postfix-jmap/backend:0.1.22@sha256:3a2fc8abb79339a4467ca905e15b0f7dce84d5d753cfa84e7aac066079b9fb63"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - "ALL"
+          args:
+            - "migrate"
+            - "up"
+          envFrom:
+            - secretRef:
+                name: "walnuts-mail-backend"
+          resources:
+            requests:
+              cpu: "20m"
+              memory: "64Mi"
+            limits:
+              cpu: "200m"
+              memory: "256Mi"
+      containers:
+        - name: "api"
+          image: "ghcr.io/walnuts1018/postfix-jmap/backend:0.1.22@sha256:3a2fc8abb79339a4467ca905e15b0f7dce84d5d753cfa84e7aac066079b9fb63"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - "ALL"
+          args:
+            - "api"
+          ports:
+            - name: "http"
+              containerPort: 8080
+              protocol: "TCP"
+          envFrom:
+            - secretRef:
+                name: "walnuts-mail-backend"
+          env:
+            - name: "RABBITMQ_USERNAME"
+              valueFrom:
+                secretKeyRef:
+                  name: "walnuts-mail-client-user-credentials"
+                  key: "username"
+            - name: "RABBITMQ_PASSWORD"
+              valueFrom:
+                secretKeyRef:
+                  name: "walnuts-mail-client-user-credentials"
+                  key: "password"
+            - name: "RABBITMQ_HOST"
+              value: "default.rabbitmq.svc.cluster.local:5672"
+            - name: "RABBITMQ_VHOST"
+              value: "mail"
+            - name: "AWS_WEB_IDENTITY_TOKEN_FILE"
+              value: "/var/run/secrets/sts.seaweedfs.com/serviceaccount/token"
+            - name: "AWS_ENDPOINT_URL_STS"
+              value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
+            - name: "AWS_ROLE_ARN"
+              value: "arn:aws:iam::role/walnuts-mail"
+            - name: "ZITADEL_ISSUER"
+              value: "https://auth.walnuts.dev"
+            - name: "MAIL_DOMAIN"
+              value: "walnuts.dev"
+            - name: "PUBLIC_JMAP_BASE_URL"
+              value: "https://jmap.walnuts.dev"
+            - name: "PUBLIC_JMAP_WS_URL"
+              value: "wss://jmap.walnuts.dev/jmap/ws"
+            - name: "VAPID_SUBSCRIBER"
+              value: "admin@walnuts.dev"
+            - name: "S3_ENDPOINT"
+              value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
+            - name: "S3_BUCKET"
+              value: "walnuts-mail-blobs"
+            - name: "OTEL_EXPORTER_OTLP_ENDPOINT"
+              value: "http://default-collector.opentelemetry-collector.svc.cluster.local:4318"
+            - name: "POD_NAME"
+              valueFrom:
+                fieldRef:
+                  fieldPath: "metadata.name"
+          volumeMounts:
+            - name: "seaweedfs-sts-token"
+              mountPath: "/var/run/secrets/sts.seaweedfs.com/serviceaccount"
+              readOnly: true
+          livenessProbe:
+            httpGet:
+              path: "/healthz"
+              port: "http"
+          readinessProbe:
+            httpGet:
+              path: "/readyz"
+              port: "http"
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "64Mi"
+            limits:
+              cpu: "500m"
+              memory: "256Mi"
+      volumes:
+        - name: "seaweedfs-sts-token"
+          projected:
+            sources:
+              - serviceAccountToken:
+                  audience: "sts.seaweedfs.com"
+                  expirationSeconds: 86400
+                  path: "token"
+---
+apiVersion: "apps/v1"
+kind: "Deployment"
+metadata:
+  name: "walnuts-mail-ingress"
+  namespace: "mail"
+  labels:
+    app: "walnuts-mail-ingress"
+    app.kubernetes.io/name: "walnuts-mail-ingress"
+  annotations:
+    reloader.stakater.com/auto: "true"
+spec:
+  revisionHistoryLimit: 2
+  replicas: 2
+  selector:
+    matchLabels:
+      app: "walnuts-mail-ingress"
+  template:
+    metadata:
+      labels:
+        app: "walnuts-mail-ingress"
+        app.kubernetes.io/name: "walnuts-mail-ingress"
+    spec:
+      serviceAccountName: "walnuts-mail"
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: "RuntimeDefault"
+      imagePullSecrets:
+        - name: "ghcr-login-secret"
+      containers:
+        - name: "ingress"
+          image: "ghcr.io/walnuts1018/postfix-jmap/backend:0.1.22@sha256:3a2fc8abb79339a4467ca905e15b0f7dce84d5d753cfa84e7aac066079b9fb63"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - "ALL"
+          args:
+            - "ingress"
+          ports:
+            - name: "lmtp"
+              containerPort: 2024
+              protocol: "TCP"
+            - name: "submission"
+              containerPort: 587
+              protocol: "TCP"
+          envFrom:
+            - secretRef:
+                name: "walnuts-mail-backend"
+            - secretRef:
+                name: "walnuts-mail-ingress"
+          env:
+            - name: "INGRESS_TLS_CERT_FILE"
+              value: "/var/run/walnuts-mail-tls/tls.crt"
+            - name: "INGRESS_TLS_KEY_FILE"
+              value: "/var/run/walnuts-mail-tls/tls.key"
+            - name: "AWS_WEB_IDENTITY_TOKEN_FILE"
+              value: "/var/run/secrets/sts.seaweedfs.com/serviceaccount/token"
+            - name: "AWS_ENDPOINT_URL_STS"
+              value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
+            - name: "AWS_ROLE_ARN"
+              value: "arn:aws:iam::role/walnuts-mail"
+            - name: "ZITADEL_ISSUER"
+              value: "https://auth.walnuts.dev"
+            - name: "MAIL_DOMAIN"
+              value: "walnuts.dev"
+            - name: "S3_ENDPOINT"
+              value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
+            - name: "S3_BUCKET"
+              value: "walnuts-mail-blobs"
+            - name: "OTEL_EXPORTER_OTLP_ENDPOINT"
+              value: "http://default-collector.opentelemetry-collector.svc.cluster.local:4318"
+          volumeMounts:
+            - name: "seaweedfs-sts-token"
+              mountPath: "/var/run/secrets/sts.seaweedfs.com/serviceaccount"
+              readOnly: true
+            - name: "submission-tls"
+              mountPath: "/var/run/walnuts-mail-tls"
+              readOnly: true
+          livenessProbe:
+            tcpSocket:
+              port: "lmtp"
+          readinessProbe:
+            tcpSocket:
+              port: "lmtp"
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "64Mi"
+            limits:
+              cpu: "500m"
+              memory: "256Mi"
+      volumes:
+        - name: "seaweedfs-sts-token"
+          projected:
+            sources:
+              - serviceAccountToken:
+                  audience: "sts.seaweedfs.com"
+                  expirationSeconds: 86400
+                  path: "token"
+        - name: "submission-tls"
+          secret:
+            secretName: "postfix-tls"
+---
+apiVersion: "apps/v1"
+kind: "Deployment"
+metadata:
+  name: "walnuts-mail-worker"
+  namespace: "mail"
+  labels:
+    app: "walnuts-mail-worker"
+    app.kubernetes.io/name: "walnuts-mail-worker"
+  annotations:
+    reloader.stakater.com/auto: "true"
+spec:
+  revisionHistoryLimit: 2
+  replicas: 2
+  selector:
+    matchLabels:
+      app: "walnuts-mail-worker"
+  template:
+    metadata:
+      labels:
+        app: "walnuts-mail-worker"
+        app.kubernetes.io/name: "walnuts-mail-worker"
+    spec:
+      serviceAccountName: "walnuts-mail"
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: "RuntimeDefault"
+      imagePullSecrets:
+        - name: "ghcr-login-secret"
+      containers:
+        - name: "worker"
+          image: "ghcr.io/walnuts1018/postfix-jmap/backend:0.1.22@sha256:3a2fc8abb79339a4467ca905e15b0f7dce84d5d753cfa84e7aac066079b9fb63"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - "ALL"
+          args:
+            - "worker"
+          envFrom:
+            - secretRef:
+                name: "walnuts-mail-backend"
+          env:
+            - name: "RABBITMQ_USERNAME"
+              valueFrom:
+                secretKeyRef:
+                  name: "walnuts-mail-client-user-credentials"
+                  key: "username"
+            - name: "RABBITMQ_PASSWORD"
+              valueFrom:
+                secretKeyRef:
+                  name: "walnuts-mail-client-user-credentials"
+                  key: "password"
+            - name: "RABBITMQ_HOST"
+              value: "default.rabbitmq.svc.cluster.local:5672"
+            - name: "RABBITMQ_VHOST"
+              value: "mail"
+            - name: "AWS_WEB_IDENTITY_TOKEN_FILE"
+              value: "/var/run/secrets/sts.seaweedfs.com/serviceaccount/token"
+            - name: "AWS_ENDPOINT_URL_STS"
+              value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
+            - name: "AWS_ROLE_ARN"
+              value: "arn:aws:iam::role/walnuts-mail"
+            - name: "MAIL_DOMAIN"
+              value: "walnuts.dev"
+            - name: "VAPID_SUBSCRIBER"
+              value: "admin@walnuts.dev"
+            - name: "POSTFIX_RELAY_ADDR"
+              value: "postfix.mail.svc.cluster.local:10025"
+            - name: "S3_ENDPOINT"
+              value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
+            - name: "S3_BUCKET"
+              value: "walnuts-mail-blobs"
+            - name: "OTEL_EXPORTER_OTLP_ENDPOINT"
+              value: "http://default-collector.opentelemetry-collector.svc.cluster.local:4318"
+          volumeMounts:
+            - name: "seaweedfs-sts-token"
+              mountPath: "/var/run/secrets/sts.seaweedfs.com/serviceaccount"
+              readOnly: true
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "64Mi"
+            limits:
+              cpu: "500m"
+              memory: "256Mi"
+      volumes:
+        - name: "seaweedfs-sts-token"
+          projected:
+            sources:
+              - serviceAccountToken:
+                  audience: "sts.seaweedfs.com"
+                  expirationSeconds: 86400
+                  path: "token"
+---
+apiVersion: "apps/v1"
+kind: "Deployment"
+metadata:
+  name: "walnuts-mail-web"
+  namespace: "mail"
+  labels:
+    app: "walnuts-mail-web"
+    app.kubernetes.io/name: "walnuts-mail-web"
+  annotations:
+    reloader.stakater.com/auto: "true"
+spec:
+  revisionHistoryLimit: 2
+  replicas: 2
+  selector:
+    matchLabels:
+      app: "walnuts-mail-web"
+  template:
+    metadata:
+      labels:
+        app: "walnuts-mail-web"
+        app.kubernetes.io/name: "walnuts-mail-web"
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: "RuntimeDefault"
+      imagePullSecrets:
+        - name: "ghcr-login-secret"
+      containers:
+        - name: "web"
+          image: "ghcr.io/walnuts1018/postfix-jmap/frontend:0.1.22@sha256:9395607aab24a48b61a7964c159ff60a0934ac9e6a11a691ac9a035a43cfbe2b"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - "ALL"
+          ports:
+            - name: "http"
+              containerPort: 3000
+              protocol: "TCP"
+          envFrom:
+            - secretRef:
+                name: "walnuts-mail-web"
+          env:
+            - name: "OIDC_ISSUER"
+              value: "https://auth.walnuts.dev"
+            - name: "OIDC_REDIRECT_URI"
+              value: "https://mail.walnuts.dev/auth/callback"
+            - name: "MAIL_API_INTERNAL_URL"
+              value: "http://walnuts-mail-api.mail.svc.cluster.local:8080"
+          livenessProbe:
+            httpGet:
+              path: "/"
+              port: "http"
+          readinessProbe:
+            httpGet:
+              path: "/"
+              port: "http"
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "walnuts-mail-backend"
+  namespace: "mail"
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  refreshInterval: "5m"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword"
+  target:
+    name: "walnuts-mail-backend"
+    template:
+      metadata:
+        labels:
+          walnuts.dev/reloader: "true"
+      engineVersion: "v2"
+      type: "Opaque"
+      data:
+        DATABASE_URL: "postgresql://walnuts_mail:{{ .db_password }}@postgresql-default-rw.databases.svc.cluster.local:5432/walnuts_mail?sslmode=require"
+        VALKEY_URL: "redis://valkey-walnuts-mail-valkey.mail.svc.cluster.local:6379/0"
+        ZITADEL_PROJECT_ID: "{{ .zitadel_project_id }}"
+        VAPID_PUBLIC_KEY: "{{ .vapid_public_key }}"
+        VAPID_PRIVATE_KEY: "{{ .vapid_private_key }}"
+  data:
+    - secretKey: "db_password"
+      remoteRef:
+        key: "terraform-walnuts-mail-database"
+        property: "password"
+    - secretKey: "zitadel_project_id"
+      remoteRef:
+        key: "terraform-walnuts-mail-zitadel"
+        property: "zitadel-project-id"
+    - secretKey: "vapid_public_key"
+      remoteRef:
+        key: "walnuts-mail-vapid"
+        property: "vapid-public-key"
+    - secretKey: "vapid_private_key"
+      remoteRef:
+        key: "walnuts-mail-vapid"
+        property: "vapid-private-key"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "walnuts-mail-ingress"
+  namespace: "mail"
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  refreshInterval: "5m"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword"
+  target:
+    name: "walnuts-mail-ingress"
+    template:
+      metadata:
+        labels:
+          walnuts.dev/reloader: "true"
+      engineVersion: "v2"
+      type: "Opaque"
+      data:
+        ZITADEL_INTROSPECT_CLIENT_ID: "{{ .zitadel_introspect_client_id }}"
+        ZITADEL_INTROSPECT_CLIENT_SECRET: "{{ .zitadel_introspect_client_secret }}"
+        ZITADEL_ADMIN_TOKEN: "{{ .zitadel_metadata_reader_pat }}"
+  data:
+    - secretKey: "zitadel_introspect_client_id"
+      remoteRef:
+        key: "terraform-walnuts-mail-zitadel"
+        property: "zitadel-introspect-client-id"
+    - secretKey: "zitadel_introspect_client_secret"
+      remoteRef:
+        key: "terraform-walnuts-mail-zitadel"
+        property: "zitadel-introspect-client-secret"
+    - secretKey: "zitadel_metadata_reader_pat"
+      remoteRef:
+        key: "terraform-walnuts-mail-zitadel"
+        property: "mail-metadata-reader-pat"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "walnuts-mail-web"
+  namespace: "mail"
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  refreshInterval: "5m"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword"
+  target:
+    name: "walnuts-mail-web"
+    template:
+      metadata:
+        labels:
+          walnuts.dev/reloader: "true"
+      engineVersion: "v2"
+      type: "Opaque"
+      data:
+        OIDC_CLIENT_ID: "{{ .web_oidc_client_id }}"
+        OIDC_CLIENT_SECRET: "{{ .web_oidc_client_secret }}"
+        SESSION_SECRET: "{{ .web_session_secret }}"
+        ZITADEL_PROJECT_ID: "{{ .zitadel_project_id }}"
+  data:
+    - secretKey: "web_oidc_client_id"
+      remoteRef:
+        key: "terraform-walnuts-mail-zitadel"
+        property: "web-oidc-client-id"
+    - secretKey: "web_oidc_client_secret"
+      remoteRef:
+        key: "terraform-walnuts-mail-zitadel"
+        property: "web-oidc-client-secret"
+    - secretKey: "web_session_secret"
+      remoteRef:
+        key: "terraform-walnuts-mail-runtime"
+        property: "web-session-secret"
+    - secretKey: "zitadel_project_id"
+      remoteRef:
+        key: "terraform-walnuts-mail-zitadel"
+        property: "zitadel-project-id"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "ghcr-login-secret"
+  namespace: "mail"
+spec:
+  refreshInterval: "1h"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword"
+  target:
+    name: "ghcr-login-secret"
+    template:
+      type: "kubernetes.io/dockerconfigjson"
+  data:
+    - secretKey: ".dockerconfigjson"
+      remoteRef:
+        key: "github"
+        property: ".dockerconfigjson"
+---
+apiVersion: "gateway.networking.k8s.io/v1"
+kind: "HTTPRoute"
+metadata:
+  name: "walnuts-mail-jmap"
+  namespace: "mail"
+  labels:
+    app: "walnuts-mail-api"
+spec:
+  parentRefs:
+    - name: "envoy-gateway"
+      namespace: "envoy-gateway-system"
+  hostnames:
+    - "jmap.walnuts.dev"
+  rules:
+    - matches:
+        - path:
+            type: "PathPrefix"
+            value: "/"
+      backendRefs:
+        - kind: "Service"
+          name: "walnuts-mail-api"
+          port: 8080
+---
+apiVersion: "gateway.networking.k8s.io/v1"
+kind: "HTTPRoute"
+metadata:
+  name: "walnuts-mail-web"
+  namespace: "mail"
+  labels:
+    app: "walnuts-mail-web"
+spec:
+  parentRefs:
+    - name: "envoy-gateway"
+      namespace: "envoy-gateway-system"
+  hostnames:
+    - "mail.walnuts.dev"
+  rules:
+    - matches:
+        - path:
+            type: "PathPrefix"
+            value: "/"
+      backendRefs:
+        - kind: "Service"
+          name: "walnuts-mail-web"
+          port: 3000
+---
+apiVersion: "networking.k8s.io/v1"
+kind: "NetworkPolicy"
+metadata:
+  name: "walnuts-mail-ingress"
+  namespace: "mail"
+spec:
+  podSelector:
+    matchLabels:
+      app: "walnuts-mail-ingress"
+  policyTypes:
+    - "Ingress"
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: "postfix"
+      ports:
+        - protocol: "TCP"
+          port: 2024
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "monitoring"
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "zitadel"
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "envoy-gateway-system"
+      ports:
+        - protocol: "TCP"
+          port: 587
+---
+apiVersion: "networking.k8s.io/v1"
+kind: "NetworkPolicy"
+metadata:
+  name: "walnuts-mail-postfix"
+  namespace: "mail"
+spec:
+  podSelector:
+    matchLabels:
+      app: "postfix"
+  policyTypes:
+    - "Ingress"
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "envoy-gateway-system"
+      ports:
+        - protocol: "TCP"
+          port: 2525
+    - from:
+        - podSelector:
+            matchLabels:
+              app: "walnuts-mail-worker"
+      ports:
+        - protocol: "TCP"
+          port: 10025
+---
+apiVersion: "networking.k8s.io/v1"
+kind: "NetworkPolicy"
+metadata:
+  name: "walnuts-mail-rspamd"
+  namespace: "mail"
+spec:
+  podSelector:
+    matchLabels:
+      app: "rspamd"
+  policyTypes:
+    - "Ingress"
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: "postfix"
+      ports:
+        - protocol: "TCP"
+          port: 11332
+---
+apiVersion: "networking.k8s.io/v1"
+kind: "NetworkPolicy"
+metadata:
+  name: "walnuts-mail-valkey"
+  namespace: "mail"
+spec:
+  podSelector:
+    matchLabels:
+      valkey.io/cluster: "walnuts-mail-valkey"
+  policyTypes:
+    - "Ingress"
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: "walnuts-mail-api"
+        - podSelector:
+            matchLabels:
+              app: "walnuts-mail-ingress"
+      ports:
+        - protocol: "TCP"
+          port: 6379
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "valkey-operator-system"
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/instance: "valkey-operator"
+              app.kubernetes.io/name: "valkey-operator"
+      ports:
+        - protocol: "TCP"
+          port: 6379
+---
+apiVersion: "v1"
+kind: "ConfigMap"
+metadata:
+  name: "walnuts-mail-postfix"
+  namespace: "mail"
+  labels:
+    walnuts.dev/reloader: "true"
+data:
+  main.cf: "# walnuts-mail Edge MTA (stateless: no user DB, no auth logic)\nmyhostname = mx.walnuts.dev\nmydomain = walnuts.dev\nmyorigin = $mydomain\ninet_interfaces = all\ninet_protocols = all\n\n# External inbound (:25) -> Rspamd milter -> LMTP walnuts-mail-ingress:2024\nmydestination =\nvirtual_mailbox_domains = walnuts.dev\nvirtual_mailbox_maps = static:OK\nvirtual_transport = lmtp:inet:walnuts-mail-ingress.mail.svc.cluster.local:2024\nsmtpd_milters = inet:rspamd.mail.svc.cluster.local:11332\nnon_smtpd_milters = $smtpd_milters\nmilter_default_action = accept\nmilter_protocol = 6\n\n# TLS (cert-manager mounted certificate)\nsmtpd_tls_cert_file = /etc/postfix/tls/tls.crt\nsmtpd_tls_key_file = /etc/postfix/tls/tls.key\nsmtpd_tls_security_level = may\nsmtpd_tls_protocols = >=TLSv1.2\n\n# Relay outbound exclusively to Amazon SES (configured via master.cf :10025 listener)\nmynetworks = 127.0.0.0/8 [::1]/128 10.0.0.0/8\nrelayhost = [email-smtp.ap-northeast-1.amazonaws.com]:587\nsmtp_sasl_auth_enable = yes\nsmtp_sasl_password_maps = texthash:/etc/postfix/secrets/ses_sasl_passwd\nsmtp_sasl_security_options = noanonymous\nsmtp_tls_security_level = encrypt\nsmtp_tls_CAfile = /etc/ssl/certs/ca-certificates.crt\n\nmessage_size_limit = 26214400\nsmtpd_recipient_restrictions = reject_unauth_destination\nsmtpd_relay_restrictions = reject_unauth_destination\nunverified_recipient_reject_code = 550\naddress_verify_map = btree:$data_directory/verify_cache\nmaillog_file = /dev/stdout\n"
+  master.cf: "# ==========================================================================\n# service type  private unpriv  chroot  wakeup  maxproc command + args\n# ==========================================================================\n2525      inet  n       -       n       -       -       smtpd\n  -o smtpd_tls_security_level=may\n  -o smtpd_relay_restrictions=reject_unauth_destination\n  -o smtpd_recipient_restrictions=reject_unauth_destination,reject_unverified_recipient\n\n# Internal-only relay listener used exclusively by walnuts-mail-worker\n10025     inet  n       -       n       -       -       smtpd\n  -o syslog_name=postfix/internal-relay\n  -o smtpd_tls_security_level=none\n  -o smtpd_milters=\n  -o smtpd_recipient_restrictions=permit_mynetworks,reject\n  -o smtpd_relay_restrictions=permit_mynetworks,reject\n\npickup    unix  n       -       n       60      1       pickup\ncleanup   unix  n       -       n       -       0       cleanup\nqmgr      unix  n       -       n       300     1       qmgr\ntlsmgr    unix  -       -       n       1000?   1       tlsmgr\nrewrite   unix  -       -       n       -       -       trivial-rewrite\nbounce    unix  -       -       n       -       0       bounce\ndefer     unix  -       -       n       -       0       bounce\ntrace     unix  -       -       n       -       0       bounce\nverify    unix  -       -       n       -       1       verify\nflush     unix  n       -       n       1000?   0       flush\nproxymap  unix  -       -       n       -       -       proxymap\nsmtp      unix  -       -       n       -       -       smtp\nrelay     unix  -       -       n       -       -       smtp\nshowq     unix  n       -       n       -       -       showq\nerror     unix  -       -       n       -       -       error\nretry     unix  -       -       n       -       -       error\ndiscard   unix  -       -       n       -       -       discard\nlocal     unix  -       n       n       -       -       local\nvirtual   unix  -       -       n       -       -       virtual\nlmtp      unix  -       -       n       -       -       lmtp\nanvil     unix  -       -       n       -       1       anvil\nscache    unix  -       -       n       -       1       scache\npostlog   unix-dgram n  -       n       -       1       postlogd\n"
+  worker-proxy.inc: "milter = yes;\nbind_socket = \"0.0.0.0:11332\";\ntimeout = 120s;\nupstream \"local\" {\n  default = yes;\n  self_scan = yes;\n}\n"
+  milter_headers.conf: "use = [\"x-spam-level\", \"x-spam-status\", \"x-spam-flag\", \"authentication-results\"];\nauthenticated_headers = [\"authentication-results\"];\nextended_spam_headers = true;\n"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "walnuts-mail-ses"
+  namespace: "mail"
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  refreshInterval: "5m"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword"
+  target:
+    name: "walnuts-mail-ses"
+    template:
+      metadata:
+        labels:
+          walnuts.dev/reloader: "true"
+      engineVersion: "v2"
+      type: "Opaque"
+      data:
+        ses_sasl_passwd: "[email-smtp.ap-northeast-1.amazonaws.com]:587 {{ .smtp_username }}:{{ .smtp_password }}\n"
+  data:
+    - secretKey: "smtp_username"
+      remoteRef:
+        key: "terraform-ses"
+        property: "smtp-username"
+    - secretKey: "smtp_password"
+      remoteRef:
+        key: "terraform-ses"
+        property: "smtp-password"
+---
+apiVersion: "cert-manager.io/v1"
+kind: "Certificate"
+metadata:
+  name: "postfix-tls"
+  namespace: "mail"
+spec:
+  commonName: "mx.walnuts.dev"
+  dnsNames:
+    - "mx.walnuts.dev"
+  issuerRef:
+    group: "cert-manager.io"
+    kind: "ClusterIssuer"
+    name: "letsencrypt-prod"
+  secretName: "postfix-tls"
+  secretTemplate:
+    labels:
+      walnuts.dev/reloader: "true"
+---
+apiVersion: "apps/v1"
+kind: "Deployment"
+metadata:
+  name: "postfix"
+  namespace: "mail"
+  labels:
+    app: "postfix"
+    app.kubernetes.io/name: "postfix"
+  annotations:
+    reloader.stakater.com/auto: "true"
+spec:
+  revisionHistoryLimit: 2
+  replicas: 1
+  selector:
+    matchLabels:
+      app: "postfix"
+  template:
+    metadata:
+      labels:
+        app: "postfix"
+        app.kubernetes.io/name: "postfix"
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        seccompProfile:
+          type: "RuntimeDefault"
+      initContainers:
+        - name: "initialize-spool"
+          image: "docker.io/boky/postfix:v4.3.0"
+          command:
+            - "/bin/sh"
+            - "-ec"
+          args:
+            - "mkdir -p /var/spool/postfix/public /var/spool/postfix/maildrop && chown -R postfix:postfix /var/spool/postfix /var/lib/postfix && chown root:root /var/spool/postfix && chown postfix:postdrop /var/spool/postfix/public /var/spool/postfix/maildrop && chmod 0755 /var/spool/postfix /var/lib/postfix && chmod 2710 /var/spool/postfix/public && chmod 1730 /var/spool/postfix/maildrop && postfix -c /etc/postfix check"
+          volumeMounts:
+            - name: "config"
+              mountPath: "/etc/postfix/main.cf"
+              subPath: "main.cf"
+              readOnly: true
+            - name: "config"
+              mountPath: "/etc/postfix/master.cf"
+              subPath: "master.cf"
+              readOnly: true
+            - name: "spool"
+              mountPath: "/var/spool/postfix"
+            - name: "data"
+              mountPath: "/var/lib/postfix"
+      containers:
+        - name: "postfix"
+          image: "docker.io/boky/postfix:v4.3.0"
+          command:
+            - "postfix"
+            - "-c"
+            - "/etc/postfix"
+            - "start-fg"
+          ports:
+            - name: "smtp"
+              containerPort: 2525
+              protocol: "TCP"
+            - name: "relay"
+              containerPort: 10025
+              protocol: "TCP"
+          livenessProbe:
+            tcpSocket:
+              port: "relay"
+            initialDelaySeconds: 10
+          readinessProbe:
+            tcpSocket:
+              port: "relay"
+            initialDelaySeconds: 5
+          startupProbe:
+            tcpSocket:
+              port: "relay"
+            periodSeconds: 5
+            failureThreshold: 24
+          volumeMounts:
+            - name: "config"
+              mountPath: "/etc/postfix/main.cf"
+              subPath: "main.cf"
+              readOnly: true
+            - name: "config"
+              mountPath: "/etc/postfix/master.cf"
+              subPath: "master.cf"
+              readOnly: true
+            - name: "ses"
+              mountPath: "/etc/postfix/secrets"
+              readOnly: true
+            - name: "tls"
+              mountPath: "/etc/postfix/tls"
+              readOnly: true
+            - name: "spool"
+              mountPath: "/var/spool/postfix"
+            - name: "data"
+              mountPath: "/var/lib/postfix"
+          resources:
+            requests:
+              cpu: "20m"
+              memory: "64Mi"
+            limits:
+              cpu: "500m"
+              memory: "256Mi"
+      volumes:
+        - name: "config"
+          configMap:
+            name: "walnuts-mail-postfix"
+        - name: "ses"
+          secret:
+            secretName: "walnuts-mail-ses"
+        - name: "tls"
+          secret:
+            secretName: "postfix-tls"
+        - name: "spool"
+          emptyDir: {}
+        - name: "data"
+          emptyDir: {}
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  name: "postfix"
+  namespace: "mail"
+  labels:
+    app: "postfix"
+spec:
+  type: "ClusterIP"
+  selector:
+    app: "postfix"
+  ports:
+    - name: "smtp"
+      port: 25
+      targetPort: "smtp"
+      protocol: "TCP"
+    - name: "relay"
+      port: 10025
+      targetPort: "relay"
+      protocol: "TCP"
+---
+apiVersion: "gateway.networking.k8s.io/v1alpha2"
+kind: "TCPRoute"
+metadata:
+  name: "walnuts-mail-smtp"
+  namespace: "mail"
+  labels:
+    app: "postfix"
+spec:
+  parentRefs:
+    - name: "envoy-gateway"
+      namespace: "envoy-gateway-system"
+      sectionName: "smtp"
+  rules:
+    - backendRefs:
+        - kind: "Service"
+          name: "postfix"
+          port: 25
+---
+apiVersion: "gateway.networking.k8s.io/v1alpha2"
+kind: "TCPRoute"
+metadata:
+  name: "walnuts-mail-submission"
+  namespace: "mail"
+  labels:
+    app: "walnuts-mail-ingress"
+spec:
+  parentRefs:
+    - name: "envoy-gateway"
+      namespace: "envoy-gateway-system"
+      sectionName: "submission"
+  rules:
+    - backendRefs:
+        - kind: "Service"
+          name: "walnuts-mail-ingress"
+          port: 587
+---
+apiVersion: "rabbitmq.com/v1beta1"
+kind: "Vhost"
+metadata:
+  name: "mail"
+  namespace: "mail"
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  name: "mail"
+  rabbitmqClusterReference:
+    name: "default"
+    namespace: "rabbitmq"
+---
+apiVersion: "rabbitmq.com/v1beta1"
+kind: "User"
+metadata:
+  name: "walnuts-mail-client"
+  namespace: "mail"
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  rabbitmqClusterReference:
+    name: "default"
+    namespace: "rabbitmq"
+  tags: []
+---
+apiVersion: "rabbitmq.com/v1beta1"
+kind: "Permission"
+metadata:
+  name: "walnuts-mail-client"
+  namespace: "mail"
+spec:
+  permissions:
+    configure: "^mail[.]"
+    read: "^mail[.]"
+    write: "^mail[.]"
+  rabbitmqClusterReference:
+    name: "default"
+    namespace: "rabbitmq"
+  userReference:
+    name: "walnuts-mail-client"
+  vhost: "mail"
+---
+apiVersion: "apps/v1"
+kind: "Deployment"
+metadata:
+  name: "rspamd"
+  namespace: "mail"
+  labels:
+    app: "rspamd"
+    app.kubernetes.io/name: "rspamd"
+spec:
+  revisionHistoryLimit: 2
+  replicas: 1
+  selector:
+    matchLabels:
+      app: "rspamd"
+  template:
+    metadata:
+      labels:
+        app: "rspamd"
+        app.kubernetes.io/name: "rspamd"
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 11333
+        runAsGroup: 11333
+        fsGroup: 11333
+        seccompProfile:
+          type: "RuntimeDefault"
+      containers:
+        - name: "rspamd"
+          image: "docker.io/rspamd/rspamd:3.11.1@sha256:116c2e05bb03073f5ff3b41f407fb5f9ac13ae726e8f8d0cd56231e97d49d7b7"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - "ALL"
+          command:
+            - "rspamd"
+          args:
+            - "-f"
+          ports:
+            - name: "milter"
+              containerPort: 11332
+              protocol: "TCP"
+          startupProbe:
+            tcpSocket:
+              port: "milter"
+            periodSeconds: 10
+            failureThreshold: 30
+          livenessProbe:
+            tcpSocket:
+              port: "milter"
+            periodSeconds: 15
+          readinessProbe:
+            tcpSocket:
+              port: "milter"
+            periodSeconds: 10
+          volumeMounts:
+            - name: "config"
+              mountPath: "/etc/rspamd/local.d/worker-proxy.inc"
+              subPath: "worker-proxy.inc"
+              readOnly: true
+            - name: "config"
+              mountPath: "/etc/rspamd/local.d/milter_headers.conf"
+              subPath: "milter_headers.conf"
+              readOnly: true
+            - name: "var-lib"
+              mountPath: "/var/lib/rspamd"
+            - name: "run"
+              mountPath: "/run/rspamd"
+            - name: "tmp"
+              mountPath: "/tmp"
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "128Mi"
+            limits:
+              cpu: "1000m"
+              memory: "768Mi"
+      volumes:
+        - name: "config"
+          configMap:
+            name: "walnuts-mail-postfix"
+        - name: "var-lib"
+          emptyDir: {}
+        - name: "run"
+          emptyDir: {}
+        - name: "tmp"
+          emptyDir: {}
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  name: "rspamd"
+  namespace: "mail"
+  labels:
+    app: "rspamd"
+spec:
+  type: "ClusterIP"
+  selector:
+    app: "rspamd"
+  ports:
+    - name: "milter"
+      port: 11332
+      targetPort: "milter"
+      protocol: "TCP"
+---
+apiVersion: "v1"
+kind: "ServiceAccount"
+metadata:
+  name: "walnuts-mail"
+  namespace: "mail"
+  labels:
+    app: "walnuts-mail"
+    app.kubernetes.io/name: "walnuts-mail"
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  name: "walnuts-mail-api"
+  namespace: "mail"
+  labels:
+    app: "walnuts-mail-api"
+spec:
+  type: "ClusterIP"
+  selector:
+    app: "walnuts-mail-api"
+  ports:
+    - name: "http"
+      port: 8080
+      targetPort: "http"
+      protocol: "TCP"
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  name: "walnuts-mail-ingress"
+  namespace: "mail"
+  labels:
+    app: "walnuts-mail-ingress"
+spec:
+  type: "ClusterIP"
+  selector:
+    app: "walnuts-mail-ingress"
+  ports:
+    - name: "lmtp"
+      port: 2024
+      targetPort: "lmtp"
+      protocol: "TCP"
+    - name: "submission"
+      port: 587
+      targetPort: "submission"
+      protocol: "TCP"
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  name: "walnuts-mail-web"
+  namespace: "mail"
+  labels:
+    app: "walnuts-mail-web"
+spec:
+  type: "ClusterIP"
+  selector:
+    app: "walnuts-mail-web"
+  ports:
+    - name: "http"
+      port: 3000
+      targetPort: "http"
+      protocol: "TCP"
+---
+apiVersion: "valkey.io/v1alpha1"
+kind: "ValkeyCluster"
+metadata:
+  name: "walnuts-mail-valkey"
+  namespace: "mail"
+  annotations:
+    argocd.argoproj.io/sync-options: "SkipDryRunOnMissingResource=true"
+  labels:
+    app: "walnuts-mail-valkey"
+    app.kubernetes.io/name: "walnuts-mail-valkey"
+spec:
+  acl:
+    users:
+      - name: "default"
+        password:
+          type: "Any"
+        permissions: "+@all ~* &*"
+  replicasPerShard: 0
+  probes:
+    liveness:
+      periodSeconds: 15
+    readiness:
+      periodSeconds: 10
+    startup:
+      periodSeconds: 10
+  resources:
+    limits:
+      cpu: "250m"
+      memory: "128Mi"
+    requests:
+      cpu: "5m"
+      memory: "16Mi"
+  shards: 1
+  scheduling:
+    affinity:
+      nodeAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+          nodeSelectorTerms:
+            - matchExpressions:
+                - key: "storage.walnuts.dev/slow"
+                  operator: "DoesNotExist"

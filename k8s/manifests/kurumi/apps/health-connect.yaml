@@ -36,7 +36,7 @@ spec:
             - name: "ghcr-login-secret"
           containers:
             - name: "collect"
-              image: "ghcr.io/walnuts1018/health-connect:32211b1b8ac8868e603aedaa0d80cdbd248adc2d"
+              image: "ghcr.io/walnuts1018/health-connect:0.1.0@sha256:815a29ce517adbe8e4ce69f55bf92a6e981cbda092a8a446f383ed27c283fd03"
               imagePullPolicy: "IfNotPresent"
               securityContext:
                 allowPrivilegeEscalation: false
@@ -118,7 +118,7 @@ spec:
         - name: "ghcr-login-secret"
       initContainers:
         - name: "migrate"
-          image: "ghcr.io/walnuts1018/health-connect:32211b1b8ac8868e603aedaa0d80cdbd248adc2d"
+          image: "ghcr.io/walnuts1018/health-connect:0.1.0@sha256:815a29ce517adbe8e4ce69f55bf92a6e981cbda092a8a446f383ed27c283fd03"
           imagePullPolicy: "IfNotPresent"
           securityContext:
             allowPrivilegeEscalation: false
@@ -144,7 +144,7 @@ spec:
               memory: "256Mi"
       containers:
         - name: "api"
-          image: "ghcr.io/walnuts1018/health-connect:32211b1b8ac8868e603aedaa0d80cdbd248adc2d"
+          image: "ghcr.io/walnuts1018/health-connect:0.1.0@sha256:815a29ce517adbe8e4ce69f55bf92a6e981cbda092a8a446f383ed27c283fd03"
           imagePullPolicy: "IfNotPresent"
           securityContext:
             allowPrivilegeEscalation: false
@@ -170,6 +170,20 @@ spec:
                 secretKeyRef:
                   name: "health-connect"
                   key: "OIDC_AUDIENCE"
+            - name: "OIDC_CLIENT_SECRET"
+              valueFrom:
+                secretKeyRef:
+                  name: "health-connect"
+                  key: "OIDC_CLIENT_SECRET"
+            - name: "OIDC_PROJECT_ID"
+              valueFrom:
+                secretKeyRef:
+                  name: "health-connect"
+                  key: "OIDC_PROJECT_ID"
+            - name: "OIDC_REDIRECT_URL"
+              value: "https://health-connect.walnuts.dev/oauth2/callback"
+            - name: "EXPECTED_OWNER_ROLE"
+              value: "health-connect-owner"
             - name: "EXPECTED_OWNER_SUBJECT"
               value: "237477703714865517"
             - name: "GOOGLE_CLIENT_ID"
@@ -220,6 +234,9 @@ spec:
   target:
     name: "health-connect-google-oauth"
     template:
+      metadata:
+        labels:
+          walnuts.dev/reloader: "true"
       engineVersion: "v2"
       type: "Opaque"
       data:
@@ -250,6 +267,9 @@ spec:
   target:
     name: "health-connect"
     template:
+      metadata:
+        labels:
+          walnuts.dev/reloader: "true"
       engineVersion: "v2"
       type: "Opaque"
       data:
@@ -257,6 +277,8 @@ spec:
         DATABASE_URL: "postgresql://health_connect_runtime:{{ .runtime_db_password }}@postgresql-default-rw.databases.svc.cluster.local:5432/health_connect?sslmode=require"
         GOOGLE_TOKEN_KEY: "{{ .google_token_key }}"
         OIDC_AUDIENCE: "{{ .client_id }}"
+        OIDC_CLIENT_SECRET: "{{ .client_secret }}"
+        OIDC_PROJECT_ID: "{{ .project_id }}"
   data:
     - secretKey: "db_password"
       remoteRef:
@@ -274,6 +296,14 @@ spec:
       remoteRef:
         key: "terraform-health-connect"
         property: "client-id"
+    - secretKey: "client_secret"
+      remoteRef:
+        key: "terraform-health-connect"
+        property: "client-secret"
+    - secretKey: "project_id"
+      remoteRef:
+        key: "terraform-health-connect"
+        property: "project-id"
 ---
 apiVersion: "external-secrets.io/v1"
 kind: "ExternalSecret"
@@ -312,6 +342,18 @@ spec:
   rules:
     - matches:
         - path:
+            type: "Exact"
+            value: "/"
+        - path:
+            type: "Exact"
+            value: "/privacy"
+        - path:
+            type: "Exact"
+            value: "/admin"
+        - path:
+            type: "PathPrefix"
+            value: "/oauth2"
+        - path:
             type: "PathPrefix"
             value: "/graphql"
         - path:
@@ -348,6 +390,13 @@ spec:
               app.kubernetes.io/component: "proxy"
               app.kubernetes.io/managed-by: "envoy-gateway"
               app.kubernetes.io/name: "envoy"
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "walnuts-dev"
+          podSelector:
+            matchLabels:
+              app: "walnuts-dev"
+              app.kubernetes.io/name: "walnuts-dev"
       ports:
         - protocol: "TCP"
           port: 8080

@@ -386,7 +386,7 @@ spec:
               kubernetes.io/metadata.name: "databases"
           podSelector:
             matchLabels:
-              scylla/cluster: "scylla-cluster"
+              scylla/cluster: "scylla-cluster-default"
     - ports:
         - protocol: "TCP"
           port: 6379
@@ -829,7 +829,7 @@ spec:
               kubernetes.io/metadata.name: "databases"
           podSelector:
             matchLabels:
-              scylla/cluster: "scylla-cluster"
+              scylla/cluster: "scylla-cluster-default"
     - ports:
         - protocol: "TCP"
           port: 6379
@@ -1020,7 +1020,7 @@ spec:
               kubernetes.io/metadata.name: "databases"
           podSelector:
             matchLabels:
-              scylla/cluster: "scylla-cluster"
+              scylla/cluster: "scylla-cluster-default"
     - ports:
         - protocol: "TCP"
           port: 5672
@@ -1100,7 +1100,7 @@ spec:
               kubernetes.io/metadata.name: "databases"
           podSelector:
             matchLabels:
-              scylla/cluster: "scylla-cluster"
+              scylla/cluster: "scylla-cluster-default"
     - ports:
         - protocol: "TCP"
           port: 6379
@@ -1446,7 +1446,7 @@ spec:
               kubernetes.io/metadata.name: "databases"
           podSelector:
             matchLabels:
-              scylla/cluster: "scylla-cluster"
+              scylla/cluster: "scylla-cluster-default"
     - ports:
         - protocol: "TCP"
           port: 6379
@@ -1581,7 +1581,7 @@ spec:
               kubernetes.io/metadata.name: "databases"
           podSelector:
             matchLabels:
-              scylla/cluster: "scylla-cluster"
+              scylla/cluster: "scylla-cluster-default"
     - ports:
         - protocol: "TCP"
           port: 6379
@@ -1852,6 +1852,14 @@ spec:
             - matchExpressions:
                 - key: "storage.walnuts.dev/slow"
                   operator: "DoesNotExist"
+      podAntiAffinity:
+        preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            podAffinityTerm:
+              labelSelector:
+                matchLabels:
+                  valkey.io/cluster: "picca-dev-valkey"
+              topologyKey: "kubernetes.io/hostname"
   shards: 1
 ---
 apiVersion: "v1"
@@ -1863,34 +1871,34 @@ metadata:
 apiVersion: "external-secrets.io/v1"
 kind: "ExternalSecret"
 metadata:
-  name: "scylla-cluster-local-client-ca"
+  name: "scylla-cluster-default-local-client-ca"
   namespace: "picca-dev"
 spec:
   dataFrom:
     - extract:
-        key: "scylla-cluster-local-client-ca"
+        key: "scylla-cluster-default-local-client-ca"
   refreshInterval: "1h"
   secretStoreRef:
     kind: "SecretStore"
     name: "scylla-client-cert"
   target:
-    name: "scylla-cluster-local-client-ca"
+    name: "scylla-cluster-default-local-client-ca"
 ---
 apiVersion: "external-secrets.io/v1"
 kind: "ExternalSecret"
 metadata:
-  name: "scylla-cluster-local-serving-ca"
+  name: "scylla-cluster-default-local-serving-ca"
   namespace: "picca-dev"
 spec:
   dataFrom:
     - extract:
-        key: "scylla-cluster-local-serving-ca"
+        key: "scylla-cluster-default-local-serving-ca"
   refreshInterval: "1h"
   secretStoreRef:
     kind: "SecretStore"
     name: "scylla-client-cert"
   target:
-    name: "scylla-cluster-local-serving-ca"
+    name: "scylla-cluster-default-local-serving-ca"
 ---
 apiVersion: "rbac.authorization.k8s.io/v1"
 kind: "Role"
@@ -1901,8 +1909,8 @@ rules:
   - apiGroups:
       - ""
     resourceNames:
-      - "scylla-cluster-local-client-ca"
-      - "scylla-cluster-local-serving-ca"
+      - "scylla-cluster-default-local-client-ca"
+      - "scylla-cluster-default-local-serving-ca"
     resources:
       - "secrets"
     verbs:

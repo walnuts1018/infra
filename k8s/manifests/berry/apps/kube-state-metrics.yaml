@@ -17,13 +17,13 @@ roleRef:
 subjects:
   - kind: "ServiceAccount"
     name: "kube-state-metrics"
-    namespace: "kube-state-metrics"
+    namespace: "monitoring"
 ---
 apiVersion: "apps/v1"
 kind: "Deployment"
 metadata:
   name: "kube-state-metrics"
-  namespace: "kube-state-metrics"
+  namespace: "monitoring"
   labels:
     helm.sh/chart: "kube-state-metrics-9.2.0"
     app.kubernetes.io/managed-by: "Helm"
@@ -326,7 +326,7 @@ apiVersion: "v1"
 kind: "Service"
 metadata:
   name: "kube-state-metrics"
-  namespace: "kube-state-metrics"
+  namespace: "monitoring"
   labels:
     helm.sh/chart: "kube-state-metrics-9.2.0"
     app.kubernetes.io/managed-by: "Helm"
@@ -361,168 +361,4 @@ metadata:
     app.kubernetes.io/instance: "kube-state-metrics"
     app.kubernetes.io/version: "2.21.0"
   name: "kube-state-metrics"
-  namespace: "kube-state-metrics"
----
-apiVersion: "v1"
-kind: "ServiceAccount"
-metadata:
-  name: "otel-collector"
-  namespace: "opentelemetry-collector"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "ClusterRole"
-metadata:
-  name: "otel-collector"
-rules:
-  - apiGroups:
-      - ""
-    resources:
-      - "nodes"
-      - "pods"
-      - "services"
-      - "namespaces"
-      - "replicationcontrollers"
-      - "events"
-      - "resourcequotas"
-    verbs:
-      - "get"
-      - "list"
-      - "watch"
-  - apiGroups:
-      - ""
-    resources:
-      - "nodes/stats"
-    verbs:
-      - "get"
-  - apiGroups:
-      - "apps"
-    resources:
-      - "replicasets"
-      - "deployments"
-      - "daemonsets"
-      - "statefulsets"
-    verbs:
-      - "get"
-      - "list"
-      - "watch"
-  - apiGroups:
-      - "batch"
-    resources:
-      - "jobs"
-      - "cronjobs"
-    verbs:
-      - "get"
-      - "list"
-      - "watch"
-  - apiGroups:
-      - "autoscaling"
-    resources:
-      - "horizontalpodautoscalers"
-    verbs:
-      - "get"
-      - "list"
-      - "watch"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "ClusterRoleBinding"
-metadata:
-  name: "otel-collector"
-roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "ClusterRole"
-  name: "otel-collector"
-subjects:
-  - kind: "ServiceAccount"
-    name: "otel-collector"
-    namespace: "opentelemetry-collector"
----
-apiVersion: "v1"
-kind: "ConfigMap"
-metadata:
-  name: "otel-collector-config"
-  namespace: "opentelemetry-collector"
-data:
-  config.yaml: "{\"exporters\":{\"otlp_http/kurumi\":{\"compression\":\"gzip\",\"endpoint\":\"https://otlp.local.walnuts.dev\",\"retry_on_failure\":{\"enabled\":true,\"initial_interval\":\"5s\",\"max_elapsed_time\":\"300s\",\"max_interval\":\"60s\"},\"sending_queue\":{\"enabled\":true,\"num_consumers\":2,\"queue_size\":500},\"timeout\":\"15s\"}},\"processors\":{\"batch\":{\"send_batch_size\":1024,\"timeout\":\"10s\"},\"k8s_attributes\":{\"auth_type\":\"serviceAccount\",\"extract\":{\"metadata\":[\"k8s.namespace.name\",\"k8s.pod.name\",\"k8s.pod.uid\",\"k8s.deployment.name\",\"k8s.daemonset.name\",\"k8s.statefulset.name\",\"k8s.node.name\",\"k8s.cluster.uid\"]},\"filter\":{\"node_from_env_var\":\"K8S_NODE_NAME\"}},\"memory_limiter\":{\"check_interval\":\"5s\",\"limit_mib\":192,\"spike_limit_percentage\":20},\"resource/cluster_name\":{\"attributes\":[{\"action\":\"upsert\",\"key\":\"k8s.cluster.name\",\"value\":\"berry\"}]}},\"receivers\":{\"file_log\":{\"include\":[\"/var/log/pods/*/*/*.log\"],\"include_file_path\":true,\"operators\":[{\"id\":\"container-parser\",\"type\":\"container\"}]},\"host_metrics\":{\"collection_interval\":\"30s\",\"root_path\":\"/hostfs\",\"scrapers\":{\"cpu\":{},\"disk\":{},\"load\":{},\"memory\":{},\"network\":{},\"system\":{}}},\"k8s_cluster\":{\"collection_interval\":\"30s\"},\"kubelet_stats\":{\"auth_type\":\"serviceAccount\",\"ca_file\":\"/var/run/secrets/kubernetes.io/serviceaccount/ca.crt\",\"collection_interval\":\"30s\",\"endpoint\":\"https://${env:K8S_NODE_IP}:10250\",\"metric_groups\":[\"node\",\"pod\",\"container\",\"volume\"]},\"prometheus\":{\"config\":{\"scrape_configs\":[{\"job_name\":\"kube-state-metrics\",\"scrape_interval\":\"30s\",\"static_configs\":[{\"targets\":[\"kube-state-metrics.kube-state-metrics.svc.cluster.local:8080\"]}]},{\"job_name\":\"cert-manager\",\"scrape_interval\":\"60s\",\"static_configs\":[{\"targets\":[\"cert-manager.cert-manager.svc.cluster.local:9402\"]}]}]}}},\"service\":{\"pipelines\":{\"logs\":{\"exporters\":[\"otlp_http/kurumi\"],\"processors\":[\"memory_limiter\",\"k8s_attributes\",\"resource/cluster_name\",\"batch\"],\"receivers\":[\"file_log\"]},\"metrics\":{\"exporters\":[\"otlp_http/kurumi\"],\"processors\":[\"memory_limiter\",\"k8s_attributes\",\"resource/cluster_name\",\"batch\"],\"receivers\":[\"host_metrics\",\"kubelet_stats\",\"k8s_cluster\",\"prometheus\"]}}}}"
----
-apiVersion: "apps/v1"
-kind: "DaemonSet"
-metadata:
-  name: "otel-collector"
-  namespace: "opentelemetry-collector"
-  labels:
-    app.kubernetes.io/name: "otel-collector"
-spec:
-  selector:
-    matchLabels:
-      app.kubernetes.io/name: "otel-collector"
-  template:
-    metadata:
-      labels:
-        app.kubernetes.io/name: "otel-collector"
-    spec:
-      hostNetwork: true
-      dnsPolicy: "ClusterFirstWithHostNet"
-      serviceAccountName: "otel-collector"
-      tolerations:
-        - operator: "Exists"
-      containers:
-        - name: "otel-collector"
-          image: "ghcr.io/open-telemetry/opentelemetry-collector-releases/opentelemetry-collector-contrib:0.167.0@sha256:f563e1c93442c64c14b6922c9ec92ef611b74af509987e17014e685d64f2b8d0"
-          args:
-            - "--config=/conf/config.yaml"
-          env:
-            - name: "K8S_NODE_NAME"
-              valueFrom:
-                fieldRef:
-                  fieldPath: "spec.nodeName"
-            - name: "K8S_NODE_IP"
-              valueFrom:
-                fieldRef:
-                  fieldPath: "status.hostIP"
-          resources:
-            requests:
-              cpu: "20m"
-              memory: "64Mi"
-            limits:
-              cpu: "200m"
-              memory: "256Mi"
-          securityContext:
-            readOnlyRootFilesystem: true
-            allowPrivilegeEscalation: false
-            capabilities:
-              drop:
-                - "ALL"
-            seccompProfile:
-              type: "RuntimeDefault"
-          volumeMounts:
-            - name: "config"
-              mountPath: "/conf"
-              readOnly: true
-            - name: "varlogpods"
-              mountPath: "/var/log/pods"
-              readOnly: true
-            - name: "hostproc"
-              mountPath: "/hostfs/proc"
-              readOnly: true
-            - name: "hostsys"
-              mountPath: "/hostfs/sys"
-              readOnly: true
-            - name: "hostosrelease"
-              mountPath: "/hostfs/etc/os-release"
-              readOnly: true
-      volumes:
-        - name: "config"
-          configMap:
-            name: "otel-collector-config"
-        - name: "varlogpods"
-          hostPath:
-            path: "/var/log/pods"
-        - name: "hostproc"
-          hostPath:
-            path: "/proc"
-        - name: "hostsys"
-          hostPath:
-            path: "/sys"
-        - name: "hostosrelease"
-          hostPath:
-            path: "/etc/os-release"
+  namespace: "monitoring"

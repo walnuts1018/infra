@@ -92,7 +92,7 @@ spec:
         retry_on_failure:
           enabled: true
           initial_interval: "1s"
-          max_elapsed_time: "0s"
+          max_elapsed_time: "5m"
           max_interval: "30s"
         sending_queue:
           batch:
@@ -100,10 +100,10 @@ spec:
             max_size: 1048576
             min_size: 524288
             sizer: "bytes"
-          block_on_overflow: true
+          block_on_overflow: false
           enabled: true
           num_consumers: 4
-          queue_size: 50000
+          queue_size: 2000
           sizer: "items"
           wait_for_result: false
         timeout: "5s"
@@ -331,7 +331,7 @@ spec:
         retry_on_failure:
           enabled: true
           initial_interval: "1s"
-          max_elapsed_time: "0s"
+          max_elapsed_time: "5m"
           max_interval: "30s"
         sending_queue:
           batch:
@@ -339,10 +339,10 @@ spec:
             max_size: 1048576
             min_size: 524288
             sizer: "bytes"
-          block_on_overflow: true
+          block_on_overflow: false
           enabled: true
           num_consumers: 4
-          queue_size: 50000
+          queue_size: 2000
           sizer: "items"
           wait_for_result: false
         timeout: "5s"
@@ -399,7 +399,7 @@ spec:
               - from: "connection"
       memory_limiter:
         check_interval: "1s"
-        limit_mib: 2000
+        limit_mib: 1600
         spike_limit_percentage: 15
       resource_detection:
         detectors:
@@ -426,7 +426,7 @@ spec:
           - id: "container-parser"
             type: "container"
       host_metrics:
-        collection_interval: "10s"
+        collection_interval: "30s"
         scrapers:
           cpu:
             metrics:
@@ -445,7 +445,7 @@ spec:
       kubelet_stats:
         auth_type: "serviceAccount"
         ca_file: "/var/run/secrets/kubernetes.io/serviceaccount/ca.crt"
-        collection_interval: "10s"
+        collection_interval: "30s"
         endpoint: "${env:K8S_NODE_IP}:10250"
         extra_metadata_labels:
           - "k8s.volume.type"
@@ -498,6 +498,7 @@ spec:
   resources:
     limits:
       cpu: "500m"
+      memory: "2Gi"
     requests:
       cpu: "100m"
       memory: "384Mi"
@@ -568,8 +569,6 @@ spec:
           - default: "GET"
             name: "http.method"
           - name: "http.host"
-          - name: "http.path"
-          - name: "http.target"
           - name: "http.status_code"
         histogram:
           explicit:
@@ -612,7 +611,7 @@ spec:
         retry_on_failure:
           enabled: true
           initial_interval: "1s"
-          max_elapsed_time: "0s"
+          max_elapsed_time: "5m"
           max_interval: "30s"
         sending_queue:
           batch:
@@ -620,10 +619,10 @@ spec:
             max_size: 1048576
             min_size: 524288
             sizer: "bytes"
-          block_on_overflow: true
+          block_on_overflow: false
           enabled: true
           num_consumers: 4
-          queue_size: 50000
+          queue_size: 2000
           sizer: "items"
           wait_for_result: false
         timeout: "5s"
@@ -637,7 +636,7 @@ spec:
     processors:
       resource/cluster_name:
         attributes:
-          - action: "upsert"
+          - action: "insert"
             key: "k8s.cluster.name"
             value: "kurumi"
       transform/add_sample_key:
@@ -763,6 +762,27 @@ metadata:
   name: "otel-default-collector"
   namespace: "opentelemetry-collector"
 ---
+apiVersion: "gateway.networking.k8s.io/v1"
+kind: "HTTPRoute"
+metadata:
+  name: "otlp-local"
+  namespace: "opentelemetry-collector"
+spec:
+  hostnames:
+    - "otlp.local.walnuts.dev"
+  parentRefs:
+    - name: "envoy-gateway-internal"
+      namespace: "envoy-gateway-system"
+  rules:
+    - backendRefs:
+        - kind: "Service"
+          name: "default-collector"
+          port: 4318
+      matches:
+        - path:
+            type: "PathPrefix"
+            value: "/"
+---
 apiVersion: "rbac.authorization.k8s.io/v1"
 kind: "ClusterRoleBinding"
 metadata:
@@ -863,7 +883,7 @@ spec:
         retry_on_failure:
           enabled: true
           initial_interval: "1s"
-          max_elapsed_time: "0s"
+          max_elapsed_time: "5m"
           max_interval: "30s"
         sending_queue:
           batch:
@@ -871,10 +891,10 @@ spec:
             max_size: 1048576
             min_size: 524288
             sizer: "bytes"
-          block_on_overflow: true
+          block_on_overflow: false
           enabled: true
           num_consumers: 4
-          queue_size: 50000
+          queue_size: 2000
           sizer: "items"
           wait_for_result: false
         timeout: "5s"
@@ -1013,35 +1033,6 @@ metadata:
   name: "otel-prometheus-collector"
   namespace: "opentelemetry-collector"
 ---
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "RoleBinding"
-metadata:
-  name: "otel-prometheus-targetallocator-secrets"
-  namespace: "opentelemetry-collector"
-roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "Role"
-  name: "otel-prometheus-targetallocator-secrets"
-subjects:
-  - kind: "ServiceAccount"
-    name: "otel-prometheus-targetallocator"
-    namespace: "opentelemetry-collector"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "Role"
-metadata:
-  name: "otel-prometheus-targetallocator-secrets"
-  namespace: "opentelemetry-collector"
-rules:
-  - apiGroups:
-      - ""
-    resources:
-      - "secrets"
-    verbs:
-      - "get"
-      - "list"
-      - "watch"
----
 apiVersion: "v1"
 kind: "ServiceAccount"
 metadata:
@@ -1131,7 +1122,7 @@ spec:
         retry_on_failure:
           enabled: true
           initial_interval: "1s"
-          max_elapsed_time: "0s"
+          max_elapsed_time: "5m"
           max_interval: "30s"
         sending_queue:
           batch:
@@ -1139,10 +1130,10 @@ spec:
             max_size: 1048576
             min_size: 524288
             sizer: "bytes"
-          block_on_overflow: true
+          block_on_overflow: false
           enabled: true
           num_consumers: 4
-          queue_size: 50000
+          queue_size: 2000
           sizer: "items"
           wait_for_result: false
         timeout: "5s"

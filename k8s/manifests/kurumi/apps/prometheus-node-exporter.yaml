@@ -52,6 +52,7 @@ spec:
             - "--web.listen-address=[$(HOST_IP)]:9100"
             - "--collector.filesystem.mount-points-exclude=^/(dev|proc|sys|run/containerd/.+|var/lib/docker/.+|var/lib/kubelet/.+)($|/)"
             - "--collector.filesystem.fs-types-exclude=^(autofs|binfmt_misc|bpf|cgroup2?|configfs|debugfs|devpts|devtmpfs|fusectl|hugetlbfs|iso9660|mqueue|nsfs|overlay|proc|procfs|pstore|rpc_pipefs|securityfs|selinuxfs|squashfs|sysfs|tracefs|erofs)$"
+            - "--collector.hwmon.chip-exclude=^power_supply_"
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
@@ -184,31 +185,54 @@ kind: "ServiceMonitor"
 metadata:
   name: "prometheus-node-exporter"
   namespace: "monitoring"
-  labels:
-    helm.sh/chart: "prometheus-node-exporter-6.0.1"
-    app.kubernetes.io/managed-by: "Helm"
-    app.kubernetes.io/component: "metrics"
-    app.kubernetes.io/part-of: "prometheus-node-exporter"
-    app.kubernetes.io/name: "prometheus-node-exporter"
-    app.kubernetes.io/instance: "prometheus-node-exporter"
-    app.kubernetes.io/version: "1.13.1"
 spec:
+  attachMetadata:
+    node: false
   jobLabel: "app.kubernetes.io/name"
   selector:
     matchLabels:
-      app.kubernetes.io/name: "prometheus-node-exporter"
       app.kubernetes.io/instance: "prometheus-node-exporter"
-  attachMetadata:
-    node: false
+      app.kubernetes.io/name: "prometheus-node-exporter"
   endpoints:
     - port: "metrics"
       scheme: "http"
+      interval: "30s"
       scrapeTimeout: "10s"
+      params:
+        exclude[]:
+          - "powersupplyclass"
       relabelings:
         - action: "replace"
-          regex: "^(.*)$"
-          replacement: "$1"
-          separator: ";"
           sourceLabels:
             - "__meta_kubernetes_pod_node_name"
           targetLabel: "node"
+---
+apiVersion: "monitoring.coreos.com/v1"
+kind: "ServiceMonitor"
+metadata:
+  name: "prometheus-node-exporter-power"
+  namespace: "monitoring"
+spec:
+  attachMetadata:
+    node: false
+  jobLabel: "app.kubernetes.io/name"
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: "prometheus-node-exporter"
+      app.kubernetes.io/name: "prometheus-node-exporter"
+  endpoints:
+    - port: "metrics"
+      scheme: "http"
+      interval: "3m"
+      scrapeTimeout: "10s"
+      params:
+        collect[]:
+          - "powersupplyclass"
+      relabelings:
+        - action: "replace"
+          sourceLabels:
+            - "__meta_kubernetes_pod_node_name"
+          targetLabel: "node"
+        - action: "replace"
+          replacement: "prometheus-node-exporter-power"
+          targetLabel: "job"

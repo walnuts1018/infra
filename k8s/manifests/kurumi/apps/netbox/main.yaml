@@ -281,7 +281,7 @@ spec:
         resources:
           requests:
             storage: "2Gi"
-        storageClassName: "longhorn-local"
+        storageClassName: "piraeus-local-ssd"
 ---
 apiVersion: "policy/v1"
 kind: "PodDisruptionBudget"
@@ -396,6 +396,16 @@ spec:
               - matchExpressions:
                   - key: "storage.walnuts.dev/slow"
                     operator: "DoesNotExist"
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/component: "replica"
+                    app.kubernetes.io/instance: "netbox"
+                    app.kubernetes.io/name: "valkey"
+                topologyKey: "kubernetes.io/hostname"
+              weight: 100
       enableServiceLinks: true
       terminationGracePeriodSeconds: 30
       containers:
@@ -531,7 +541,7 @@ spec:
         resources:
           requests:
             storage: "2Gi"
-        storageClassName: "longhorn-local"
+        storageClassName: "piraeus-local-ssd"
 ---
 apiVersion: "policy/v1"
 kind: "PodDisruptionBudget"

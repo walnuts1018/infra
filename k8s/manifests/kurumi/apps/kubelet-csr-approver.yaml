@@ -4,6 +4,20 @@ metadata:
   name: "kubelet-csr-approver"
 rules:
   - apiGroups:
+      - "coordination.k8s.io"
+    resources:
+      - "leases"
+    verbs:
+      - "create"
+      - "get"
+      - "update"
+  - apiGroups:
+      - ""
+    resources:
+      - "events"
+    verbs:
+      - "create"
+  - apiGroups:
       - "certificates.k8s.io"
     resources:
       - "certificatesigningrequests"
@@ -38,7 +52,7 @@ metadata:
     app.kubernetes.io/version: "v1.2.16"
     app.kubernetes.io/managed-by: "Helm"
 spec:
-  replicas: 1
+  replicas: 2
   selector:
     matchLabels:
       app.kubernetes.io/name: "kubelet-csr-approver"
@@ -49,6 +63,10 @@ spec:
         app.kubernetes.io/name: "kubelet-csr-approver"
         app.kubernetes.io/instance: "kubelet-csr-approver"
     spec:
+      dnsPolicy: "None"
+      dnsConfig:
+        nameservers:
+          - "192.168.0.1"
       serviceAccountName: "kubelet-csr-approver"
       securityContext: {}
       containers:
@@ -72,14 +90,17 @@ spec:
             - ":8080"
             - "-health-probe-bind-address"
             - ":8081"
+            - "-leader-election"
           env:
             - name: "PROVIDER_REGEX"
               value: "^(cake|hotate|lemon|rusk)$"
             - name: "PROVIDER_IP_PREFIXES"
-              value: "192.168.0.0/24,fd7e:bc2d:5f4a:100::/64"
+              value: "192.168.0.25/32,fd7e:bc2d:5f4a:100::25/128,192.168.0.26/32,fd7e:bc2d:5f4a:100::26/128,192.168.0.19/32,fd7e:bc2d:5f4a:100::19/128,192.168.0.101/32,fd7e:bc2d:5f4a:100::101/128"
             - name: "BYPASS_DNS_RESOLUTION"
               value: "true"
             - name: "IGNORE_NON_SYSTEM_NODE"
+              value: "true"
+            - name: "SKIP_DENY_STEP"
               value: "true"
             - name: "ALLOWED_DNS_NAMES"
               value: "1"

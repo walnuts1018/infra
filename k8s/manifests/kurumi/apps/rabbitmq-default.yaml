@@ -3,7 +3,7 @@ kind: "RabbitmqCluster"
 metadata:
   annotations:
     argocd.argoproj.io/sync-options: "SkipDryRunOnMissingResource=true,Prune=confirm,Delete=confirm"
-    rabbitmq.com/topology-allowed-namespaces: "picca,picca-dev,beast"
+    rabbitmq.com/topology-allowed-namespaces: "picca,picca-dev,beast,mail"
   labels:
     app: "rabbitmq-default"
     app.kubernetes.io/name: "rabbitmq-default"
@@ -20,6 +20,7 @@ spec:
   image: "docker.io/rabbitmq:4.4.2-management@sha256:55a4d0c7057da93a9888eaba861745a673c863b6fd161e2bb01f0de4802c1df5"
   persistence:
     storage: "10Gi"
+    storageClassName: "longhorn"
   replicas: 1
   resources:
     limits:
@@ -80,6 +81,8 @@ spec:
             k8s:io.kubernetes.pod.namespace: "picca-dev"
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: "beast"
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: "mail"
       toPorts:
         - ports:
             - port: "5672"

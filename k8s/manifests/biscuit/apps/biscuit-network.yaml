@@ -160,6 +160,22 @@ spec:
             - port: "68"
               protocol: "UDP"
     - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: "monitoring"
+            k8s:io.cilium.k8s.policy.serviceaccount: "kube-state-metrics"
+      toPorts:
+        - ports:
+            - port: "6443"
+              protocol: "TCP"
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: "reloader"
+            k8s:io.cilium.k8s.policy.serviceaccount: "reloader-reloader"
+      toPorts:
+        - ports:
+            - port: "6443"
+              protocol: "TCP"
+    - fromEndpoints:
         - matchExpressions:
             - key: "k8s:io.kubernetes.pod.namespace"
               operator: "In"
@@ -168,7 +184,6 @@ spec:
                 - "cilium-system"
                 - "argocd"
                 - "opentelemetry-collector"
-                - "kube-state-metrics"
                 - "seaweedfs"
       toPorts:
         - ports:

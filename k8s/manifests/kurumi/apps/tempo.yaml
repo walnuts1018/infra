@@ -985,7 +985,7 @@ metadata:
     app.kubernetes.io/version: "3.1.2"
     app.kubernetes.io/managed-by: "Helm"
 data:
-  nginx.conf: "worker_processes  5;  ## Default: 1\nerror_log  /dev/stderr;\npid        /tmp/nginx.pid;\nworker_rlimit_nofile 8192;\n\nevents {\n  worker_connections  4096;  ## Default: 1024\n}\n\nhttp {\n  client_body_temp_path /tmp/client_temp;\n  proxy_temp_path       /tmp/proxy_temp_path;\n  fastcgi_temp_path     /tmp/fastcgi_temp;\n  uwsgi_temp_path       /tmp/uwsgi_temp;\n  scgi_temp_path        /tmp/scgi_temp;\n\n  proxy_http_version    1.1;\n\n  default_type application/octet-stream;\n  log_format   main '$remote_addr - $remote_user [$time_local]  $status '\n        '\"$request\" $body_bytes_sent \"$http_referer\" '\n        '\"$http_user_agent\" \"$http_x_forwarded_for\"';\n  access_log   /dev/stderr  main;\n\n  sendfile     on;\n  tcp_nopush   on;\n  resolver kube-dns.kube-system.svc.cluster.local;\n\n  server {\n    listen             8080;\n    http2 on;\n    location /tempopb.StreamingQuerier/ {\n      set $query_frontend tempo-query-frontend.tempo.svc.cluster.local;\n      grpc_pass   grpc://$query_frontend:3200;\n    }\n\n    location = / {\n      return 200 'OK';\n      auth_basic off;\n    }\n\n    location = /jaeger/api/traces {\n      set $distributor tempo-distributor.tempo.svc.cluster.local;\n      proxy_pass       http://$distributor:14268/api/traces;\n    }\n\n    location = /zipkin/spans {\n      set $distributor tempo-distributor.tempo.svc.cluster.local;\n      proxy_pass       http://$distributor:9411/spans;\n    }\n\n    location = /v1/traces {\n      set $distributor tempo-distributor.tempo.svc.cluster.local;\n      proxy_pass       http://$distributor:4318/v1/traces;\n    }\n\n    location = /otlp/v1/traces {\n      set $distributor tempo-distributor.tempo.svc.cluster.local;\n      proxy_pass       http://$distributor:4318/v1/traces;\n    }\n\n    location ^~ /api {\n      set $query_frontend tempo-query-frontend.tempo.svc.cluster.local;\n      proxy_pass       http://$query_frontend:3200$request_uri;\n    }\n\n    location = /flush {\n      set $ingester tempo-ingester.tempo.svc.cluster.local;\n      proxy_pass       http://$ingester:3200$request_uri;\n    }\n\n    location = /shutdown {\n      set $ingester tempo-ingester.tempo.svc.cluster.local;\n      proxy_pass       http://$ingester:3200$request_uri;\n    }\n\n    location = /distributor/ring {\n      set $distributor tempo-distributor.tempo.svc.cluster.local;\n      proxy_pass       http://$distributor:3200$request_uri;\n    }\n\n    location = /ingester/ring {\n      set $distributor tempo-distributor.tempo.svc.cluster.local;\n      proxy_pass       http://$distributor:3200$request_uri;\n    }\n\n    location = /compactor/ring {\n      set $compactor tempo-compactor.tempo.svc.cluster.local;\n      proxy_pass       http://$compactor:3200$request_uri;\n    }\n    location = /backend-worker/ring {\n      set $backend_worker tempo-backend-worker.tempo.svc.cluster.local;\n      proxy_pass       http://$backend_worker:3200$request_uri;\n    }\n  }\n  # OTLP gRPC\n  server {\n    listen               4317 http2;\n\n    location = /opentelemetry.proto.collector.trace.v1.TraceService/Export {\n      set $distributor  tempo-distributor.tempo.svc.cluster.local;\n      grpc_pass         grpc://$distributor:4317;\n    }\n\n    location ~ /opentelemetry {\n      set $distributor  tempo-distributor.tempo.svc.cluster.local;\n      grpc_pass         grpc://$distributor:4317;\n    }\n  }\n}\n"
+  nginx.conf: "worker_processes  5;  ## Default: 1\nerror_log  /dev/stderr;\npid        /tmp/nginx.pid;\nworker_rlimit_nofile 8192;\n\nevents {\n  worker_connections  4096;  ## Default: 1024\n}\n\nhttp {\n  client_body_temp_path /tmp/client_temp;\n  proxy_temp_path       /tmp/proxy_temp_path;\n  fastcgi_temp_path     /tmp/fastcgi_temp;\n  uwsgi_temp_path       /tmp/uwsgi_temp;\n  scgi_temp_path        /tmp/scgi_temp;\n\n  proxy_http_version    1.1;\n\n  default_type application/octet-stream;\n  log_format   main '$remote_addr - $remote_user [$time_local]  $status '\n        '\"$request\" $body_bytes_sent \"$http_referer\" '\n        '\"$http_user_agent\" \"$http_x_forwarded_for\"';\n\n  map $status $loggable {\n    ~^[23]  0;\n    default 1;\n  }\n  access_log   /dev/stderr  main  if=$loggable;\n\n  sendfile     on;\n  tcp_nopush   on;\n  resolver kube-dns.kube-system.svc.cluster.local;\n\n  server {\n    listen             8080;\n    http2 on;\n    location /tempopb.StreamingQuerier/ {\n      set $query_frontend tempo-query-frontend.tempo.svc.cluster.local;\n      grpc_pass   grpc://$query_frontend:3200;\n    }\n\n    location = / {\n      return 200 'OK';\n      auth_basic off;\n    }\n\n    location = /jaeger/api/traces {\n      set $distributor tempo-distributor.tempo.svc.cluster.local;\n      proxy_pass       http://$distributor:14268/api/traces;\n    }\n\n    location = /zipkin/spans {\n      set $distributor tempo-distributor.tempo.svc.cluster.local;\n      proxy_pass       http://$distributor:9411/spans;\n    }\n\n    location = /v1/traces {\n      set $distributor tempo-distributor.tempo.svc.cluster.local;\n      proxy_pass       http://$distributor:4318/v1/traces;\n    }\n\n    location = /otlp/v1/traces {\n      set $distributor tempo-distributor.tempo.svc.cluster.local;\n      proxy_pass       http://$distributor:4318/v1/traces;\n    }\n\n    location ^~ /api {\n      set $query_frontend tempo-query-frontend.tempo.svc.cluster.local;\n      proxy_pass       http://$query_frontend:3200$request_uri;\n    }\n\n    location = /flush {\n      set $ingester tempo-ingester.tempo.svc.cluster.local;\n      proxy_pass       http://$ingester:3200$request_uri;\n    }\n\n    location = /shutdown {\n      set $ingester tempo-ingester.tempo.svc.cluster.local;\n      proxy_pass       http://$ingester:3200$request_uri;\n    }\n\n    location = /distributor/ring {\n      set $distributor tempo-distributor.tempo.svc.cluster.local;\n      proxy_pass       http://$distributor:3200$request_uri;\n    }\n\n    location = /ingester/ring {\n      set $distributor tempo-distributor.tempo.svc.cluster.local;\n      proxy_pass       http://$distributor:3200$request_uri;\n    }\n\n    location = /compactor/ring {\n      set $compactor tempo-compactor.tempo.svc.cluster.local;\n      proxy_pass       http://$compactor:3200$request_uri;\n    }\n    location = /backend-worker/ring {\n      set $backend_worker tempo-backend-worker.tempo.svc.cluster.local;\n      proxy_pass       http://$backend_worker:3200$request_uri;\n    }\n  }\n  # OTLP gRPC\n  server {\n    listen               4317 http2;\n\n    location = /opentelemetry.proto.collector.trace.v1.TraceService/Export {\n      set $distributor  tempo-distributor.tempo.svc.cluster.local;\n      grpc_pass         grpc://$distributor:4317;\n    }\n\n    location ~ /opentelemetry {\n      set $distributor  tempo-distributor.tempo.svc.cluster.local;\n      grpc_pass         grpc://$distributor:4317;\n    }\n  }\n}\n"
 ---
 apiVersion: "apps/v1"
 kind: "Deployment"
@@ -1011,7 +1011,7 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/config: "8499bf8f322554ec47b26aeea5361a2ec83263d793a13e3d5cb2b8dca8c7834a"
+        checksum/config: "66e6d908ee51fc69ac797b0dbbbf0e24244ffe13af49b7f313816950630602ac"
       labels:
         app.kubernetes.io/name: "tempo"
         app.kubernetes.io/instance: "tempo"
@@ -1467,10 +1467,10 @@ spec:
             - name: "GOGC"
               value: "80"
           livenessProbe:
-            httpGet:
-              path: "/status/version"
-              port: "http-metrics"
             initialDelaySeconds: 60
+            periodSeconds: 10
+            tcpSocket:
+              port: "http-metrics"
             timeoutSeconds: 5
           readinessProbe:
             httpGet:
@@ -1962,10 +1962,10 @@ spec:
     - "controller"
     - "broker"
   storage:
-    class: "longhorn"
+    class: "piraeus-local-ssd"
     deleteClaim: false
     kraftMetadata: "shared"
-    size: "20Gi"
+    size: "8Gi"
     type: "persistent-claim"
 ---
 apiVersion: "kafka.strimzi.io/v1"
@@ -2043,7 +2043,7 @@ spec:
       memory: "1Gi"
     requests:
       cpu: "5m"
-      memory: "5Mi"
+      memory: "16Mi"
   scheduling:
     affinity:
       nodeAffinity:

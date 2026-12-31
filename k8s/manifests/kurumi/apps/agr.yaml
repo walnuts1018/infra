@@ -105,6 +105,8 @@ spec:
           command:
             - "/app/.venv/bin/agr-gc-execute"
           env:
+            - name: "OTEL_EXPORTER_OTLP_ENDPOINT"
+              value: "http://default-collector.opentelemetry-collector.svc.cluster.local:4318"
             - name: "AWS_ENDPOINT_URL_S3"
               value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
             - name: "AWS_ENDPOINT_URL_STS"
@@ -134,7 +136,7 @@ spec:
                 secretKeyRef:
                   key: "SERVICE_GATEWAY_TOKEN"
                   name: "agr-learning-token"
-          image: "ghcr.io/walnuts1018/agr-training:0.1.165@sha256:827e89a6f2ec6a232b8bfdc6d9fb98247bafd711ac0d5d9a68235209602982b7"
+          image: "ghcr.io/walnuts1018/agr-training:0.1.169@sha256:f7fd369e92fae48ccae2643d9f78fb86b5ec93d4b1ee39064ff85f73ea30bd42"
           resources:
             limits:
               cpu: "500m"
@@ -189,7 +191,7 @@ spec:
     - "0 * * * *"
   startingDeadlineSeconds: 120
   successfulJobsHistoryLimit: 3
-  suspend: false
+  suspend: true
   timezone: "Asia/Tokyo"
   workflowSpec:
     arguments:
@@ -228,6 +230,16 @@ spec:
     requests:
       cpu: "10m"
       memory: "32Mi"
+  scheduling:
+    affinity:
+      podAntiAffinity:
+        preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            podAffinityTerm:
+              labelSelector:
+                matchLabels:
+                  valkey.io/cluster: "agr-valkey"
+              topologyKey: "kubernetes.io/hostname"
   shards: 1
   replicasPerShard: 2
   probes:
@@ -304,7 +316,7 @@ spec:
                 name: "agr"
             - secretRef:
                 name: "agr-valkey-credential"
-          image: "ghcr.io/walnuts1018/agr-server:0.1.165@sha256:f80e04064c2f9378bfe2d2edcd048aab396bb9e6475ee746bc3ca092185f5446"
+          image: "ghcr.io/walnuts1018/agr-server:0.1.177@sha256:637e7a59ece2932cca64cae198d1adddc8823515e696f49466d53a7af120c0e1"
           imagePullPolicy: "IfNotPresent"
           livenessProbe:
             httpGet:
@@ -457,7 +469,7 @@ spec:
                 name: "agr"
             - secretRef:
                 name: "agr-valkey-credential"
-          image: "ghcr.io/walnuts1018/agr-server:0.1.165@sha256:f80e04064c2f9378bfe2d2edcd048aab396bb9e6475ee746bc3ca092185f5446"
+          image: "ghcr.io/walnuts1018/agr-server:0.1.177@sha256:637e7a59ece2932cca64cae198d1adddc8823515e696f49466d53a7af120c0e1"
           imagePullPolicy: "IfNotPresent"
           name: "app-service"
           ports:
@@ -572,7 +584,7 @@ spec:
               value: "production"
             - name: "NEXT_TELEMETRY_DISABLED"
               value: "1"
-          image: "ghcr.io/walnuts1018/agr-web:0.1.163@sha256:c6aa4df02d98e8ff33126eaa5c8b9fd7aca6558d5f8377504daa2094e0b07cf4"
+          image: "ghcr.io/walnuts1018/agr-web:0.1.177@sha256:7f57d81e41524167d1a6b677c4795c2efacccfcb4738fed4262250d17fe59272"
           imagePullPolicy: "IfNotPresent"
           livenessProbe:
             httpGet:
@@ -1424,6 +1436,18 @@ spec:
               app.kubernetes.io/component: "s3"
               app.kubernetes.io/instance: "seaweedfs-default"
               app.kubernetes.io/name: "seaweedfs"
+    - ports:
+        - port: 4318
+          protocol: "TCP"
+      to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "opentelemetry-collector"
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: "opentelemetry-collector"
+              app.kubernetes.io/instance: "opentelemetry-collector.default"
+              app.kubernetes.io/name: "default-collector"
   podSelector:
     matchLabels:
       app: "agr-workflow"
@@ -1504,7 +1528,7 @@ apiVersion: "gateway.envoyproxy.io/v1alpha1"
 kind: "SecurityPolicy"
 metadata:
   annotations:
-    argocd.argoproj.io/sync-wave: "-1"
+    argocd.argoproj.io/sync-wave: "0"
   name: "agr"
   namespace: "agr"
 spec:
@@ -1838,13 +1862,16 @@ spec:
       - name: "distillation-only"
         value: ""
       - name: "train-epochs"
-        value: "20"
+        value: "6"
       - name: "teacher-policy"
         value: "heuristic-v2"
       - name: "behavior-policy"
         value: "heuristic-v2"
       - name: "baseline-model-key"
         value: "heuristic-v1"
+      - name: "teacher-simulations"
+      - name: "model-kind"
+        value: "shared"
   entrypoint: "learning"
   executor:
     serviceAccountName: "agr-workflow-executor"
@@ -1905,24 +1932,7 @@ spec:
                   value: "{{tasks.plan.outputs.parameters.plan-uri}}"
                 - name: "plan-sha256"
                   value: "{{tasks.plan.outputs.parameters.plan-sha256}}"
-                - name: "stage"
-                  value: "rollout"
-                - name: "look-index"
-                  value: "0"
-                - name: "unit-count"
-                  value: "{{tasks.plan.outputs.parameters.rollout-unit-count}}"
             depends: "rollout.Succeeded"
-            name: "verify-rollout"
-            template: "verify-rollout"
-          - arguments:
-              parameters:
-                - name: "generation-id"
-                  value: "{{tasks.plan.outputs.parameters.generation-id}}"
-                - name: "plan-uri"
-                  value: "{{tasks.plan.outputs.parameters.plan-uri}}"
-                - name: "plan-sha256"
-                  value: "{{tasks.plan.outputs.parameters.plan-sha256}}"
-            depends: "verify-rollout.Succeeded"
             name: "dataset"
             template: "dataset"
           - arguments:
@@ -2062,6 +2072,8 @@ spec:
         command:
           - "/app/.venv/bin/agr-create-attempt"
         env:
+          - name: "OTEL_EXPORTER_OTLP_ENDPOINT"
+            value: "http://default-collector.opentelemetry-collector.svc.cluster.local:4318"
           - name: "AWS_ENDPOINT_URL_S3"
             value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
           - name: "AWS_ENDPOINT_URL_STS"
@@ -2090,12 +2102,12 @@ spec:
           - name: "ARGO_WORKFLOW_NAME"
             value: "{{workflow.name}}"
           - name: "AGR_TRAINING_IMAGE_REFERENCE"
-            value: "ghcr.io/walnuts1018/agr-training:0.1.165@sha256:827e89a6f2ec6a232b8bfdc6d9fb98247bafd711ac0d5d9a68235209602982b7"
+            value: "ghcr.io/walnuts1018/agr-training:0.1.177@sha256:90ce785fd8415c5e49fc47bb42bc32916d46f8f27b8a2dad6503a275344e50eb"
           - name: "AGR_WORKFLOW_TRIGGER"
             value: "{{inputs.parameters.trigger}}"
           - name: "AGR_WORKFLOW_RETRY_GENERATION_ID"
             value: "{{inputs.parameters.retry-generation-id}}"
-        image: "ghcr.io/walnuts1018/agr-training:0.1.165@sha256:827e89a6f2ec6a232b8bfdc6d9fb98247bafd711ac0d5d9a68235209602982b7"
+        image: "ghcr.io/walnuts1018/agr-training:0.1.177@sha256:90ce785fd8415c5e49fc47bb42bc32916d46f8f27b8a2dad6503a275344e50eb"
         resources:
           limits:
             cpu: "500m"
@@ -2163,6 +2175,8 @@ spec:
         command:
           - "/app/.venv/bin/agr-plan"
         env:
+          - name: "OTEL_EXPORTER_OTLP_ENDPOINT"
+            value: "http://default-collector.opentelemetry-collector.svc.cluster.local:4318"
           - name: "AWS_ENDPOINT_URL_S3"
             value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
           - name: "AWS_ENDPOINT_URL_STS"
@@ -2191,14 +2205,14 @@ spec:
           - name: "ARGO_WORKFLOW_NAME"
             value: "{{workflow.name}}"
           - name: "AGR_TRAINING_IMAGE_REFERENCE"
-            value: "ghcr.io/walnuts1018/agr-training:0.1.165@sha256:827e89a6f2ec6a232b8bfdc6d9fb98247bafd711ac0d5d9a68235209602982b7"
+            value: "ghcr.io/walnuts1018/agr-training:0.1.177@sha256:90ce785fd8415c5e49fc47bb42bc32916d46f8f27b8a2dad6503a275344e50eb"
           - name: "AGR_WORKFLOW_GENERATION_ID"
             value: "{{inputs.parameters.generation-id}}"
           - name: "AGR_PIPELINE_BASELINE_MODEL_KEY"
             value: "{{inputs.parameters.baseline-model-key}}"
           - name: "AGR_BEHAVIOR_POLICY"
             value: "{{workflow.parameters.behavior-policy}}"
-        image: "ghcr.io/walnuts1018/agr-training:0.1.165@sha256:827e89a6f2ec6a232b8bfdc6d9fb98247bafd711ac0d5d9a68235209602982b7"
+        image: "ghcr.io/walnuts1018/agr-training:0.1.177@sha256:90ce785fd8415c5e49fc47bb42bc32916d46f8f27b8a2dad6503a275344e50eb"
         resources:
           limits:
             cpu: "1200m"
@@ -2277,6 +2291,14 @@ spec:
         - emptyDir:
             sizeLimit: "1Gi"
           name: "tmp"
+      retryStrategy:
+        backoff:
+          duration: "10s"
+          factor: 2
+          maxDuration: "2h"
+        expression: "lastRetry.status == \"Error\" || asInt(lastRetry.exitCode) == 75 || asInt(lastRetry.exitCode) == 137 || lastRetry.message contains \"low on resource\" || lastRetry.message contains \"Evicted\" || lastRetry.message contains \"S3 error\" || lastRetry.message contains \"DiskPressure\" || lastRetry.message contains \"Pod was rejected\""
+        limit: "5"
+        retryPolicy: "Always"
     - dag:
         tasks:
           - arguments:
@@ -2320,6 +2342,8 @@ spec:
         command:
           - "worker"
         env:
+          - name: "OTEL_EXPORTER_OTLP_ENDPOINT"
+            value: "http://default-collector.opentelemetry-collector.svc.cluster.local:4318"
           - name: "AWS_ENDPOINT_URL_S3"
             value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
           - name: "AWS_ENDPOINT_URL_STS"
@@ -2346,12 +2370,12 @@ spec:
                 key: "SERVICE_GATEWAY_TOKEN"
                 name: "agr-learning-token"
           - name: "AGR_WORKER_IMAGE_REFERENCE"
-            value: "ghcr.io/walnuts1018/agr-worker:0.1.165@sha256:02c65843220a4f5c94f60c6024129242337f6aadde38452984ee1e700b68743c"
+            value: "ghcr.io/walnuts1018/agr-worker:0.1.177@sha256:5e5566489dba5eef99386884368a80db2ee3b74cf3f680660d1d5a78bec7e940"
           - name: "WORKER_S3_ENDPOINT"
             value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
           - name: "OMP_NUM_THREADS"
             value: "1"
-        image: "ghcr.io/walnuts1018/agr-worker:0.1.165@sha256:02c65843220a4f5c94f60c6024129242337f6aadde38452984ee1e700b68743c"
+        image: "ghcr.io/walnuts1018/agr-worker:0.1.177@sha256:5e5566489dba5eef99386884368a80db2ee3b74cf3f680660d1d5a78bec7e940"
         resources:
           limits:
             cpu: "1750m"
@@ -2407,101 +2431,13 @@ spec:
           name: "tmp"
     - container:
         args:
-          - "--generation-id"
-          - "{{inputs.parameters.generation-id}}"
-          - "--plan-uri"
-          - "{{inputs.parameters.plan-uri}}"
-          - "--plan-sha256"
-          - "{{inputs.parameters.plan-sha256}}"
-          - "--stage"
-          - "{{inputs.parameters.stage}}"
-          - "--look-index"
-          - "{{inputs.parameters.look-index}}"
-          - "--unit-count"
-          - "{{inputs.parameters.unit-count}}"
-        command:
-          - "/app/.venv/bin/agr-verify-rollout"
-        env:
-          - name: "AWS_ENDPOINT_URL_S3"
-            value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
-          - name: "AWS_ENDPOINT_URL_STS"
-            value: "https://seaweedfs.local.walnuts.dev"
-          - name: "AWS_ROLE_ARN"
-            value: "arn:aws:iam::role/agr-dataset"
-          - name: "AWS_WEB_IDENTITY_TOKEN_FILE"
-            value: "/var/run/secrets/sts.seaweedfs.com/serviceaccount/token"
-          - name: "AWS_REGION"
-            value: "us-east-1"
-          - name: "WORKER_S3_BUCKET"
-            value: "agr-ai"
-          - name: "WORKER_S3_PREFIX"
-            value: "worker-runs"
-          - name: "WORKER_CONTROLLER_ID"
-            value: "agr-dataset"
-          - name: "AGR_WORKFLOW_UID"
-            value: "{{workflow.uid}}"
-          - name: "AGR_TRAINING_IMAGE_REFERENCE"
-            value: "ghcr.io/walnuts1018/agr-training:0.1.165@sha256:827e89a6f2ec6a232b8bfdc6d9fb98247bafd711ac0d5d9a68235209602982b7"
-          - name: "AGR_WORKFLOW_GENERATION_ID"
-            value: "{{inputs.parameters.generation-id}}"
-          - name: "AGR_WORKFLOW_PLAN_URI"
-            value: "{{inputs.parameters.plan-uri}}"
-          - name: "AGR_WORKFLOW_PLAN_SHA256"
-            value: "{{inputs.parameters.plan-sha256}}"
-        image: "ghcr.io/walnuts1018/agr-training:0.1.165@sha256:827e89a6f2ec6a232b8bfdc6d9fb98247bafd711ac0d5d9a68235209602982b7"
-        resources:
-          limits:
-            cpu: "1"
-            ephemeral-storage: "1Gi"
-            memory: "1536Mi"
-          requests:
-            cpu: "500m"
-            ephemeral-storage: "128Mi"
-            memory: "768Mi"
-        securityContext:
-          allowPrivilegeEscalation: false
-          capabilities:
-            drop:
-              - "ALL"
-          readOnlyRootFilesystem: true
-          runAsGroup: 10001
-          runAsNonRoot: true
-          runAsUser: 10001
-        volumeMounts:
-          - mountPath: "/var/run/secrets/sts.seaweedfs.com/serviceaccount"
-            name: "sts-token"
-            readOnly: true
-          - mountPath: "/tmp"
-            name: "tmp"
-      inputs:
-        parameters:
-          - name: "generation-id"
-          - name: "plan-uri"
-          - name: "plan-sha256"
-          - name: "stage"
-          - name: "look-index"
-          - name: "unit-count"
-      name: "verify-rollout"
-      podSpecPatch: "{\"imagePullSecrets\":[{\"name\":\"ghcr-login-secret\"}],\"nodeSelector\":{\"feature.node.kubernetes.io/cpu-cpuid.AVX2\":\"true\",\"feature.node.kubernetes.io/cpu-cpuid.FMA3\":\"true\"},\"priorityClassName\":\"default\",\"securityContext\":{\"runAsGroup\":10001,\"runAsNonRoot\":true,\"runAsUser\":10001,\"seccompProfile\":{\"type\":\"RuntimeDefault\"}},\"topologySpreadConstraints\":[{\"labelSelector\":{\"matchLabels\":{\"app.kubernetes.io/name\":\"agr-workflow\"}},\"maxSkew\":1,\"topologyKey\":\"kubernetes.io/hostname\",\"whenUnsatisfiable\":\"ScheduleAnyway\"}]}"
-      serviceAccountName: "agr-dataset"
-      volumes:
-        - name: "sts-token"
-          projected:
-            sources:
-              - serviceAccountToken:
-                  audience: "sts.seaweedfs.com"
-                  expirationSeconds: 3600
-                  path: "token"
-        - emptyDir:
-            sizeLimit: "1Gi"
-          name: "tmp"
-    - container:
-        args:
           - "--argo-output-dir"
           - "/tmp/dataset-output"
         command:
           - "/app/.venv/bin/agr-build-dataset"
         env:
+          - name: "OTEL_EXPORTER_OTLP_ENDPOINT"
+            value: "http://default-collector.opentelemetry-collector.svc.cluster.local:4318"
           - name: "AWS_ENDPOINT_URL_S3"
             value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
           - name: "AWS_ENDPOINT_URL_STS"
@@ -2532,14 +2468,14 @@ spec:
           - name: "MKL_NUM_THREADS"
             value: "1"
           - name: "AGR_TRAINING_IMAGE_REFERENCE"
-            value: "ghcr.io/walnuts1018/agr-training:0.1.165@sha256:827e89a6f2ec6a232b8bfdc6d9fb98247bafd711ac0d5d9a68235209602982b7"
+            value: "ghcr.io/walnuts1018/agr-training:0.1.177@sha256:90ce785fd8415c5e49fc47bb42bc32916d46f8f27b8a2dad6503a275344e50eb"
           - name: "AGR_WORKFLOW_GENERATION_ID"
             value: "{{inputs.parameters.generation-id}}"
           - name: "AGR_WORKFLOW_PLAN_URI"
             value: "{{inputs.parameters.plan-uri}}"
           - name: "AGR_WORKFLOW_PLAN_SHA256"
             value: "{{inputs.parameters.plan-sha256}}"
-        image: "ghcr.io/walnuts1018/agr-training:0.1.165@sha256:827e89a6f2ec6a232b8bfdc6d9fb98247bafd711ac0d5d9a68235209602982b7"
+        image: "ghcr.io/walnuts1018/agr-training:0.1.177@sha256:90ce785fd8415c5e49fc47bb42bc32916d46f8f27b8a2dad6503a275344e50eb"
         resources:
           limits:
             cpu: "1"
@@ -2595,6 +2531,8 @@ spec:
           - "/bin/sh"
           - "-c"
         env:
+          - name: "OTEL_EXPORTER_OTLP_ENDPOINT"
+            value: "http://default-collector.opentelemetry-collector.svc.cluster.local:4318"
           - name: "AWS_ENDPOINT_URL_S3"
             value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
           - name: "AWS_ENDPOINT_URL_STS"
@@ -2624,7 +2562,7 @@ spec:
             value: "{{inputs.parameters.generation-id}}"
           - name: "AGR_WORKFLOW_PLAN_URI"
             value: "{{inputs.parameters.plan-uri}}"
-        image: "ghcr.io/walnuts1018/agr-training:0.1.165@sha256:827e89a6f2ec6a232b8bfdc6d9fb98247bafd711ac0d5d9a68235209602982b7"
+        image: "ghcr.io/walnuts1018/agr-training:0.1.177@sha256:90ce785fd8415c5e49fc47bb42bc32916d46f8f27b8a2dad6503a275344e50eb"
         resources:
           limits:
             cpu: "1"
@@ -2687,7 +2625,7 @@ spec:
           - "--initial-artifact-uri"
           - "{{inputs.parameters.learner-artifact-uri}}"
           - "--behavior-policy-id"
-          - "{{=inputs.parameters['learner-sha256'] == '' ? 'heuristic-v1' : 'shared-policy-v3'}}"
+          - "{{=inputs.parameters['learner-sha256'] == '' ? workflow.parameters['behavior-policy'] : 'shared-policy-v3'}}"
           - "--behavior-policy-artifact-sha256"
           - "{{inputs.parameters.learner-sha256}}"
           - "--teacher-artifact-uri"
@@ -2697,11 +2635,15 @@ spec:
           - "{{=workflow.parameters['distillation-only'] == 'true' ? '--distillation-only' : '--no-distillation-only'}}"
           - "--epochs"
           - "{{workflow.parameters.train-epochs}}"
+          - "--model-kind"
+          - "{{workflow.parameters.model-kind}}"
           - "--argo-output-dir"
           - "/tmp/train-output"
         command:
           - "/app/.venv/bin/agr-train"
         env:
+          - name: "OTEL_EXPORTER_OTLP_ENDPOINT"
+            value: "http://default-collector.opentelemetry-collector.svc.cluster.local:4318"
           - name: "AWS_ENDPOINT_URL_S3"
             value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
           - name: "AWS_ENDPOINT_URL_STS"
@@ -2728,17 +2670,19 @@ spec:
                 key: "SERVICE_GATEWAY_TOKEN"
                 name: "agr-learning-token"
           - name: "OMP_NUM_THREADS"
-            value: "4"
+            value: "8"
           - name: "MKL_NUM_THREADS"
-            value: "4"
+            value: "8"
           - name: "OPENBLAS_NUM_THREADS"
-            value: "4"
+            value: "8"
           - name: "TORCH_NUM_THREADS"
-            value: "4"
+            value: "8"
           - name: "MALLOC_ARENA_MAX"
             value: "2"
+          - name: "PYTHONUNBUFFERED"
+            value: "1"
           - name: "AGR_TRAINING_IMAGE_REFERENCE"
-            value: "ghcr.io/walnuts1018/agr-training:0.1.165@sha256:827e89a6f2ec6a232b8bfdc6d9fb98247bafd711ac0d5d9a68235209602982b7"
+            value: "ghcr.io/walnuts1018/agr-training:0.1.177@sha256:90ce785fd8415c5e49fc47bb42bc32916d46f8f27b8a2dad6503a275344e50eb"
           - name: "AGR_WORKFLOW_GENERATION_ID"
             value: "{{inputs.parameters.generation-id}}"
           - name: "AGR_WORKFLOW_PLAN_URI"
@@ -2753,16 +2697,16 @@ spec:
             value: "{{inputs.parameters.learner-sha256}}"
           - name: "AGR_WORKFLOW_BEHAVIOR_POLICY_SHA256"
             value: "{{inputs.parameters.learner-sha256}}"
-        image: "ghcr.io/walnuts1018/agr-training:0.1.165@sha256:827e89a6f2ec6a232b8bfdc6d9fb98247bafd711ac0d5d9a68235209602982b7"
+        image: "ghcr.io/walnuts1018/agr-training:0.1.177@sha256:90ce785fd8415c5e49fc47bb42bc32916d46f8f27b8a2dad6503a275344e50eb"
         resources:
           limits:
-            cpu: "5900m"
+            cpu: "8"
             ephemeral-storage: "10Gi"
             memory: "8192Mi"
           requests:
-            cpu: "1400m"
+            cpu: "6"
             ephemeral-storage: "2Gi"
-            memory: "5Gi"
+            memory: "3Gi"
         securityContext:
           allowPrivilegeEscalation: false
           capabilities:
@@ -2828,6 +2772,8 @@ spec:
         command:
           - "/app/.venv/bin/agr-validate"
         env:
+          - name: "OTEL_EXPORTER_OTLP_ENDPOINT"
+            value: "http://default-collector.opentelemetry-collector.svc.cluster.local:4318"
           - name: "AWS_ENDPOINT_URL_S3"
             value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
           - name: "AWS_ENDPOINT_URL_STS"
@@ -2854,12 +2800,12 @@ spec:
                 key: "SERVICE_GATEWAY_TOKEN"
                 name: "agr-learning-token"
           - name: "AGR_TRAINING_IMAGE_REFERENCE"
-            value: "ghcr.io/walnuts1018/agr-training:0.1.165@sha256:827e89a6f2ec6a232b8bfdc6d9fb98247bafd711ac0d5d9a68235209602982b7"
+            value: "ghcr.io/walnuts1018/agr-training:0.1.177@sha256:90ce785fd8415c5e49fc47bb42bc32916d46f8f27b8a2dad6503a275344e50eb"
           - name: "AGR_WORKFLOW_GENERATION_ID"
             value: "{{inputs.parameters.generation-id}}"
           - name: "AGR_WORKFLOW_PLAN_URI"
             value: "{{inputs.parameters.plan-uri}}"
-        image: "ghcr.io/walnuts1018/agr-training:0.1.165@sha256:827e89a6f2ec6a232b8bfdc6d9fb98247bafd711ac0d5d9a68235209602982b7"
+        image: "ghcr.io/walnuts1018/agr-training:0.1.177@sha256:90ce785fd8415c5e49fc47bb42bc32916d46f8f27b8a2dad6503a275344e50eb"
         resources:
           limits:
             cpu: "2"
@@ -2978,7 +2924,7 @@ spec:
             depends: "verify-look-1.Succeeded"
             name: "look-2"
             template: "evaluation-unit"
-            when: "{{inputs.parameters.look-2-unit-count}} > 0 && {{tasks.verify-look-1.outputs.parameters.rejected}} == false"
+            when: "{{inputs.parameters.look-2-unit-count}} > 0 && {{tasks.verify-look-1.outputs.parameters.rejected}} == false && {{tasks.verify-look-1.outputs.parameters.accepted}} == false"
             withSequence:
               count: "{{inputs.parameters.look-2-unit-count}}"
               start: "0"
@@ -2999,7 +2945,7 @@ spec:
             depends: "look-2.Succeeded"
             name: "verify-look-2"
             template: "verify-evaluation-look"
-            when: "{{tasks.verify-look-1.outputs.parameters.rejected}} == false"
+            when: "{{tasks.verify-look-1.outputs.parameters.rejected}} == false && {{tasks.verify-look-1.outputs.parameters.accepted}} == false"
           - arguments:
               parameters:
                 - name: "unit-index"
@@ -3017,7 +2963,7 @@ spec:
             depends: "verify-look-2.Succeeded"
             name: "look-3"
             template: "evaluation-unit"
-            when: "{{inputs.parameters.look-3-unit-count}} > 0 && {{tasks.verify-look-2.outputs.parameters.rejected}} == false"
+            when: "{{inputs.parameters.look-3-unit-count}} > 0 && {{tasks.verify-look-2.outputs.parameters.rejected}} == false && {{tasks.verify-look-2.outputs.parameters.accepted}} == false"
             withSequence:
               count: "{{inputs.parameters.look-3-unit-count}}"
               start: "0"
@@ -3038,7 +2984,7 @@ spec:
             depends: "look-3.Succeeded"
             name: "verify-look-3"
             template: "verify-evaluation-look"
-            when: "{{tasks.verify-look-1.outputs.parameters.rejected}} == false && {{tasks.verify-look-2.outputs.parameters.rejected}} == false"
+            when: "{{tasks.verify-look-1.outputs.parameters.rejected}} == false && {{tasks.verify-look-1.outputs.parameters.accepted}} == false && {{tasks.verify-look-2.outputs.parameters.rejected}} == false && {{tasks.verify-look-2.outputs.parameters.accepted}} == false"
           - arguments:
               parameters:
                 - name: "unit-index"
@@ -3056,7 +3002,7 @@ spec:
             depends: "verify-look-3.Succeeded"
             name: "look-4"
             template: "evaluation-unit"
-            when: "{{inputs.parameters.look-4-unit-count}} > 0 && {{tasks.verify-look-3.outputs.parameters.rejected}} == false"
+            when: "{{inputs.parameters.look-4-unit-count}} > 0 && {{tasks.verify-look-3.outputs.parameters.rejected}} == false && {{tasks.verify-look-3.outputs.parameters.accepted}} == false"
             withSequence:
               count: "{{inputs.parameters.look-4-unit-count}}"
               start: "0"
@@ -3077,7 +3023,7 @@ spec:
             depends: "look-4.Succeeded"
             name: "verify-look-4"
             template: "verify-evaluation-look"
-            when: "{{tasks.verify-look-1.outputs.parameters.rejected}} == false && {{tasks.verify-look-2.outputs.parameters.rejected}} == false && {{tasks.verify-look-3.outputs.parameters.rejected}} == false"
+            when: "{{tasks.verify-look-1.outputs.parameters.rejected}} == false && {{tasks.verify-look-1.outputs.parameters.accepted}} == false && {{tasks.verify-look-2.outputs.parameters.rejected}} == false && {{tasks.verify-look-2.outputs.parameters.accepted}} == false && {{tasks.verify-look-3.outputs.parameters.rejected}} == false && {{tasks.verify-look-3.outputs.parameters.accepted}} == false"
       inputs:
         parameters:
           - name: "generation-id"
@@ -3107,7 +3053,7 @@ spec:
             valueFrom:
               default: "false"
               parameter: "{{tasks.verify-look-4.outputs.parameters.rejected}}"
-      parallelism: 1
+      parallelism: 8
     - container:
         args:
           - "work-unit"
@@ -3126,6 +3072,8 @@ spec:
         command:
           - "worker"
         env:
+          - name: "OTEL_EXPORTER_OTLP_ENDPOINT"
+            value: "http://default-collector.opentelemetry-collector.svc.cluster.local:4318"
           - name: "AWS_ENDPOINT_URL_S3"
             value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
           - name: "AWS_ENDPOINT_URL_STS"
@@ -3152,23 +3100,23 @@ spec:
                 key: "SERVICE_GATEWAY_TOKEN"
                 name: "agr-learning-token"
           - name: "AGR_WORKER_IMAGE_REFERENCE"
-            value: "ghcr.io/walnuts1018/agr-worker:0.1.165@sha256:02c65843220a4f5c94f60c6024129242337f6aadde38452984ee1e700b68743c"
+            value: "ghcr.io/walnuts1018/agr-worker:0.1.177@sha256:5e5566489dba5eef99386884368a80db2ee3b74cf3f680660d1d5a78bec7e940"
           - name: "AGR_CANDIDATE_VALIDATION_URI"
             value: "{{inputs.parameters.validation-uri}}"
           - name: "WORKER_S3_ENDPOINT"
             value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
           - name: "OMP_NUM_THREADS"
             value: "1"
-        image: "ghcr.io/walnuts1018/agr-worker:0.1.165@sha256:02c65843220a4f5c94f60c6024129242337f6aadde38452984ee1e700b68743c"
+        image: "ghcr.io/walnuts1018/agr-worker:0.1.177@sha256:5e5566489dba5eef99386884368a80db2ee3b74cf3f680660d1d5a78bec7e940"
         resources:
           limits:
             cpu: "2"
             ephemeral-storage: "3Gi"
-            memory: "2176Mi"
+            memory: "4Gi"
           requests:
             cpu: "1"
             ephemeral-storage: "512Mi"
-            memory: "1088Mi"
+            memory: "2Gi"
         securityContext:
           allowPrivilegeEscalation: false
           capabilities:
@@ -3234,6 +3182,8 @@ spec:
         command:
           - "/app/.venv/bin/agr-verify-evaluation-look"
         env:
+          - name: "OTEL_EXPORTER_OTLP_ENDPOINT"
+            value: "http://default-collector.opentelemetry-collector.svc.cluster.local:4318"
           - name: "AWS_ENDPOINT_URL_S3"
             value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
           - name: "AWS_ENDPOINT_URL_STS"
@@ -3253,14 +3203,14 @@ spec:
           - name: "AGR_WORKFLOW_UID"
             value: "{{workflow.uid}}"
           - name: "AGR_TRAINING_IMAGE_REFERENCE"
-            value: "ghcr.io/walnuts1018/agr-training:0.1.165@sha256:827e89a6f2ec6a232b8bfdc6d9fb98247bafd711ac0d5d9a68235209602982b7"
+            value: "ghcr.io/walnuts1018/agr-training:0.1.177@sha256:90ce785fd8415c5e49fc47bb42bc32916d46f8f27b8a2dad6503a275344e50eb"
           - name: "AGR_WORKFLOW_GENERATION_ID"
             value: "{{inputs.parameters.generation-id}}"
           - name: "AGR_WORKFLOW_PLAN_URI"
             value: "{{inputs.parameters.plan-uri}}"
           - name: "AGR_WORKFLOW_PLAN_SHA256"
             value: "{{inputs.parameters.plan-sha256}}"
-        image: "ghcr.io/walnuts1018/agr-training:0.1.165@sha256:827e89a6f2ec6a232b8bfdc6d9fb98247bafd711ac0d5d9a68235209602982b7"
+        image: "ghcr.io/walnuts1018/agr-training:0.1.177@sha256:90ce785fd8415c5e49fc47bb42bc32916d46f8f27b8a2dad6503a275344e50eb"
         resources:
           limits:
             cpu: "1"
@@ -3296,6 +3246,10 @@ spec:
       name: "verify-evaluation-look"
       outputs:
         parameters:
+          - name: "accepted"
+            valueFrom:
+              default: "false"
+              path: "/tmp/verify-output/accepted"
           - name: "rejected"
             valueFrom:
               default: "false"
@@ -3320,6 +3274,8 @@ spec:
         command:
           - "/app/.venv/bin/agr-aggregate-evaluation"
         env:
+          - name: "OTEL_EXPORTER_OTLP_ENDPOINT"
+            value: "http://default-collector.opentelemetry-collector.svc.cluster.local:4318"
           - name: "AWS_ENDPOINT_URL_S3"
             value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
           - name: "AWS_ENDPOINT_URL_STS"
@@ -3346,7 +3302,7 @@ spec:
                 key: "SERVICE_GATEWAY_TOKEN"
                 name: "agr-learning-token"
           - name: "AGR_TRAINING_IMAGE_REFERENCE"
-            value: "ghcr.io/walnuts1018/agr-training:0.1.165@sha256:827e89a6f2ec6a232b8bfdc6d9fb98247bafd711ac0d5d9a68235209602982b7"
+            value: "ghcr.io/walnuts1018/agr-training:0.1.177@sha256:90ce785fd8415c5e49fc47bb42bc32916d46f8f27b8a2dad6503a275344e50eb"
           - name: "AGR_WORKFLOW_GENERATION_ID"
             value: "{{inputs.parameters.generation-id}}"
           - name: "AGR_WORKFLOW_PLAN_URI"
@@ -3355,7 +3311,7 @@ spec:
             value: "{{inputs.parameters.plan-sha256}}"
           - name: "AGR_CANDIDATE_VALIDATION_URI"
             value: "{{inputs.parameters.validation-uri}}"
-        image: "ghcr.io/walnuts1018/agr-training:0.1.165@sha256:827e89a6f2ec6a232b8bfdc6d9fb98247bafd711ac0d5d9a68235209602982b7"
+        image: "ghcr.io/walnuts1018/agr-training:0.1.177@sha256:90ce785fd8415c5e49fc47bb42bc32916d46f8f27b8a2dad6503a275344e50eb"
         resources:
           limits:
             cpu: "1"
@@ -3412,6 +3368,8 @@ spec:
         command:
           - "/app/.venv/bin/agr-decide-promotion"
         env:
+          - name: "OTEL_EXPORTER_OTLP_ENDPOINT"
+            value: "http://default-collector.opentelemetry-collector.svc.cluster.local:4318"
           - name: "AWS_ENDPOINT_URL_S3"
             value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
           - name: "AWS_ENDPOINT_URL_STS"
@@ -3438,14 +3396,14 @@ spec:
                 key: "SERVICE_GATEWAY_TOKEN"
                 name: "agr-learning-token"
           - name: "AGR_TRAINING_IMAGE_REFERENCE"
-            value: "ghcr.io/walnuts1018/agr-training:0.1.165@sha256:827e89a6f2ec6a232b8bfdc6d9fb98247bafd711ac0d5d9a68235209602982b7"
+            value: "ghcr.io/walnuts1018/agr-training:0.1.177@sha256:90ce785fd8415c5e49fc47bb42bc32916d46f8f27b8a2dad6503a275344e50eb"
           - name: "AGR_WORKFLOW_GENERATION_ID"
             value: "{{inputs.parameters.generation-id}}"
           - name: "AGR_WORKFLOW_PLAN_URI"
             value: "{{inputs.parameters.plan-uri}}"
           - name: "AGR_EVALUATION_REPORT_URI"
             value: "{{inputs.parameters.report-uri}}"
-        image: "ghcr.io/walnuts1018/agr-training:0.1.165@sha256:827e89a6f2ec6a232b8bfdc6d9fb98247bafd711ac0d5d9a68235209602982b7"
+        image: "ghcr.io/walnuts1018/agr-training:0.1.177@sha256:90ce785fd8415c5e49fc47bb42bc32916d46f8f27b8a2dad6503a275344e50eb"
         resources:
           limits:
             cpu: "500m"
@@ -3508,6 +3466,8 @@ spec:
         command:
           - "/app/.venv/bin/agr-record-rejection"
         env:
+          - name: "OTEL_EXPORTER_OTLP_ENDPOINT"
+            value: "http://default-collector.opentelemetry-collector.svc.cluster.local:4318"
           - name: "AWS_ENDPOINT_URL_S3"
             value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
           - name: "AWS_ENDPOINT_URL_STS"
@@ -3534,7 +3494,7 @@ spec:
                 key: "SERVICE_GATEWAY_TOKEN"
                 name: "agr-learning-token"
           - name: "AGR_TRAINING_IMAGE_REFERENCE"
-            value: "ghcr.io/walnuts1018/agr-training:0.1.165@sha256:827e89a6f2ec6a232b8bfdc6d9fb98247bafd711ac0d5d9a68235209602982b7"
+            value: "ghcr.io/walnuts1018/agr-training:0.1.177@sha256:90ce785fd8415c5e49fc47bb42bc32916d46f8f27b8a2dad6503a275344e50eb"
           - name: "AGR_WORKFLOW_GENERATION_ID"
             value: "{{inputs.parameters.generation-id}}"
           - name: "AGR_WORKFLOW_PLAN_URI"
@@ -3549,7 +3509,7 @@ spec:
             value: "{{inputs.parameters.look-3-rejected}}"
           - name: "AGR_EVALUATION_LOOK_4_REJECTED"
             value: "{{inputs.parameters.look-4-rejected}}"
-        image: "ghcr.io/walnuts1018/agr-training:0.1.165@sha256:827e89a6f2ec6a232b8bfdc6d9fb98247bafd711ac0d5d9a68235209602982b7"
+        image: "ghcr.io/walnuts1018/agr-training:0.1.177@sha256:90ce785fd8415c5e49fc47bb42bc32916d46f8f27b8a2dad6503a275344e50eb"
         resources:
           limits:
             cpu: "1800m"
@@ -3614,6 +3574,8 @@ spec:
         command:
           - "/app/.venv/bin/agr-publish"
         env:
+          - name: "OTEL_EXPORTER_OTLP_ENDPOINT"
+            value: "http://default-collector.opentelemetry-collector.svc.cluster.local:4318"
           - name: "AWS_ENDPOINT_URL_S3"
             value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
           - name: "AWS_ENDPOINT_URL_STS"
@@ -3640,14 +3602,14 @@ spec:
                 key: "SERVICE_GATEWAY_TOKEN"
                 name: "agr-learning-token"
           - name: "AGR_TRAINING_IMAGE_REFERENCE"
-            value: "ghcr.io/walnuts1018/agr-training:0.1.165@sha256:827e89a6f2ec6a232b8bfdc6d9fb98247bafd711ac0d5d9a68235209602982b7"
+            value: "ghcr.io/walnuts1018/agr-training:0.1.177@sha256:90ce785fd8415c5e49fc47bb42bc32916d46f8f27b8a2dad6503a275344e50eb"
           - name: "AGR_EVALUATION_REPORT_URI"
             value: "{{inputs.parameters.report-uri}}"
           - name: "AGR_WORKFLOW_GENERATION_ID"
             value: "{{inputs.parameters.generation-id}}"
           - name: "AGR_WORKFLOW_PLAN_URI"
             value: "{{inputs.parameters.plan-uri}}"
-        image: "ghcr.io/walnuts1018/agr-training:0.1.165@sha256:827e89a6f2ec6a232b8bfdc6d9fb98247bafd711ac0d5d9a68235209602982b7"
+        image: "ghcr.io/walnuts1018/agr-training:0.1.177@sha256:90ce785fd8415c5e49fc47bb42bc32916d46f8f27b8a2dad6503a275344e50eb"
         resources:
           limits:
             cpu: "500m"
@@ -3697,6 +3659,8 @@ spec:
         command:
           - "/app/.venv/bin/agr-verify-deployment"
         env:
+          - name: "OTEL_EXPORTER_OTLP_ENDPOINT"
+            value: "http://default-collector.opentelemetry-collector.svc.cluster.local:4318"
           - name: "AWS_ENDPOINT_URL_S3"
             value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
           - name: "AWS_ENDPOINT_URL_STS"
@@ -3723,7 +3687,7 @@ spec:
                 key: "SERVICE_GATEWAY_TOKEN"
                 name: "agr-learning-token"
           - name: "AGR_TRAINING_IMAGE_REFERENCE"
-            value: "ghcr.io/walnuts1018/agr-training:0.1.165@sha256:827e89a6f2ec6a232b8bfdc6d9fb98247bafd711ac0d5d9a68235209602982b7"
+            value: "ghcr.io/walnuts1018/agr-training:0.1.177@sha256:90ce785fd8415c5e49fc47bb42bc32916d46f8f27b8a2dad6503a275344e50eb"
           - name: "AGR_WORKFLOW_GENERATION_ID"
             value: "{{inputs.parameters.generation-id}}"
           - name: "AGR_WORKFLOW_PLAN_URI"
@@ -3732,7 +3696,7 @@ spec:
             value: "http://agr-server.agr.svc.cluster.local:8081"
           - name: "AGR_AGENT_SERVICE_HEALTH_URL"
             value: "http://agr-agent.agr.svc.cluster.local:8081"
-        image: "ghcr.io/walnuts1018/agr-training:0.1.165@sha256:827e89a6f2ec6a232b8bfdc6d9fb98247bafd711ac0d5d9a68235209602982b7"
+        image: "ghcr.io/walnuts1018/agr-training:0.1.177@sha256:90ce785fd8415c5e49fc47bb42bc32916d46f8f27b8a2dad6503a275344e50eb"
         resources:
           limits:
             cpu: "500m"
@@ -3803,6 +3767,8 @@ spec:
         command:
           - "/app/.venv/bin/agr-finalize"
         env:
+          - name: "OTEL_EXPORTER_OTLP_ENDPOINT"
+            value: "http://default-collector.opentelemetry-collector.svc.cluster.local:4318"
           - name: "WORKER_CONTROLLER_ID"
             value: "agr-planner"
           - name: "AGR_WORKFLOW_UID"
@@ -3814,7 +3780,7 @@ spec:
               secretKeyRef:
                 key: "SERVICE_GATEWAY_TOKEN"
                 name: "agr-learning-token"
-        image: "ghcr.io/walnuts1018/agr-training:0.1.165@sha256:827e89a6f2ec6a232b8bfdc6d9fb98247bafd711ac0d5d9a68235209602982b7"
+        image: "ghcr.io/walnuts1018/agr-training:0.1.177@sha256:90ce785fd8415c5e49fc47bb42bc32916d46f8f27b8a2dad6503a275344e50eb"
         resources:
           limits:
             cpu: "100m"
@@ -3899,6 +3865,8 @@ spec:
         command:
           - "/app/.venv/bin/agr-model-operation"
         env:
+          - name: "OTEL_EXPORTER_OTLP_ENDPOINT"
+            value: "http://default-collector.opentelemetry-collector.svc.cluster.local:4318"
           - name: "AWS_ENDPOINT_URL_S3"
             value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
           - name: "AWS_ENDPOINT_URL_STS"
@@ -3926,7 +3894,7 @@ spec:
               secretKeyRef:
                 key: "SERVICE_GATEWAY_TOKEN"
                 name: "agr-learning-token"
-        image: "ghcr.io/walnuts1018/agr-training:0.1.165@sha256:827e89a6f2ec6a232b8bfdc6d9fb98247bafd711ac0d5d9a68235209602982b7"
+        image: "ghcr.io/walnuts1018/agr-training:0.1.169@sha256:f7fd369e92fae48ccae2643d9f78fb86b5ec93d4b1ee39064ff85f73ea30bd42"
         resources:
           limits:
             cpu: "400m"

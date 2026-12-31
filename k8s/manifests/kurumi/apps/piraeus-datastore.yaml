@@ -1,0 +1,2973 @@
+apiVersion: "v1"
+kind: "ConfigMap"
+metadata:
+  name: "piraeus-datastore-image-config"
+  namespace: "piraeus-datastore"
+  labels:
+    helm.sh/chart: "piraeus-2.12.1"
+    app.kubernetes.io/component: "piraeus-operator"
+    app.kubernetes.io/name: "piraeus-datastore"
+    app.kubernetes.io/instance: "piraeus-datastore"
+    app.kubernetes.io/version: "v2.12.1"
+    app.kubernetes.io/managed-by: "Helm"
+data:
+  0_piraeus_datastore_images.yaml: "---\n# This is the configuration for default images used by piraeus-operator\n#\n# \"base\" is the default repository prefix to use.\nbase: quay.io/piraeusdatastore\n# \"components\" is a mapping of image placeholders to actual image names with tag.\n# For example, the image name \"linstor-controller\" in the kustomize-resources will be replaced by:\n#   quay.io/piraeusdatastore/piraeus-server:v1.24.2\ncomponents:\n  linstor-controller:\n    tag: v1.35.3\n    image: piraeus-server\n  linstor-satellite:\n    tag: v1.35.3\n    image: piraeus-server\n  linstor-csi:\n    tag: v1.13.2\n    image: piraeus-csi\n  nfs-server:\n    tag: v1.13.2\n    image: piraeus-csi-nfs-server\n  drbd-reactor:\n    tag: v1.12.0\n    image: drbd-reactor\n  ha-controller:\n    tag: v1.3.4\n    image: piraeus-ha-controller\n  drbd-shutdown-guard:\n    tag: v1.1.2\n    image: drbd-shutdown-guard\n  ktls-utils:\n    tag: v1.5.0\n    image: ktls-utils\n  linstor-affinity-controller:\n    tag: v1.5.0\n    image: linstor-affinity-controller\n  drbd-module-loader:\n    tag: v9.3.4\n    # The special \"match\" attribute is used to select an image based on the node's reported OS.\n    # The operator will first check the k8s node's \".status.nodeInfo.osImage\" field, and compare it against the list\n    # here. If one matches, that specific image name will be used instead of the fallback image.\n    image: drbd9-resolute # Fallback image: chose a recent kernel, which can hopefully compile whatever config is actually in use\n    match:\n      - osImage: Red Hat Enterprise Linux 8\\.\n        image: drbd9-almalinux8\n      - osImage: Red Hat Enterprise Linux 9\\.\n        image: drbd9-almalinux9\n      - osImage: Red Hat Enterprise Linux 10\\.\n        image: drbd9-almalinux10\n      - osImage: \"Red Hat Enterprise Linux CoreOS 41[3-9]\"\n        image: drbd9-almalinux9\n      - osImage: Red Hat Enterprise Linux CoreOS\n        image: drbd9-almalinux8\n      - osImage: CentOS Linux 8\n        image: drbd9-almalinux8\n      - osImage: AlmaLinux 8\n        image: drbd9-almalinux8\n      - osImage: AlmaLinux 9\n        image: drbd9-almalinux9\n      - osImage: AlmaLinux 10\n        image: drbd9-almalinux10\n      - osImage: Oracle Linux Server 8\\.\n        image: drbd9-almalinux8\n      - osImage: Oracle Linux Server 9\\.\n        image: drbd9-almalinux9\n      - osImage: Oracle Linux Server 10\\.\n        image: drbd9-almalinux10\n      - osImage: Rocky Linux 8\n        image: drbd9-almalinux8\n      - osImage: Rocky Linux 9\n        image: drbd9-almalinux9\n      - osImage: Rocky Linux 10\n        image: drbd9-almalinux10\n      - osImage: Ubuntu 22\\.04\n        image: drbd9-jammy\n      - osImage: Ubuntu 24\\.04\n        image: drbd9-noble\n      - osImage: Ubuntu 26\\.04\n        image: drbd9-resolute\n      - osImage: Debian GNU/Linux 13\n        image: drbd9-trixie\n      - osImage: Debian GNU/Linux 12\n        image: drbd9-bookworm\n      - osImage: Debian GNU/Linux 11\n        image: drbd9-bullseye\n"
+  0_sig_storage_images.yaml: "---\nbase: registry.k8s.io/sig-storage\ncomponents:\n  csi-attacher:\n    tag: v4.13.0\n    image: csi-attacher\n  csi-livenessprobe:\n    tag: v2.20.0\n    image: livenessprobe\n  csi-provisioner:\n    tag: v6.4.0\n    image: csi-provisioner\n  csi-snapshotter:\n    tag: v8.7.0\n    image: csi-snapshotter\n  csi-resizer:\n    tag: v2.3.0\n    image: csi-resizer\n  csi-node-driver-registrar:\n    tag: v2.18.0\n    image: csi-node-driver-registrar\n"
+---
+apiVersion: "apiextensions.k8s.io/v1"
+kind: "CustomResourceDefinition"
+metadata:
+  annotations:
+    controller-gen.kubebuilder.io/version: "v0.18.0"
+    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
+  name: "linstorclusters.piraeus.io"
+spec:
+  group: "piraeus.io"
+  names:
+    kind: "LinstorCluster"
+    listKind: "LinstorClusterList"
+    plural: "linstorclusters"
+    singular: "linstorcluster"
+  scope: "Cluster"
+  versions:
+    - additionalPrinterColumns:
+        - description: "If the LINSTOR Cluster is available"
+          jsonPath: ".status.conditions[?(@.type=='Available')].status"
+          name: "Available"
+          type: "string"
+        - description: "If the LINSTOR Cluster is fully configured"
+          jsonPath: ".status.conditions[?(@.type=='Configured')].status"
+          name: "Configured"
+          type: "string"
+        - description: "The version of the LINSTOR Cluster"
+          jsonPath: ".status.version"
+          name: "Version"
+          priority: 10
+          type: "string"
+        - description: "The number of running/expected Satellites"
+          jsonPath: ".status.satellites"
+          name: "Satellites"
+          type: "string"
+        - description: "The used capacity in all storage pools"
+          jsonPath: ".status.capacity"
+          name: "Used Capacity"
+          type: "string"
+        - description: "The number of volumes in the cluster"
+          jsonPath: ".status.numberOfVolumes"
+          name: "Volumes"
+          type: "integer"
+        - description: "The number of snapshots in the cluster"
+          jsonPath: ".status.numberOfSnapshots"
+          name: "Snapshots"
+          priority: 10
+          type: "integer"
+        - jsonPath: ".metadata.creationTimestamp"
+          name: "Age"
+          type: "date"
+      name: "v1"
+      schema:
+        openAPIV3Schema:
+          description: "LinstorCluster is the Schema for the linstorclusters API"
+          properties:
+            apiVersion:
+              description: "APIVersion defines the versioned schema of this representation of an object.\nServers should convert recognized schemas to the latest internal value, and\nmay reject unrecognized values.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources"
+              type: "string"
+            kind:
+              description: "Kind is a string value representing the REST resource this object represents.\nServers may infer this from the endpoint the client submits requests to.\nCannot be updated.\nIn CamelCase.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds"
+              type: "string"
+            metadata:
+              type: "object"
+            spec:
+              description: "LinstorClusterSpec defines the desired state of LinstorCluster"
+              properties:
+                affinityController:
+                  description: "AffinityController controls the deployment of the Affinity Controller Deployment."
+                  properties:
+                    enabled:
+                      default: true
+                      description: "Enable the component."
+                      type: "boolean"
+                    podTemplate:
+                      description: "Template to apply to Pods of the component.\n\nThe template is applied as a patch to the default deployment, so it can be \"sparse\", not listing any\ncontainers or volumes that should remain unchanged.\nSee https://kubernetes.io/docs/concepts/workloads/pods/#pod-templates"
+                      type: "object"
+                      x-kubernetes-map-type: "atomic"
+                      x-kubernetes-preserve-unknown-fields: true
+                    replicas:
+                      description: "Number of desired pods. Defaults to 1."
+                      format: "int32"
+                      minimum: 0
+                      type: "integer"
+                  type: "object"
+                apiTLS:
+                  description: "ApiTLS secures the LINSTOR API.\n\nThis configures the TLS key and certificate used to secure the LINSTOR API."
+                  nullable: true
+                  properties:
+                    affinityControllerSecretName:
+                      description: "AffinityControllerSecretName references a secret holding the TLS key and certificate used by the Affinity\nController to monitor volume state. Defaults to \"linstor-affinity-controller-tls\"."
+                      type: "string"
+                    apiSecretName:
+                      description: "ApiSecretName references a secret holding the TLS key and certificate used to protect the API.\nDefaults to \"linstor-api-tls\"."
+                      type: "string"
+                    caReference:
+                      description: "CAReference configures the CA certificate to use when validating TLS certificates.\nIf not set, the TLS secret is expected to contain a \"ca.crt\" containing the CA certificate."
+                      properties:
+                        key:
+                          default: "ca.crt"
+                          description: "Key to select in the resource.\nDefaults to ca.crt if not specified."
+                          type: "string"
+                        kind:
+                          default: "Secret"
+                          description: "Kind of the resource containing the CA Certificate, either a ConfigMap or Secret."
+                          enum:
+                            - "ConfigMap"
+                            - "Secret"
+                          type: "string"
+                        name:
+                          description: "Name of the resource containing the CA Certificate."
+                          type: "string"
+                        optional:
+                          description: "Optional specifies whether the resource and its key must exist."
+                          type: "boolean"
+                      required:
+                        - "name"
+                      type: "object"
+                    certManager:
+                      description: "CertManager references a cert-manager Issuer or ClusterIssuer.\nIf set, cert-manager.io/Certificate resources will be created, provisioning the secrets referenced in\n*SecretName using the issuer configured here."
+                      properties:
+                        group:
+                          description: "Group of the issuer being referred to.\nDefaults to 'cert-manager.io'."
+                          type: "string"
+                        kind:
+                          description: "Kind of the issuer being referred to.\nDefaults to 'Issuer'."
+                          type: "string"
+                        name:
+                          description: "Name of the issuer being referred to."
+                          type: "string"
+                      required:
+                        - "name"
+                      type: "object"
+                    clientSecretName:
+                      description: "ClientSecretName references a secret holding the TLS key and certificate used by the operator to configure\nthe cluster. Defaults to \"linstor-client-tls\"."
+                      type: "string"
+                    csiControllerSecretName:
+                      description: "CsiControllerSecretName references a secret holding the TLS key and certificate used by the CSI Controller\nto provision volumes. Defaults to \"linstor-csi-controller-tls\"."
+                      type: "string"
+                    csiNodeSecretName:
+                      description: "CsiNodeSecretName references a secret holding the TLS key and certificate used by the CSI Nodes to query\nthe volume state. Defaults to \"linstor-csi-node-tls\"."
+                      type: "string"
+                    nfsServerSecretName:
+                      description: "NFSServerSecretName references a secret holding the TLS key and certificate used by the NFS Server to query\nthe cluster state. Defaults to \"linstor-csi-nfs-server-tls\"."
+                      type: "string"
+                  type: "object"
+                controller:
+                  description: "Controller controls the deployment of the LINSTOR Controller Deployment."
+                  properties:
+                    enabled:
+                      default: true
+                      description: "Enable the component."
+                      type: "boolean"
+                    podTemplate:
+                      description: "Template to apply to Pods of the component.\n\nThe template is applied as a patch to the default deployment, so it can be \"sparse\", not listing any\ncontainers or volumes that should remain unchanged.\nSee https://kubernetes.io/docs/concepts/workloads/pods/#pod-templates"
+                      type: "object"
+                      x-kubernetes-map-type: "atomic"
+                      x-kubernetes-preserve-unknown-fields: true
+                    replicas:
+                      description: "Number of desired pods. Defaults to 1."
+                      format: "int32"
+                      minimum: 0
+                      type: "integer"
+                  type: "object"
+                csiController:
+                  description: "CSIController controls the deployment of the CSI Controller Deployment."
+                  properties:
+                    enabled:
+                      default: true
+                      description: "Enable the component."
+                      type: "boolean"
+                    podTemplate:
+                      description: "Template to apply to Pods of the component.\n\nThe template is applied as a patch to the default deployment, so it can be \"sparse\", not listing any\ncontainers or volumes that should remain unchanged.\nSee https://kubernetes.io/docs/concepts/workloads/pods/#pod-templates"
+                      type: "object"
+                      x-kubernetes-map-type: "atomic"
+                      x-kubernetes-preserve-unknown-fields: true
+                    replicas:
+                      description: "Number of desired pods. Defaults to 1."
+                      format: "int32"
+                      minimum: 0
+                      type: "integer"
+                  type: "object"
+                csiNode:
+                  description: "CSINode controls the deployment of the CSI Node DaemonSet."
+                  properties:
+                    enabled:
+                      default: true
+                      description: "Enable the component."
+                      type: "boolean"
+                    podTemplate:
+                      description: "Template to apply to Pods of the component.\n\nThe template is applied as a patch to the default deployment, so it can be \"sparse\", not listing any\ncontainers or volumes that should remain unchanged.\nSee https://kubernetes.io/docs/concepts/workloads/pods/#pod-templates"
+                      type: "object"
+                      x-kubernetes-map-type: "atomic"
+                      x-kubernetes-preserve-unknown-fields: true
+                  type: "object"
+                externalController:
+                  description: "ExternalController references an external controller.\nWhen set, the Operator will skip deploying a LINSTOR Controller and instead use the external cluster\nto register satellites."
+                  properties:
+                    url:
+                      description: "URL of the external controller."
+                      minLength: 3
+                      type: "string"
+                  required:
+                    - "url"
+                  type: "object"
+                highAvailabilityController:
+                  description: "HighAvailabilityController controls the deployment of the High Availability Controller DaemonSet."
+                  properties:
+                    enabled:
+                      default: true
+                      description: "Enable the component."
+                      type: "boolean"
+                    podTemplate:
+                      description: "Template to apply to Pods of the component.\n\nThe template is applied as a patch to the default deployment, so it can be \"sparse\", not listing any\ncontainers or volumes that should remain unchanged.\nSee https://kubernetes.io/docs/concepts/workloads/pods/#pod-templates"
+                      type: "object"
+                      x-kubernetes-map-type: "atomic"
+                      x-kubernetes-preserve-unknown-fields: true
+                  type: "object"
+                internalTLS:
+                  description: "InternalTLS secures the connection between LINSTOR Controller and Satellite.\n\nThis configures the client certificate used when the Controller connects to a Satellite. This only has an effect\nwhen the Satellite is configured to for secure connections using `LinstorSatellite.spec.internalTLS`."
+                  nullable: true
+                  properties:
+                    caReference:
+                      description: "CAReference configures the CA certificate to use when validating TLS certificates.\nIf not set, the TLS secret is expected to contain a \"ca.crt\" containing the CA certificate."
+                      properties:
+                        key:
+                          default: "ca.crt"
+                          description: "Key to select in the resource.\nDefaults to ca.crt if not specified."
+                          type: "string"
+                        kind:
+                          default: "Secret"
+                          description: "Kind of the resource containing the CA Certificate, either a ConfigMap or Secret."
+                          enum:
+                            - "ConfigMap"
+                            - "Secret"
+                          type: "string"
+                        name:
+                          description: "Name of the resource containing the CA Certificate."
+                          type: "string"
+                        optional:
+                          description: "Optional specifies whether the resource and its key must exist."
+                          type: "boolean"
+                      required:
+                        - "name"
+                      type: "object"
+                    certManager:
+                      description: "CertManager references a cert-manager Issuer or ClusterIssuer.\nIf set, a Certificate resource will be created, provisioning the secret references in SecretName using the\nissuer configured here."
+                      properties:
+                        group:
+                          description: "Group of the issuer being referred to.\nDefaults to 'cert-manager.io'."
+                          type: "string"
+                        kind:
+                          description: "Kind of the issuer being referred to.\nDefaults to 'Issuer'."
+                          type: "string"
+                        name:
+                          description: "Name of the issuer being referred to."
+                          type: "string"
+                      required:
+                        - "name"
+                      type: "object"
+                    secretName:
+                      description: "SecretName references a secret holding the TLS key and certificates."
+                      type: "string"
+                  type: "object"
+                linstorPassphraseSecret:
+                  description: "LinstorPassphraseSecret used to configure the LINSTOR master passphrase.\n\nThe referenced secret must contain a single key \"MASTER_PASSPHRASE\". The master passphrase is used to\n* Derive encryption keys for volumes using the LUKS layer.\n* Store credentials for accessing remotes for backups.\nSee https://linbit.com/drbd-user-guide/linstor-guide-1_0-en/#s-encrypt_commands for more information."
+                  type: "string"
+                maxConcurrentEvacuations:
+                  description: "MaxConcurrentEvacuations limits how many Satellites are evacuated at the same time when using the\n\"Evacuate\" deletion policy.\n\nThis applies both to Satellites removed because their node no longer matches the cluster, and to nodes\nremoved through ClusterAPI. While the limit is reached, additional Satellites wait for a free slot before\ntheir volumes are moved and, for ClusterAPI managed nodes, before the node is allowed to drain.\nA value of 0 (the default) places no limit on the number of concurrent evacuations."
+                  format: "int32"
+                  minimum: 0
+                  type: "integer"
+                nfsServer:
+                  description: "NFSServer controls the deployment of the LINSTOR CSI NFS Server DaemonSet."
+                  properties:
+                    enabled:
+                      default: true
+                      description: "Enable the component."
+                      type: "boolean"
+                    podTemplate:
+                      description: "Template to apply to Pods of the component.\n\nThe template is applied as a patch to the default deployment, so it can be \"sparse\", not listing any\ncontainers or volumes that should remain unchanged.\nSee https://kubernetes.io/docs/concepts/workloads/pods/#pod-templates"
+                      type: "object"
+                      x-kubernetes-map-type: "atomic"
+                      x-kubernetes-preserve-unknown-fields: true
+                  type: "object"
+                nodeAffinity:
+                  description: "NodeAffinity selects the nodes on which LINSTOR Satellites will be deployed.\nSee https://kubernetes.io/docs/concepts/configuration/assign-pod-node/"
+                  properties:
+                    nodeSelectorTerms:
+                      description: "Required. A list of node selector terms. The terms are ORed."
+                      items:
+                        description: "A null or empty node selector term matches no objects. The requirements of\nthem are ANDed.\nThe TopologySelectorTerm type implements a subset of the NodeSelectorTerm."
+                        properties:
+                          matchExpressions:
+                            description: "A list of node selector requirements by node's labels."
+                            items:
+                              description: "A node selector requirement is a selector that contains values, a key, and an operator\nthat relates the key and values."
+                              properties:
+                                key:
+                                  description: "The label key that the selector applies to."
+                                  type: "string"
+                                operator:
+                                  description: "Represents a key's relationship to a set of values.\nValid operators are In, NotIn, Exists, DoesNotExist. Gt, and Lt."
+                                  type: "string"
+                                values:
+                                  description: "An array of string values. If the operator is In or NotIn,\nthe values array must be non-empty. If the operator is Exists or DoesNotExist,\nthe values array must be empty. If the operator is Gt or Lt, the values\narray must have a single element, which will be interpreted as an integer.\nThis array is replaced during a strategic merge patch."
+                                  items:
+                                    type: "string"
+                                  type: "array"
+                                  x-kubernetes-list-type: "atomic"
+                              required:
+                                - "key"
+                                - "operator"
+                              type: "object"
+                            type: "array"
+                            x-kubernetes-list-type: "atomic"
+                          matchFields:
+                            description: "A list of node selector requirements by node's fields."
+                            items:
+                              description: "A node selector requirement is a selector that contains values, a key, and an operator\nthat relates the key and values."
+                              properties:
+                                key:
+                                  description: "The label key that the selector applies to."
+                                  type: "string"
+                                operator:
+                                  description: "Represents a key's relationship to a set of values.\nValid operators are In, NotIn, Exists, DoesNotExist. Gt, and Lt."
+                                  type: "string"
+                                values:
+                                  description: "An array of string values. If the operator is In or NotIn,\nthe values array must be non-empty. If the operator is Exists or DoesNotExist,\nthe values array must be empty. If the operator is Gt or Lt, the values\narray must have a single element, which will be interpreted as an integer.\nThis array is replaced during a strategic merge patch."
+                                  items:
+                                    type: "string"
+                                  type: "array"
+                                  x-kubernetes-list-type: "atomic"
+                              required:
+                                - "key"
+                                - "operator"
+                              type: "object"
+                            type: "array"
+                            x-kubernetes-list-type: "atomic"
+                        type: "object"
+                        x-kubernetes-map-type: "atomic"
+                      type: "array"
+                      x-kubernetes-list-type: "atomic"
+                  required:
+                    - "nodeSelectorTerms"
+                  type: "object"
+                  x-kubernetes-map-type: "atomic"
+                nodeSelector:
+                  additionalProperties:
+                    type: "string"
+                  description: "NodeSelector selects the nodes on which LINSTOR Satellites will be deployed.\nSee https://kubernetes.io/docs/concepts/configuration/assign-pod-node/"
+                  type: "object"
+                patches:
+                  description: "Patches is a list of kustomize patches to apply.\n\nSee https://kubectl.docs.kubernetes.io/references/kustomize/kustomization/patches/ for how to create patches."
+                  items:
+                    description: "Patch represent either a Strategic Merge Patch or a JSON patch and its targets."
+                    properties:
+                      options:
+                        description: "Options is a list of options for the patch"
+                        properties:
+                          allowKindChange:
+                            description: "AllowKindChange allows kind changes to the resource."
+                            type: "boolean"
+                          allowNameChange:
+                            description: "AllowNameChange allows name changes to the resource."
+                            type: "boolean"
+                        type: "object"
+                      patch:
+                        description: "Patch is the content of a patch."
+                        minLength: 1
+                        type: "string"
+                      target:
+                        description: "Target points to the resources that the patch is applied to"
+                        properties:
+                          annotationSelector:
+                            description: "AnnotationSelector is a string that follows the label selection expression\nhttps://kubernetes.io/docs/concepts/overview/working-with-objects/labels/#api\nIt matches against the resource annotations."
+                            type: "string"
+                          group:
+                            type: "string"
+                          kind:
+                            type: "string"
+                          labelSelector:
+                            description: "LabelSelector is a string that follows the label selection expression\nhttps://kubernetes.io/docs/concepts/overview/working-with-objects/labels/#api\nIt matches against the resource labels."
+                            type: "string"
+                          name:
+                            description: "Name of the resource."
+                            type: "string"
+                          namespace:
+                            description: "Namespace the resource belongs to, if it can belong to a namespace."
+                            type: "string"
+                          version:
+                            type: "string"
+                        type: "object"
+                    required:
+                      - "patch"
+                    type: "object"
+                  type: "array"
+                properties:
+                  description: "Properties to apply on the cluster level.\n\nUse to create default settings for DRBD that should apply to all resources or to configure some other cluster\nwide default."
+                  items:
+                    properties:
+                      name:
+                        description: "Name of the property to set."
+                        minLength: 1
+                        type: "string"
+                      value:
+                        description: "Value to set the property to."
+                        type: "string"
+                    required:
+                      - "name"
+                    type: "object"
+                  type: "array"
+                  x-kubernetes-list-map-keys:
+                    - "name"
+                  x-kubernetes-list-type: "map"
+                repository:
+                  description: "Repository used to pull workload images."
+                  type: "string"
+                tolerations:
+                  description: "Tolerations selects the nodes on which LINSTOR Satellites will be deployed.\n\nThe default tolerations for DaemonSets are automatically added."
+                  items:
+                    description: "The pod this Toleration is attached to tolerates any taint that matches\nthe triple <key,value,effect> using the matching operator <operator>."
+                    properties:
+                      effect:
+                        description: "Effect indicates the taint effect to match. Empty means match all taint effects.\nWhen specified, allowed values are NoSchedule, PreferNoSchedule and NoExecute."
+                        type: "string"
+                      key:
+                        description: "Key is the taint key that the toleration applies to. Empty means match all taint keys.\nIf the key is empty, operator must be Exists; this combination means to match all values and all keys."
+                        type: "string"
+                      operator:
+                        description: "Operator represents a key's relationship to the value.\nValid operators are Exists, Equal, Lt, and Gt. Defaults to Equal.\nExists is equivalent to wildcard for value, so that a pod can\ntolerate all taints of a particular category.\nLt and Gt perform numeric comparisons (requires feature gate TaintTolerationComparisonOperators)."
+                        type: "string"
+                      tolerationSeconds:
+                        description: "TolerationSeconds represents the period of time the toleration (which must be\nof effect NoExecute, otherwise this field is ignored) tolerates the taint. By default,\nit is not set, which means tolerate the taint forever (do not evict). Zero and\nnegative values will be treated as 0 (evict immediately) by the system."
+                        format: "int64"
+                        type: "integer"
+                      value:
+                        description: "Value is the taint value the toleration matches to.\nIf the operator is Exists, the value should be empty, otherwise just a regular string."
+                        type: "string"
+                    type: "object"
+                  type: "array"
+                  x-kubernetes-list-type: "atomic"
+              type: "object"
+            status:
+              description: "LinstorClusterStatus defines the observed state of LinstorCluster"
+              properties:
+                availableCapacityBytes:
+                  description: "The number of bytes in total in all storage pools in the LINSTOR Cluster."
+                  format: "int64"
+                  type: "integer"
+                capacity:
+                  description: "Capacity mirrors the information from TotalCapacityBytes and FreeCapacityBytes in a human-readable string"
+                  type: "string"
+                conditions:
+                  description: "Current LINSTOR Cluster state"
+                  items:
+                    description: "Condition contains details for one aspect of the current state of this API Resource."
+                    properties:
+                      lastTransitionTime:
+                        description: "lastTransitionTime is the last time the condition transitioned from one status to another.\nThis should be when the underlying condition changed.  If that is not known, then using the time when the API field changed is acceptable."
+                        format: "date-time"
+                        type: "string"
+                      message:
+                        description: "message is a human readable message indicating details about the transition.\nThis may be an empty string."
+                        maxLength: 32768
+                        type: "string"
+                      observedGeneration:
+                        description: "observedGeneration represents the .metadata.generation that the condition was set based upon.\nFor instance, if .metadata.generation is currently 12, but the .status.conditions[x].observedGeneration is 9, the condition is out of date\nwith respect to the current state of the instance."
+                        format: "int64"
+                        minimum: 0
+                        type: "integer"
+                      reason:
+                        description: "reason contains a programmatic identifier indicating the reason for the condition's last transition.\nProducers of specific condition types may define expected values and meanings for this field,\nand whether the values are considered a guaranteed API.\nThe value should be a CamelCase string.\nThis field may not be empty."
+                        maxLength: 1024
+                        minLength: 1
+                        pattern: "^[A-Za-z]([A-Za-z0-9_,:]*[A-Za-z0-9_])?$"
+                        type: "string"
+                      status:
+                        description: "status of the condition, one of True, False, Unknown."
+                        enum:
+                          - "True"
+                          - "False"
+                          - "Unknown"
+                        type: "string"
+                      type:
+                        description: "type of condition in CamelCase or in foo.example.com/CamelCase."
+                        maxLength: 316
+                        pattern: "^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*/)?(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])$"
+                        type: "string"
+                    required:
+                      - "lastTransitionTime"
+                      - "message"
+                      - "reason"
+                      - "status"
+                      - "type"
+                    type: "object"
+                  type: "array"
+                  x-kubernetes-list-map-keys:
+                    - "type"
+                  x-kubernetes-list-type: "map"
+                freeCapacityBytes:
+                  description: "The number of bytes free in all storage pools in the LINSTOR Cluster."
+                  format: "int64"
+                  type: "integer"
+                numberOfSnapshots:
+                  description: "The number of snapshots in the LINSTOR Cluster."
+                  format: "int32"
+                  type: "integer"
+                numberOfVolumes:
+                  description: "The number of volumes in the LINSTOR Cluster."
+                  format: "int32"
+                  type: "integer"
+                runningSatellites:
+                  description: "The number of LINSTOR Satellites currently running."
+                  format: "int32"
+                  type: "integer"
+                satellites:
+                  description: "Satellites mirrors the information from ScheduledSatellites and RunningSatellites in a human-readable string"
+                  type: "string"
+                scheduledSatellites:
+                  description: "The number of LINSTOR Satellites that are expected to run."
+                  format: "int32"
+                  type: "integer"
+                version:
+                  description: "The Version of the LINSTOR Cluster."
+                  type: "string"
+              type: "object"
+          type: "object"
+      served: true
+      storage: true
+      subresources:
+        status: {}
+---
+apiVersion: "apiextensions.k8s.io/v1"
+kind: "CustomResourceDefinition"
+metadata:
+  annotations:
+    controller-gen.kubebuilder.io/version: "v0.18.0"
+    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
+  name: "linstornodeconnections.piraeus.io"
+spec:
+  group: "piraeus.io"
+  names:
+    kind: "LinstorNodeConnection"
+    listKind: "LinstorNodeConnectionList"
+    plural: "linstornodeconnections"
+    singular: "linstornodeconnection"
+  scope: "Cluster"
+  versions:
+    - additionalPrinterColumns:
+        - description: "If the LINSTOR Node Connection is fully configured"
+          jsonPath: ".status.conditions[?(@.type=='Configured')].status"
+          name: "Configured"
+          type: "string"
+        - jsonPath: ".metadata.creationTimestamp"
+          name: "Age"
+          type: "date"
+      name: "v1"
+      schema:
+        openAPIV3Schema:
+          description: "LinstorNodeConnection is the Schema for the linstornodeconnections API"
+          properties:
+            apiVersion:
+              description: "APIVersion defines the versioned schema of this representation of an object.\nServers should convert recognized schemas to the latest internal value, and\nmay reject unrecognized values.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources"
+              type: "string"
+            kind:
+              description: "Kind is a string value representing the REST resource this object represents.\nServers may infer this from the endpoint the client submits requests to.\nCannot be updated.\nIn CamelCase.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds"
+              type: "string"
+            metadata:
+              type: "object"
+            spec:
+              description: "LinstorNodeConnectionSpec defines the desired state of LinstorNodeConnection"
+              properties:
+                paths:
+                  description: "Paths configure the network path used when connecting two nodes."
+                  items:
+                    properties:
+                      interface:
+                        description: "Interface to use on both nodes."
+                        type: "string"
+                      name:
+                        description: "Name of the path."
+                        type: "string"
+                    required:
+                      - "interface"
+                      - "name"
+                    type: "object"
+                  type: "array"
+                  x-kubernetes-list-map-keys:
+                    - "name"
+                  x-kubernetes-list-type: "map"
+                properties:
+                  description: "Properties to apply for the node connection.\n\nUse to create default settings for DRBD that should apply to all resources connections between a set of\ncluster nodes."
+                  items:
+                    properties:
+                      name:
+                        description: "Name of the property to set."
+                        minLength: 1
+                        type: "string"
+                      value:
+                        description: "Value to set the property to."
+                        type: "string"
+                    required:
+                      - "name"
+                    type: "object"
+                  type: "array"
+                  x-kubernetes-list-map-keys:
+                    - "name"
+                  x-kubernetes-list-type: "map"
+                selector:
+                  description: "Selector selects which pair of Satellites the connection should apply to.\nIf not given, the connection will be applied to all connections."
+                  items:
+                    description: "SelectorTerm matches pairs of nodes by checking that the nodes match all specified requirements."
+                    properties:
+                      matchLabels:
+                        description: "MatchLabels is a list of match expressions that the node pairs must meet."
+                        items:
+                          properties:
+                            key:
+                              description: "Key is the name of a node label."
+                              minLength: 1
+                              type: "string"
+                            op:
+                              default: "Exists"
+                              description: "Op to apply to the label.\nExists (default) checks for the presence of the label on both nodes in the pair.\nDoesNotExist checks that the label is not present on either node in the pair.\nIn checks for the presence of the label value given by Values on both nodes in the pair.\nNotIn checks that both nodes in the pair do not have any of the label values given by Values.\nSame checks that the label value is equal in the node pair.\nNotSame checks that the label value is not equal in the node pair."
+                              enum:
+                                - "Exists"
+                                - "DoesNotExist"
+                                - "In"
+                                - "NotIn"
+                                - "Same"
+                                - "NotSame"
+                              type: "string"
+                            values:
+                              description: "Values to match on, using the provided Op."
+                              items:
+                                type: "string"
+                              type: "array"
+                          required:
+                            - "key"
+                          type: "object"
+                        type: "array"
+                    required:
+                      - "matchLabels"
+                    type: "object"
+                  type: "array"
+              type: "object"
+            status:
+              description: "LinstorNodeConnectionStatus defines the observed state of LinstorNodeConnection"
+              properties:
+                conditions:
+                  description: "Current LINSTOR Node Connection state"
+                  items:
+                    description: "Condition contains details for one aspect of the current state of this API Resource."
+                    properties:
+                      lastTransitionTime:
+                        description: "lastTransitionTime is the last time the condition transitioned from one status to another.\nThis should be when the underlying condition changed.  If that is not known, then using the time when the API field changed is acceptable."
+                        format: "date-time"
+                        type: "string"
+                      message:
+                        description: "message is a human readable message indicating details about the transition.\nThis may be an empty string."
+                        maxLength: 32768
+                        type: "string"
+                      observedGeneration:
+                        description: "observedGeneration represents the .metadata.generation that the condition was set based upon.\nFor instance, if .metadata.generation is currently 12, but the .status.conditions[x].observedGeneration is 9, the condition is out of date\nwith respect to the current state of the instance."
+                        format: "int64"
+                        minimum: 0
+                        type: "integer"
+                      reason:
+                        description: "reason contains a programmatic identifier indicating the reason for the condition's last transition.\nProducers of specific condition types may define expected values and meanings for this field,\nand whether the values are considered a guaranteed API.\nThe value should be a CamelCase string.\nThis field may not be empty."
+                        maxLength: 1024
+                        minLength: 1
+                        pattern: "^[A-Za-z]([A-Za-z0-9_,:]*[A-Za-z0-9_])?$"
+                        type: "string"
+                      status:
+                        description: "status of the condition, one of True, False, Unknown."
+                        enum:
+                          - "True"
+                          - "False"
+                          - "Unknown"
+                        type: "string"
+                      type:
+                        description: "type of condition in CamelCase or in foo.example.com/CamelCase."
+                        maxLength: 316
+                        pattern: "^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*/)?(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])$"
+                        type: "string"
+                    required:
+                      - "lastTransitionTime"
+                      - "message"
+                      - "reason"
+                      - "status"
+                      - "type"
+                    type: "object"
+                  type: "array"
+                  x-kubernetes-list-map-keys:
+                    - "type"
+                  x-kubernetes-list-type: "map"
+              type: "object"
+          type: "object"
+      served: true
+      storage: true
+      subresources:
+        status: {}
+---
+apiVersion: "apiextensions.k8s.io/v1"
+kind: "CustomResourceDefinition"
+metadata:
+  annotations:
+    controller-gen.kubebuilder.io/version: "v0.18.0"
+    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
+  name: "linstorsatelliteconfigurations.piraeus.io"
+spec:
+  group: "piraeus.io"
+  names:
+    kind: "LinstorSatelliteConfiguration"
+    listKind: "LinstorSatelliteConfigurationList"
+    plural: "linstorsatelliteconfigurations"
+    singular: "linstorsatelliteconfiguration"
+  scope: "Cluster"
+  versions:
+    - additionalPrinterColumns:
+        - description: "The node selector used"
+          jsonPath: ".spec.nodeSelector"
+          name: "Selector"
+          type: "string"
+        - description: "If the Configuration was applied"
+          jsonPath: ".status.conditions[?(@.type=='Applied')].status"
+          name: "Applied"
+          type: "string"
+        - description: "Number of Satellites this Configuration has been applied to"
+          jsonPath: ".status.matched"
+          name: "Matched"
+          type: "integer"
+        - description: "Satellites this Configuration has been applied to"
+          jsonPath: ".status.appliedTo"
+          name: "Satellites"
+          priority: 10
+          type: "string"
+        - jsonPath: ".metadata.creationTimestamp"
+          name: "Age"
+          type: "date"
+      name: "v1"
+      schema:
+        openAPIV3Schema:
+          description: "LinstorSatelliteConfiguration is the Schema for the linstorsatelliteconfigurations API"
+          properties:
+            apiVersion:
+              description: "APIVersion defines the versioned schema of this representation of an object.\nServers should convert recognized schemas to the latest internal value, and\nmay reject unrecognized values.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources"
+              type: "string"
+            kind:
+              description: "Kind is a string value representing the REST resource this object represents.\nServers may infer this from the endpoint the client submits requests to.\nCannot be updated.\nIn CamelCase.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds"
+              type: "string"
+            metadata:
+              type: "object"
+            spec:
+              description: "LinstorSatelliteConfigurationSpec defines a partial, desired state of a LinstorSatelliteSpec.\n\nAll the LinstorSatelliteConfiguration resources with matching NodeSelector will\nbe merged into a single LinstorSatelliteSpec."
+              properties:
+                deletionPolicy:
+                  description: "DeletionPolicy configures the way LinstorSatellite resources are deleted.\n\nA LinstorSatellite may be deleted because:\n* It no longer matches the affinity and node selector of the LinstorCluster resource.\n* The node it references has been removed from Kubernetes.\n* It was manually deleted outside the Operator.\n\nA LinstorSatellite may store the last copy of a volume, in which case it is not desirable to unconditionally remove\nthe satellite from the cluster. For this reason, the following deletion policies exist:\n\n* DeletionPolicyEvacuate will start evacuation of the LINSTOR Satellite and wait until it completes before removing the LinstorSatellite object, comparable to the \"linstor node evacuate\" command.\n* DeletionPolicyRetain will retain the LINSTOR Satellite, keeping it registered in LINSTOR, but removing associated Kubernetes resources.\n* DeletionPolicyDelete will remove the LINSTOR Satellite from the LINSTOR Cluster without prior eviction, comparable to the \"linstor node lost\" command."
+                  enum:
+                    - "Evacuate"
+                    - "Retain"
+                    - "Delete"
+                  type: "string"
+                evacuationStrategy:
+                  description: "EvacuationStrategy configures the evacuation of volumes from a Satellite when DeletionPolicy \"Evacuate\" is used."
+                  nullable: true
+                  properties:
+                    attachedVolumeReattachTimeout:
+                      default: "5m"
+                      description: "AttachedVolumeReattachTimeout configures how long evacuation waits for attached volumes to reattach on\ndifferent nodes. Setting this to 0 disable this evacuation step."
+                      type: "string"
+                    unattachedVolumeAttachTimeout:
+                      default: "5m"
+                      description: "UnattachedVolumeAttachTimeout configures how long evacuation waits for unattached volumes to attach on\ndifferent nodes. Setting this to 0 disable this evacuation step."
+                      type: "string"
+                  type: "object"
+                internalTLS:
+                  description: "InternalTLS configures secure communication for the LINSTOR Satellite.\n\nIf set, the control traffic between LINSTOR Controller and Satellite will be encrypted using mTLS."
+                  nullable: true
+                  properties:
+                    caReference:
+                      description: "CAReference configures the CA certificate to use when validating TLS certificates.\nIf not set, the TLS secret is expected to contain a \"ca.crt\" containing the CA certificate."
+                      properties:
+                        key:
+                          default: "ca.crt"
+                          description: "Key to select in the resource.\nDefaults to ca.crt if not specified."
+                          type: "string"
+                        kind:
+                          default: "Secret"
+                          description: "Kind of the resource containing the CA Certificate, either a ConfigMap or Secret."
+                          enum:
+                            - "ConfigMap"
+                            - "Secret"
+                          type: "string"
+                        name:
+                          description: "Name of the resource containing the CA Certificate."
+                          type: "string"
+                        optional:
+                          description: "Optional specifies whether the resource and its key must exist."
+                          type: "boolean"
+                      required:
+                        - "name"
+                      type: "object"
+                    certManager:
+                      description: "CertManager references a cert-manager Issuer or ClusterIssuer.\nIf set, a Certificate resource will be created, provisioning the secret references in SecretName using the\nissuer configured here."
+                      properties:
+                        group:
+                          description: "Group of the issuer being referred to.\nDefaults to 'cert-manager.io'."
+                          type: "string"
+                        kind:
+                          description: "Kind of the issuer being referred to.\nDefaults to 'Issuer'."
+                          type: "string"
+                        name:
+                          description: "Name of the issuer being referred to."
+                          type: "string"
+                      required:
+                        - "name"
+                      type: "object"
+                    secretName:
+                      description: "SecretName references a secret holding the TLS key and certificates."
+                      type: "string"
+                    tlsHandshakeDaemon:
+                      description: "TLSHandshakeDaemon enables tlshd for establishing TLS sessions for use by DRBD.\n\nIf enabled, adds a new sidecar to the LINSTOR Satellite that runs the tlshd handshake daemon.\nThe daemon uses the TLS certificate and key to establish secure connections on behalf of DRBD."
+                      type: "boolean"
+                  type: "object"
+                ipFamilies:
+                  description: "IPFamilies configures the IP Family (IPv4 or IPv6) to use to connect to the LINSTOR Satellite.\n\nIf set, the control traffic between LINSTOR Controller and Satellite will use only the given IP Family.\nIf not set, the Operator will configure all families found in the Satellites Pods' Status."
+                  items:
+                    description: "IPFamily represents the IP Family (IPv4 or IPv6)."
+                    enum:
+                      - "IPv4"
+                      - "IPv6"
+                    type: "string"
+                  type: "array"
+                nodeAffinity:
+                  description: "NodeAffinity selects which LinstorSatellite resources this spec should be applied to.\nSee https://kubernetes.io/docs/concepts/configuration/assign-pod-node/"
+                  properties:
+                    nodeSelectorTerms:
+                      description: "Required. A list of node selector terms. The terms are ORed."
+                      items:
+                        description: "A null or empty node selector term matches no objects. The requirements of\nthem are ANDed.\nThe TopologySelectorTerm type implements a subset of the NodeSelectorTerm."
+                        properties:
+                          matchExpressions:
+                            description: "A list of node selector requirements by node's labels."
+                            items:
+                              description: "A node selector requirement is a selector that contains values, a key, and an operator\nthat relates the key and values."
+                              properties:
+                                key:
+                                  description: "The label key that the selector applies to."
+                                  type: "string"
+                                operator:
+                                  description: "Represents a key's relationship to a set of values.\nValid operators are In, NotIn, Exists, DoesNotExist. Gt, and Lt."
+                                  type: "string"
+                                values:
+                                  description: "An array of string values. If the operator is In or NotIn,\nthe values array must be non-empty. If the operator is Exists or DoesNotExist,\nthe values array must be empty. If the operator is Gt or Lt, the values\narray must have a single element, which will be interpreted as an integer.\nThis array is replaced during a strategic merge patch."
+                                  items:
+                                    type: "string"
+                                  type: "array"
+                                  x-kubernetes-list-type: "atomic"
+                              required:
+                                - "key"
+                                - "operator"
+                              type: "object"
+                            type: "array"
+                            x-kubernetes-list-type: "atomic"
+                          matchFields:
+                            description: "A list of node selector requirements by node's fields."
+                            items:
+                              description: "A node selector requirement is a selector that contains values, a key, and an operator\nthat relates the key and values."
+                              properties:
+                                key:
+                                  description: "The label key that the selector applies to."
+                                  type: "string"
+                                operator:
+                                  description: "Represents a key's relationship to a set of values.\nValid operators are In, NotIn, Exists, DoesNotExist. Gt, and Lt."
+                                  type: "string"
+                                values:
+                                  description: "An array of string values. If the operator is In or NotIn,\nthe values array must be non-empty. If the operator is Exists or DoesNotExist,\nthe values array must be empty. If the operator is Gt or Lt, the values\narray must have a single element, which will be interpreted as an integer.\nThis array is replaced during a strategic merge patch."
+                                  items:
+                                    type: "string"
+                                  type: "array"
+                                  x-kubernetes-list-type: "atomic"
+                              required:
+                                - "key"
+                                - "operator"
+                              type: "object"
+                            type: "array"
+                            x-kubernetes-list-type: "atomic"
+                        type: "object"
+                        x-kubernetes-map-type: "atomic"
+                      type: "array"
+                      x-kubernetes-list-type: "atomic"
+                  required:
+                    - "nodeSelectorTerms"
+                  type: "object"
+                  x-kubernetes-map-type: "atomic"
+                nodeSelector:
+                  additionalProperties:
+                    type: "string"
+                  description: "NodeSelector selects which LinstorSatellite resources this spec should be applied to.\nSee https://kubernetes.io/docs/concepts/configuration/assign-pod-node/"
+                  type: "object"
+                patches:
+                  description: "Patches is a list of kustomize patches to apply.\n\nSee https://kubectl.docs.kubernetes.io/references/kustomize/kustomization/patches/ for how to create patches."
+                  items:
+                    description: "Patch represent either a Strategic Merge Patch or a JSON patch and its targets."
+                    properties:
+                      options:
+                        description: "Options is a list of options for the patch"
+                        properties:
+                          allowKindChange:
+                            description: "AllowKindChange allows kind changes to the resource."
+                            type: "boolean"
+                          allowNameChange:
+                            description: "AllowNameChange allows name changes to the resource."
+                            type: "boolean"
+                        type: "object"
+                      patch:
+                        description: "Patch is the content of a patch."
+                        minLength: 1
+                        type: "string"
+                      target:
+                        description: "Target points to the resources that the patch is applied to"
+                        properties:
+                          annotationSelector:
+                            description: "AnnotationSelector is a string that follows the label selection expression\nhttps://kubernetes.io/docs/concepts/overview/working-with-objects/labels/#api\nIt matches against the resource annotations."
+                            type: "string"
+                          group:
+                            type: "string"
+                          kind:
+                            type: "string"
+                          labelSelector:
+                            description: "LabelSelector is a string that follows the label selection expression\nhttps://kubernetes.io/docs/concepts/overview/working-with-objects/labels/#api\nIt matches against the resource labels."
+                            type: "string"
+                          name:
+                            description: "Name of the resource."
+                            type: "string"
+                          namespace:
+                            description: "Namespace the resource belongs to, if it can belong to a namespace."
+                            type: "string"
+                          version:
+                            type: "string"
+                        type: "object"
+                    required:
+                      - "patch"
+                    type: "object"
+                  type: "array"
+                podTemplate:
+                  description: "Template to apply to Satellite Pods.\n\nThe template is applied as a patch to the default resource, so it can be \"sparse\", not listing any\ncontainers or volumes that should remain unchanged.\nSee https://kubernetes.io/docs/concepts/workloads/pods/#pod-templates"
+                  type: "object"
+                  x-kubernetes-map-type: "atomic"
+                  x-kubernetes-preserve-unknown-fields: true
+                properties:
+                  description: "Properties is a list of properties to set on the node."
+                  items:
+                    properties:
+                      expandFrom:
+                        description: "ExpandFrom can reference multiple resource fields at once.\nIt either sets the property to an aggregate value based on matched resource fields, or expands to multiple\nproperties."
+                        properties:
+                          delimiter:
+                            description: "Delimiter used to join multiple key and value pairs together."
+                            type: "string"
+                          nameTemplate:
+                            description: "NameTemplate defines how the property key is expanded.\nIf set, the template is appended to the defined property name, creating multiple properties instead of one\naggregate.\n* $1 is replaced with the matched key.\n* $2 is replaced with the matched value."
+                            type: "string"
+                          nodeFieldRef:
+                            description: "Select a field of the node. Supports `metadata.name`, `metadata.labels['<KEY>']`, `metadata.annotations['<KEY>']`."
+                            minLength: 1
+                            type: "string"
+                          valueTemplate:
+                            description: "ValueTemplate defines how the property value is expanded.\n* $1 is replaced with the matched key.\n* $2 is replaced with the matched value."
+                            type: "string"
+                        required:
+                          - "nodeFieldRef"
+                        type: "object"
+                      name:
+                        description: "Name of the property to set."
+                        minLength: 1
+                        type: "string"
+                      optional:
+                        description: "Optional values are only set if they have a non-empty value"
+                        type: "boolean"
+                      value:
+                        description: "Value to set the property to."
+                        type: "string"
+                      valueFrom:
+                        description: "ValueFrom sets the value from an existing resource."
+                        properties:
+                          nodeFieldRef:
+                            description: "Select a field of the node. Supports `metadata.name`, `metadata.labels['<KEY>']`, `metadata.annotations['<KEY>']`."
+                            minLength: 1
+                            type: "string"
+                        required:
+                          - "nodeFieldRef"
+                        type: "object"
+                    required:
+                      - "name"
+                    type: "object"
+                  type: "array"
+                  x-kubernetes-list-map-keys:
+                    - "name"
+                  x-kubernetes-list-type: "map"
+                resourceNameSuffixSeparator:
+                  description: "ResourceNameSuffixSeparator is inserted between the base resource name and the Satellite name.\n\nDefaults to \".\"."
+                  enum:
+                    - "."
+                    - "-"
+                  type: "string"
+                storagePools:
+                  description: "StoragePools is a list of storage pools to configure on the node."
+                  items:
+                    properties:
+                      filePool:
+                        description: "Configures a file system based storage pool, allocating a regular file per volume."
+                        properties:
+                          directory:
+                            description: "Directory is the path to the host directory used to store volume data."
+                            type: "string"
+                        type: "object"
+                      fileThinPool:
+                        description: "Configures a file system based storage pool, allocating a sparse file per volume."
+                        properties:
+                          directory:
+                            description: "Directory is the path to the host directory used to store volume data."
+                            type: "string"
+                        type: "object"
+                      lvmPool:
+                        description: "Configures a LVM Volume Group as storage pool."
+                        properties:
+                          externalLocking:
+                            description: "ExternalLocking skips LINSTOR's internal locking for the shared VG, relying on an external\nlock manager such as lvmlockd on the hosts instead."
+                            type: "boolean"
+                          physicalVolumeCreateArguments:
+                            description: "PhysicalVolumeCreateArguments are arguments to pass to \"pvcreate\".\nThis has no effect on an existing VG, it only applies when the VG initially gets created."
+                            items:
+                              type: "string"
+                            type: "array"
+                          sharedSpace:
+                            description: "SharedSpace marks the VG as shared between multiple nodes, identified by the given name.\nAll storage pools backed by the same physical storage must use the same shared space name.\nA shared VG must be set up manually on the hosts, it cannot be created from source devices."
+                            type: "string"
+                          volumeGroup:
+                            description: "VolumeGroup is the name of the Volume Group (VG) to use."
+                            type: "string"
+                          volumeGroupCreateArguments:
+                            description: "VolumeGroupCreateArguments are arguments to pass to \"vgcreate\".\nThis has no effect on an existing VG, it only applies when the VG initially gets created."
+                            items:
+                              type: "string"
+                            type: "array"
+                        type: "object"
+                      lvmThinPool:
+                        description: "Configures a LVM Thin Pool as storage pool."
+                        properties:
+                          logicalVolumeCreateArguments:
+                            description: "LogicalVolumeCreateArguments are arguments to pass to \"lvcreate\".\nThis has no effect on an existing thinpool, it only applies when the thinpool initially gets created."
+                            items:
+                              type: "string"
+                            type: "array"
+                          physicalVolumeCreateArguments:
+                            description: "PhysicalVolumeCreateArguments are arguments to pass to \"pvcreate\".\nThis has no effect on an existing VG, it only applies when the VG initially gets created."
+                            items:
+                              type: "string"
+                            type: "array"
+                          thinPool:
+                            description: "ThinPool is the name of the thinpool LV (without VG prefix)."
+                            type: "string"
+                          volumeGroup:
+                            type: "string"
+                          volumeGroupCreateArguments:
+                            description: "VolumeGroupCreateArguments are arguments to pass to \"vgcreate\".\nThis has no effect on an existing VG, it only applies when the VG initially gets created."
+                            items:
+                              type: "string"
+                            type: "array"
+                        type: "object"
+                      name:
+                        description: "Name of the storage pool in linstor."
+                        minLength: 3
+                        type: "string"
+                      properties:
+                        description: "Properties to set on the storage pool."
+                        items:
+                          properties:
+                            expandFrom:
+                              description: "ExpandFrom can reference multiple resource fields at once.\nIt either sets the property to an aggregate value based on matched resource fields, or expands to multiple\nproperties."
+                              properties:
+                                delimiter:
+                                  description: "Delimiter used to join multiple key and value pairs together."
+                                  type: "string"
+                                nameTemplate:
+                                  description: "NameTemplate defines how the property key is expanded.\nIf set, the template is appended to the defined property name, creating multiple properties instead of one\naggregate.\n* $1 is replaced with the matched key.\n* $2 is replaced with the matched value."
+                                  type: "string"
+                                nodeFieldRef:
+                                  description: "Select a field of the node. Supports `metadata.name`, `metadata.labels['<KEY>']`, `metadata.annotations['<KEY>']`."
+                                  minLength: 1
+                                  type: "string"
+                                valueTemplate:
+                                  description: "ValueTemplate defines how the property value is expanded.\n* $1 is replaced with the matched key.\n* $2 is replaced with the matched value."
+                                  type: "string"
+                              required:
+                                - "nodeFieldRef"
+                              type: "object"
+                            name:
+                              description: "Name of the property to set."
+                              minLength: 1
+                              type: "string"
+                            optional:
+                              description: "Optional values are only set if they have a non-empty value"
+                              type: "boolean"
+                            value:
+                              description: "Value to set the property to."
+                              type: "string"
+                            valueFrom:
+                              description: "ValueFrom sets the value from an existing resource."
+                              properties:
+                                nodeFieldRef:
+                                  description: "Select a field of the node. Supports `metadata.name`, `metadata.labels['<KEY>']`, `metadata.annotations['<KEY>']`."
+                                  minLength: 1
+                                  type: "string"
+                              required:
+                                - "nodeFieldRef"
+                              type: "object"
+                          required:
+                            - "name"
+                          type: "object"
+                        type: "array"
+                        x-kubernetes-list-map-keys:
+                          - "name"
+                        x-kubernetes-list-type: "map"
+                      source:
+                        properties:
+                          hostDevices:
+                            description: "HostDevices is a list of device paths used to configure the given pool."
+                            items:
+                              type: "string"
+                            minItems: 1
+                            type: "array"
+                        type: "object"
+                      zfsPool:
+                        description: "Configures a ZFS system based storage pool, allocating zvols from the given zpool."
+                        properties:
+                          zPool:
+                            description: "ZPool is the name of the ZFS zpool."
+                            type: "string"
+                          zpoolCreateArguments:
+                            description: "ZpoolCreateArguments are arguments to pass to \"zpool create\".\nThis has no effect on an existing zpool, it only applies when the zpool initially gets created.\n\nIf not set, \"-o failmode=continue\" is automatically added to ensure a failed zpool does not stop replication\nto and from other nodes in the cluster."
+                            items:
+                              type: "string"
+                            type: "array"
+                        type: "object"
+                      zfsThinPool:
+                        description: "Configures a ZFS system based storage pool, allocating sparse zvols from the given zpool."
+                        properties:
+                          zPool:
+                            description: "ZPool is the name of the ZFS zpool."
+                            type: "string"
+                          zpoolCreateArguments:
+                            description: "ZpoolCreateArguments are arguments to pass to \"zpool create\".\nThis has no effect on an existing zpool, it only applies when the zpool initially gets created.\n\nIf not set, \"-o failmode=continue\" is automatically added to ensure a failed zpool does not stop replication\nto and from other nodes in the cluster."
+                            items:
+                              type: "string"
+                            type: "array"
+                        type: "object"
+                    required:
+                      - "name"
+                    type: "object"
+                  type: "array"
+              type: "object"
+            status:
+              description: "LinstorSatelliteConfigurationStatus defines the observed state of LinstorSatelliteConfiguration"
+              properties:
+                appliedTo:
+                  description: "AppliedTo lists the LinstorSatellite resource this configuration was applied to"
+                  items:
+                    type: "string"
+                  type: "array"
+                conditions:
+                  description: "Current LINSTOR Satellite Config state"
+                  items:
+                    description: "Condition contains details for one aspect of the current state of this API Resource."
+                    properties:
+                      lastTransitionTime:
+                        description: "lastTransitionTime is the last time the condition transitioned from one status to another.\nThis should be when the underlying condition changed.  If that is not known, then using the time when the API field changed is acceptable."
+                        format: "date-time"
+                        type: "string"
+                      message:
+                        description: "message is a human readable message indicating details about the transition.\nThis may be an empty string."
+                        maxLength: 32768
+                        type: "string"
+                      observedGeneration:
+                        description: "observedGeneration represents the .metadata.generation that the condition was set based upon.\nFor instance, if .metadata.generation is currently 12, but the .status.conditions[x].observedGeneration is 9, the condition is out of date\nwith respect to the current state of the instance."
+                        format: "int64"
+                        minimum: 0
+                        type: "integer"
+                      reason:
+                        description: "reason contains a programmatic identifier indicating the reason for the condition's last transition.\nProducers of specific condition types may define expected values and meanings for this field,\nand whether the values are considered a guaranteed API.\nThe value should be a CamelCase string.\nThis field may not be empty."
+                        maxLength: 1024
+                        minLength: 1
+                        pattern: "^[A-Za-z]([A-Za-z0-9_,:]*[A-Za-z0-9_])?$"
+                        type: "string"
+                      status:
+                        description: "status of the condition, one of True, False, Unknown."
+                        enum:
+                          - "True"
+                          - "False"
+                          - "Unknown"
+                        type: "string"
+                      type:
+                        description: "type of condition in CamelCase or in foo.example.com/CamelCase."
+                        maxLength: 316
+                        pattern: "^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*/)?(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])$"
+                        type: "string"
+                    required:
+                      - "lastTransitionTime"
+                      - "message"
+                      - "reason"
+                      - "status"
+                      - "type"
+                    type: "object"
+                  type: "array"
+                  x-kubernetes-list-map-keys:
+                    - "type"
+                  x-kubernetes-list-type: "map"
+                matched:
+                  description: "Number of configured LinstorSatellite resource."
+                  format: "int64"
+                  type: "integer"
+              type: "object"
+          type: "object"
+      served: true
+      storage: true
+      subresources:
+        status: {}
+---
+apiVersion: "apiextensions.k8s.io/v1"
+kind: "CustomResourceDefinition"
+metadata:
+  annotations:
+    controller-gen.kubebuilder.io/version: "v0.18.0"
+    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
+  name: "linstorsatellites.piraeus.io"
+spec:
+  group: "piraeus.io"
+  names:
+    kind: "LinstorSatellite"
+    listKind: "LinstorSatelliteList"
+    plural: "linstorsatellites"
+    singular: "linstorsatellite"
+  scope: "Cluster"
+  versions:
+    - additionalPrinterColumns:
+        - description: "If the LINSTOR Satellite is connected"
+          jsonPath: ".status.conditions[?(@.type=='Available')].status"
+          name: "Connected"
+          type: "string"
+        - description: "If the LINSTOR Satellite is fully configured"
+          jsonPath: ".status.conditions[?(@.type=='Configured')].status"
+          name: "Configured"
+          type: "string"
+        - description: "The Satellite Configurations applied to this Satellite"
+          jsonPath: ".metadata.annotations.piraeus\\.io/applied-configurations"
+          name: "Applied Configurations"
+          priority: 10
+          type: "string"
+        - description: "The deletion policy of the Satellite"
+          jsonPath: ".spec.deletionPolicy"
+          name: "Deletion Policy"
+          type: "string"
+        - description: "The used capacity on the node"
+          jsonPath: ".status.capacity"
+          name: "Used Capacity"
+          type: "string"
+        - description: "The number of volumes on the node"
+          jsonPath: ".status.numberOfVolumes"
+          name: "Volumes"
+          type: "integer"
+        - description: "The number of snapshots on the node"
+          jsonPath: ".status.numberOfSnapshots"
+          name: "Snapshots"
+          priority: 10
+          type: "integer"
+        - description: "The storage providers supported by the node"
+          jsonPath: ".status.storageProviders"
+          name: "Storage Providers"
+          priority: 10
+          type: "string"
+        - description: "The device layers supported by the node"
+          jsonPath: ".status.deviceLayers"
+          name: "Device Layers"
+          priority: 10
+          type: "string"
+        - jsonPath: ".metadata.creationTimestamp"
+          name: "Age"
+          type: "date"
+      name: "v1"
+      schema:
+        openAPIV3Schema:
+          description: "LinstorSatellite is the Schema for the linstorsatellites API"
+          properties:
+            apiVersion:
+              description: "APIVersion defines the versioned schema of this representation of an object.\nServers should convert recognized schemas to the latest internal value, and\nmay reject unrecognized values.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources"
+              type: "string"
+            kind:
+              description: "Kind is a string value representing the REST resource this object represents.\nServers may infer this from the endpoint the client submits requests to.\nCannot be updated.\nIn CamelCase.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds"
+              type: "string"
+            metadata:
+              type: "object"
+            spec:
+              description: "LinstorSatelliteSpec defines the desired state of LinstorSatellite"
+              properties:
+                clusterRef:
+                  description: "ClusterRef references the LinstorCluster used to create this LinstorSatellite."
+                  properties:
+                    caReference:
+                      description: "CAReference configures the CA certificate to use when validating TLS certificates.\nIf not set, the TLS secret is expected to contain a \"ca.crt\" containing the CA certificate."
+                      properties:
+                        key:
+                          default: "ca.crt"
+                          description: "Key to select in the resource.\nDefaults to ca.crt if not specified."
+                          type: "string"
+                        kind:
+                          default: "Secret"
+                          description: "Kind of the resource containing the CA Certificate, either a ConfigMap or Secret."
+                          enum:
+                            - "ConfigMap"
+                            - "Secret"
+                          type: "string"
+                        name:
+                          description: "Name of the resource containing the CA Certificate."
+                          type: "string"
+                        optional:
+                          description: "Optional specifies whether the resource and its key must exist."
+                          type: "boolean"
+                      required:
+                        - "name"
+                      type: "object"
+                    clientSecretName:
+                      description: "ClientSecretName references the secret used by the operator to validate the https endpoint."
+                      type: "string"
+                    externalController:
+                      description: "ExternalController references an external controller.\nWhen set, the Operator uses the external cluster to register satellites."
+                      properties:
+                        url:
+                          description: "URL of the external controller."
+                          minLength: 3
+                          type: "string"
+                      required:
+                        - "url"
+                      type: "object"
+                    name:
+                      description: "Name of the LinstorCluster resource controlling this satellite."
+                      type: "string"
+                  type: "object"
+                deletionPolicy:
+                  default: "Retain"
+                  description: "DeletionPolicy configures the way LinstorSatellite resources are deleted.\n\nA LinstorSatellite may be deleted because:\n* It no longer matches the affinity and node selector of the LinstorCluster resource.\n* The node it references has been removed from Kubernetes.\n* It was manually deleted outside the Operator.\n\nA LinstorSatellite may store the last copy of a volume, in which case it is not desirable to unconditionally remove\nthe satellite from the cluster. For this reason, the following deletion policies exist:\n\n* DeletionPolicyEvacuate will start evacuation of the LINSTOR Satellite and wait until it completes before removing the LinstorSatellite object, comparable to the \"linstor node evacuate\" command.\n* DeletionPolicyRetain will retain the LINSTOR Satellite, keeping it registered in LINSTOR, but removing associated Kubernetes resources.\n* DeletionPolicyDelete will remove the LINSTOR Satellite from the LINSTOR Cluster without prior eviction, comparable to the \"linstor node lost\" command."
+                  enum:
+                    - "Evacuate"
+                    - "Retain"
+                    - "Delete"
+                  type: "string"
+                evacuationStrategy:
+                  description: "EvacuationStrategy configures the evacuation of volumes from a Satellite when DeletionPolicy \"Evacuate\" is used."
+                  properties:
+                    attachedVolumeReattachTimeout:
+                      default: "5m"
+                      description: "AttachedVolumeReattachTimeout configures how long evacuation waits for attached volumes to reattach on\ndifferent nodes. Setting this to 0 disable this evacuation step."
+                      type: "string"
+                    unattachedVolumeAttachTimeout:
+                      default: "5m"
+                      description: "UnattachedVolumeAttachTimeout configures how long evacuation waits for unattached volumes to attach on\ndifferent nodes. Setting this to 0 disable this evacuation step."
+                      type: "string"
+                  type: "object"
+                internalTLS:
+                  description: "InternalTLS configures secure communication for the LINSTOR Satellite.\n\nIf set, the control traffic between LINSTOR Controller and Satellite will be encrypted using mTLS.\nThe Controller will use the client key from `LinstorCluster.spec.internalTLS` when connecting."
+                  nullable: true
+                  properties:
+                    caReference:
+                      description: "CAReference configures the CA certificate to use when validating TLS certificates.\nIf not set, the TLS secret is expected to contain a \"ca.crt\" containing the CA certificate."
+                      properties:
+                        key:
+                          default: "ca.crt"
+                          description: "Key to select in the resource.\nDefaults to ca.crt if not specified."
+                          type: "string"
+                        kind:
+                          default: "Secret"
+                          description: "Kind of the resource containing the CA Certificate, either a ConfigMap or Secret."
+                          enum:
+                            - "ConfigMap"
+                            - "Secret"
+                          type: "string"
+                        name:
+                          description: "Name of the resource containing the CA Certificate."
+                          type: "string"
+                        optional:
+                          description: "Optional specifies whether the resource and its key must exist."
+                          type: "boolean"
+                      required:
+                        - "name"
+                      type: "object"
+                    certManager:
+                      description: "CertManager references a cert-manager Issuer or ClusterIssuer.\nIf set, a Certificate resource will be created, provisioning the secret references in SecretName using the\nissuer configured here."
+                      properties:
+                        group:
+                          description: "Group of the issuer being referred to.\nDefaults to 'cert-manager.io'."
+                          type: "string"
+                        kind:
+                          description: "Kind of the issuer being referred to.\nDefaults to 'Issuer'."
+                          type: "string"
+                        name:
+                          description: "Name of the issuer being referred to."
+                          type: "string"
+                      required:
+                        - "name"
+                      type: "object"
+                    secretName:
+                      description: "SecretName references a secret holding the TLS key and certificates."
+                      type: "string"
+                    tlsHandshakeDaemon:
+                      description: "TLSHandshakeDaemon enables tlshd for establishing TLS sessions for use by DRBD.\n\nIf enabled, adds a new sidecar to the LINSTOR Satellite that runs the tlshd handshake daemon.\nThe daemon uses the TLS certificate and key to establish secure connections on behalf of DRBD."
+                      type: "boolean"
+                  type: "object"
+                ipFamilies:
+                  description: "IPFamilies configures the IP Family (IPv4 or IPv6) to use to connect to the LINSTOR Satellite.\n\nIf set, the control traffic between LINSTOR Controller and Satellite will use only the given IP Family.\nIf not set, the Operator will configure all families found in the Satellites Pods' Status."
+                  items:
+                    description: "IPFamily represents the IP Family (IPv4 or IPv6)."
+                    enum:
+                      - "IPv4"
+                      - "IPv6"
+                    type: "string"
+                  type: "array"
+                patches:
+                  description: "Patches is a list of kustomize patches to apply.\n\nSee https://kubectl.docs.kubernetes.io/references/kustomize/kustomization/patches/ for how to create patches."
+                  items:
+                    description: "Patch represent either a Strategic Merge Patch or a JSON patch and its targets."
+                    properties:
+                      options:
+                        description: "Options is a list of options for the patch"
+                        properties:
+                          allowKindChange:
+                            description: "AllowKindChange allows kind changes to the resource."
+                            type: "boolean"
+                          allowNameChange:
+                            description: "AllowNameChange allows name changes to the resource."
+                            type: "boolean"
+                        type: "object"
+                      patch:
+                        description: "Patch is the content of a patch."
+                        minLength: 1
+                        type: "string"
+                      target:
+                        description: "Target points to the resources that the patch is applied to"
+                        properties:
+                          annotationSelector:
+                            description: "AnnotationSelector is a string that follows the label selection expression\nhttps://kubernetes.io/docs/concepts/overview/working-with-objects/labels/#api\nIt matches against the resource annotations."
+                            type: "string"
+                          group:
+                            type: "string"
+                          kind:
+                            type: "string"
+                          labelSelector:
+                            description: "LabelSelector is a string that follows the label selection expression\nhttps://kubernetes.io/docs/concepts/overview/working-with-objects/labels/#api\nIt matches against the resource labels."
+                            type: "string"
+                          name:
+                            description: "Name of the resource."
+                            type: "string"
+                          namespace:
+                            description: "Namespace the resource belongs to, if it can belong to a namespace."
+                            type: "string"
+                          version:
+                            type: "string"
+                        type: "object"
+                    required:
+                      - "patch"
+                    type: "object"
+                  type: "array"
+                properties:
+                  description: "Properties is a list of properties to set on the node."
+                  items:
+                    properties:
+                      expandFrom:
+                        description: "ExpandFrom can reference multiple resource fields at once.\nIt either sets the property to an aggregate value based on matched resource fields, or expands to multiple\nproperties."
+                        properties:
+                          delimiter:
+                            description: "Delimiter used to join multiple key and value pairs together."
+                            type: "string"
+                          nameTemplate:
+                            description: "NameTemplate defines how the property key is expanded.\nIf set, the template is appended to the defined property name, creating multiple properties instead of one\naggregate.\n* $1 is replaced with the matched key.\n* $2 is replaced with the matched value."
+                            type: "string"
+                          nodeFieldRef:
+                            description: "Select a field of the node. Supports `metadata.name`, `metadata.labels['<KEY>']`, `metadata.annotations['<KEY>']`."
+                            minLength: 1
+                            type: "string"
+                          valueTemplate:
+                            description: "ValueTemplate defines how the property value is expanded.\n* $1 is replaced with the matched key.\n* $2 is replaced with the matched value."
+                            type: "string"
+                        required:
+                          - "nodeFieldRef"
+                        type: "object"
+                      name:
+                        description: "Name of the property to set."
+                        minLength: 1
+                        type: "string"
+                      optional:
+                        description: "Optional values are only set if they have a non-empty value"
+                        type: "boolean"
+                      value:
+                        description: "Value to set the property to."
+                        type: "string"
+                      valueFrom:
+                        description: "ValueFrom sets the value from an existing resource."
+                        properties:
+                          nodeFieldRef:
+                            description: "Select a field of the node. Supports `metadata.name`, `metadata.labels['<KEY>']`, `metadata.annotations['<KEY>']`."
+                            minLength: 1
+                            type: "string"
+                        required:
+                          - "nodeFieldRef"
+                        type: "object"
+                    required:
+                      - "name"
+                    type: "object"
+                  type: "array"
+                  x-kubernetes-list-map-keys:
+                    - "name"
+                  x-kubernetes-list-type: "map"
+                repository:
+                  description: "Repository used to pull workload images."
+                  type: "string"
+                resourceNameSuffixSeparator:
+                  description: "ResourceNameSuffixSeparator is inserted between the base resource name and the Satellite name.\n\nDefaults to \".\"."
+                  enum:
+                    - "."
+                    - "-"
+                  type: "string"
+                storagePools:
+                  description: "StoragePools is a list of storage pools to configure on the node."
+                  items:
+                    properties:
+                      filePool:
+                        description: "Configures a file system based storage pool, allocating a regular file per volume."
+                        properties:
+                          directory:
+                            description: "Directory is the path to the host directory used to store volume data."
+                            type: "string"
+                        type: "object"
+                      fileThinPool:
+                        description: "Configures a file system based storage pool, allocating a sparse file per volume."
+                        properties:
+                          directory:
+                            description: "Directory is the path to the host directory used to store volume data."
+                            type: "string"
+                        type: "object"
+                      lvmPool:
+                        description: "Configures a LVM Volume Group as storage pool."
+                        properties:
+                          externalLocking:
+                            description: "ExternalLocking skips LINSTOR's internal locking for the shared VG, relying on an external\nlock manager such as lvmlockd on the hosts instead."
+                            type: "boolean"
+                          physicalVolumeCreateArguments:
+                            description: "PhysicalVolumeCreateArguments are arguments to pass to \"pvcreate\".\nThis has no effect on an existing VG, it only applies when the VG initially gets created."
+                            items:
+                              type: "string"
+                            type: "array"
+                          sharedSpace:
+                            description: "SharedSpace marks the VG as shared between multiple nodes, identified by the given name.\nAll storage pools backed by the same physical storage must use the same shared space name.\nA shared VG must be set up manually on the hosts, it cannot be created from source devices."
+                            type: "string"
+                          volumeGroup:
+                            description: "VolumeGroup is the name of the Volume Group (VG) to use."
+                            type: "string"
+                          volumeGroupCreateArguments:
+                            description: "VolumeGroupCreateArguments are arguments to pass to \"vgcreate\".\nThis has no effect on an existing VG, it only applies when the VG initially gets created."
+                            items:
+                              type: "string"
+                            type: "array"
+                        type: "object"
+                      lvmThinPool:
+                        description: "Configures a LVM Thin Pool as storage pool."
+                        properties:
+                          logicalVolumeCreateArguments:
+                            description: "LogicalVolumeCreateArguments are arguments to pass to \"lvcreate\".\nThis has no effect on an existing thinpool, it only applies when the thinpool initially gets created."
+                            items:
+                              type: "string"
+                            type: "array"
+                          physicalVolumeCreateArguments:
+                            description: "PhysicalVolumeCreateArguments are arguments to pass to \"pvcreate\".\nThis has no effect on an existing VG, it only applies when the VG initially gets created."
+                            items:
+                              type: "string"
+                            type: "array"
+                          thinPool:
+                            description: "ThinPool is the name of the thinpool LV (without VG prefix)."
+                            type: "string"
+                          volumeGroup:
+                            type: "string"
+                          volumeGroupCreateArguments:
+                            description: "VolumeGroupCreateArguments are arguments to pass to \"vgcreate\".\nThis has no effect on an existing VG, it only applies when the VG initially gets created."
+                            items:
+                              type: "string"
+                            type: "array"
+                        type: "object"
+                      name:
+                        description: "Name of the storage pool in linstor."
+                        minLength: 3
+                        type: "string"
+                      properties:
+                        description: "Properties to set on the storage pool."
+                        items:
+                          properties:
+                            expandFrom:
+                              description: "ExpandFrom can reference multiple resource fields at once.\nIt either sets the property to an aggregate value based on matched resource fields, or expands to multiple\nproperties."
+                              properties:
+                                delimiter:
+                                  description: "Delimiter used to join multiple key and value pairs together."
+                                  type: "string"
+                                nameTemplate:
+                                  description: "NameTemplate defines how the property key is expanded.\nIf set, the template is appended to the defined property name, creating multiple properties instead of one\naggregate.\n* $1 is replaced with the matched key.\n* $2 is replaced with the matched value."
+                                  type: "string"
+                                nodeFieldRef:
+                                  description: "Select a field of the node. Supports `metadata.name`, `metadata.labels['<KEY>']`, `metadata.annotations['<KEY>']`."
+                                  minLength: 1
+                                  type: "string"
+                                valueTemplate:
+                                  description: "ValueTemplate defines how the property value is expanded.\n* $1 is replaced with the matched key.\n* $2 is replaced with the matched value."
+                                  type: "string"
+                              required:
+                                - "nodeFieldRef"
+                              type: "object"
+                            name:
+                              description: "Name of the property to set."
+                              minLength: 1
+                              type: "string"
+                            optional:
+                              description: "Optional values are only set if they have a non-empty value"
+                              type: "boolean"
+                            value:
+                              description: "Value to set the property to."
+                              type: "string"
+                            valueFrom:
+                              description: "ValueFrom sets the value from an existing resource."
+                              properties:
+                                nodeFieldRef:
+                                  description: "Select a field of the node. Supports `metadata.name`, `metadata.labels['<KEY>']`, `metadata.annotations['<KEY>']`."
+                                  minLength: 1
+                                  type: "string"
+                              required:
+                                - "nodeFieldRef"
+                              type: "object"
+                          required:
+                            - "name"
+                          type: "object"
+                        type: "array"
+                        x-kubernetes-list-map-keys:
+                          - "name"
+                        x-kubernetes-list-type: "map"
+                      source:
+                        properties:
+                          hostDevices:
+                            description: "HostDevices is a list of device paths used to configure the given pool."
+                            items:
+                              type: "string"
+                            minItems: 1
+                            type: "array"
+                        type: "object"
+                      zfsPool:
+                        description: "Configures a ZFS system based storage pool, allocating zvols from the given zpool."
+                        properties:
+                          zPool:
+                            description: "ZPool is the name of the ZFS zpool."
+                            type: "string"
+                          zpoolCreateArguments:
+                            description: "ZpoolCreateArguments are arguments to pass to \"zpool create\".\nThis has no effect on an existing zpool, it only applies when the zpool initially gets created.\n\nIf not set, \"-o failmode=continue\" is automatically added to ensure a failed zpool does not stop replication\nto and from other nodes in the cluster."
+                            items:
+                              type: "string"
+                            type: "array"
+                        type: "object"
+                      zfsThinPool:
+                        description: "Configures a ZFS system based storage pool, allocating sparse zvols from the given zpool."
+                        properties:
+                          zPool:
+                            description: "ZPool is the name of the ZFS zpool."
+                            type: "string"
+                          zpoolCreateArguments:
+                            description: "ZpoolCreateArguments are arguments to pass to \"zpool create\".\nThis has no effect on an existing zpool, it only applies when the zpool initially gets created.\n\nIf not set, \"-o failmode=continue\" is automatically added to ensure a failed zpool does not stop replication\nto and from other nodes in the cluster."
+                            items:
+                              type: "string"
+                            type: "array"
+                        type: "object"
+                    required:
+                      - "name"
+                    type: "object"
+                  type: "array"
+              required:
+                - "clusterRef"
+              type: "object"
+            status:
+              description: "LinstorSatelliteStatus defines the observed state of LinstorSatellite"
+              properties:
+                availableCapacityBytes:
+                  description: "The number of bytes in total in all storage pools on this Satellite."
+                  format: "int64"
+                  type: "integer"
+                capacity:
+                  description: "Capacity mirrors the information from TotalCapacityBytes and FreeCapacityBytes in a human-readable string."
+                  type: "string"
+                conditions:
+                  description: "Current LINSTOR Satellite state"
+                  items:
+                    description: "Condition contains details for one aspect of the current state of this API Resource."
+                    properties:
+                      lastTransitionTime:
+                        description: "lastTransitionTime is the last time the condition transitioned from one status to another.\nThis should be when the underlying condition changed.  If that is not known, then using the time when the API field changed is acceptable."
+                        format: "date-time"
+                        type: "string"
+                      message:
+                        description: "message is a human readable message indicating details about the transition.\nThis may be an empty string."
+                        maxLength: 32768
+                        type: "string"
+                      observedGeneration:
+                        description: "observedGeneration represents the .metadata.generation that the condition was set based upon.\nFor instance, if .metadata.generation is currently 12, but the .status.conditions[x].observedGeneration is 9, the condition is out of date\nwith respect to the current state of the instance."
+                        format: "int64"
+                        minimum: 0
+                        type: "integer"
+                      reason:
+                        description: "reason contains a programmatic identifier indicating the reason for the condition's last transition.\nProducers of specific condition types may define expected values and meanings for this field,\nand whether the values are considered a guaranteed API.\nThe value should be a CamelCase string.\nThis field may not be empty."
+                        maxLength: 1024
+                        minLength: 1
+                        pattern: "^[A-Za-z]([A-Za-z0-9_,:]*[A-Za-z0-9_])?$"
+                        type: "string"
+                      status:
+                        description: "status of the condition, one of True, False, Unknown."
+                        enum:
+                          - "True"
+                          - "False"
+                          - "Unknown"
+                        type: "string"
+                      type:
+                        description: "type of condition in CamelCase or in foo.example.com/CamelCase."
+                        maxLength: 316
+                        pattern: "^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*/)?(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])$"
+                        type: "string"
+                    required:
+                      - "lastTransitionTime"
+                      - "message"
+                      - "reason"
+                      - "status"
+                      - "type"
+                    type: "object"
+                  type: "array"
+                  x-kubernetes-list-map-keys:
+                    - "type"
+                  x-kubernetes-list-type: "map"
+                deviceLayers:
+                  description: "DeviceLayers lists the device layers (LUKS, CACHE, etc...) this Satellite supports."
+                  items:
+                    type: "string"
+                  type: "array"
+                freeCapacityBytes:
+                  description: "The number of bytes free in all storage pools on this Satellite."
+                  format: "int64"
+                  type: "integer"
+                numberOfSnapshots:
+                  description: "The number of snapshots on this Satellite."
+                  format: "int32"
+                  type: "integer"
+                numberOfVolumes:
+                  description: "The number of volumes on this Satellite."
+                  format: "int32"
+                  type: "integer"
+                storageProviders:
+                  description: "StorageProviders lists the storage providers (LVM, ZFS, etc...) this Satellite supports."
+                  items:
+                    type: "string"
+                  type: "array"
+              type: "object"
+          type: "object"
+      served: true
+      storage: true
+      subresources:
+        status: {}
+---
+apiVersion: "apps/v1"
+kind: "Deployment"
+metadata:
+  name: "piraeus-datastore-controller-manager"
+  namespace: "piraeus-datastore"
+  labels:
+    helm.sh/chart: "piraeus-2.12.1"
+    app.kubernetes.io/component: "piraeus-operator"
+    app.kubernetes.io/name: "piraeus-datastore"
+    app.kubernetes.io/instance: "piraeus-datastore"
+    app.kubernetes.io/version: "v2.12.1"
+    app.kubernetes.io/managed-by: "Helm"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/component: "piraeus-operator"
+      app.kubernetes.io/name: "piraeus-datastore"
+      app.kubernetes.io/instance: "piraeus-datastore"
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/component: "piraeus-operator"
+        app.kubernetes.io/name: "piraeus-datastore"
+        app.kubernetes.io/instance: "piraeus-datastore"
+      annotations:
+        kubectl.kubernetes.io/default-container: "manager"
+    spec:
+      containers:
+        - args:
+            - "--health-probe-bind-address=:8081"
+            - "--metrics-bind-address=0"
+            - "--cluster-api-kubeconfig=<none>"
+            - "--leader-elect=true"
+          command:
+            - "/manager"
+          env:
+            - name: "NAMESPACE"
+              valueFrom:
+                fieldRef:
+                  fieldPath: "metadata.namespace"
+            - name: "IMAGE_CONFIG_MAP_NAME"
+              value: "piraeus-datastore-image-config"
+          image: "quay.io/piraeusdatastore/piraeus-operator:v2.12.1"
+          imagePullPolicy: "IfNotPresent"
+          livenessProbe:
+            httpGet:
+              path: "/healthz"
+              port: 8081
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          name: "manager"
+          ports:
+            - containerPort: 9443
+              name: "webhook-server"
+              protocol: "TCP"
+          readinessProbe:
+            httpGet:
+              path: "/readyz"
+              port: 8081
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources: {}
+          securityContext:
+            capabilities:
+              drop:
+                - "ALL"
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 1000
+          volumeMounts:
+            - mountPath: "/tmp/k8s-webhook-server/serving-certs"
+              name: "cert"
+              readOnly: true
+      securityContext:
+        runAsNonRoot: true
+      serviceAccountName: "piraeus-datastore"
+      terminationGracePeriodSeconds: 10
+      priorityClassName: "system-cluster-critical"
+      nodeSelector: {}
+      tolerations:
+        - effect: "NoSchedule"
+          key: "drbd.linbit.com/lost-quorum"
+        - effect: "NoSchedule"
+          key: "drbd.linbit.com/force-io-error"
+      affinity: {}
+      volumes:
+        - name: "cert"
+          secret:
+            defaultMode: 420
+            secretName: "piraeus-datastore-tls"
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  name: "piraeus-datastore-controller-manager-metrics-service"
+  namespace: "piraeus-datastore"
+  labels:
+    helm.sh/chart: "piraeus-2.12.1"
+    app.kubernetes.io/component: "piraeus-operator"
+    app.kubernetes.io/name: "piraeus-datastore"
+    app.kubernetes.io/instance: "piraeus-datastore"
+    app.kubernetes.io/version: "v2.12.1"
+    app.kubernetes.io/managed-by: "Helm"
+spec:
+  type: "ClusterIP"
+  selector:
+    app.kubernetes.io/component: "piraeus-operator"
+    app.kubernetes.io/name: "piraeus-datastore"
+    app.kubernetes.io/instance: "piraeus-datastore"
+  ports:
+    - name: "metrics"
+      port: 443
+      targetPort: 8443
+---
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRole"
+metadata:
+  name: "piraeus-datastore-controller-manager"
+  labels:
+    helm.sh/chart: "piraeus-2.12.1"
+    app.kubernetes.io/component: "piraeus-operator"
+    app.kubernetes.io/name: "piraeus-datastore"
+    app.kubernetes.io/instance: "piraeus-datastore"
+    app.kubernetes.io/version: "v2.12.1"
+    app.kubernetes.io/managed-by: "Helm"
+rules:
+  - apiGroups:
+      - ""
+    resources:
+      - "configmaps"
+      - "events"
+      - "persistentvolumes"
+      - "pods"
+      - "serviceaccounts"
+      - "services"
+    verbs:
+      - "create"
+      - "delete"
+      - "get"
+      - "list"
+      - "patch"
+      - "update"
+      - "watch"
+  - apiGroups:
+      - ""
+    resources:
+      - "nodes"
+    verbs:
+      - "get"
+      - "list"
+      - "patch"
+      - "update"
+      - "watch"
+  - apiGroups:
+      - ""
+    resources:
+      - "persistentvolumeclaims"
+    verbs:
+      - "delete"
+      - "get"
+      - "list"
+      - "patch"
+      - "update"
+      - "watch"
+  - apiGroups:
+      - ""
+    resources:
+      - "persistentvolumeclaims/status"
+    verbs:
+      - "patch"
+  - apiGroups:
+      - ""
+    resources:
+      - "pods/eviction"
+    verbs:
+      - "create"
+  - apiGroups:
+      - ""
+    resources:
+      - "pods/exec"
+    verbs:
+      - "create"
+      - "get"
+  - apiGroups:
+      - "apiextensions.k8s.io"
+    resources:
+      - "customresourcedefinitions"
+    verbs:
+      - "create"
+      - "delete"
+      - "get"
+      - "list"
+      - "patch"
+      - "update"
+      - "watch"
+  - apiGroups:
+      - "apiextensions.k8s.io"
+    resources:
+      - "customresourcedefinitions/status"
+    verbs:
+      - "patch"
+  - apiGroups:
+      - "apps"
+    resources:
+      - "daemonsets"
+      - "deployments"
+    verbs:
+      - "create"
+      - "delete"
+      - "get"
+      - "list"
+      - "patch"
+      - "update"
+      - "watch"
+  - apiGroups:
+      - "apps"
+    resources:
+      - "replicasets"
+    verbs:
+      - "get"
+  - apiGroups:
+      - "cert-manager.io"
+    resources:
+      - "certificates"
+    verbs:
+      - "create"
+      - "delete"
+      - "get"
+      - "list"
+      - "patch"
+      - "update"
+      - "watch"
+  - apiGroups:
+      - "cluster.x-k8s.io"
+    resources:
+      - "machines"
+    verbs:
+      - "get"
+      - "update"
+  - apiGroups:
+      - "discovery.k8s.io"
+    resources:
+      - "endpointslices"
+      - "endpointslices/restricted"
+    verbs:
+      - "create"
+      - "delete"
+  - apiGroups:
+      - "events.k8s.io"
+    resources:
+      - "events"
+    verbs:
+      - "create"
+      - "get"
+      - "list"
+      - "patch"
+      - "update"
+      - "watch"
+  - apiGroups:
+      - "groupsnapshot.storage.k8s.io"
+    resources:
+      - "volumegroupsnapshotclasses"
+      - "volumesnapshots"
+    verbs:
+      - "get"
+      - "list"
+      - "watch"
+  - apiGroups:
+      - "groupsnapshot.storage.k8s.io"
+    resources:
+      - "volumegroupsnapshotcontents"
+    verbs:
+      - "get"
+      - "list"
+      - "patch"
+      - "update"
+      - "watch"
+  - apiGroups:
+      - "groupsnapshot.storage.k8s.io"
+    resources:
+      - "volumegroupsnapshotcontents/status"
+    verbs:
+      - "patch"
+      - "update"
+  - apiGroups:
+      - "internal.linstor.linbit.com"
+    resources:
+      - "*"
+    verbs:
+      - "create"
+      - "delete"
+      - "deletecollection"
+      - "get"
+      - "list"
+      - "patch"
+      - "update"
+      - "watch"
+  - apiGroups:
+      - "piraeus.io"
+    resources:
+      - "linstorclusters"
+      - "linstornodeconnections"
+      - "linstorsatellites"
+    verbs:
+      - "create"
+      - "delete"
+      - "get"
+      - "list"
+      - "patch"
+      - "update"
+      - "watch"
+  - apiGroups:
+      - "piraeus.io"
+    resources:
+      - "linstorclusters/finalizers"
+      - "linstornodeconnections/finalizers"
+      - "linstorsatellites/finalizers"
+    verbs:
+      - "update"
+  - apiGroups:
+      - "piraeus.io"
+    resources:
+      - "linstorclusters/status"
+      - "linstornodeconnections/status"
+      - "linstorsatelliteconfigurations/status"
+      - "linstorsatellites/status"
+    verbs:
+      - "get"
+      - "patch"
+      - "update"
+  - apiGroups:
+      - "piraeus.io"
+    resources:
+      - "linstorsatelliteconfigurations"
+    verbs:
+      - "get"
+      - "list"
+      - "watch"
+  - apiGroups:
+      - "rbac.authorization.k8s.io"
+    resources:
+      - "clusterrolebindings"
+      - "clusterroles"
+      - "rolebindings"
+      - "roles"
+    verbs:
+      - "create"
+      - "delete"
+      - "get"
+      - "list"
+      - "patch"
+      - "update"
+      - "watch"
+  - apiGroups:
+      - "security.openshift.io"
+    resourceNames:
+      - "privileged"
+    resources:
+      - "securitycontextconstraints"
+    verbs:
+      - "use"
+  - apiGroups:
+      - "snapshot.storage.k8s.io"
+    resources:
+      - "volumesnapshotclasses"
+    verbs:
+      - "get"
+      - "list"
+      - "watch"
+  - apiGroups:
+      - "snapshot.storage.k8s.io"
+    resources:
+      - "volumesnapshotcontents"
+    verbs:
+      - "get"
+      - "list"
+      - "patch"
+      - "update"
+      - "watch"
+  - apiGroups:
+      - "snapshot.storage.k8s.io"
+    resources:
+      - "volumesnapshotcontents/status"
+    verbs:
+      - "patch"
+      - "update"
+  - apiGroups:
+      - "snapshot.storage.k8s.io"
+    resources:
+      - "volumesnapshots"
+    verbs:
+      - "get"
+      - "list"
+      - "update"
+      - "watch"
+  - apiGroups:
+      - "storage.k8s.io"
+    resources:
+      - "csidrivers"
+      - "csistoragecapacities"
+    verbs:
+      - "create"
+      - "delete"
+      - "get"
+      - "list"
+      - "patch"
+      - "update"
+      - "watch"
+  - apiGroups:
+      - "storage.k8s.io"
+    resources:
+      - "csinodes"
+    verbs:
+      - "get"
+      - "list"
+      - "patch"
+      - "watch"
+  - apiGroups:
+      - "storage.k8s.io"
+    resources:
+      - "storageclasses"
+      - "volumeattributesclasses"
+    verbs:
+      - "get"
+      - "list"
+      - "watch"
+  - apiGroups:
+      - "storage.k8s.io"
+    resources:
+      - "volumeattachments"
+    verbs:
+      - "delete"
+      - "get"
+      - "list"
+      - "patch"
+      - "watch"
+  - apiGroups:
+      - "storage.k8s.io"
+    resources:
+      - "volumeattachments/status"
+    verbs:
+      - "patch"
+---
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "Role"
+metadata:
+  name: "piraeus-datastore-controller-manager"
+  namespace: "piraeus-datastore"
+  labels:
+    helm.sh/chart: "piraeus-2.12.1"
+    app.kubernetes.io/component: "piraeus-operator"
+    app.kubernetes.io/name: "piraeus-datastore"
+    app.kubernetes.io/instance: "piraeus-datastore"
+    app.kubernetes.io/version: "v2.12.1"
+    app.kubernetes.io/managed-by: "Helm"
+rules:
+  - apiGroups:
+      - ""
+    resources:
+      - "secrets"
+    verbs:
+      - "create"
+      - "delete"
+      - "get"
+      - "list"
+      - "patch"
+      - "update"
+      - "watch"
+---
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "Role"
+metadata:
+  name: "piraeus-datastore-leader-election"
+  namespace: "piraeus-datastore"
+  labels:
+    helm.sh/chart: "piraeus-2.12.1"
+    app.kubernetes.io/component: "piraeus-operator"
+    app.kubernetes.io/name: "piraeus-datastore"
+    app.kubernetes.io/instance: "piraeus-datastore"
+    app.kubernetes.io/version: "v2.12.1"
+    app.kubernetes.io/managed-by: "Helm"
+rules:
+  - apiGroups:
+      - ""
+    resources:
+      - "configmaps"
+    verbs:
+      - "get"
+      - "list"
+      - "watch"
+      - "create"
+      - "update"
+      - "patch"
+      - "delete"
+  - apiGroups:
+      - "coordination.k8s.io"
+    resources:
+      - "leases"
+    verbs:
+      - "get"
+      - "list"
+      - "watch"
+      - "create"
+      - "update"
+      - "patch"
+      - "delete"
+  - apiGroups:
+      - ""
+    resources:
+      - "events"
+    verbs:
+      - "create"
+      - "patch"
+---
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "RoleBinding"
+metadata:
+  name: "piraeus-datastore-leader-election"
+  namespace: "piraeus-datastore"
+  labels:
+    helm.sh/chart: "piraeus-2.12.1"
+    app.kubernetes.io/component: "piraeus-operator"
+    app.kubernetes.io/name: "piraeus-datastore"
+    app.kubernetes.io/instance: "piraeus-datastore"
+    app.kubernetes.io/version: "v2.12.1"
+    app.kubernetes.io/managed-by: "Helm"
+roleRef:
+  apiGroup: "rbac.authorization.k8s.io"
+  kind: "Role"
+  name: "piraeus-datastore-leader-election"
+subjects:
+  - kind: "ServiceAccount"
+    name: "piraeus-datastore"
+    namespace: "piraeus-datastore"
+---
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "RoleBinding"
+metadata:
+  name: "piraeus-datastore-controller-manager"
+  namespace: "piraeus-datastore"
+  labels:
+    helm.sh/chart: "piraeus-2.12.1"
+    app.kubernetes.io/component: "piraeus-operator"
+    app.kubernetes.io/name: "piraeus-datastore"
+    app.kubernetes.io/instance: "piraeus-datastore"
+    app.kubernetes.io/version: "v2.12.1"
+    app.kubernetes.io/managed-by: "Helm"
+roleRef:
+  apiGroup: "rbac.authorization.k8s.io"
+  kind: "Role"
+  name: "piraeus-datastore-controller-manager"
+subjects:
+  - kind: "ServiceAccount"
+    name: "piraeus-datastore"
+    namespace: "piraeus-datastore"
+---
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRoleBinding"
+metadata:
+  name: "piraeus-datastore-controller-manager"
+  labels:
+    helm.sh/chart: "piraeus-2.12.1"
+    app.kubernetes.io/component: "piraeus-operator"
+    app.kubernetes.io/name: "piraeus-datastore"
+    app.kubernetes.io/instance: "piraeus-datastore"
+    app.kubernetes.io/version: "v2.12.1"
+    app.kubernetes.io/managed-by: "Helm"
+roleRef:
+  apiGroup: "rbac.authorization.k8s.io"
+  kind: "ClusterRole"
+  name: "piraeus-datastore-controller-manager"
+subjects:
+  - kind: "ServiceAccount"
+    name: "piraeus-datastore"
+    namespace: "piraeus-datastore"
+---
+apiVersion: "v1"
+kind: "ServiceAccount"
+metadata:
+  name: "piraeus-datastore"
+  namespace: "piraeus-datastore"
+  labels:
+    helm.sh/chart: "piraeus-2.12.1"
+    app.kubernetes.io/component: "piraeus-operator"
+    app.kubernetes.io/name: "piraeus-datastore"
+    app.kubernetes.io/instance: "piraeus-datastore"
+    app.kubernetes.io/version: "v2.12.1"
+    app.kubernetes.io/managed-by: "Helm"
+---
+apiVersion: "cert-manager.io/v1"
+kind: "Certificate"
+metadata:
+  name: "piraeus-datastore"
+  namespace: "piraeus-datastore"
+  labels:
+    helm.sh/chart: "piraeus-2.12.1"
+    app.kubernetes.io/component: "piraeus-operator"
+    app.kubernetes.io/name: "piraeus-datastore"
+    app.kubernetes.io/instance: "piraeus-datastore"
+    app.kubernetes.io/version: "v2.12.1"
+    app.kubernetes.io/managed-by: "Helm"
+spec:
+  secretName: "piraeus-datastore-tls"
+  dnsNames:
+    - "piraeus-datastore-webhook-service.piraeus-datastore.svc"
+  issuerRef:
+    kind: "Issuer"
+    name: "piraeus-webhook-ca"
+  privateKey:
+    rotationPolicy: "Always"
+---
+apiVersion: "admissionregistration.k8s.io/v1"
+kind: "ValidatingWebhookConfiguration"
+metadata:
+  name: "piraeus-datastore-validating-webhook-configuration"
+  labels:
+    helm.sh/chart: "piraeus-2.12.1"
+    app.kubernetes.io/component: "piraeus-operator"
+    app.kubernetes.io/name: "piraeus-datastore"
+    app.kubernetes.io/instance: "piraeus-datastore"
+    app.kubernetes.io/version: "v2.12.1"
+    app.kubernetes.io/managed-by: "Helm"
+  annotations:
+    cert-manager.io/inject-ca-from: "piraeus-datastore/piraeus-datastore"
+webhooks:
+  - admissionReviewVersions:
+      - "v1"
+    clientConfig:
+      service:
+        name: "piraeus-datastore-webhook-service"
+        namespace: "piraeus-datastore"
+        path: "/validate-piraeus-io-v1-linstorcluster"
+    failurePolicy: "Fail"
+    timeoutSeconds: 2
+    name: "vlinstorcluster.kb.io"
+    rules:
+      - apiGroups:
+          - "piraeus.io"
+        apiVersions:
+          - "v1"
+        operations:
+          - "CREATE"
+          - "UPDATE"
+        resources:
+          - "linstorclusters"
+    sideEffects: "None"
+  - admissionReviewVersions:
+      - "v1"
+    clientConfig:
+      service:
+        name: "piraeus-datastore-webhook-service"
+        namespace: "piraeus-datastore"
+        path: "/validate-piraeus-io-v1-linstornodeconnection"
+    failurePolicy: "Fail"
+    timeoutSeconds: 2
+    name: "vlinstornodeconnection.kb.io"
+    rules:
+      - apiGroups:
+          - "piraeus.io"
+        apiVersions:
+          - "v1"
+        operations:
+          - "CREATE"
+          - "UPDATE"
+        resources:
+          - "linstornodeconnections"
+    sideEffects: "None"
+  - admissionReviewVersions:
+      - "v1"
+    clientConfig:
+      service:
+        name: "piraeus-datastore-webhook-service"
+        namespace: "piraeus-datastore"
+        path: "/validate-piraeus-io-v1-linstorsatellite"
+    failurePolicy: "Fail"
+    timeoutSeconds: 2
+    name: "vlinstorsatellite.kb.io"
+    rules:
+      - apiGroups:
+          - "piraeus.io"
+        apiVersions:
+          - "v1"
+        operations:
+          - "CREATE"
+          - "UPDATE"
+        resources:
+          - "linstorsatellites"
+    sideEffects: "None"
+  - admissionReviewVersions:
+      - "v1"
+    clientConfig:
+      service:
+        name: "piraeus-datastore-webhook-service"
+        namespace: "piraeus-datastore"
+        path: "/validate-piraeus-io-v1-linstorsatelliteconfiguration"
+    failurePolicy: "Fail"
+    timeoutSeconds: 2
+    name: "vlinstorsatelliteconfiguration.kb.io"
+    rules:
+      - apiGroups:
+          - "piraeus.io"
+        apiVersions:
+          - "v1"
+        operations:
+          - "CREATE"
+          - "UPDATE"
+        resources:
+          - "linstorsatelliteconfigurations"
+    sideEffects: "None"
+  - admissionReviewVersions:
+      - "v1"
+    clientConfig:
+      service:
+        name: "piraeus-datastore-webhook-service"
+        namespace: "piraeus-datastore"
+        path: "/validate-storage-k8s-io-v1-storageclass"
+    failurePolicy: "Fail"
+    timeoutSeconds: 2
+    name: "vstorageclass.kb.io"
+    rules:
+      - apiGroups:
+          - "storage.k8s.io"
+        apiVersions:
+          - "v1"
+        operations:
+          - "CREATE"
+          - "UPDATE"
+        resources:
+          - "storageclasses"
+    sideEffects: "None"
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  name: "piraeus-datastore-webhook-service"
+  namespace: "piraeus-datastore"
+  labels:
+    helm.sh/chart: "piraeus-2.12.1"
+    app.kubernetes.io/component: "piraeus-operator"
+    app.kubernetes.io/name: "piraeus-datastore"
+    app.kubernetes.io/instance: "piraeus-datastore"
+    app.kubernetes.io/version: "v2.12.1"
+    app.kubernetes.io/managed-by: "Helm"
+spec:
+  type: "ClusterIP"
+  selector:
+    app.kubernetes.io/component: "piraeus-operator"
+    app.kubernetes.io/name: "piraeus-datastore"
+    app.kubernetes.io/instance: "piraeus-datastore"
+  ports:
+    - name: "https"
+      port: 443
+      targetPort: 9443
+---
+apiVersion: "cert-manager.io/v1"
+kind: "Issuer"
+metadata:
+  name: "piraeus-bootstrap"
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
+  namespace: "piraeus-datastore"
+spec:
+  selfSigned: {}
+---
+apiVersion: "cert-manager.io/v1"
+kind: "Certificate"
+metadata:
+  name: "piraeus-webhook-ca"
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
+  namespace: "piraeus-datastore"
+spec:
+  commonName: "piraeus-webhook-ca"
+  secretName: "piraeus-webhook-ca"
+  duration: "87600h"
+  isCA: true
+  usages:
+    - "signing"
+    - "key encipherment"
+    - "cert sign"
+  issuerRef:
+    name: "piraeus-bootstrap"
+    kind: "Issuer"
+---
+apiVersion: "cert-manager.io/v1"
+kind: "Issuer"
+metadata:
+  name: "piraeus-webhook-ca"
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
+  namespace: "piraeus-datastore"
+spec:
+  ca:
+    secretName: "piraeus-webhook-ca"
+---
+apiVersion: "cert-manager.io/v1"
+kind: "Certificate"
+metadata:
+  name: "piraeus-api-ca"
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
+  namespace: "piraeus-datastore"
+spec:
+  commonName: "piraeus-api-ca"
+  secretName: "piraeus-api-ca"
+  duration: "87600h"
+  isCA: true
+  usages:
+    - "signing"
+    - "key encipherment"
+    - "cert sign"
+  issuerRef:
+    name: "piraeus-bootstrap"
+    kind: "Issuer"
+---
+apiVersion: "cert-manager.io/v1"
+kind: "Issuer"
+metadata:
+  name: "piraeus-api-ca"
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
+  namespace: "piraeus-datastore"
+spec:
+  ca:
+    secretName: "piraeus-api-ca"
+---
+apiVersion: "cert-manager.io/v1"
+kind: "Certificate"
+metadata:
+  name: "piraeus-internal-ca"
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
+  namespace: "piraeus-datastore"
+spec:
+  commonName: "piraeus-internal-ca"
+  secretName: "piraeus-internal-ca"
+  duration: "87600h"
+  isCA: true
+  usages:
+    - "signing"
+    - "key encipherment"
+    - "cert sign"
+  issuerRef:
+    name: "piraeus-bootstrap"
+    kind: "Issuer"
+---
+apiVersion: "cert-manager.io/v1"
+kind: "Issuer"
+metadata:
+  name: "piraeus-internal-ca"
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
+  namespace: "piraeus-datastore"
+spec:
+  ca:
+    secretName: "piraeus-internal-ca"
+---
+apiVersion: "v1"
+kind: "ConfigMap"
+metadata:
+  name: "talos-lvm-config"
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
+  namespace: "piraeus-datastore"
+data:
+  lvm.conf: "backup { backup = 1 archive = 1 }\n"
+---
+apiVersion: "piraeus.io/v1"
+kind: "LinstorSatelliteConfiguration"
+metadata:
+  name: "talos"
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
+spec:
+  deletionPolicy: "Retain"
+  internalTLS:
+    certManager:
+      name: "piraeus-internal-ca"
+      kind: "Issuer"
+  podTemplate:
+    spec:
+      initContainers:
+        - name: "drbd-shutdown-guard"
+          $patch: "delete"
+        - name: "drbd-module-loader"
+          $patch: "delete"
+      volumes:
+        - name: "run-systemd-system"
+          $patch: "delete"
+        - name: "run-drbd-shutdown-guard"
+          $patch: "delete"
+        - name: "systemd-bus-socket"
+          $patch: "delete"
+        - name: "lib-modules"
+          $patch: "delete"
+        - name: "usr-src"
+          $patch: "delete"
+        - name: "etc-lvm"
+          hostPath: null
+          configMap:
+            name: "talos-lvm-config"
+        - name: "etc-lvm-backup"
+          hostPath:
+            path: "/var/etc/lvm/backup"
+            type: "DirectoryOrCreate"
+        - name: "etc-lvm-archive"
+          hostPath:
+            path: "/var/etc/lvm/archive"
+            type: "DirectoryOrCreate"
+---
+apiVersion: "piraeus.io/v1"
+kind: "LinstorSatelliteConfiguration"
+metadata:
+  name: "pool-cake"
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
+spec:
+  nodeSelector:
+    kubernetes.io/hostname: "cake"
+  storagePools:
+    - name: "ssd"
+      lvmThinPool:
+        logicalVolumeCreateArguments:
+          - "--poolmetadatasize"
+          - "2G"
+          - "--errorwhenfull"
+          - "y"
+      source:
+        hostDevices:
+          - "/dev/mapper/luks2-r-piraeus-ssd"
+      properties:
+        - name: "MaxTotalCapacityOversubscriptionRatio"
+          value: "1.5"
+        - name: "MaxFreeCapacityOversubscriptionRatio"
+          value: "1.5"
+---
+apiVersion: "piraeus.io/v1"
+kind: "LinstorSatelliteConfiguration"
+metadata:
+  name: "pool-cake-slow"
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
+spec:
+  nodeSelector:
+    kubernetes.io/hostname: "cake"
+  storagePools:
+    - name: "ssd-slow"
+      lvmThinPool:
+        logicalVolumeCreateArguments:
+          - "--poolmetadatasize"
+          - "2G"
+          - "--errorwhenfull"
+          - "y"
+      source:
+        hostDevices:
+          - "/dev/mapper/luks2-r-piraeus-ssd-slow"
+      properties:
+        - name: "MaxTotalCapacityOversubscriptionRatio"
+          value: "1.5"
+        - name: "MaxFreeCapacityOversubscriptionRatio"
+          value: "1.5"
+---
+apiVersion: "piraeus.io/v1"
+kind: "LinstorSatelliteConfiguration"
+metadata:
+  name: "pool-hotate"
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
+spec:
+  nodeSelector:
+    kubernetes.io/hostname: "hotate"
+  storagePools:
+    - name: "ssd"
+      lvmThinPool:
+        logicalVolumeCreateArguments:
+          - "--poolmetadatasize"
+          - "2G"
+          - "--errorwhenfull"
+          - "y"
+      source:
+        hostDevices:
+          - "/dev/mapper/luks2-r-piraeus-ssd"
+      properties:
+        - name: "MaxTotalCapacityOversubscriptionRatio"
+          value: "1.5"
+        - name: "MaxFreeCapacityOversubscriptionRatio"
+          value: "1.5"
+---
+apiVersion: "piraeus.io/v1"
+kind: "LinstorSatelliteConfiguration"
+metadata:
+  name: "pool-lemon"
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
+spec:
+  nodeSelector:
+    kubernetes.io/hostname: "lemon"
+  storagePools:
+    - name: "ssd"
+      lvmThinPool:
+        logicalVolumeCreateArguments:
+          - "--poolmetadatasize"
+          - "2G"
+          - "--errorwhenfull"
+          - "y"
+      source:
+        hostDevices:
+          - "/dev/mapper/luks2-r-piraeus-ssd"
+      properties:
+        - name: "MaxTotalCapacityOversubscriptionRatio"
+          value: "1.5"
+        - name: "MaxFreeCapacityOversubscriptionRatio"
+          value: "1.5"
+---
+apiVersion: "piraeus.io/v1"
+kind: "LinstorSatelliteConfiguration"
+metadata:
+  name: "pool-rusk"
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
+spec:
+  nodeSelector:
+    kubernetes.io/hostname: "rusk"
+  storagePools:
+    - name: "hdd"
+      lvmThinPool:
+        logicalVolumeCreateArguments:
+          - "--poolmetadatasize"
+          - "2G"
+          - "--errorwhenfull"
+          - "y"
+      source:
+        hostDevices:
+          - "/dev/disk/by-partlabel/r-piraeus-hdd-0"
+          - "/dev/disk/by-partlabel/r-piraeus-hdd-1"
+      properties:
+        - name: "MaxTotalCapacityOversubscriptionRatio"
+          value: "1.5"
+        - name: "MaxFreeCapacityOversubscriptionRatio"
+          value: "1.5"
+---
+apiVersion: "piraeus.io/v1"
+kind: "LinstorCluster"
+metadata:
+  name: "kurumi"
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
+spec:
+  apiTLS:
+    certManager:
+      name: "piraeus-api-ca"
+      kind: "Issuer"
+  internalTLS:
+    certManager:
+      name: "piraeus-internal-ca"
+      kind: "Issuer"
+  patches:
+    - target:
+        group: "apps"
+        version: "v1"
+        kind: "Deployment"
+        name: "linstor-csi-controller"
+      patch: "[\n  {\"op\": \"test\", \"path\": \"/spec/template/spec/containers/3/name\", \"value\": \"csi-provisioner\"},\n  {\"op\": \"add\", \"path\": \"/spec/template/spec/containers/3/args/-\", \"value\": \"--strict-topology=true\"}\n]\n"
+---
+apiVersion: "storage.k8s.io/v1"
+kind: "StorageClass"
+metadata:
+  name: "piraeus-local-ssd"
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
+provisioner: "linstor.csi.linbit.com"
+allowVolumeExpansion: true
+reclaimPolicy: "Retain"
+volumeBindingMode: "WaitForFirstConsumer"
+allowedTopologies:
+  - matchLabelExpressions:
+      - key: "linbit.com/hostname"
+        values:
+          - "cake"
+          - "hotate"
+          - "lemon"
+parameters:
+  csi.storage.k8s.io/fstype: "xfs"
+  linstor.csi.linbit.com/storagePool: "ssd"
+  linstor.csi.linbit.com/layerList: "storage"
+  linstor.csi.linbit.com/placementCount: "1"
+  linstor.csi.linbit.com/allowRemoteVolumeAccess: "false"
+---
+apiVersion: "storage.k8s.io/v1"
+kind: "StorageClass"
+metadata:
+  name: "piraeus-local-ssd-slow"
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
+provisioner: "linstor.csi.linbit.com"
+allowVolumeExpansion: true
+reclaimPolicy: "Retain"
+volumeBindingMode: "WaitForFirstConsumer"
+allowedTopologies:
+  - matchLabelExpressions:
+      - key: "linbit.com/hostname"
+        values:
+          - "cake"
+parameters:
+  csi.storage.k8s.io/fstype: "xfs"
+  linstor.csi.linbit.com/storagePool: "ssd-slow"
+  linstor.csi.linbit.com/layerList: "storage"
+  linstor.csi.linbit.com/placementCount: "1"
+  linstor.csi.linbit.com/allowRemoteVolumeAccess: "false"
+---
+apiVersion: "storage.k8s.io/v1"
+kind: "StorageClass"
+metadata:
+  name: "piraeus-local-hdd"
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
+provisioner: "linstor.csi.linbit.com"
+allowVolumeExpansion: true
+reclaimPolicy: "Retain"
+volumeBindingMode: "WaitForFirstConsumer"
+allowedTopologies:
+  - matchLabelExpressions:
+      - key: "linbit.com/hostname"
+        values:
+          - "rusk"
+parameters:
+  csi.storage.k8s.io/fstype: "xfs"
+  linstor.csi.linbit.com/storagePool: "hdd"
+  linstor.csi.linbit.com/layerList: "storage"
+  linstor.csi.linbit.com/placementCount: "1"
+  linstor.csi.linbit.com/allowRemoteVolumeAccess: "false"
+---
+apiVersion: "monitoring.coreos.com/v1"
+kind: "ServiceMonitor"
+metadata:
+  name: "linstor-controller"
+  namespace: "piraeus-datastore"
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/component: "linstor-controller"
+  endpoints:
+    - port: "api"
+      path: "/metrics"
+      scheme: "http"
+---
+apiVersion: "monitoring.coreos.com/v1"
+kind: "PodMonitor"
+metadata:
+  name: "linstor-satellite"
+  namespace: "piraeus-datastore"
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/component: "linstor-satellite"
+  podMetricsEndpoints:
+    - port: "prometheus"
+      relabelings:
+        - action: "replace"
+          sourceLabels:
+            - "__meta_kubernetes_pod_node_name"
+          targetLabel: "node"

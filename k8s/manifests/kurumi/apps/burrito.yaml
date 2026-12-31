@@ -9415,13 +9415,267 @@ spec:
             seccompProfile:
               type: "RuntimeDefault"
           containers:
-            - name: "cleanup"
+            - name: "terraform-runner-apps"
               image: "registry.k8s.io/kubectl:v1.38.0@sha256:7e9c684fa950b451d3e0a1a70f58ed5896873280819abdf83987bddbac65e9c5"
               command:
-                - "/bin/sh"
-                - "-ec"
+                - "kubectl"
               args:
-                - "for ns in terraform-runner-apps terraform-runner-aws-sso terraform-runner-cloudflare terraform-runner-google-cloud terraform-runner-horse terraform-runner-mcp-platform terraform-runner-seaweedfs-biscuit terraform-runner-netbird terraform-runner-seaweedfs terraform-runner-stalwart terraform-runner-zitadel; do kubectl -n \"$ns\" delete pods --field-selector=status.phase=Failed --ignore-not-found=true; done"
+                - "-n"
+                - "terraform-runner-apps"
+                - "delete"
+                - "pods"
+                - "--field-selector=status.phase=Failed"
+                - "--ignore-not-found=true"
+              resources:
+                limits:
+                  memory: "128Mi"
+                requests:
+                  cpu: "10m"
+                  memory: "32Mi"
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop:
+                    - "ALL"
+                seccompProfile:
+                  type: "RuntimeDefault"
+            - name: "terraform-runner-aws-sso"
+              image: "registry.k8s.io/kubectl:v1.38.0@sha256:7e9c684fa950b451d3e0a1a70f58ed5896873280819abdf83987bddbac65e9c5"
+              command:
+                - "kubectl"
+              args:
+                - "-n"
+                - "terraform-runner-aws-sso"
+                - "delete"
+                - "pods"
+                - "--field-selector=status.phase=Failed"
+                - "--ignore-not-found=true"
+              resources:
+                limits:
+                  memory: "128Mi"
+                requests:
+                  cpu: "10m"
+                  memory: "32Mi"
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop:
+                    - "ALL"
+                seccompProfile:
+                  type: "RuntimeDefault"
+            - name: "terraform-runner-cloudflare"
+              image: "registry.k8s.io/kubectl:v1.38.0@sha256:7e9c684fa950b451d3e0a1a70f58ed5896873280819abdf83987bddbac65e9c5"
+              command:
+                - "kubectl"
+              args:
+                - "-n"
+                - "terraform-runner-cloudflare"
+                - "delete"
+                - "pods"
+                - "--field-selector=status.phase=Failed"
+                - "--ignore-not-found=true"
+              resources:
+                limits:
+                  memory: "128Mi"
+                requests:
+                  cpu: "10m"
+                  memory: "32Mi"
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop:
+                    - "ALL"
+                seccompProfile:
+                  type: "RuntimeDefault"
+            - name: "terraform-runner-google-cloud"
+              image: "registry.k8s.io/kubectl:v1.38.0@sha256:7e9c684fa950b451d3e0a1a70f58ed5896873280819abdf83987bddbac65e9c5"
+              command:
+                - "kubectl"
+              args:
+                - "-n"
+                - "terraform-runner-google-cloud"
+                - "delete"
+                - "pods"
+                - "--field-selector=status.phase=Failed"
+                - "--ignore-not-found=true"
+              resources:
+                limits:
+                  memory: "128Mi"
+                requests:
+                  cpu: "10m"
+                  memory: "32Mi"
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop:
+                    - "ALL"
+                seccompProfile:
+                  type: "RuntimeDefault"
+            - name: "terraform-runner-horse"
+              image: "registry.k8s.io/kubectl:v1.38.0@sha256:7e9c684fa950b451d3e0a1a70f58ed5896873280819abdf83987bddbac65e9c5"
+              command:
+                - "kubectl"
+              args:
+                - "-n"
+                - "terraform-runner-horse"
+                - "delete"
+                - "pods"
+                - "--field-selector=status.phase=Failed"
+                - "--ignore-not-found=true"
+              resources:
+                limits:
+                  memory: "128Mi"
+                requests:
+                  cpu: "10m"
+                  memory: "32Mi"
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop:
+                    - "ALL"
+                seccompProfile:
+                  type: "RuntimeDefault"
+            - name: "terraform-runner-mcp-platform"
+              image: "registry.k8s.io/kubectl:v1.38.0@sha256:7e9c684fa950b451d3e0a1a70f58ed5896873280819abdf83987bddbac65e9c5"
+              command:
+                - "kubectl"
+              args:
+                - "-n"
+                - "terraform-runner-mcp-platform"
+                - "delete"
+                - "pods"
+                - "--field-selector=status.phase=Failed"
+                - "--ignore-not-found=true"
+              resources:
+                limits:
+                  memory: "128Mi"
+                requests:
+                  cpu: "10m"
+                  memory: "32Mi"
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop:
+                    - "ALL"
+                seccompProfile:
+                  type: "RuntimeDefault"
+            - name: "terraform-runner-seaweedfs-biscuit"
+              image: "registry.k8s.io/kubectl:v1.38.0@sha256:7e9c684fa950b451d3e0a1a70f58ed5896873280819abdf83987bddbac65e9c5"
+              command:
+                - "kubectl"
+              args:
+                - "-n"
+                - "terraform-runner-seaweedfs-biscuit"
+                - "delete"
+                - "pods"
+                - "--field-selector=status.phase=Failed"
+                - "--ignore-not-found=true"
+              resources:
+                limits:
+                  memory: "128Mi"
+                requests:
+                  cpu: "10m"
+                  memory: "32Mi"
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop:
+                    - "ALL"
+                seccompProfile:
+                  type: "RuntimeDefault"
+            - name: "terraform-runner-netbird"
+              image: "registry.k8s.io/kubectl:v1.38.0@sha256:7e9c684fa950b451d3e0a1a70f58ed5896873280819abdf83987bddbac65e9c5"
+              command:
+                - "kubectl"
+              args:
+                - "-n"
+                - "terraform-runner-netbird"
+                - "delete"
+                - "pods"
+                - "--field-selector=status.phase=Failed"
+                - "--ignore-not-found=true"
+              resources:
+                limits:
+                  memory: "128Mi"
+                requests:
+                  cpu: "10m"
+                  memory: "32Mi"
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop:
+                    - "ALL"
+                seccompProfile:
+                  type: "RuntimeDefault"
+            - name: "terraform-runner-seaweedfs"
+              image: "registry.k8s.io/kubectl:v1.38.0@sha256:7e9c684fa950b451d3e0a1a70f58ed5896873280819abdf83987bddbac65e9c5"
+              command:
+                - "kubectl"
+              args:
+                - "-n"
+                - "terraform-runner-seaweedfs"
+                - "delete"
+                - "pods"
+                - "--field-selector=status.phase=Failed"
+                - "--ignore-not-found=true"
+              resources:
+                limits:
+                  memory: "128Mi"
+                requests:
+                  cpu: "10m"
+                  memory: "32Mi"
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop:
+                    - "ALL"
+                seccompProfile:
+                  type: "RuntimeDefault"
+            - name: "terraform-runner-stalwart"
+              image: "registry.k8s.io/kubectl:v1.38.0@sha256:7e9c684fa950b451d3e0a1a70f58ed5896873280819abdf83987bddbac65e9c5"
+              command:
+                - "kubectl"
+              args:
+                - "-n"
+                - "terraform-runner-stalwart"
+                - "delete"
+                - "pods"
+                - "--field-selector=status.phase=Failed"
+                - "--ignore-not-found=true"
+              resources:
+                limits:
+                  memory: "128Mi"
+                requests:
+                  cpu: "10m"
+                  memory: "32Mi"
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop:
+                    - "ALL"
+                seccompProfile:
+                  type: "RuntimeDefault"
+            - name: "terraform-runner-zitadel"
+              image: "registry.k8s.io/kubectl:v1.38.0@sha256:7e9c684fa950b451d3e0a1a70f58ed5896873280819abdf83987bddbac65e9c5"
+              command:
+                - "kubectl"
+              args:
+                - "-n"
+                - "terraform-runner-zitadel"
+                - "delete"
+                - "pods"
+                - "--field-selector=status.phase=Failed"
+                - "--ignore-not-found=true"
               resources:
                 limits:
                   memory: "128Mi"
@@ -9588,6 +9842,292 @@ spec:
     name: "onepassword-terraform-runner"
   target:
     name: "seaweedfs-tofu-credentials"
+---
+apiVersion: "v1"
+kind: "ConfigMap"
+metadata:
+  name: "burrito-github-app-token"
+  namespace: "terraform-runner-apps"
+data:
+  token.sh: "set -eu\numask 077\nbase64url() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }\nnow=$(date +%s)\nheader=$(printf '%s' '{\"alg\":\"RS256\",\"typ\":\"JWT\"}' | base64url)\npayload=$(printf '{\"iat\":%s,\"exp\":%s,\"iss\":\"1359159\"}' \"$((now - 60))\" \"$((now + 540))\" | base64url)\nunsigned=\"$header.$payload\"\nsignature=$(printf '%s' \"$unsigned\" | openssl dgst -sha256 -sign /github-app/private_key | base64url)\ntoken=$(curl --fail --silent --show-error --request POST --header \"Authorization: Bearer $unsigned.$signature\" --header 'Accept: application/vnd.github+json' --header 'X-GitHub-Api-Version: 2022-11-28' https://api.github.com/app/installations/69452561/access_tokens | jq -er '.token')\nprintf '%s' \"$token\" > /github-token/token\n"
+---
+apiVersion: "v1"
+kind: "ConfigMap"
+metadata:
+  name: "burrito-github-app-token"
+  namespace: "terraform-runner-aws-sso"
+data:
+  token.sh: "set -eu\numask 077\nbase64url() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }\nnow=$(date +%s)\nheader=$(printf '%s' '{\"alg\":\"RS256\",\"typ\":\"JWT\"}' | base64url)\npayload=$(printf '{\"iat\":%s,\"exp\":%s,\"iss\":\"1359159\"}' \"$((now - 60))\" \"$((now + 540))\" | base64url)\nunsigned=\"$header.$payload\"\nsignature=$(printf '%s' \"$unsigned\" | openssl dgst -sha256 -sign /github-app/private_key | base64url)\ntoken=$(curl --fail --silent --show-error --request POST --header \"Authorization: Bearer $unsigned.$signature\" --header 'Accept: application/vnd.github+json' --header 'X-GitHub-Api-Version: 2022-11-28' https://api.github.com/app/installations/69452561/access_tokens | jq -er '.token')\nprintf '%s' \"$token\" > /github-token/token\n"
+---
+apiVersion: "v1"
+kind: "ConfigMap"
+metadata:
+  name: "burrito-github-app-token"
+  namespace: "terraform-runner-cloudflare"
+data:
+  token.sh: "set -eu\numask 077\nbase64url() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }\nnow=$(date +%s)\nheader=$(printf '%s' '{\"alg\":\"RS256\",\"typ\":\"JWT\"}' | base64url)\npayload=$(printf '{\"iat\":%s,\"exp\":%s,\"iss\":\"1359159\"}' \"$((now - 60))\" \"$((now + 540))\" | base64url)\nunsigned=\"$header.$payload\"\nsignature=$(printf '%s' \"$unsigned\" | openssl dgst -sha256 -sign /github-app/private_key | base64url)\ntoken=$(curl --fail --silent --show-error --request POST --header \"Authorization: Bearer $unsigned.$signature\" --header 'Accept: application/vnd.github+json' --header 'X-GitHub-Api-Version: 2022-11-28' https://api.github.com/app/installations/69452561/access_tokens | jq -er '.token')\nprintf '%s' \"$token\" > /github-token/token\n"
+---
+apiVersion: "v1"
+kind: "ConfigMap"
+metadata:
+  name: "burrito-github-app-token"
+  namespace: "terraform-runner-google-cloud"
+data:
+  token.sh: "set -eu\numask 077\nbase64url() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }\nnow=$(date +%s)\nheader=$(printf '%s' '{\"alg\":\"RS256\",\"typ\":\"JWT\"}' | base64url)\npayload=$(printf '{\"iat\":%s,\"exp\":%s,\"iss\":\"1359159\"}' \"$((now - 60))\" \"$((now + 540))\" | base64url)\nunsigned=\"$header.$payload\"\nsignature=$(printf '%s' \"$unsigned\" | openssl dgst -sha256 -sign /github-app/private_key | base64url)\ntoken=$(curl --fail --silent --show-error --request POST --header \"Authorization: Bearer $unsigned.$signature\" --header 'Accept: application/vnd.github+json' --header 'X-GitHub-Api-Version: 2022-11-28' https://api.github.com/app/installations/69452561/access_tokens | jq -er '.token')\nprintf '%s' \"$token\" > /github-token/token\n"
+---
+apiVersion: "v1"
+kind: "ConfigMap"
+metadata:
+  name: "burrito-github-app-token"
+  namespace: "terraform-runner-horse"
+data:
+  token.sh: "set -eu\numask 077\nbase64url() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }\nnow=$(date +%s)\nheader=$(printf '%s' '{\"alg\":\"RS256\",\"typ\":\"JWT\"}' | base64url)\npayload=$(printf '{\"iat\":%s,\"exp\":%s,\"iss\":\"1359159\"}' \"$((now - 60))\" \"$((now + 540))\" | base64url)\nunsigned=\"$header.$payload\"\nsignature=$(printf '%s' \"$unsigned\" | openssl dgst -sha256 -sign /github-app/private_key | base64url)\ntoken=$(curl --fail --silent --show-error --request POST --header \"Authorization: Bearer $unsigned.$signature\" --header 'Accept: application/vnd.github+json' --header 'X-GitHub-Api-Version: 2022-11-28' https://api.github.com/app/installations/69452561/access_tokens | jq -er '.token')\nprintf '%s' \"$token\" > /github-token/token\n"
+---
+apiVersion: "v1"
+kind: "ConfigMap"
+metadata:
+  name: "burrito-github-app-token"
+  namespace: "terraform-runner-mcp-platform"
+data:
+  token.sh: "set -eu\numask 077\nbase64url() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }\nnow=$(date +%s)\nheader=$(printf '%s' '{\"alg\":\"RS256\",\"typ\":\"JWT\"}' | base64url)\npayload=$(printf '{\"iat\":%s,\"exp\":%s,\"iss\":\"1359159\"}' \"$((now - 60))\" \"$((now + 540))\" | base64url)\nunsigned=\"$header.$payload\"\nsignature=$(printf '%s' \"$unsigned\" | openssl dgst -sha256 -sign /github-app/private_key | base64url)\ntoken=$(curl --fail --silent --show-error --request POST --header \"Authorization: Bearer $unsigned.$signature\" --header 'Accept: application/vnd.github+json' --header 'X-GitHub-Api-Version: 2022-11-28' https://api.github.com/app/installations/69452561/access_tokens | jq -er '.token')\nprintf '%s' \"$token\" > /github-token/token\n"
+---
+apiVersion: "v1"
+kind: "ConfigMap"
+metadata:
+  name: "burrito-github-app-token"
+  namespace: "terraform-runner-seaweedfs-biscuit"
+data:
+  token.sh: "set -eu\numask 077\nbase64url() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }\nnow=$(date +%s)\nheader=$(printf '%s' '{\"alg\":\"RS256\",\"typ\":\"JWT\"}' | base64url)\npayload=$(printf '{\"iat\":%s,\"exp\":%s,\"iss\":\"1359159\"}' \"$((now - 60))\" \"$((now + 540))\" | base64url)\nunsigned=\"$header.$payload\"\nsignature=$(printf '%s' \"$unsigned\" | openssl dgst -sha256 -sign /github-app/private_key | base64url)\ntoken=$(curl --fail --silent --show-error --request POST --header \"Authorization: Bearer $unsigned.$signature\" --header 'Accept: application/vnd.github+json' --header 'X-GitHub-Api-Version: 2022-11-28' https://api.github.com/app/installations/69452561/access_tokens | jq -er '.token')\nprintf '%s' \"$token\" > /github-token/token\n"
+---
+apiVersion: "v1"
+kind: "ConfigMap"
+metadata:
+  name: "burrito-github-app-token"
+  namespace: "terraform-runner-netbird"
+data:
+  token.sh: "set -eu\numask 077\nbase64url() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }\nnow=$(date +%s)\nheader=$(printf '%s' '{\"alg\":\"RS256\",\"typ\":\"JWT\"}' | base64url)\npayload=$(printf '{\"iat\":%s,\"exp\":%s,\"iss\":\"1359159\"}' \"$((now - 60))\" \"$((now + 540))\" | base64url)\nunsigned=\"$header.$payload\"\nsignature=$(printf '%s' \"$unsigned\" | openssl dgst -sha256 -sign /github-app/private_key | base64url)\ntoken=$(curl --fail --silent --show-error --request POST --header \"Authorization: Bearer $unsigned.$signature\" --header 'Accept: application/vnd.github+json' --header 'X-GitHub-Api-Version: 2022-11-28' https://api.github.com/app/installations/69452561/access_tokens | jq -er '.token')\nprintf '%s' \"$token\" > /github-token/token\n"
+---
+apiVersion: "v1"
+kind: "ConfigMap"
+metadata:
+  name: "burrito-github-app-token"
+  namespace: "terraform-runner-seaweedfs"
+data:
+  token.sh: "set -eu\numask 077\nbase64url() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }\nnow=$(date +%s)\nheader=$(printf '%s' '{\"alg\":\"RS256\",\"typ\":\"JWT\"}' | base64url)\npayload=$(printf '{\"iat\":%s,\"exp\":%s,\"iss\":\"1359159\"}' \"$((now - 60))\" \"$((now + 540))\" | base64url)\nunsigned=\"$header.$payload\"\nsignature=$(printf '%s' \"$unsigned\" | openssl dgst -sha256 -sign /github-app/private_key | base64url)\ntoken=$(curl --fail --silent --show-error --request POST --header \"Authorization: Bearer $unsigned.$signature\" --header 'Accept: application/vnd.github+json' --header 'X-GitHub-Api-Version: 2022-11-28' https://api.github.com/app/installations/69452561/access_tokens | jq -er '.token')\nprintf '%s' \"$token\" > /github-token/token\n"
+---
+apiVersion: "v1"
+kind: "ConfigMap"
+metadata:
+  name: "burrito-github-app-token"
+  namespace: "terraform-runner-stalwart"
+data:
+  token.sh: "set -eu\numask 077\nbase64url() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }\nnow=$(date +%s)\nheader=$(printf '%s' '{\"alg\":\"RS256\",\"typ\":\"JWT\"}' | base64url)\npayload=$(printf '{\"iat\":%s,\"exp\":%s,\"iss\":\"1359159\"}' \"$((now - 60))\" \"$((now + 540))\" | base64url)\nunsigned=\"$header.$payload\"\nsignature=$(printf '%s' \"$unsigned\" | openssl dgst -sha256 -sign /github-app/private_key | base64url)\ntoken=$(curl --fail --silent --show-error --request POST --header \"Authorization: Bearer $unsigned.$signature\" --header 'Accept: application/vnd.github+json' --header 'X-GitHub-Api-Version: 2022-11-28' https://api.github.com/app/installations/69452561/access_tokens | jq -er '.token')\nprintf '%s' \"$token\" > /github-token/token\n"
+---
+apiVersion: "v1"
+kind: "ConfigMap"
+metadata:
+  name: "burrito-github-app-token"
+  namespace: "terraform-runner-zitadel"
+data:
+  token.sh: "set -eu\numask 077\nbase64url() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }\nnow=$(date +%s)\nheader=$(printf '%s' '{\"alg\":\"RS256\",\"typ\":\"JWT\"}' | base64url)\npayload=$(printf '{\"iat\":%s,\"exp\":%s,\"iss\":\"1359159\"}' \"$((now - 60))\" \"$((now + 540))\" | base64url)\nunsigned=\"$header.$payload\"\nsignature=$(printf '%s' \"$unsigned\" | openssl dgst -sha256 -sign /github-app/private_key | base64url)\ntoken=$(curl --fail --silent --show-error --request POST --header \"Authorization: Bearer $unsigned.$signature\" --header 'Accept: application/vnd.github+json' --header 'X-GitHub-Api-Version: 2022-11-28' https://api.github.com/app/installations/69452561/access_tokens | jq -er '.token')\nprintf '%s' \"$token\" > /github-token/token\n"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "burrito-github-app"
+  namespace: "terraform-runner-apps"
+spec:
+  data:
+    - remoteRef:
+        key: "burrito-github-app"
+        property: "private_key"
+      secretKey: "private_key"
+  refreshInterval: "1h"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword-terraform-runner"
+  target:
+    name: "burrito-github-app"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "burrito-github-app"
+  namespace: "terraform-runner-aws-sso"
+spec:
+  data:
+    - remoteRef:
+        key: "burrito-github-app"
+        property: "private_key"
+      secretKey: "private_key"
+  refreshInterval: "1h"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword-terraform-runner"
+  target:
+    name: "burrito-github-app"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "burrito-github-app"
+  namespace: "terraform-runner-cloudflare"
+spec:
+  data:
+    - remoteRef:
+        key: "burrito-github-app"
+        property: "private_key"
+      secretKey: "private_key"
+  refreshInterval: "1h"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword-terraform-runner"
+  target:
+    name: "burrito-github-app"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "burrito-github-app"
+  namespace: "terraform-runner-google-cloud"
+spec:
+  data:
+    - remoteRef:
+        key: "burrito-github-app"
+        property: "private_key"
+      secretKey: "private_key"
+  refreshInterval: "1h"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword-terraform-runner"
+  target:
+    name: "burrito-github-app"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "burrito-github-app"
+  namespace: "terraform-runner-horse"
+spec:
+  data:
+    - remoteRef:
+        key: "burrito-github-app"
+        property: "private_key"
+      secretKey: "private_key"
+  refreshInterval: "1h"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword-terraform-runner"
+  target:
+    name: "burrito-github-app"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "burrito-github-app"
+  namespace: "terraform-runner-mcp-platform"
+spec:
+  data:
+    - remoteRef:
+        key: "burrito-github-app"
+        property: "private_key"
+      secretKey: "private_key"
+  refreshInterval: "1h"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword-terraform-runner"
+  target:
+    name: "burrito-github-app"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "burrito-github-app"
+  namespace: "terraform-runner-seaweedfs-biscuit"
+spec:
+  data:
+    - remoteRef:
+        key: "burrito-github-app"
+        property: "private_key"
+      secretKey: "private_key"
+  refreshInterval: "1h"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword-terraform-runner"
+  target:
+    name: "burrito-github-app"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "burrito-github-app"
+  namespace: "terraform-runner-netbird"
+spec:
+  data:
+    - remoteRef:
+        key: "burrito-github-app"
+        property: "private_key"
+      secretKey: "private_key"
+  refreshInterval: "1h"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword-terraform-runner"
+  target:
+    name: "burrito-github-app"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "burrito-github-app"
+  namespace: "terraform-runner-seaweedfs"
+spec:
+  data:
+    - remoteRef:
+        key: "burrito-github-app"
+        property: "private_key"
+      secretKey: "private_key"
+  refreshInterval: "1h"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword-terraform-runner"
+  target:
+    name: "burrito-github-app"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "burrito-github-app"
+  namespace: "terraform-runner-stalwart"
+spec:
+  data:
+    - remoteRef:
+        key: "burrito-github-app"
+        property: "private_key"
+      secretKey: "private_key"
+  refreshInterval: "1h"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword-terraform-runner"
+  target:
+    name: "burrito-github-app"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "burrito-github-app"
+  namespace: "terraform-runner-zitadel"
+spec:
+  data:
+    - remoteRef:
+        key: "burrito-github-app"
+        property: "private_key"
+      secretKey: "private_key"
+  refreshInterval: "1h"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword-terraform-runner"
+  target:
+    name: "burrito-github-app"
 ---
 apiVersion: "gateway.networking.k8s.io/v1"
 kind: "HTTPRoute"
@@ -10750,35 +11290,6 @@ spec:
     matchLabels:
       k8s:burrito/component: "runner"
 ---
-apiVersion: "gateway.envoyproxy.io/v1alpha1"
-kind: "SecurityPolicy"
-metadata:
-  annotations:
-    argocd.argoproj.io/sync-wave: "-1"
-  name: "burrito"
-  namespace: "terraform"
-spec:
-  oidc:
-    clientIDRef:
-      name: "burrito-oidc-gateway-14ea70"
-    clientSecret:
-      name: "burrito-oidc-gateway-14ea70"
-    forwardAccessToken: false
-    logoutPath: "/oauth2/logout"
-    passThroughAuthHeader: false
-    provider:
-      issuer: "https://auth.walnuts.dev"
-    redirectURL: "https://burrito.walnuts.dev/oauth2/callback"
-    refreshToken: false
-    scopes:
-      - "openid"
-      - "profile"
-      - "email"
-  targetRefs:
-    - group: "gateway.networking.k8s.io"
-      kind: "HTTPRoute"
-      name: "burrito"
----
 apiVersion: "cert-manager.io/v1"
 kind: "Certificate"
 metadata:
@@ -10894,6 +11405,11 @@ spec:
     enabled: true
     version: "1.13.12"
   overrideRunnerSpec:
+    command:
+      - "/bin/sh"
+      - "-c"
+    args:
+      - "export TENV_GITHUB_TOKEN=\"$(cat /github-token/token)\"; exec burrito runner start"
     env:
       - name: "AWS_EC2_METADATA_SERVICE_ENDPOINT"
         value: "http://127.0.0.1:9911"
@@ -10917,6 +11433,31 @@ spec:
     extraPlanArgs:
       - "-lock-timeout=5m"
     initContainers:
+      - name: "github-app-token"
+        image: "ghcr.io/walnuts1018/infra/actions-runner:v1.0.13@sha256:3d3e23eca72905ec44f353ce847653a13272f26d13865a87ae13ce941cd85e3a"
+        command:
+          - "/bin/sh"
+          - "/github-script/token.sh"
+        resources:
+          limits:
+            memory: "128Mi"
+          requests:
+            cpu: "10m"
+            memory: "32Mi"
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+              - "ALL"
+        volumeMounts:
+          - mountPath: "/github-script"
+            name: "github-script"
+            readOnly: true
+          - mountPath: "/github-app"
+            name: "github-app"
+            readOnly: true
+          - mountPath: "/github-token"
+            name: "github-token"
       - args:
           - "version=\"$(tofu version | head -n 1 | cut -d \" \" -f 2 | cut -c 2-)\"; mkdir -p \"/runner/bin/OpenTofu/$version\" && cp /usr/local/bin/tofu \"/runner/bin/OpenTofu/$version/tofu\""
         command:
@@ -10993,6 +11534,8 @@ spec:
         walnuts.dev/terraform-stack: "apps"
     podSecurityContext:
       fsGroup: 65532
+      seccompProfile:
+        type: "RuntimeDefault"
       runAsGroup: 65532
       runAsNonRoot: true
       runAsUser: 65532
@@ -11003,9 +11546,20 @@ spec:
           - "ALL"
     serviceAccountName: "terraform-apps"
     volumeMounts:
+      - mountPath: "/github-token"
+        name: "github-token"
+        readOnly: true
       - mountPath: "/runner/bin"
         name: "tofu-bin"
     volumes:
+      - name: "github-token"
+        emptyDir: {}
+      - name: "github-script"
+        configMap:
+          name: "burrito-github-app-token"
+      - name: "github-app"
+        secret:
+          secretName: "burrito-github-app"
       - emptyDir: {}
         name: "tofu-bin"
       - name: "aws-certificate"
@@ -11165,6 +11719,11 @@ spec:
     enabled: true
     version: "1.13.12"
   overrideRunnerSpec:
+    command:
+      - "/bin/sh"
+      - "-c"
+    args:
+      - "export TENV_GITHUB_TOKEN=\"$(cat /github-token/token)\"; exec burrito runner start"
     env:
       - name: "AWS_EC2_METADATA_SERVICE_ENDPOINT"
         value: "http://127.0.0.1:9911"
@@ -11188,6 +11747,31 @@ spec:
     extraPlanArgs:
       - "-lock-timeout=5m"
     initContainers:
+      - name: "github-app-token"
+        image: "ghcr.io/walnuts1018/infra/actions-runner:v1.0.13@sha256:3d3e23eca72905ec44f353ce847653a13272f26d13865a87ae13ce941cd85e3a"
+        command:
+          - "/bin/sh"
+          - "/github-script/token.sh"
+        resources:
+          limits:
+            memory: "128Mi"
+          requests:
+            cpu: "10m"
+            memory: "32Mi"
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+              - "ALL"
+        volumeMounts:
+          - mountPath: "/github-script"
+            name: "github-script"
+            readOnly: true
+          - mountPath: "/github-app"
+            name: "github-app"
+            readOnly: true
+          - mountPath: "/github-token"
+            name: "github-token"
       - args:
           - "version=\"$(tofu version | head -n 1 | cut -d \" \" -f 2 | cut -c 2-)\"; mkdir -p \"/runner/bin/OpenTofu/$version\" && cp /usr/local/bin/tofu \"/runner/bin/OpenTofu/$version/tofu\""
         command:
@@ -11264,6 +11848,8 @@ spec:
         walnuts.dev/terraform-stack: "aws-sso"
     podSecurityContext:
       fsGroup: 65532
+      seccompProfile:
+        type: "RuntimeDefault"
       runAsGroup: 65532
       runAsNonRoot: true
       runAsUser: 65532
@@ -11274,9 +11860,20 @@ spec:
           - "ALL"
     serviceAccountName: "terraform-aws-sso"
     volumeMounts:
+      - mountPath: "/github-token"
+        name: "github-token"
+        readOnly: true
       - mountPath: "/runner/bin"
         name: "tofu-bin"
     volumes:
+      - name: "github-token"
+        emptyDir: {}
+      - name: "github-script"
+        configMap:
+          name: "burrito-github-app-token"
+      - name: "github-app"
+        secret:
+          secretName: "burrito-github-app"
       - emptyDir: {}
         name: "tofu-bin"
       - name: "aws-certificate"
@@ -11436,6 +12033,11 @@ spec:
     enabled: true
     version: "1.13.12"
   overrideRunnerSpec:
+    command:
+      - "/bin/sh"
+      - "-c"
+    args:
+      - "export TENV_GITHUB_TOKEN=\"$(cat /github-token/token)\"; exec burrito runner start"
     env:
       - name: "AWS_EC2_METADATA_SERVICE_ENDPOINT"
         value: "http://127.0.0.1:9911"
@@ -11459,6 +12061,31 @@ spec:
     extraPlanArgs:
       - "-lock-timeout=5m"
     initContainers:
+      - name: "github-app-token"
+        image: "ghcr.io/walnuts1018/infra/actions-runner:v1.0.13@sha256:3d3e23eca72905ec44f353ce847653a13272f26d13865a87ae13ce941cd85e3a"
+        command:
+          - "/bin/sh"
+          - "/github-script/token.sh"
+        resources:
+          limits:
+            memory: "128Mi"
+          requests:
+            cpu: "10m"
+            memory: "32Mi"
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+              - "ALL"
+        volumeMounts:
+          - mountPath: "/github-script"
+            name: "github-script"
+            readOnly: true
+          - mountPath: "/github-app"
+            name: "github-app"
+            readOnly: true
+          - mountPath: "/github-token"
+            name: "github-token"
       - args:
           - "version=\"$(tofu version | head -n 1 | cut -d \" \" -f 2 | cut -c 2-)\"; mkdir -p \"/runner/bin/OpenTofu/$version\" && cp /usr/local/bin/tofu \"/runner/bin/OpenTofu/$version/tofu\""
         command:
@@ -11535,6 +12162,8 @@ spec:
         walnuts.dev/terraform-stack: "cloudflare"
     podSecurityContext:
       fsGroup: 65532
+      seccompProfile:
+        type: "RuntimeDefault"
       runAsGroup: 65532
       runAsNonRoot: true
       runAsUser: 65532
@@ -11545,9 +12174,20 @@ spec:
           - "ALL"
     serviceAccountName: "terraform-cloudflare"
     volumeMounts:
+      - mountPath: "/github-token"
+        name: "github-token"
+        readOnly: true
       - mountPath: "/runner/bin"
         name: "tofu-bin"
     volumes:
+      - name: "github-token"
+        emptyDir: {}
+      - name: "github-script"
+        configMap:
+          name: "burrito-github-app-token"
+      - name: "github-app"
+        secret:
+          secretName: "burrito-github-app"
       - emptyDir: {}
         name: "tofu-bin"
       - name: "aws-certificate"
@@ -11648,6 +12288,24 @@ spec:
 apiVersion: "external-secrets.io/v1"
 kind: "ExternalSecret"
 metadata:
+  name: "terraform-google-cloud-wif"
+  namespace: "terraform-runner-google-cloud"
+spec:
+  data:
+    - remoteRef:
+        key: "terraform-google-cloud-wif"
+        property: "notesPlain"
+      secretKey: "credentials.json"
+  refreshInterval: "1h"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword-terraform-runner"
+  target:
+    name: "terraform-google-cloud-wif"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
   name: "terraform-google-cloud-aws-identity"
   namespace: "terraform-runner-google-cloud"
 spec:
@@ -11671,24 +12329,6 @@ spec:
   target:
     name: "terraform-google-cloud-aws-identity"
 ---
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
-metadata:
-  name: "terraform-google-cloud-wif"
-  namespace: "terraform-runner-google-cloud"
-spec:
-  data:
-    - remoteRef:
-        key: "terraform-google-cloud-wif"
-        property: "notesPlain"
-      secretKey: "credentials.json"
-  refreshInterval: "1h"
-  secretStoreRef:
-    kind: "ClusterSecretStore"
-    name: "onepassword-terraform-runner"
-  target:
-    name: "terraform-google-cloud-wif"
----
 apiVersion: "v1"
 kind: "ServiceAccount"
 metadata:
@@ -11707,6 +12347,11 @@ spec:
     enabled: true
     version: "1.13.12"
   overrideRunnerSpec:
+    command:
+      - "/bin/sh"
+      - "-c"
+    args:
+      - "export TENV_GITHUB_TOKEN=\"$(cat /github-token/token)\"; exec burrito runner start"
     env:
       - name: "AWS_EC2_METADATA_SERVICE_ENDPOINT"
         value: "http://127.0.0.1:9911"
@@ -11725,6 +12370,31 @@ spec:
     extraPlanArgs:
       - "-lock-timeout=5m"
     initContainers:
+      - name: "github-app-token"
+        image: "ghcr.io/walnuts1018/infra/actions-runner:v1.0.13@sha256:3d3e23eca72905ec44f353ce847653a13272f26d13865a87ae13ce941cd85e3a"
+        command:
+          - "/bin/sh"
+          - "/github-script/token.sh"
+        resources:
+          limits:
+            memory: "128Mi"
+          requests:
+            cpu: "10m"
+            memory: "32Mi"
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+              - "ALL"
+        volumeMounts:
+          - mountPath: "/github-script"
+            name: "github-script"
+            readOnly: true
+          - mountPath: "/github-app"
+            name: "github-app"
+            readOnly: true
+          - mountPath: "/github-token"
+            name: "github-token"
       - args:
           - "version=\"$(tofu version | head -n 1 | cut -d \" \" -f 2 | cut -c 2-)\"; mkdir -p \"/runner/bin/OpenTofu/$version\" && cp /usr/local/bin/tofu \"/runner/bin/OpenTofu/$version/tofu\""
         command:
@@ -11801,6 +12471,8 @@ spec:
         walnuts.dev/terraform-stack: "google-cloud"
     podSecurityContext:
       fsGroup: 65532
+      seccompProfile:
+        type: "RuntimeDefault"
       runAsGroup: 65532
       runAsNonRoot: true
       runAsUser: 65532
@@ -11811,12 +12483,23 @@ spec:
           - "ALL"
     serviceAccountName: "terraform-google-cloud"
     volumeMounts:
+      - mountPath: "/github-token"
+        name: "github-token"
+        readOnly: true
       - mountPath: "/runner/bin"
         name: "tofu-bin"
       - mountPath: "/var/run/google-identity"
         name: "google-identity"
         readOnly: true
     volumes:
+      - name: "github-token"
+        emptyDir: {}
+      - name: "github-script"
+        configMap:
+          name: "burrito-github-app-token"
+      - name: "github-app"
+        secret:
+          secretName: "burrito-github-app"
       - emptyDir: {}
         name: "tofu-bin"
       - name: "aws-certificate"
@@ -11988,6 +12671,11 @@ spec:
     enabled: true
     version: "1.13.12"
   overrideRunnerSpec:
+    command:
+      - "/bin/sh"
+      - "-c"
+    args:
+      - "export TENV_GITHUB_TOKEN=\"$(cat /github-token/token)\"; exec burrito runner start"
     env:
       - name: "AWS_EC2_METADATA_SERVICE_ENDPOINT"
         value: "http://127.0.0.1:9911"
@@ -12011,6 +12699,31 @@ spec:
     extraPlanArgs:
       - "-lock-timeout=5m"
     initContainers:
+      - name: "github-app-token"
+        image: "ghcr.io/walnuts1018/infra/actions-runner:v1.0.13@sha256:3d3e23eca72905ec44f353ce847653a13272f26d13865a87ae13ce941cd85e3a"
+        command:
+          - "/bin/sh"
+          - "/github-script/token.sh"
+        resources:
+          limits:
+            memory: "128Mi"
+          requests:
+            cpu: "10m"
+            memory: "32Mi"
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+              - "ALL"
+        volumeMounts:
+          - mountPath: "/github-script"
+            name: "github-script"
+            readOnly: true
+          - mountPath: "/github-app"
+            name: "github-app"
+            readOnly: true
+          - mountPath: "/github-token"
+            name: "github-token"
       - args:
           - "version=\"$(tofu version | head -n 1 | cut -d \" \" -f 2 | cut -c 2-)\"; mkdir -p \"/runner/bin/OpenTofu/$version\" && cp /usr/local/bin/tofu \"/runner/bin/OpenTofu/$version/tofu\""
         command:
@@ -12087,6 +12800,8 @@ spec:
         walnuts.dev/terraform-stack: "horse"
     podSecurityContext:
       fsGroup: 65532
+      seccompProfile:
+        type: "RuntimeDefault"
       runAsGroup: 65532
       runAsNonRoot: true
       runAsUser: 65532
@@ -12097,9 +12812,20 @@ spec:
           - "ALL"
     serviceAccountName: "terraform-horse"
     volumeMounts:
+      - mountPath: "/github-token"
+        name: "github-token"
+        readOnly: true
       - mountPath: "/runner/bin"
         name: "tofu-bin"
     volumes:
+      - name: "github-token"
+        emptyDir: {}
+      - name: "github-script"
+        configMap:
+          name: "burrito-github-app-token"
+      - name: "github-app"
+        secret:
+          secretName: "burrito-github-app"
       - emptyDir: {}
         name: "tofu-bin"
       - name: "aws-certificate"
@@ -12259,6 +12985,11 @@ spec:
     enabled: true
     version: "1.13.12"
   overrideRunnerSpec:
+    command:
+      - "/bin/sh"
+      - "-c"
+    args:
+      - "export TENV_GITHUB_TOKEN=\"$(cat /github-token/token)\"; exec burrito runner start"
     env:
       - name: "AWS_EC2_METADATA_SERVICE_ENDPOINT"
         value: "http://127.0.0.1:9911"
@@ -12282,6 +13013,31 @@ spec:
     extraPlanArgs:
       - "-lock-timeout=5m"
     initContainers:
+      - name: "github-app-token"
+        image: "ghcr.io/walnuts1018/infra/actions-runner:v1.0.13@sha256:3d3e23eca72905ec44f353ce847653a13272f26d13865a87ae13ce941cd85e3a"
+        command:
+          - "/bin/sh"
+          - "/github-script/token.sh"
+        resources:
+          limits:
+            memory: "128Mi"
+          requests:
+            cpu: "10m"
+            memory: "32Mi"
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+              - "ALL"
+        volumeMounts:
+          - mountPath: "/github-script"
+            name: "github-script"
+            readOnly: true
+          - mountPath: "/github-app"
+            name: "github-app"
+            readOnly: true
+          - mountPath: "/github-token"
+            name: "github-token"
       - args:
           - "version=\"$(tofu version | head -n 1 | cut -d \" \" -f 2 | cut -c 2-)\"; mkdir -p \"/runner/bin/OpenTofu/$version\" && cp /usr/local/bin/tofu \"/runner/bin/OpenTofu/$version/tofu\""
         command:
@@ -12358,6 +13114,8 @@ spec:
         walnuts.dev/terraform-stack: "mcp-platform"
     podSecurityContext:
       fsGroup: 65532
+      seccompProfile:
+        type: "RuntimeDefault"
       runAsGroup: 65532
       runAsNonRoot: true
       runAsUser: 65532
@@ -12368,9 +13126,20 @@ spec:
           - "ALL"
     serviceAccountName: "terraform-mcp-platform"
     volumeMounts:
+      - mountPath: "/github-token"
+        name: "github-token"
+        readOnly: true
       - mountPath: "/runner/bin"
         name: "tofu-bin"
     volumes:
+      - name: "github-token"
+        emptyDir: {}
+      - name: "github-script"
+        configMap:
+          name: "burrito-github-app-token"
+      - name: "github-app"
+        secret:
+          secretName: "burrito-github-app"
       - emptyDir: {}
         name: "tofu-bin"
       - name: "aws-certificate"
@@ -12406,277 +13175,6 @@ kind: "LimitRange"
 metadata:
   name: "terraform-runner"
   namespace: "terraform-runner-mcp-platform"
-spec:
-  limits:
-    - default:
-        memory: "2Gi"
-      defaultRequest:
-        cpu: "100m"
-        memory: "192Mi"
-      type: "Container"
----
-apiVersion: "cert-manager.io/v1"
-kind: "Certificate"
-metadata:
-  name: "terraform-netbird"
-  namespace: "terraform-runner-netbird"
-spec:
-  commonName: "terraform-netbird"
-  duration: "24h"
-  issuerRef:
-    kind: "ClusterIssuer"
-    name: "terraform-ca"
-  privateKey:
-    algorithm: "ECDSA"
-    rotationPolicy: "Always"
-    size: 256
-  renewBefore: "8h"
-  secretName: "terraform-netbird-certificate"
-  usages:
-    - "digital signature"
-    - "client auth"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "RoleBinding"
-metadata:
-  name: "burrito-netbird"
-  namespace: "terraform-runner-netbird"
-roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "ClusterRole"
-  name: "burrito-runner"
-subjects:
-  - kind: "ServiceAccount"
-    name: "terraform-netbird"
-    namespace: "terraform-runner-netbird"
----
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
-metadata:
-  name: "terraform-netbird"
-  namespace: "terraform-runner-netbird"
-spec:
-  data:
-    - remoteRef:
-        key: "terraform-netbird"
-        property: "state_passphrase"
-      secretKey: "state_passphrase"
-  refreshInterval: "1h"
-  secretStoreRef:
-    kind: "ClusterSecretStore"
-    name: "onepassword-terraform-runner"
-  target:
-    name: "terraform-netbird"
----
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
-metadata:
-  name: "terraform-netbird-provider"
-  namespace: "terraform-runner-netbird"
-spec:
-  data:
-    - remoteRef:
-        key: "terraform-runner-connect"
-        property: "token"
-      secretKey: "token"
-  refreshInterval: "1h"
-  secretStoreRef:
-    kind: "ClusterSecretStore"
-    name: "onepassword-terraform-runner"
-  target:
-    name: "terraform-netbird-provider"
----
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
-metadata:
-  name: "terraform-netbird-aws-identity"
-  namespace: "terraform-runner-netbird"
-spec:
-  data:
-    - remoteRef:
-        key: "terraform-netbird-aws-identity"
-        property: "trust-anchor-arn"
-      secretKey: "trust-anchor-arn"
-    - remoteRef:
-        key: "terraform-netbird-aws-identity"
-        property: "profile-arn"
-      secretKey: "profile-arn"
-    - remoteRef:
-        key: "terraform-netbird-aws-identity"
-        property: "role-arn"
-      secretKey: "role-arn"
-  refreshInterval: "1h"
-  secretStoreRef:
-    kind: "ClusterSecretStore"
-    name: "onepassword-terraform-runner"
-  target:
-    name: "terraform-netbird-aws-identity"
----
-apiVersion: "v1"
-kind: "ServiceAccount"
-metadata:
-  name: "terraform-netbird"
-  namespace: "terraform-runner-netbird"
----
-apiVersion: "config.terraform.padok.cloud/v1alpha1"
-kind: "TerraformRepository"
-metadata:
-  annotations:
-    argocd.argoproj.io/sync-options: "SkipDryRunOnMissingResource=true"
-  name: "infra"
-  namespace: "terraform-runner-netbird"
-spec:
-  opentofu:
-    enabled: true
-    version: "1.13.12"
-  overrideRunnerSpec:
-    env:
-      - name: "AWS_EC2_METADATA_SERVICE_ENDPOINT"
-        value: "http://127.0.0.1:9911"
-      - name: "OP_CONNECT_HOST"
-        value: "http://onepassword-connect.onepassword.svc.cluster.local:8080"
-      - name: "OP_CONNECT_TOKEN"
-        valueFrom:
-          secretKeyRef:
-            key: "token"
-            name: "terraform-netbird-provider"
-      - name: "TF_IN_AUTOMATION"
-        value: "true"
-      - name: "TF_INPUT"
-        value: "false"
-    envFrom:
-      - prefix: "TF_VAR_"
-        secretRef:
-          name: "terraform-netbird"
-    extraApplyArgs:
-      - "-lock-timeout=5m"
-    extraPlanArgs:
-      - "-lock-timeout=5m"
-    initContainers:
-      - args:
-          - "version=\"$(tofu version | head -n 1 | cut -d \" \" -f 2 | cut -c 2-)\"; mkdir -p \"/runner/bin/OpenTofu/$version\" && cp /usr/local/bin/tofu \"/runner/bin/OpenTofu/$version/tofu\""
-        command:
-          - "/bin/sh"
-          - "-c"
-        image: "ghcr.io/opentofu/opentofu:1.13.13@sha256:d81dd6c4c57a513130c322e491ee88aa0524ff210e84a0b2f117f36f789bcf5a"
-        name: "install-tofu"
-        resources:
-          limits:
-            memory: "128Mi"
-          requests:
-            cpu: "10m"
-            memory: "32Mi"
-        securityContext:
-          allowPrivilegeEscalation: false
-          capabilities:
-            drop:
-              - "ALL"
-        volumeMounts:
-          - mountPath: "/runner/bin"
-            name: "tofu-bin"
-      - args:
-          - "serve"
-          - "--certificate"
-          - "/var/run/aws-identity/tls.crt"
-          - "--private-key"
-          - "/var/run/aws-identity/tls.key"
-          - "--trust-anchor-arn"
-          - "$(TRUST_ANCHOR_ARN)"
-          - "--profile-arn"
-          - "$(PROFILE_ARN)"
-          - "--role-arn"
-          - "$(ROLE_ARN)"
-          - "--port"
-          - "9911"
-        command:
-          - "/usr/local/bin/aws_signing_helper"
-        env:
-          - name: "TRUST_ANCHOR_ARN"
-            valueFrom:
-              secretKeyRef:
-                key: "trust-anchor-arn"
-                name: "terraform-netbird-aws-identity"
-          - name: "PROFILE_ARN"
-            valueFrom:
-              secretKeyRef:
-                key: "profile-arn"
-                name: "terraform-netbird-aws-identity"
-          - name: "ROLE_ARN"
-            valueFrom:
-              secretKeyRef:
-                key: "role-arn"
-                name: "terraform-netbird-aws-identity"
-        image: "public.ecr.aws/rolesanywhere/credential-helper:latest@sha256:0dcc7f1bc7630d3bea5c80b9073ac1e6df8da32d5c1ee5b57b2bae5314647ebf"
-        name: "aws-identity"
-        resources:
-          limits:
-            memory: "128Mi"
-          requests:
-            cpu: "10m"
-            memory: "32Mi"
-        restartPolicy: "Always"
-        securityContext:
-          allowPrivilegeEscalation: false
-          capabilities:
-            drop:
-              - "ALL"
-        volumeMounts:
-          - mountPath: "/var/run/aws-identity"
-            name: "aws-certificate"
-            readOnly: true
-    metadata:
-      labels:
-        walnuts.dev/terraform-stack: "netbird"
-    podSecurityContext:
-      fsGroup: 65532
-      runAsGroup: 65532
-      runAsNonRoot: true
-      runAsUser: 65532
-    securityContext:
-      allowPrivilegeEscalation: false
-      capabilities:
-        drop:
-          - "ALL"
-    serviceAccountName: "terraform-netbird"
-    volumeMounts:
-      - mountPath: "/runner/bin"
-        name: "tofu-bin"
-    volumes:
-      - emptyDir: {}
-        name: "tofu-bin"
-      - name: "aws-certificate"
-        secret:
-          secretName: "terraform-netbird-certificate"
-  remediationStrategy:
-    applyWithoutPlanArtifact: false
-    autoApply: true
-    onError:
-      maxRetries: 3
-  repository:
-    url: "https://github.com/walnuts1018/infra.git"
-  terraform:
-    enabled: false
----
-apiVersion: "config.terraform.padok.cloud/v1alpha1"
-kind: "TerraformLayer"
-metadata:
-  annotations:
-    argocd.argoproj.io/sync-options: "SkipDryRunOnMissingResource=true"
-    config.terraform.padok.cloud/additionnal-trigger-paths: "../../../k8s/apps/burrito,../../zitadel-users.json"
-  name: "netbird"
-  namespace: "terraform-runner-netbird"
-spec:
-  branch: "main"
-  path: "terraform/stacks/netbird"
-  repository:
-    name: "infra"
-    namespace: "terraform-runner-netbird"
----
-apiVersion: "v1"
-kind: "LimitRange"
-metadata:
-  name: "terraform-runner"
-  namespace: "terraform-runner-netbird"
 spec:
   limits:
     - default:
@@ -12801,6 +13299,11 @@ spec:
     enabled: true
     version: "1.13.12"
   overrideRunnerSpec:
+    command:
+      - "/bin/sh"
+      - "-c"
+    args:
+      - "export TENV_GITHUB_TOKEN=\"$(cat /github-token/token)\"; exec burrito runner start"
     env:
       - name: "AWS_EC2_METADATA_SERVICE_ENDPOINT"
         value: "http://127.0.0.1:9911"
@@ -12824,6 +13327,31 @@ spec:
     extraPlanArgs:
       - "-lock-timeout=5m"
     initContainers:
+      - name: "github-app-token"
+        image: "ghcr.io/walnuts1018/infra/actions-runner:v1.0.13@sha256:3d3e23eca72905ec44f353ce847653a13272f26d13865a87ae13ce941cd85e3a"
+        command:
+          - "/bin/sh"
+          - "/github-script/token.sh"
+        resources:
+          limits:
+            memory: "128Mi"
+          requests:
+            cpu: "10m"
+            memory: "32Mi"
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+              - "ALL"
+        volumeMounts:
+          - mountPath: "/github-script"
+            name: "github-script"
+            readOnly: true
+          - mountPath: "/github-app"
+            name: "github-app"
+            readOnly: true
+          - mountPath: "/github-token"
+            name: "github-token"
       - args:
           - "version=\"$(tofu version | head -n 1 | cut -d \" \" -f 2 | cut -c 2-)\"; mkdir -p \"/runner/bin/OpenTofu/$version\" && cp /usr/local/bin/tofu \"/runner/bin/OpenTofu/$version/tofu\""
         command:
@@ -12900,6 +13428,8 @@ spec:
         walnuts.dev/terraform-stack: "seaweedfs-biscuit"
     podSecurityContext:
       fsGroup: 65532
+      seccompProfile:
+        type: "RuntimeDefault"
       runAsGroup: 65532
       runAsNonRoot: true
       runAsUser: 65532
@@ -12910,9 +13440,20 @@ spec:
           - "ALL"
     serviceAccountName: "terraform-seaweedfs-biscuit"
     volumeMounts:
+      - mountPath: "/github-token"
+        name: "github-token"
+        readOnly: true
       - mountPath: "/runner/bin"
         name: "tofu-bin"
     volumes:
+      - name: "github-token"
+        emptyDir: {}
+      - name: "github-script"
+        configMap:
+          name: "burrito-github-app-token"
+      - name: "github-app"
+        secret:
+          secretName: "burrito-github-app"
       - emptyDir: {}
         name: "tofu-bin"
       - name: "aws-certificate"
@@ -12939,18 +13480,332 @@ metadata:
 spec:
   branch: "main"
   path: "terraform/stacks/seaweedfs-biscuit"
-  remediationStrategy:
-    applyWithoutPlanArtifact: false
-    autoApply: false
   repository:
     name: "infra"
     namespace: "terraform-runner-seaweedfs-biscuit"
+  remediationStrategy:
+    applyWithoutPlanArtifact: false
+    autoApply: false
 ---
 apiVersion: "v1"
 kind: "LimitRange"
 metadata:
   name: "terraform-runner"
   namespace: "terraform-runner-seaweedfs-biscuit"
+spec:
+  limits:
+    - default:
+        memory: "2Gi"
+      defaultRequest:
+        cpu: "100m"
+        memory: "192Mi"
+      type: "Container"
+---
+apiVersion: "cert-manager.io/v1"
+kind: "Certificate"
+metadata:
+  name: "terraform-netbird"
+  namespace: "terraform-runner-netbird"
+spec:
+  commonName: "terraform-netbird"
+  duration: "24h"
+  issuerRef:
+    kind: "ClusterIssuer"
+    name: "terraform-ca"
+  privateKey:
+    algorithm: "ECDSA"
+    rotationPolicy: "Always"
+    size: 256
+  renewBefore: "8h"
+  secretName: "terraform-netbird-certificate"
+  usages:
+    - "digital signature"
+    - "client auth"
+---
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "RoleBinding"
+metadata:
+  name: "burrito-netbird"
+  namespace: "terraform-runner-netbird"
+roleRef:
+  apiGroup: "rbac.authorization.k8s.io"
+  kind: "ClusterRole"
+  name: "burrito-runner"
+subjects:
+  - kind: "ServiceAccount"
+    name: "terraform-netbird"
+    namespace: "terraform-runner-netbird"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "terraform-netbird"
+  namespace: "terraform-runner-netbird"
+spec:
+  data:
+    - remoteRef:
+        key: "terraform-netbird"
+        property: "state_passphrase"
+      secretKey: "state_passphrase"
+  refreshInterval: "1h"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword-terraform-runner"
+  target:
+    name: "terraform-netbird"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "terraform-netbird-provider"
+  namespace: "terraform-runner-netbird"
+spec:
+  data:
+    - remoteRef:
+        key: "terraform-runner-connect"
+        property: "token"
+      secretKey: "token"
+  refreshInterval: "1h"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword-terraform-runner"
+  target:
+    name: "terraform-netbird-provider"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "terraform-netbird-aws-identity"
+  namespace: "terraform-runner-netbird"
+spec:
+  data:
+    - remoteRef:
+        key: "terraform-netbird-aws-identity"
+        property: "trust-anchor-arn"
+      secretKey: "trust-anchor-arn"
+    - remoteRef:
+        key: "terraform-netbird-aws-identity"
+        property: "profile-arn"
+      secretKey: "profile-arn"
+    - remoteRef:
+        key: "terraform-netbird-aws-identity"
+        property: "role-arn"
+      secretKey: "role-arn"
+  refreshInterval: "1h"
+  secretStoreRef:
+    kind: "ClusterSecretStore"
+    name: "onepassword-terraform-runner"
+  target:
+    name: "terraform-netbird-aws-identity"
+---
+apiVersion: "v1"
+kind: "ServiceAccount"
+metadata:
+  name: "terraform-netbird"
+  namespace: "terraform-runner-netbird"
+---
+apiVersion: "config.terraform.padok.cloud/v1alpha1"
+kind: "TerraformRepository"
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-options: "SkipDryRunOnMissingResource=true"
+  name: "infra"
+  namespace: "terraform-runner-netbird"
+spec:
+  opentofu:
+    enabled: true
+    version: "1.13.12"
+  overrideRunnerSpec:
+    command:
+      - "/bin/sh"
+      - "-c"
+    args:
+      - "export TENV_GITHUB_TOKEN=\"$(cat /github-token/token)\"; exec burrito runner start"
+    env:
+      - name: "AWS_EC2_METADATA_SERVICE_ENDPOINT"
+        value: "http://127.0.0.1:9911"
+      - name: "OP_CONNECT_HOST"
+        value: "http://onepassword-connect.onepassword.svc.cluster.local:8080"
+      - name: "OP_CONNECT_TOKEN"
+        valueFrom:
+          secretKeyRef:
+            key: "token"
+            name: "terraform-netbird-provider"
+      - name: "TF_IN_AUTOMATION"
+        value: "true"
+      - name: "TF_INPUT"
+        value: "false"
+    envFrom:
+      - prefix: "TF_VAR_"
+        secretRef:
+          name: "terraform-netbird"
+    extraApplyArgs:
+      - "-lock-timeout=5m"
+    extraPlanArgs:
+      - "-lock-timeout=5m"
+    initContainers:
+      - name: "github-app-token"
+        image: "ghcr.io/walnuts1018/infra/actions-runner:v1.0.13@sha256:3d3e23eca72905ec44f353ce847653a13272f26d13865a87ae13ce941cd85e3a"
+        command:
+          - "/bin/sh"
+          - "/github-script/token.sh"
+        resources:
+          limits:
+            memory: "128Mi"
+          requests:
+            cpu: "10m"
+            memory: "32Mi"
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+              - "ALL"
+        volumeMounts:
+          - mountPath: "/github-script"
+            name: "github-script"
+            readOnly: true
+          - mountPath: "/github-app"
+            name: "github-app"
+            readOnly: true
+          - mountPath: "/github-token"
+            name: "github-token"
+      - args:
+          - "version=\"$(tofu version | head -n 1 | cut -d \" \" -f 2 | cut -c 2-)\"; mkdir -p \"/runner/bin/OpenTofu/$version\" && cp /usr/local/bin/tofu \"/runner/bin/OpenTofu/$version/tofu\""
+        command:
+          - "/bin/sh"
+          - "-c"
+        image: "ghcr.io/opentofu/opentofu:1.13.13@sha256:d81dd6c4c57a513130c322e491ee88aa0524ff210e84a0b2f117f36f789bcf5a"
+        name: "install-tofu"
+        resources:
+          limits:
+            memory: "128Mi"
+          requests:
+            cpu: "10m"
+            memory: "32Mi"
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+              - "ALL"
+        volumeMounts:
+          - mountPath: "/runner/bin"
+            name: "tofu-bin"
+      - args:
+          - "serve"
+          - "--certificate"
+          - "/var/run/aws-identity/tls.crt"
+          - "--private-key"
+          - "/var/run/aws-identity/tls.key"
+          - "--trust-anchor-arn"
+          - "$(TRUST_ANCHOR_ARN)"
+          - "--profile-arn"
+          - "$(PROFILE_ARN)"
+          - "--role-arn"
+          - "$(ROLE_ARN)"
+          - "--port"
+          - "9911"
+        command:
+          - "/usr/local/bin/aws_signing_helper"
+        env:
+          - name: "TRUST_ANCHOR_ARN"
+            valueFrom:
+              secretKeyRef:
+                key: "trust-anchor-arn"
+                name: "terraform-netbird-aws-identity"
+          - name: "PROFILE_ARN"
+            valueFrom:
+              secretKeyRef:
+                key: "profile-arn"
+                name: "terraform-netbird-aws-identity"
+          - name: "ROLE_ARN"
+            valueFrom:
+              secretKeyRef:
+                key: "role-arn"
+                name: "terraform-netbird-aws-identity"
+        image: "public.ecr.aws/rolesanywhere/credential-helper:latest@sha256:0dcc7f1bc7630d3bea5c80b9073ac1e6df8da32d5c1ee5b57b2bae5314647ebf"
+        name: "aws-identity"
+        resources:
+          limits:
+            memory: "128Mi"
+          requests:
+            cpu: "10m"
+            memory: "32Mi"
+        restartPolicy: "Always"
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+              - "ALL"
+        volumeMounts:
+          - mountPath: "/var/run/aws-identity"
+            name: "aws-certificate"
+            readOnly: true
+    metadata:
+      labels:
+        walnuts.dev/terraform-stack: "netbird"
+    podSecurityContext:
+      fsGroup: 65532
+      seccompProfile:
+        type: "RuntimeDefault"
+      runAsGroup: 65532
+      runAsNonRoot: true
+      runAsUser: 65532
+    securityContext:
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop:
+          - "ALL"
+    serviceAccountName: "terraform-netbird"
+    volumeMounts:
+      - mountPath: "/github-token"
+        name: "github-token"
+        readOnly: true
+      - mountPath: "/runner/bin"
+        name: "tofu-bin"
+    volumes:
+      - name: "github-token"
+        emptyDir: {}
+      - name: "github-script"
+        configMap:
+          name: "burrito-github-app-token"
+      - name: "github-app"
+        secret:
+          secretName: "burrito-github-app"
+      - emptyDir: {}
+        name: "tofu-bin"
+      - name: "aws-certificate"
+        secret:
+          secretName: "terraform-netbird-certificate"
+  remediationStrategy:
+    applyWithoutPlanArtifact: false
+    autoApply: true
+    onError:
+      maxRetries: 3
+  repository:
+    url: "https://github.com/walnuts1018/infra.git"
+  terraform:
+    enabled: false
+---
+apiVersion: "config.terraform.padok.cloud/v1alpha1"
+kind: "TerraformLayer"
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-options: "SkipDryRunOnMissingResource=true"
+    config.terraform.padok.cloud/additionnal-trigger-paths: "../../../k8s/apps/burrito,../../zitadel-users.json"
+  name: "netbird"
+  namespace: "terraform-runner-netbird"
+spec:
+  branch: "main"
+  path: "terraform/stacks/netbird"
+  repository:
+    name: "infra"
+    namespace: "terraform-runner-netbird"
+---
+apiVersion: "v1"
+kind: "LimitRange"
+metadata:
+  name: "terraform-runner"
+  namespace: "terraform-runner-netbird"
 spec:
   limits:
     - default:
@@ -13075,6 +13930,11 @@ spec:
     enabled: true
     version: "1.13.12"
   overrideRunnerSpec:
+    command:
+      - "/bin/sh"
+      - "-c"
+    args:
+      - "export TENV_GITHUB_TOKEN=\"$(cat /github-token/token)\"; exec burrito runner start"
     env:
       - name: "AWS_EC2_METADATA_SERVICE_ENDPOINT"
         value: "http://127.0.0.1:9911"
@@ -13098,6 +13958,31 @@ spec:
     extraPlanArgs:
       - "-lock-timeout=5m"
     initContainers:
+      - name: "github-app-token"
+        image: "ghcr.io/walnuts1018/infra/actions-runner:v1.0.13@sha256:3d3e23eca72905ec44f353ce847653a13272f26d13865a87ae13ce941cd85e3a"
+        command:
+          - "/bin/sh"
+          - "/github-script/token.sh"
+        resources:
+          limits:
+            memory: "128Mi"
+          requests:
+            cpu: "10m"
+            memory: "32Mi"
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+              - "ALL"
+        volumeMounts:
+          - mountPath: "/github-script"
+            name: "github-script"
+            readOnly: true
+          - mountPath: "/github-app"
+            name: "github-app"
+            readOnly: true
+          - mountPath: "/github-token"
+            name: "github-token"
       - args:
           - "version=\"$(tofu version | head -n 1 | cut -d \" \" -f 2 | cut -c 2-)\"; mkdir -p \"/runner/bin/OpenTofu/$version\" && cp /usr/local/bin/tofu \"/runner/bin/OpenTofu/$version/tofu\""
         command:
@@ -13174,6 +14059,8 @@ spec:
         walnuts.dev/terraform-stack: "seaweedfs"
     podSecurityContext:
       fsGroup: 65532
+      seccompProfile:
+        type: "RuntimeDefault"
       runAsGroup: 65532
       runAsNonRoot: true
       runAsUser: 65532
@@ -13184,9 +14071,20 @@ spec:
           - "ALL"
     serviceAccountName: "terraform-seaweedfs"
     volumeMounts:
+      - mountPath: "/github-token"
+        name: "github-token"
+        readOnly: true
       - mountPath: "/runner/bin"
         name: "tofu-bin"
     volumes:
+      - name: "github-token"
+        emptyDir: {}
+      - name: "github-script"
+        configMap:
+          name: "burrito-github-app-token"
+      - name: "github-app"
+        secret:
+          secretName: "burrito-github-app"
       - emptyDir: {}
         name: "tofu-bin"
       - name: "aws-certificate"
@@ -13346,6 +14244,11 @@ spec:
     enabled: true
     version: "1.13.12"
   overrideRunnerSpec:
+    command:
+      - "/bin/sh"
+      - "-c"
+    args:
+      - "export TENV_GITHUB_TOKEN=\"$(cat /github-token/token)\"; exec burrito runner start"
     env:
       - name: "AWS_EC2_METADATA_SERVICE_ENDPOINT"
         value: "http://127.0.0.1:9911"
@@ -13369,6 +14272,31 @@ spec:
     extraPlanArgs:
       - "-lock-timeout=5m"
     initContainers:
+      - name: "github-app-token"
+        image: "ghcr.io/walnuts1018/infra/actions-runner:v1.0.13@sha256:3d3e23eca72905ec44f353ce847653a13272f26d13865a87ae13ce941cd85e3a"
+        command:
+          - "/bin/sh"
+          - "/github-script/token.sh"
+        resources:
+          limits:
+            memory: "128Mi"
+          requests:
+            cpu: "10m"
+            memory: "32Mi"
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+              - "ALL"
+        volumeMounts:
+          - mountPath: "/github-script"
+            name: "github-script"
+            readOnly: true
+          - mountPath: "/github-app"
+            name: "github-app"
+            readOnly: true
+          - mountPath: "/github-token"
+            name: "github-token"
       - args:
           - "version=\"$(tofu version | head -n 1 | cut -d \" \" -f 2 | cut -c 2-)\"; mkdir -p \"/runner/bin/OpenTofu/$version\" && cp /usr/local/bin/tofu \"/runner/bin/OpenTofu/$version/tofu\""
         command:
@@ -13445,6 +14373,8 @@ spec:
         walnuts.dev/terraform-stack: "stalwart"
     podSecurityContext:
       fsGroup: 65532
+      seccompProfile:
+        type: "RuntimeDefault"
       runAsGroup: 65532
       runAsNonRoot: true
       runAsUser: 65532
@@ -13455,9 +14385,20 @@ spec:
           - "ALL"
     serviceAccountName: "terraform-stalwart"
     volumeMounts:
+      - mountPath: "/github-token"
+        name: "github-token"
+        readOnly: true
       - mountPath: "/runner/bin"
         name: "tofu-bin"
     volumes:
+      - name: "github-token"
+        emptyDir: {}
+      - name: "github-script"
+        configMap:
+          name: "burrito-github-app-token"
+      - name: "github-app"
+        secret:
+          secretName: "burrito-github-app"
       - emptyDir: {}
         name: "tofu-bin"
       - name: "aws-certificate"
@@ -13621,6 +14562,11 @@ spec:
     enabled: true
     version: "1.13.12"
   overrideRunnerSpec:
+    command:
+      - "/bin/sh"
+      - "-c"
+    args:
+      - "export TENV_GITHUB_TOKEN=\"$(cat /github-token/token)\"; exec burrito runner start"
     env:
       - name: "AWS_EC2_METADATA_SERVICE_ENDPOINT"
         value: "http://127.0.0.1:9911"
@@ -13644,6 +14590,31 @@ spec:
     extraPlanArgs:
       - "-lock-timeout=5m"
     initContainers:
+      - name: "github-app-token"
+        image: "ghcr.io/walnuts1018/infra/actions-runner:v1.0.13@sha256:3d3e23eca72905ec44f353ce847653a13272f26d13865a87ae13ce941cd85e3a"
+        command:
+          - "/bin/sh"
+          - "/github-script/token.sh"
+        resources:
+          limits:
+            memory: "128Mi"
+          requests:
+            cpu: "10m"
+            memory: "32Mi"
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+              - "ALL"
+        volumeMounts:
+          - mountPath: "/github-script"
+            name: "github-script"
+            readOnly: true
+          - mountPath: "/github-app"
+            name: "github-app"
+            readOnly: true
+          - mountPath: "/github-token"
+            name: "github-token"
       - args:
           - "version=\"$(tofu version | head -n 1 | cut -d \" \" -f 2 | cut -c 2-)\"; mkdir -p \"/runner/bin/OpenTofu/$version\" && cp /usr/local/bin/tofu \"/runner/bin/OpenTofu/$version/tofu\""
         command:
@@ -13720,6 +14691,8 @@ spec:
         walnuts.dev/terraform-stack: "zitadel"
     podSecurityContext:
       fsGroup: 65532
+      seccompProfile:
+        type: "RuntimeDefault"
       runAsGroup: 65532
       runAsNonRoot: true
       runAsUser: 65532
@@ -13730,9 +14703,20 @@ spec:
           - "ALL"
     serviceAccountName: "terraform-zitadel"
     volumeMounts:
+      - mountPath: "/github-token"
+        name: "github-token"
+        readOnly: true
       - mountPath: "/runner/bin"
         name: "tofu-bin"
     volumes:
+      - name: "github-token"
+        emptyDir: {}
+      - name: "github-script"
+        configMap:
+          name: "burrito-github-app-token"
+      - name: "github-app"
+        secret:
+          secretName: "burrito-github-app"
       - emptyDir: {}
         name: "tofu-bin"
       - name: "aws-certificate"
@@ -13776,6 +14760,35 @@ spec:
         cpu: "100m"
         memory: "192Mi"
       type: "Container"
+---
+apiVersion: "gateway.envoyproxy.io/v1alpha1"
+kind: "SecurityPolicy"
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+  name: "burrito"
+  namespace: "terraform"
+spec:
+  oidc:
+    clientIDRef:
+      name: "burrito-oidc-gateway-14ea70"
+    clientSecret:
+      name: "burrito-oidc-gateway-14ea70"
+    forwardAccessToken: false
+    logoutPath: "/oauth2/logout"
+    passThroughAuthHeader: false
+    provider:
+      issuer: "https://auth.walnuts.dev"
+    redirectURL: "https://burrito.walnuts.dev/oauth2/callback"
+    refreshToken: false
+    scopes:
+      - "openid"
+      - "profile"
+      - "email"
+  targetRefs:
+    - group: "gateway.networking.k8s.io"
+      kind: "HTTPRoute"
+      name: "burrito"
 ---
 apiVersion: "admissionregistration.k8s.io/v1"
 kind: "ValidatingAdmissionPolicy"
