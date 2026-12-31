@@ -93,10 +93,10 @@ resource "onepassword_item" "health_connect" {
         "project-id"                = { type = "STRING", value = zitadel_project.health_connect.id }
         "walnuts-dev-client-id"     = { type = "STRING", value = nonsensitive(zitadel_machine_user.walnuts_dev_heart_reader.client_id) }
         "walnuts-dev-client-secret" = { type = "CONCEALED", value = zitadel_machine_user.walnuts_dev_heart_reader.client_secret }
-        "db-password"              = { type = "CONCEALED", value = random_password.health_connect_db.result }
-        "runtime-db-password"      = { type = "CONCEALED", value = random_password.health_connect_runtime_db.result }
-        "grafana-db-password"      = { type = "CONCEALED", value = random_password.health_connect_grafana_db.result }
-        "google-token-key"         = { type = "CONCEALED", value = base64encode(random_password.health_connect_token_key.result) }
+        "db-password"               = { type = "CONCEALED", value = random_password.health_connect_db.result }
+        "runtime-db-password"       = { type = "CONCEALED", value = random_password.health_connect_runtime_db.result }
+        "grafana-db-password"       = { type = "CONCEALED", value = random_password.health_connect_grafana_db.result }
+        "google-token-key"          = { type = "CONCEALED", value = base64encode(random_password.health_connect_token_key.result) }
       }
     }
   }
