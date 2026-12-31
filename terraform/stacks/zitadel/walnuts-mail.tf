@@ -82,8 +82,9 @@ resource "zitadel_org_member" "walnuts_mail_metadata_reader" {
 }
 
 resource "zitadel_personal_access_token" "walnuts_mail_metadata_reader" {
-  org_id  = zitadel_org.ZITADEL.id
-  user_id = zitadel_machine_user.walnuts_mail_metadata_reader.id
+  org_id          = zitadel_org.ZITADEL.id
+  user_id         = zitadel_machine_user.walnuts_mail_metadata_reader.id
+  expiration_date = "9999-12-31T23:59:59Z" # 未指定だとAPI既定値との差分でapplyごとに強制再作成されるため明示する。
 }
 
 resource "zitadel_machine_user" "mail_grafana" {
@@ -108,8 +109,9 @@ resource "zitadel_user_metadata" "mail_grafana_from" {
 }
 
 resource "zitadel_personal_access_token" "mail_grafana" {
-  org_id  = zitadel_org.ZITADEL.id
-  user_id = zitadel_machine_user.mail_grafana.id
+  org_id          = zitadel_org.ZITADEL.id
+  user_id         = zitadel_machine_user.mail_grafana.id
+  expiration_date = "9999-12-31T23:59:59Z" # 未指定だとAPI既定値との差分でapplyごとに強制再作成されるため明示する。
 }
 
 resource "zitadel_machine_user" "mail_zitadel" {
@@ -134,8 +136,9 @@ resource "zitadel_user_metadata" "mail_zitadel_from" {
 }
 
 resource "zitadel_personal_access_token" "mail_zitadel" {
-  org_id  = zitadel_org.ZITADEL.id
-  user_id = zitadel_machine_user.mail_zitadel.id
+  org_id          = zitadel_org.ZITADEL.id
+  user_id         = zitadel_machine_user.mail_zitadel.id
+  expiration_date = "9999-12-31T23:59:59Z" # 未指定だとAPI既定値との差分でapplyごとに強制再作成されるため明示する。
 }
 
 resource "zitadel_user_grant" "walnuts_mail_user" {
