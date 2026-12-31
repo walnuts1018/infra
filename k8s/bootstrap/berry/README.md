@@ -142,3 +142,6 @@ Spoke への証明書配布が中断したときは `mise run agent:certificates
 `argocd-secret` の `webhook.github.secret` と GitHub リポジトリ（`walnuts1018/infra`）の Webhook 設定は `mise run argocd:webhook` で同期する。初回構築や再構築時は既存シークレットがなければ新規生成し、Application 用（`https://argocd.walnuts.dev/api/webhook`）と ApplicationSet 用（`https://argocd.walnuts.dev/api/applicationset/webhook`）の Webhook を登録・更新する。
 
 シークレットをローテーションするときは `mise run argocd:webhook --rotate` を実行する。`berry` の `argocd-secret` と GitHub 側の Webhook を同じ値で一括更新する。
+# Argo CDの管理者アカウントの緊急復旧
+
+ZITADEL SSOを利用できない場合は、berryで`kubectl -n argocd edit configmap argocd-cm`を実行し、`admin.enabled`を一時的に`"true"`へ変更します。SSOの復旧後はGitOpsの設定を再適用して管理者アカウントを無効に戻します。
