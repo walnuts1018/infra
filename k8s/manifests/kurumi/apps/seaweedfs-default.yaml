@@ -690,6 +690,46 @@ spec:
 apiVersion: "networking.k8s.io/v1"
 kind: "NetworkPolicy"
 metadata:
+  name: "seaweedfs-default-admin-ingress"
+  namespace: "seaweedfs"
+spec:
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "seaweedfs"
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: "worker"
+              app.kubernetes.io/instance: "seaweedfs-default"
+              app.kubernetes.io/managed-by: "seaweedfs-operator"
+              app.kubernetes.io/name: "seaweedfs"
+      ports:
+        - port: 33646
+          protocol: "TCP"
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "opentelemetry-collector"
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: "opentelemetry-collector"
+              app.kubernetes.io/instance: "opentelemetry-collector.prometheus"
+      ports:
+        - port: 9327
+          protocol: "TCP"
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/component: "admin"
+      app.kubernetes.io/instance: "seaweedfs-default"
+      app.kubernetes.io/managed-by: "seaweedfs-operator"
+      app.kubernetes.io/name: "seaweedfs"
+  policyTypes:
+    - "Ingress"
+---
+apiVersion: "networking.k8s.io/v1"
+kind: "NetworkPolicy"
+metadata:
   name: "seaweedfs-default-s3-ingress"
   namespace: "seaweedfs"
 spec:
@@ -870,6 +910,15 @@ spec:
           podSelector:
             matchLabels:
               app.kubernetes.io/component: "filer"
+              app.kubernetes.io/instance: "seaweedfs-default"
+              app.kubernetes.io/managed-by: "seaweedfs-operator"
+              app.kubernetes.io/name: "seaweedfs"
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "seaweedfs"
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: "worker"
               app.kubernetes.io/instance: "seaweedfs-default"
               app.kubernetes.io/managed-by: "seaweedfs-operator"
               app.kubernetes.io/name: "seaweedfs"
