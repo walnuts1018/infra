@@ -1,6 +1,10 @@
 "address": ":8080"
 "authenticate_service_url": "https://mcp-auth.walnuts.dev"
-"cookie_expire": "5m"
+# PomeriumのMCP実装では`cookie_expire`がMCPアクセストークンの有効期限(`expires_in`)として使われる。
+# Pomeriumの`identity_manager`は`cookie_expire`、`OauthToken.ExpiresAt - 1m`、`IdToken.ExpiresAt - 1m`のうち最も早い時刻にバックグラウンドでZITADELの単回使用Refresh Tokenをローテーションし、MCP側の`MCPRefreshToken`を更新しないため、この値がZITADELの`access_token_lifetime`や`id_token_lifetime`を上回ると次回リフレッシュが`invalid_grant`で失敗する。
+# そのためZITADELの`access_token_lifetime`/`id_token_lifetime`(`24h`、`terraform/stacks/zitadel/oidc_settings.tf`で管理)より十分短い`12h`に設定する。
+# ブラウザ側の`pomerium_mcp`クッキー共有防止は`cookie_expire`の短縮ではなく、各`HTTPRoute`の`ResponseHeaderModifier`による認可完了時の自動破棄で担保している。
+"cookie_expire": "12h"
 "cookie_name": "pomerium_mcp"
 "databroker_storage_type": "postgres"
 "idp_provider": "oidc"

@@ -12,6 +12,23 @@ emit resource "gateway.networking.k8s.io/v1/HTTPRoute":
     hostnames:
       - "mcp-auth.walnuts.dev"
     rules:
+      # 複数MCPクライアントを通常ブラウザで連続認可すると既存の`pomerium_mcp`クッキーが残ったままとなり、同一のPomeriumセッション(ZITADELの単回使用Refresh Token)を複数クライアントが共有して競合切断するため、サインイン完了レスポンスでブラウザの`pomerium_mcp`クッキーを即座に破棄する。
+      # `RequestHeaderModifier`で`Cookie`を削除すると`/oauth2/callback`から戻った2往復目の認証済みリクエストでセッションを読めずリダイレクトループするため、`ResponseHeaderModifier`でレスポンス側にて削除する。
+      # `ResponseHeaderModifier`で`set`を使うと1往復目にPomeriumが返す`_pomerium_mcp_csrf`の`Set-Cookie`まで上書きして消してしまうため、必ず`add`を使う。
+      # Pomeriumは`cookie_domain`未設定でhost-onlyクッキーとして発行するため、ブラウザで確実に削除できるよう`Domain`属性は付けない。
+      - matches:
+          - path:
+              type: "Exact"
+              value: "/.pomerium/sign_in"
+        filters:
+          - type: "ResponseHeaderModifier"
+            responseHeaderModifier:
+              add:
+                - name: "Set-Cookie"
+                  value: "pomerium_mcp=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax"
+        backendRefs:
+          - name: "pomerium"
+            port: 8080
       - matches:
           - path:
               type: "PathPrefix"

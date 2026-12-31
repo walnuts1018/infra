@@ -29,6 +29,22 @@ emit resource "gateway.networking.k8s.io/v1/HTTPRoute":
         backendRefs:
           - name: "pomerium"
             port: 8080
+      # MCP認可コード発行後にこのホストの`pomerium_mcp`クッキーがブラウザに残ると、次回別クライアントの認可時に既存セッション(ZITADELの単回使用Refresh Token)が再利用されて競合切断するため、認可完了レスポンスで即座に破棄する。
+      # `httproute-auth.mcl`の`/.pomerium/sign_in`ルールと対になって動作する。
+      # `RequestHeaderModifier`で`Cookie`を削除すると`/.pomerium/callback`からのリダイレクト後にセッションを読めずループするため、`ResponseHeaderModifier`の`add`を使う。
+      - matches:
+          - path:
+              type: "Exact"
+              value: "/.pomerium/mcp/authorize"
+        filters:
+          - type: "ResponseHeaderModifier"
+            responseHeaderModifier:
+              add:
+                - name: "Set-Cookie"
+                  value: "pomerium_mcp=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax"
+        backendRefs:
+          - name: "pomerium"
+            port: 8080
       - matches:
           - path:
               type: "PathPrefix"
