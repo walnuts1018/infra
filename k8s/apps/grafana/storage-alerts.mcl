@@ -86,20 +86,6 @@ export let rules =
           "Check /data and /meta, 7-day noncurrent growth, lifecycle and backup failures. Keep versioning enabled.",
         )
         - alert(
-          "biscuit-postgres",
-          "PostgreSQL base backup failed or missing",
-          "critical",
-          "(count(count by (namespace) (barman_cloud_cloudnative_pg_io_last_available_backup_timestamp{namespace=~\"databases|misskey\"})) != bool 2) + (time() - min(max by (namespace) (barman_cloud_cloudnative_pg_io_last_available_backup_timestamp{namespace=~\"databases|misskey\"})) > bool 302400) + (max(max by (namespace) (barman_cloud_cloudnative_pg_io_last_failed_backup_timestamp{namespace=~\"databases|misskey\"}) > bool max by (namespace) (barman_cloud_cloudnative_pg_io_last_available_backup_timestamp{namespace=~\"databases|misskey\"})) or vector(0))",
-          "Check both Barman Cloud stores, WAL archiving and last successful base backup (84h limit).",
-        )
-        - alert(
-          "biscuit-scylla",
-          "Scylla Manager backup failed or missing",
-          "critical",
-          "(time() - max(scylla_manager_scheduler_last_success{type=\"backup\"}) > bool 129600) + (max(increase(scylla_manager_scheduler_run_total{type=\"backup\",status=\"ERROR\"}[2h])) > bool 0 or vector(0))",
-          "Inspect Manager backup progress, schema, snapshot tag and all node uploads.",
-        )
-        - alert(
           "biscuit-velero",
           "Velero CSI or file backup failed or missing",
           "critical",
@@ -113,6 +99,35 @@ export let rules =
           "(count(count by (pvc_namespace,pvc) (longhorn_volume_last_backup_at{pvc_namespace=~\"samba|netbird\",pvc=~\"books|camera-roll|musics|root|netbird-server\"})) != bool 5) + (time() - min(max by (pvc_namespace,pvc) (longhorn_volume_last_backup_at{pvc_namespace=~\"samba|netbird\",pvc=~\"books|camera-roll|musics|root|netbird-server\"})) > bool 129600)",
           "Check the four backed-up Samba shares (books, camera-roll, musics, root) and NetBird.",
         )
+    - orgId: 2
+      name: "backup-health-postgres"
+      folder: "Databases"
+      interval: "1m"
+      rules:
+        - alert(
+          "biscuit-postgres",
+          "PostgreSQL base backup failed or missing",
+          "critical",
+          "(count(count by (namespace) (barman_cloud_cloudnative_pg_io_last_available_backup_timestamp{namespace=~\"databases|misskey\"})) != bool 2) + (time() - min(max by (namespace) (barman_cloud_cloudnative_pg_io_last_available_backup_timestamp{namespace=~\"databases|misskey\"})) > bool 302400) + (max(max by (namespace) (barman_cloud_cloudnative_pg_io_last_failed_backup_timestamp{namespace=~\"databases|misskey\"}) > bool max by (namespace) (barman_cloud_cloudnative_pg_io_last_available_backup_timestamp{namespace=~\"databases|misskey\"})) or vector(0))",
+          "Check both Barman Cloud stores, WAL archiving and last successful base backup (84h limit).",
+        )
+    - orgId: 2
+      name: "backup-health-scylla"
+      folder: "ScyllaDB"
+      interval: "1m"
+      rules:
+        - alert(
+          "biscuit-scylla",
+          "Scylla Manager backup failed or missing",
+          "critical",
+          "(time() - max(scylla_manager_scheduler_last_success{type=\"backup\"}) > bool 129600) + (max(increase(scylla_manager_scheduler_run_total{type=\"backup\",status=\"ERROR\"}[2h])) > bool 0 or vector(0))",
+          "Inspect Manager backup progress, schema, snapshot tag and all node uploads.",
+        )
+    - orgId: 2
+      name: "backup-health-seaweedfs"
+      folder: "SeaweedFS"
+      interval: "1m"
+      rules:
         - alert(
           "biscuit-native-jobs",
           "SeaweedFS backup failed or missing",
