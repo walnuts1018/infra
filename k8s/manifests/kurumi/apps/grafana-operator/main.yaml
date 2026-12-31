@@ -1,0 +1,319 @@
+apiVersion: "apps/v1"
+kind: "Deployment"
+metadata:
+  name: "grafana-operator"
+  namespace: "monitoring"
+  labels:
+    helm.sh/chart: "grafana-operator-5.26.0"
+    app.kubernetes.io/name: "grafana-operator"
+    app.kubernetes.io/instance: "grafana-operator"
+    app.kubernetes.io/version: "v5.26.0"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/part-of: "grafana-operator"
+    app.kubernetes.io/component: "operator"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: "grafana-operator"
+      app.kubernetes.io/instance: "grafana-operator"
+  template:
+    metadata:
+      labels:
+        helm.sh/chart: "grafana-operator-5.26.0"
+        app.kubernetes.io/name: "grafana-operator"
+        app.kubernetes.io/instance: "grafana-operator"
+        app.kubernetes.io/version: "v5.26.0"
+        app.kubernetes.io/managed-by: "Helm"
+        app.kubernetes.io/part-of: "grafana-operator"
+        app.kubernetes.io/component: "operator"
+    spec:
+      serviceAccountName: "grafana-operator"
+      securityContext:
+        runAsGroup: 65532
+        runAsNonRoot: true
+        runAsUser: 65532
+        seccompProfile:
+          type: "RuntimeDefault"
+      hostUsers: true
+      containers:
+        - name: "grafana-operator"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - "ALL"
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+          image: "ghcr.io/grafana/grafana-operator:v5.26.0"
+          imagePullPolicy: "IfNotPresent"
+          env:
+            - name: "WATCH_NAMESPACE"
+              value: ""
+            - name: "WATCH_NAMESPACE_SELECTOR"
+              value: ""
+            - name: "WATCH_LABEL_SELECTORS"
+              value: ""
+            - name: "ENFORCE_CACHE_LABELS"
+              value: "safe"
+            - name: "CLUSTER_DOMAIN"
+              value: ""
+          args:
+            - "--health-probe-bind-address=:8081"
+            - "--metrics-bind-address=0.0.0.0:9090"
+            - "--pprof-addr=0.0.0.0:8888"
+            - "--zap-encoder=console"
+            - "--zap-log-level=info"
+            - "--zap-time-encoding=rfc3339"
+            - "--default-resync-period=10m"
+            - "--leader-elect"
+            - "--max-concurrent-reconciles=1"
+            - "--gomemlimit-ratio=0.9"
+          volumeMounts:
+            - name: "dashboards-dir"
+              mountPath: "/tmp/dashboards"
+            - name: "kubeauth-token-volume"
+              mountPath: "/var/run/secrets/grafana.com/serviceaccount"
+              readOnly: true
+          ports:
+            - containerPort: 9090
+              name: "metrics"
+              protocol: "TCP"
+            - containerPort: 8888
+              name: "pprof"
+              protocol: "TCP"
+          livenessProbe:
+            httpGet:
+              path: "/healthz"
+              port: 8081
+          readinessProbe:
+            httpGet:
+              path: "/readyz"
+              port: 8081
+          resources:
+            limits:
+              memory: "512Mi"
+            requests:
+              cpu: "50m"
+              memory: "128Mi"
+      volumes:
+        - name: "dashboards-dir"
+          emptyDir: {}
+        - name: "kubeauth-token-volume"
+          projected:
+            sources:
+              - serviceAccountToken:
+                  audience: "operator.grafana.com"
+                  expirationSeconds: 3600
+                  path: "token"
+---
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRole"
+metadata:
+  name: "grafana-operator"
+  labels:
+    helm.sh/chart: "grafana-operator-5.26.0"
+    app.kubernetes.io/name: "grafana-operator"
+    app.kubernetes.io/instance: "grafana-operator"
+    app.kubernetes.io/version: "v5.26.0"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/part-of: "grafana-operator"
+    app.kubernetes.io/component: "operator"
+rules:
+  - apiGroups:
+      - ""
+    resources:
+      - "configmaps"
+      - "persistentvolumeclaims"
+      - "secrets"
+      - "serviceaccounts"
+      - "services"
+    verbs:
+      - "create"
+      - "delete"
+      - "get"
+      - "list"
+      - "patch"
+      - "update"
+      - "watch"
+  - apiGroups:
+      - ""
+      - "events.k8s.io"
+    resources:
+      - "events"
+    verbs:
+      - "create"
+      - "patch"
+  - apiGroups:
+      - "apps"
+    resources:
+      - "deployments"
+    verbs:
+      - "create"
+      - "delete"
+      - "get"
+      - "list"
+      - "patch"
+      - "update"
+      - "watch"
+  - apiGroups:
+      - "gateway.networking.k8s.io"
+    resources:
+      - "httproutes"
+    verbs:
+      - "create"
+      - "delete"
+      - "get"
+      - "list"
+      - "patch"
+      - "update"
+      - "watch"
+  - apiGroups:
+      - "grafana.integreatly.org"
+    resources:
+      - "*"
+    verbs:
+      - "get"
+      - "list"
+      - "patch"
+      - "watch"
+  - apiGroups:
+      - "grafana.integreatly.org"
+    resources:
+      - "*/finalizers"
+    verbs:
+      - "patch"
+      - "update"
+  - apiGroups:
+      - "grafana.integreatly.org"
+    resources:
+      - "*/status"
+    verbs:
+      - "get"
+      - "patch"
+      - "update"
+  - apiGroups:
+      - "networking.k8s.io"
+    resources:
+      - "ingresses"
+    verbs:
+      - "create"
+      - "delete"
+      - "get"
+      - "list"
+      - "patch"
+      - "update"
+      - "watch"
+---
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "ClusterRoleBinding"
+metadata:
+  name: "grafana-operator"
+  labels:
+    helm.sh/chart: "grafana-operator-5.26.0"
+    app.kubernetes.io/name: "grafana-operator"
+    app.kubernetes.io/instance: "grafana-operator"
+    app.kubernetes.io/version: "v5.26.0"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/part-of: "grafana-operator"
+    app.kubernetes.io/component: "operator"
+roleRef:
+  kind: "ClusterRole"
+  name: "grafana-operator"
+  apiGroup: "rbac.authorization.k8s.io"
+subjects:
+  - kind: "ServiceAccount"
+    name: "grafana-operator"
+    namespace: "monitoring"
+---
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "Role"
+metadata:
+  namespace: "monitoring"
+  name: "grafana-operator-leases"
+  labels:
+    helm.sh/chart: "grafana-operator-5.26.0"
+    app.kubernetes.io/name: "grafana-operator"
+    app.kubernetes.io/instance: "grafana-operator"
+    app.kubernetes.io/version: "v5.26.0"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/part-of: "grafana-operator"
+    app.kubernetes.io/component: "operator"
+rules:
+  - apiGroups:
+      - "coordination.k8s.io"
+    resources:
+      - "leases"
+    verbs:
+      - "get"
+      - "list"
+      - "watch"
+      - "create"
+      - "update"
+      - "patch"
+      - "delete"
+---
+apiVersion: "rbac.authorization.k8s.io/v1"
+kind: "RoleBinding"
+metadata:
+  name: "grafana-operator-leases"
+  namespace: "monitoring"
+  labels:
+    helm.sh/chart: "grafana-operator-5.26.0"
+    app.kubernetes.io/name: "grafana-operator"
+    app.kubernetes.io/instance: "grafana-operator"
+    app.kubernetes.io/version: "v5.26.0"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/part-of: "grafana-operator"
+    app.kubernetes.io/component: "operator"
+subjects:
+  - kind: "ServiceAccount"
+    name: "grafana-operator"
+    namespace: "monitoring"
+roleRef:
+  apiGroup: "rbac.authorization.k8s.io"
+  kind: "Role"
+  name: "grafana-operator-leases"
+---
+apiVersion: "v1"
+kind: "Service"
+metadata:
+  name: "grafana-operator-metrics-service"
+  namespace: "monitoring"
+  labels:
+    helm.sh/chart: "grafana-operator-5.26.0"
+    app.kubernetes.io/name: "grafana-operator"
+    app.kubernetes.io/instance: "grafana-operator"
+    app.kubernetes.io/version: "v5.26.0"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/part-of: "grafana-operator"
+    app.kubernetes.io/component: "operator"
+spec:
+  type: "ClusterIP"
+  ports:
+    - port: 9090
+      targetPort: "metrics"
+      protocol: "TCP"
+      name: "metrics"
+    - port: 8888
+      targetPort: "pprof"
+      protocol: "TCP"
+      name: "pprof"
+  selector:
+    app.kubernetes.io/name: "grafana-operator"
+    app.kubernetes.io/instance: "grafana-operator"
+---
+apiVersion: "v1"
+kind: "ServiceAccount"
+metadata:
+  name: "grafana-operator"
+  namespace: "monitoring"
+  labels:
+    helm.sh/chart: "grafana-operator-5.26.0"
+    app.kubernetes.io/name: "grafana-operator"
+    app.kubernetes.io/instance: "grafana-operator"
+    app.kubernetes.io/version: "v5.26.0"
+    app.kubernetes.io/managed-by: "Helm"
+    app.kubernetes.io/part-of: "grafana-operator"
+    app.kubernetes.io/component: "operator"
+automountServiceAccountToken: true
