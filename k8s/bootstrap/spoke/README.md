@@ -37,9 +37,9 @@ mcl render "$entry/namespaces" --parameter "cluster=\"$cluster\"" |
   k apply --server-side --field-manager=argocd-controller -f -
 
 apply_mcl() {
-  local component=$1 namespace=$2
+  local component=$1 namespace=$2 source=$3
   local output="$workdir/$component"
-  mcl render "$entry/$component" --parameter "cluster=\"$cluster\"" --operation create --output-dir "$output"
+  mcl render "$source" --parameter "cluster=\"$cluster\"" --operation create --output-dir "$output"
   test ! -s "$output/before.yaml" && test ! -s "$output/after.yaml" || {
     echo "Inspect create hooks in $output before applying $component" >&2
     return 1
@@ -52,16 +52,16 @@ apply_mcl() {
   k apply --server-side --field-manager=argocd-controller -f "$output/main.yaml"
 }
 
-apply_mcl cilium cilium-system
+apply_mcl cilium cilium-system k8s/apps/cilium
 k -n cilium-system rollout status daemonset/cilium --timeout=600s
 wait_condition Ready 600 nodes
-apply_mcl csr-approver kube-system
+apply_mcl csr-approver kube-system k8s/apps/kubelet-csr-approver
 k -n kube-system rollout status deployment/kubelet-csr-approver --timeout=300s
 
 mise run agent:certificates "$cluster"
-apply_mcl argocd argocd
+apply_mcl argocd argocd k8s/platform/argocd
 wait_condition Established 120 crd/applications.argoproj.io crd/applicationsets.argoproj.io crd/appprojects.argoproj.io
-apply_mcl agent argocd
+apply_mcl agent argocd k8s/platform/argocd-agent
 k -n argocd rollout status deployment/argocd-agent-agent --timeout=300s
 k -n argocd wait --for=create "application/$cluster-agent" "application/$cluster-argocd" --timeout=300s
 k -n argocd wait --for=jsonpath='{.status.sync.status}'=Synced "application/$cluster-agent" "application/$cluster-argocd" --timeout=300s

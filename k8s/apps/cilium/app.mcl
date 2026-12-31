@@ -1,0 +1,63 @@
+import "std:helm" as helm
+import "std:manifest" as manifest
+import "std:list" as lists
+import "../../cluster.mcl" as fleet
+import "../../components/storage.mcl" as storage
+
+param cluster: String
+param bootstrap: Bool = false
+
+let chart =
+  repository: "https://helm.cilium.io/"
+  chart: "cilium"
+  version: "1.20.6"
+
+let biscuit: Map<String, Any> = manifest.loadOne("./biscuit.yaml")
+let kurumi: Map<String, Any> = manifest.loadOne("./kurumi.yaml")
+let common: Map<String, Any> = manifest.loadOne("./values.yaml")
+let initial: Map<String, Any> = manifest.loadOne("./kurumi-bootstrap.yaml")
+
+let wrapped =
+  cilium: common
+let biscuitValues = wrapped with:
+  cilium: biscuit
+let kurumiValues = wrapped with:
+  cilium: kurumi
+let bootstrapValues = kurumiValues with:
+  cilium: initial
+
+let values =
+  if cluster == "biscuit":
+    biscuitValues.cilium
+  else:
+    if bootstrap:
+      bootstrapValues.cilium
+    else:
+      kurumiValues.cilium
+
+let options = fleet.helmOptions(fleet.clusters[cluster]) with:
+  releaseName: "cilium"
+  namespace: "cilium-system"
+  now: "2026-01-01T00:00:00Z"
+  values: values
+
+# ラッパーChartではnullのapiServerURLsも空の引数として展開されていたため、移管時にDaemonSetのPod再作成が発生しないよう同じ引数を維持する。
+fn initConfig(container: Map<String, Any>) -> Map<String, Any>:
+  let command: List<String> = container.command
+  if container.name == "config":
+    container with:
+      command: lists.concat(command, ["--k8s-api-server-urls="])
+  else:
+    container
+
+fn preserveConfig(item: Map<String, Any>) -> Map<String, Any>:
+  if item.kind == "DaemonSet" and item.metadata.name == "cilium":
+    item with:
+      spec:
+        template:
+          spec:
+            initContainers: lists.map(item.spec.template.spec.initContainers, initConfig)
+  else:
+    item
+
+emit each storage.protect(lists.map(helm.render(chart, options), preserveConfig))
