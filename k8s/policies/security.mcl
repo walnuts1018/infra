@@ -39,6 +39,20 @@ fn implicitLatest(item: Map<String, Any>) -> Bool:
       else:
         false
 
+fn missingDigest(container: Map<String, Any>) -> Bool:
+  not text.contains(container.image, "@sha256:")
+
+fn podMissingDigest(spec: Map<String, Any>) -> Bool:
+  let regular: List<Map<String, Any>> = spec?.containers ?? []
+  let initial: List<Map<String, Any>> = spec?.initContainers ?? []
+  len(lists.filter(lists.concat(regular, initial), missingDigest)) > 0
+
+fn unpinnedCertSync(item: Map<String, Any>) -> Bool:
+  if item.kind == "CronJob" and item.metadata?.name == "argocd-agent-cert-sync" and item.metadata?.namespace == "argocd":
+    podMissingDigest(item.spec.jobTemplate.spec.template.spec)
+  else:
+    false
+
 fn isRootHostPath(volume: Map<String, Any>) -> Bool:
   volume?.hostPath?.path == "/"
 
@@ -213,6 +227,9 @@ export rule security(bundle: List<Any>):
   require len(
     lists.filter(bundle, implicitLatest),
   ) == 0 message "Use a versioned image or a pinned digest instead of latest"
+  require len(
+    lists.filter(bundle, unpinnedCertSync),
+  ) == 0 message "Pin all argocd-agent-cert-sync images by digest"
   require len(
     lists.filter(bundle, hasRootHostPath),
   ) == 0 message "Avoid mounting hostPath / directly; mount only required paths"

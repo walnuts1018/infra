@@ -185,35 +185,6 @@ fn sa(namespace: String) -> Map<String, Any>:
       name: "otel-prometheus-collector"
       namespace: app.namespace
 
-fn secretRoleBinding(namespace: String) -> Map<String, Any>:
-  resource "rbac.authorization.k8s.io/v1/RoleBinding":
-    metadata:
-      name: "otel-prometheus-targetallocator-secrets"
-      namespace: app.namespace
-    roleRef:
-      apiGroup: "rbac.authorization.k8s.io"
-      kind: "Role"
-      name: "otel-prometheus-targetallocator-secrets"
-    subjects:
-      - kind: "ServiceAccount"
-        name: "otel-prometheus-targetallocator"
-        namespace: app.namespace
-
-fn secretRole(namespace: String) -> Map<String, Any>:
-  resource "rbac.authorization.k8s.io/v1/Role":
-    metadata:
-      name: "otel-prometheus-targetallocator-secrets"
-      namespace: app.namespace
-    rules:
-      - apiGroups:
-          - ""
-        resources:
-          - "secrets"
-        verbs:
-          - "get"
-          - "list"
-          - "watch"
-
 fn targetallocatorSa(namespace: String) -> Map<String, Any>:
   resource "v1/ServiceAccount":
     metadata:
@@ -227,9 +198,5 @@ emit clusterRole
 emit collector(app.cluster, app.namespace)
 
 emit sa(app.namespace)
-
-emit secretRoleBinding(app.namespace)
-
-emit secretRole(app.namespace)
 
 emit targetallocatorSa(app.namespace)
