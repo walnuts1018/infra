@@ -7,7 +7,7 @@ metadata:
     app.kubernetes.io/part-of: "burrito"
   annotations: {}
 data:
-  config.yaml: "controller:\n  commitStatus:\n    enabled: false\n  defaultSyncWindows: []\n  healthProbeBindAddress: :8081\n  kubernetesWebhookPort: 9443\n  leaderElection:\n    enabled: true\n    id: 6d185457.terraform.padok.cloud\n  logFormat: text\n  mainNamespace: terraform\n  maxConcurrentReconciles: 1\n  maxConcurrentRunnerPods: 3\n  metricsBindAddress: :8080\n  namespaces:\n  - terraform-runner-apps\n  - terraform-runner-aws-sso\n  - terraform-runner-cloudflare\n  - terraform-runner-google-cloud\n  - terraform-runner-horse\n  - terraform-runner-mcp-platform\n  - terraform-runner-seaweedfs-biscuit\n  - terraform-runner-netbird\n  - terraform-runner-seaweedfs\n  - terraform-runner-stalwart\n  - terraform-runner-zitadel\n  terraformMaxRetries: 10\n  timers:\n    driftDetection: 24h\n    failureGracePeriod: 30s\n    onError: 10s\n    repositorySync: 1m\n    waitAction: 10s\n  types:\n  - layer\n  - repository\n  - run\ndatastore:\n  addr: :8080\n  certificateSecretName: burrito-datastore-tls\n  hostname: burrito-datastore.terraform.svc.cluster.local\n  logFormat: text\n  serviceAccounts:\n  - terraform/burrito-controllers\n  - terraform/burrito-server\n  storage:\n    azure:\n      container: \"\"\n      storageAccount: \"\"\n    encryption:\n      enabled: true\n    gcs:\n      bucket: \"\"\n    mock: false\n    s3:\n      bucket: burrito\n      usePathStyle: true\n  tenantServiceAccounts:\n  - terraform-runner-apps/burrito-runner\n  - terraform-runner-aws-sso/burrito-runner\n  - terraform-runner-cloudflare/burrito-runner\n  - terraform-runner-google-cloud/burrito-runner\n  - terraform-runner-horse/burrito-runner\n  - terraform-runner-mcp-platform/burrito-runner\n  - terraform-runner-seaweedfs-biscuit/burrito-runner\n  - terraform-runner-netbird/burrito-runner\n  - terraform-runner-seaweedfs/burrito-runner\n  - terraform-runner-stalwart/burrito-runner\n  - terraform-runner-zitadel/burrito-runner\n  - terraform-runner-apps/terraform-apps\n  - terraform-runner-aws-sso/terraform-aws-sso\n  - terraform-runner-cloudflare/terraform-cloudflare\n  - terraform-runner-google-cloud/terraform-google-cloud\n  - terraform-runner-horse/terraform-horse\n  - terraform-runner-mcp-platform/terraform-mcp-platform\n  - terraform-runner-seaweedfs-biscuit/terraform-seaweedfs-biscuit\n  - terraform-runner-netbird/terraform-netbird\n  - terraform-runner-seaweedfs/terraform-seaweedfs\n  - terraform-runner-stalwart/terraform-stalwart\n  - terraform-runner-zitadel/terraform-zitadel\n  tls: false\nhermitcrab:\n  certificateSecretName: burrito-hermitcrab-tls\n  enabled: true\nrunner:\n  args:\n  - runner\n  - start\n  command:\n  - burrito\n  image:\n    pullPolicy: IfNotPresent\n    repository: ghcr.io/padok-team/burrito\n    tag: v0.16.0@sha256:bdb88d91221809f8cdf796c7cd8704ac14b2c63e829ca92ede1ffa604d8a94b1\n  sshKnownHostsConfigMapName: burrito-ssh-known-hosts\nserver:\n  addr: :8080\n  basicAuth:\n    enabled: false\n  oidc:\n    clientId: \"\"\n    enabled: true\n    issuerUrl: https://auth.walnuts.dev\n    redirectUrl: https://burrito.walnuts.dev/auth/callback\n    requiredClaims:\n      sub:\n      - \"237477703714865517\"\n    scopes:\n    - openid\n    - profile\n    - email\n  publicUrl: https://burrito.walnuts.dev\n  session:\n    maxAge: 28800\n    secure: true"
+  config.yaml: "controller:\n  commitStatus:\n    enabled: false\n  defaultSyncWindows: []\n  healthProbeBindAddress: :8081\n  kubernetesWebhookPort: 9443\n  leaderElection:\n    enabled: true\n    id: 6d185457.terraform.padok.cloud\n  logFormat: text\n  mainNamespace: terraform\n  maxConcurrentReconciles: 1\n  maxConcurrentRunnerPods: 3\n  metricsBindAddress: :8080\n  namespaces:\n  - terraform-runner\n  terraformMaxRetries: 10\n  timers:\n    driftDetection: 24h\n    failureGracePeriod: 30s\n    onError: 10s\n    repositorySync: 1m\n    waitAction: 10s\n  types:\n  - layer\n  - repository\n  - run\ndatastore:\n  addr: :8080\n  certificateSecretName: burrito-datastore-tls\n  hostname: burrito-datastore.terraform.svc.cluster.local\n  logFormat: text\n  serviceAccounts:\n  - terraform/burrito-controllers\n  - terraform/burrito-server\n  storage:\n    azure:\n      container: \"\"\n      storageAccount: \"\"\n    encryption:\n      enabled: true\n    gcs:\n      bucket: \"\"\n    mock: false\n    s3:\n      bucket: burrito\n      usePathStyle: true\n  tenantServiceAccounts:\n  - terraform-runner/burrito-runner\n  - terraform-runner/terraform-apps\n  - terraform-runner/terraform-aws-sso\n  - terraform-runner/terraform-cloudflare\n  - terraform-runner/terraform-google-cloud\n  - terraform-runner/terraform-horse\n  - terraform-runner/terraform-mcp-platform\n  - terraform-runner/terraform-seaweedfs-biscuit\n  - terraform-runner/terraform-netbird\n  - terraform-runner/terraform-seaweedfs\n  - terraform-runner/terraform-stalwart\n  - terraform-runner/terraform-zitadel\n  tls: false\nhermitcrab:\n  certificateSecretName: burrito-hermitcrab-tls\n  enabled: true\nrunner:\n  args:\n  - runner\n  - start\n  command:\n  - burrito\n  image:\n    pullPolicy: IfNotPresent\n    repository: ghcr.io/padok-team/burrito\n    tag: v0.16.0@sha256:bdb88d91221809f8cdf796c7cd8704ac14b2c63e829ca92ede1ffa604d8a94b1\n  sshKnownHostsConfigMapName: burrito-ssh-known-hosts\nserver:\n  addr: :8080\n  basicAuth:\n    enabled: false\n  oidc:\n    clientId: \"\"\n    enabled: true\n    issuerUrl: https://auth.walnuts.dev\n    redirectUrl: https://burrito.walnuts.dev/auth/callback\n    requiredClaims:\n      sub:\n      - \"237477703714865517\"\n    scopes:\n    - openid\n    - profile\n    - email\n  publicUrl: https://burrito.walnuts.dev\n  session:\n    maxAge: 28800\n    secure: true"
 ---
 apiVersion: "apps/v1"
 kind: "Deployment"
@@ -28,8 +28,8 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/burrito-config: "59dcaaec164a70299b1b29a5536d140cdbc79bf72c1ffe2d9a1a1bdf6630fe2a"
-        checksum/burrito-ssh-known-hosts: "d2b77d1f9415b35f720fcb813050632891f1fc128d02a2ca9ed5a1cb50e819b9"
+        checksum/burrito-config: "f984a6c71ccf50725398b9743490e5449967e031cb0f15cb95264abf48ae0b1e"
+        checksum/burrito-ssh-known-hosts: "fdaccd86fa28a689b3d685fa4609b5e0409012c6b0a376d12b9d19bfacdc7461"
         kubectl.kubernetes.io/default-container: "burrito"
       labels:
         app.kubernetes.io/component: "controllers"
@@ -7139,7 +7139,7 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/burrito-config: "59dcaaec164a70299b1b29a5536d140cdbc79bf72c1ffe2d9a1a1bdf6630fe2a"
+        checksum/burrito-config: "f984a6c71ccf50725398b9743490e5449967e031cb0f15cb95264abf48ae0b1e"
         kubectl.kubernetes.io/default-container: "burrito"
       labels:
         app.kubernetes.io/component: "datastore"
@@ -7758,8 +7758,8 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/burrito-config: "59dcaaec164a70299b1b29a5536d140cdbc79bf72c1ffe2d9a1a1bdf6630fe2a"
-        checksum/burrito-ssh-known-hosts: "d2b77d1f9415b35f720fcb813050632891f1fc128d02a2ca9ed5a1cb50e819b9"
+        checksum/burrito-config: "f984a6c71ccf50725398b9743490e5449967e031cb0f15cb95264abf48ae0b1e"
+        checksum/burrito-ssh-known-hosts: "fdaccd86fa28a689b3d685fa4609b5e0409012c6b0a376d12b9d19bfacdc7461"
         kubectl.kubernetes.io/default-container: "burrito"
       labels:
         app.kubernetes.io/component: "server"
@@ -7874,127 +7874,7 @@ apiVersion: "v1"
 kind: "ConfigMap"
 metadata:
   name: "burrito-ssh-known-hosts"
-  namespace: "terraform-runner-apps"
-  labels:
-    app.kubernetes.io/name: "burrito-ssh-known-hosts"
-    app.kubernetes.io/part-of: "burrito"
-  annotations: {}
-data:
-  known_hosts: "bitbucket.org ssh-rsa AAAAB3NzaC1yc2EAAAABIwAAAQEAubiN81eDcafrgMeLzaFPsw2kNvEcqTKl/VqLat/MaB33pZy0y3rJZtnqwR2qOOvbwKZYKiEO1O6VqNEBxKvJJelCq0dTXWT5pbO2gDXC6h6QDXCaHo6pOHGPUy+YBaGQRGuSusMEASYiWunYN0vCAI8QaXnWMXNMdFP3jHAJH0eDsoiGnLPBlBp4TNm6rYI74nMzgz3B9IikW4WVK+dc8KZJZWYjAuORU3jc1c/NPskD2ASinf8v3xnfXeukU0sJ5N6m5E8VLjObPEO+mN2t/FZTMZLiFqPWc/ALSqnMnnhwrNi2rbfg/rd/IpL8Le3pSBne8+seeFVBoGqzHM9yXw==\ngithub.com ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQCj7ndNxQowgcQnjshcLrqPEiiphnt+VTTvDP6mHBL9j1aNUkY4Ue1gvwnGLVlOhGeYrnZaMgRK6+PKCUXaDbC7qtbW8gIkhL7aGCsOr/C56SJMy/BCZfxd1nWzAOxSDPgVsmerOBYfNqltV9/hWCqBywINIR+5dIg6JTJ72pcEpEjcYgXkE2YEFXV1JHnsKgbLWNlhScqb2UmyRkQyytRLtL+38TGxkxCflmO+5Z8CSSNY7GidjMIZ7Q4zMjA2n1nGrlTDkzwDCsw+wqFPGQA179cnfGWOWRVruj16z6XyvxvjJwbz0wQZ75XK5tKSb7FNyeIEs4TT4jk+S4dhPeAUC5y+bDYirYgM4GC7uEnztnZyaVWQ7B381AK4Qdrwt51ZqExKbQpTUNn+EjqoTwvqNj4kqx5QUCI0ThS/YkOxJCXmPUWZbhjpCg56i+2aB6CmK2JGhn57K5mj0MNdBXA4/WnwH6XoPWJzK5Nyu2zB3nAZp+S5hpQs+p1vN1/wsjk=\ngitlab.com ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBFSMqzJeV9rUzU4kWitGjeR4PWSa29SPqJ1fVkhtj3Hw9xjLVXVYrU9QlYWrOLXBpQ6KWjbjTDTdDkoohFzgbEY=\ngitlab.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAfuCHKVTjquxvt6CM6tdG4SLp1Btn/nOeHHE5UOzRdf\ngitlab.com ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQCsj2bNKTBSpIYDEGk9KxsGh3mySTRgMtXL583qmBpzeQ+jqCMRgBqB98u3z++J1sKlXHWfM9dyhSevkMwSbhoR8XIq/U0tCNyokEi/ueaBMCvbcTHhO7FcwzY92WK4Yt0aGROY5qX2UKSeOvuP4D6TPqKF1onrSzH9bx9XUf2lEdWT/ia1NEKjunUqu1xOB/StKDHMoX4/OKyIzuS0q/T1zOATthvasJFoPrAjkohTyaDUz2LN5JoH839hViyEG82yB+MjcFV5MU3N1l1QL3cVUCh93xSaua1N85qivl+siMkPGbO5xR/En4iEY6K2XPASUEMaieWVNTRCtJ4S8H+9\nssh.dev.azure.com ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC7Hr1oTWqNqOlzGJOfGJ4NakVyIzf1rXYd4d7wo6jBlkLvCA4odBlL0mDUyZ0/QUfTTqeu+tm22gOsv+VrVTMk6vwRU75gY/y9ut5Mb3bR5BV58dKXyq9A9UeB5Cakehn5Zgm6x1mKoVyf+FFn26iYqXJRgzIZZcZ5V6hrE0Qg39kZm4az48o0AUbf6Sp4SLdvnuMa2sVNwHBboS7EJkm57XQPVU3/QpyNLHbWDdzwtrlS+ez30S3AdYhLKEOxAG8weOnyrtLJAUen9mTkol8oII1edf7mWWbWVf0nBmly21+nZcmCTISQBtdcyPaEno7fFQMDD26/s0lfKob4Kw8H\nvs-ssh.visualstudio.com ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC7Hr1oTWqNqOlzGJOfGJ4NakVyIzf1rXYd4d7wo6jBlkLvCA4odBlL0mDUyZ0/QUfTTqeu+tm22gOsv+VrVTMk6vwRU75gY/y9ut5Mb3bR5BV58dKXyq9A9UeB5Cakehn5Zgm6x1mKoVyf+FFn26iYqXJRgzIZZcZ5V6hrE0Qg39kZm4az48o0AUbf6Sp4SLdvnuMa2sVNwHBboS7EJkm57XQPVU3/QpyNLHbWDdzwtrlS+ez30S3AdYhLKEOxAG8weOnyrtLJAUen9mTkol8oII1edf7mWWbWVf0nBmly21+nZcmCTISQBtdcyPaEno7fFQMDD26/s0lfKob4Kw8H\ngithub.com ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBEmKSENjQEezOmxkZMy7opKgwFB9nkt5YRrYMjNuG5N87uRgg6CLrbo5wAdT/y6v0mKV0U2w0WZ2YB/++Tpockg=\ngithub.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl"
----
-apiVersion: "v1"
-kind: "ConfigMap"
-metadata:
-  name: "burrito-ssh-known-hosts"
-  namespace: "terraform-runner-aws-sso"
-  labels:
-    app.kubernetes.io/name: "burrito-ssh-known-hosts"
-    app.kubernetes.io/part-of: "burrito"
-  annotations: {}
-data:
-  known_hosts: "bitbucket.org ssh-rsa AAAAB3NzaC1yc2EAAAABIwAAAQEAubiN81eDcafrgMeLzaFPsw2kNvEcqTKl/VqLat/MaB33pZy0y3rJZtnqwR2qOOvbwKZYKiEO1O6VqNEBxKvJJelCq0dTXWT5pbO2gDXC6h6QDXCaHo6pOHGPUy+YBaGQRGuSusMEASYiWunYN0vCAI8QaXnWMXNMdFP3jHAJH0eDsoiGnLPBlBp4TNm6rYI74nMzgz3B9IikW4WVK+dc8KZJZWYjAuORU3jc1c/NPskD2ASinf8v3xnfXeukU0sJ5N6m5E8VLjObPEO+mN2t/FZTMZLiFqPWc/ALSqnMnnhwrNi2rbfg/rd/IpL8Le3pSBne8+seeFVBoGqzHM9yXw==\ngithub.com ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQCj7ndNxQowgcQnjshcLrqPEiiphnt+VTTvDP6mHBL9j1aNUkY4Ue1gvwnGLVlOhGeYrnZaMgRK6+PKCUXaDbC7qtbW8gIkhL7aGCsOr/C56SJMy/BCZfxd1nWzAOxSDPgVsmerOBYfNqltV9/hWCqBywINIR+5dIg6JTJ72pcEpEjcYgXkE2YEFXV1JHnsKgbLWNlhScqb2UmyRkQyytRLtL+38TGxkxCflmO+5Z8CSSNY7GidjMIZ7Q4zMjA2n1nGrlTDkzwDCsw+wqFPGQA179cnfGWOWRVruj16z6XyvxvjJwbz0wQZ75XK5tKSb7FNyeIEs4TT4jk+S4dhPeAUC5y+bDYirYgM4GC7uEnztnZyaVWQ7B381AK4Qdrwt51ZqExKbQpTUNn+EjqoTwvqNj4kqx5QUCI0ThS/YkOxJCXmPUWZbhjpCg56i+2aB6CmK2JGhn57K5mj0MNdBXA4/WnwH6XoPWJzK5Nyu2zB3nAZp+S5hpQs+p1vN1/wsjk=\ngitlab.com ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBFSMqzJeV9rUzU4kWitGjeR4PWSa29SPqJ1fVkhtj3Hw9xjLVXVYrU9QlYWrOLXBpQ6KWjbjTDTdDkoohFzgbEY=\ngitlab.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAfuCHKVTjquxvt6CM6tdG4SLp1Btn/nOeHHE5UOzRdf\ngitlab.com ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQCsj2bNKTBSpIYDEGk9KxsGh3mySTRgMtXL583qmBpzeQ+jqCMRgBqB98u3z++J1sKlXHWfM9dyhSevkMwSbhoR8XIq/U0tCNyokEi/ueaBMCvbcTHhO7FcwzY92WK4Yt0aGROY5qX2UKSeOvuP4D6TPqKF1onrSzH9bx9XUf2lEdWT/ia1NEKjunUqu1xOB/StKDHMoX4/OKyIzuS0q/T1zOATthvasJFoPrAjkohTyaDUz2LN5JoH839hViyEG82yB+MjcFV5MU3N1l1QL3cVUCh93xSaua1N85qivl+siMkPGbO5xR/En4iEY6K2XPASUEMaieWVNTRCtJ4S8H+9\nssh.dev.azure.com ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC7Hr1oTWqNqOlzGJOfGJ4NakVyIzf1rXYd4d7wo6jBlkLvCA4odBlL0mDUyZ0/QUfTTqeu+tm22gOsv+VrVTMk6vwRU75gY/y9ut5Mb3bR5BV58dKXyq9A9UeB5Cakehn5Zgm6x1mKoVyf+FFn26iYqXJRgzIZZcZ5V6hrE0Qg39kZm4az48o0AUbf6Sp4SLdvnuMa2sVNwHBboS7EJkm57XQPVU3/QpyNLHbWDdzwtrlS+ez30S3AdYhLKEOxAG8weOnyrtLJAUen9mTkol8oII1edf7mWWbWVf0nBmly21+nZcmCTISQBtdcyPaEno7fFQMDD26/s0lfKob4Kw8H\nvs-ssh.visualstudio.com ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC7Hr1oTWqNqOlzGJOfGJ4NakVyIzf1rXYd4d7wo6jBlkLvCA4odBlL0mDUyZ0/QUfTTqeu+tm22gOsv+VrVTMk6vwRU75gY/y9ut5Mb3bR5BV58dKXyq9A9UeB5Cakehn5Zgm6x1mKoVyf+FFn26iYqXJRgzIZZcZ5V6hrE0Qg39kZm4az48o0AUbf6Sp4SLdvnuMa2sVNwHBboS7EJkm57XQPVU3/QpyNLHbWDdzwtrlS+ez30S3AdYhLKEOxAG8weOnyrtLJAUen9mTkol8oII1edf7mWWbWVf0nBmly21+nZcmCTISQBtdcyPaEno7fFQMDD26/s0lfKob4Kw8H\ngithub.com ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBEmKSENjQEezOmxkZMy7opKgwFB9nkt5YRrYMjNuG5N87uRgg6CLrbo5wAdT/y6v0mKV0U2w0WZ2YB/++Tpockg=\ngithub.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl"
----
-apiVersion: "v1"
-kind: "ConfigMap"
-metadata:
-  name: "burrito-ssh-known-hosts"
-  namespace: "terraform-runner-cloudflare"
-  labels:
-    app.kubernetes.io/name: "burrito-ssh-known-hosts"
-    app.kubernetes.io/part-of: "burrito"
-  annotations: {}
-data:
-  known_hosts: "bitbucket.org ssh-rsa AAAAB3NzaC1yc2EAAAABIwAAAQEAubiN81eDcafrgMeLzaFPsw2kNvEcqTKl/VqLat/MaB33pZy0y3rJZtnqwR2qOOvbwKZYKiEO1O6VqNEBxKvJJelCq0dTXWT5pbO2gDXC6h6QDXCaHo6pOHGPUy+YBaGQRGuSusMEASYiWunYN0vCAI8QaXnWMXNMdFP3jHAJH0eDsoiGnLPBlBp4TNm6rYI74nMzgz3B9IikW4WVK+dc8KZJZWYjAuORU3jc1c/NPskD2ASinf8v3xnfXeukU0sJ5N6m5E8VLjObPEO+mN2t/FZTMZLiFqPWc/ALSqnMnnhwrNi2rbfg/rd/IpL8Le3pSBne8+seeFVBoGqzHM9yXw==\ngithub.com ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQCj7ndNxQowgcQnjshcLrqPEiiphnt+VTTvDP6mHBL9j1aNUkY4Ue1gvwnGLVlOhGeYrnZaMgRK6+PKCUXaDbC7qtbW8gIkhL7aGCsOr/C56SJMy/BCZfxd1nWzAOxSDPgVsmerOBYfNqltV9/hWCqBywINIR+5dIg6JTJ72pcEpEjcYgXkE2YEFXV1JHnsKgbLWNlhScqb2UmyRkQyytRLtL+38TGxkxCflmO+5Z8CSSNY7GidjMIZ7Q4zMjA2n1nGrlTDkzwDCsw+wqFPGQA179cnfGWOWRVruj16z6XyvxvjJwbz0wQZ75XK5tKSb7FNyeIEs4TT4jk+S4dhPeAUC5y+bDYirYgM4GC7uEnztnZyaVWQ7B381AK4Qdrwt51ZqExKbQpTUNn+EjqoTwvqNj4kqx5QUCI0ThS/YkOxJCXmPUWZbhjpCg56i+2aB6CmK2JGhn57K5mj0MNdBXA4/WnwH6XoPWJzK5Nyu2zB3nAZp+S5hpQs+p1vN1/wsjk=\ngitlab.com ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBFSMqzJeV9rUzU4kWitGjeR4PWSa29SPqJ1fVkhtj3Hw9xjLVXVYrU9QlYWrOLXBpQ6KWjbjTDTdDkoohFzgbEY=\ngitlab.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAfuCHKVTjquxvt6CM6tdG4SLp1Btn/nOeHHE5UOzRdf\ngitlab.com ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQCsj2bNKTBSpIYDEGk9KxsGh3mySTRgMtXL583qmBpzeQ+jqCMRgBqB98u3z++J1sKlXHWfM9dyhSevkMwSbhoR8XIq/U0tCNyokEi/ueaBMCvbcTHhO7FcwzY92WK4Yt0aGROY5qX2UKSeOvuP4D6TPqKF1onrSzH9bx9XUf2lEdWT/ia1NEKjunUqu1xOB/StKDHMoX4/OKyIzuS0q/T1zOATthvasJFoPrAjkohTyaDUz2LN5JoH839hViyEG82yB+MjcFV5MU3N1l1QL3cVUCh93xSaua1N85qivl+siMkPGbO5xR/En4iEY6K2XPASUEMaieWVNTRCtJ4S8H+9\nssh.dev.azure.com ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC7Hr1oTWqNqOlzGJOfGJ4NakVyIzf1rXYd4d7wo6jBlkLvCA4odBlL0mDUyZ0/QUfTTqeu+tm22gOsv+VrVTMk6vwRU75gY/y9ut5Mb3bR5BV58dKXyq9A9UeB5Cakehn5Zgm6x1mKoVyf+FFn26iYqXJRgzIZZcZ5V6hrE0Qg39kZm4az48o0AUbf6Sp4SLdvnuMa2sVNwHBboS7EJkm57XQPVU3/QpyNLHbWDdzwtrlS+ez30S3AdYhLKEOxAG8weOnyrtLJAUen9mTkol8oII1edf7mWWbWVf0nBmly21+nZcmCTISQBtdcyPaEno7fFQMDD26/s0lfKob4Kw8H\nvs-ssh.visualstudio.com ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC7Hr1oTWqNqOlzGJOfGJ4NakVyIzf1rXYd4d7wo6jBlkLvCA4odBlL0mDUyZ0/QUfTTqeu+tm22gOsv+VrVTMk6vwRU75gY/y9ut5Mb3bR5BV58dKXyq9A9UeB5Cakehn5Zgm6x1mKoVyf+FFn26iYqXJRgzIZZcZ5V6hrE0Qg39kZm4az48o0AUbf6Sp4SLdvnuMa2sVNwHBboS7EJkm57XQPVU3/QpyNLHbWDdzwtrlS+ez30S3AdYhLKEOxAG8weOnyrtLJAUen9mTkol8oII1edf7mWWbWVf0nBmly21+nZcmCTISQBtdcyPaEno7fFQMDD26/s0lfKob4Kw8H\ngithub.com ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBEmKSENjQEezOmxkZMy7opKgwFB9nkt5YRrYMjNuG5N87uRgg6CLrbo5wAdT/y6v0mKV0U2w0WZ2YB/++Tpockg=\ngithub.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl"
----
-apiVersion: "v1"
-kind: "ConfigMap"
-metadata:
-  name: "burrito-ssh-known-hosts"
-  namespace: "terraform-runner-google-cloud"
-  labels:
-    app.kubernetes.io/name: "burrito-ssh-known-hosts"
-    app.kubernetes.io/part-of: "burrito"
-  annotations: {}
-data:
-  known_hosts: "bitbucket.org ssh-rsa AAAAB3NzaC1yc2EAAAABIwAAAQEAubiN81eDcafrgMeLzaFPsw2kNvEcqTKl/VqLat/MaB33pZy0y3rJZtnqwR2qOOvbwKZYKiEO1O6VqNEBxKvJJelCq0dTXWT5pbO2gDXC6h6QDXCaHo6pOHGPUy+YBaGQRGuSusMEASYiWunYN0vCAI8QaXnWMXNMdFP3jHAJH0eDsoiGnLPBlBp4TNm6rYI74nMzgz3B9IikW4WVK+dc8KZJZWYjAuORU3jc1c/NPskD2ASinf8v3xnfXeukU0sJ5N6m5E8VLjObPEO+mN2t/FZTMZLiFqPWc/ALSqnMnnhwrNi2rbfg/rd/IpL8Le3pSBne8+seeFVBoGqzHM9yXw==\ngithub.com ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQCj7ndNxQowgcQnjshcLrqPEiiphnt+VTTvDP6mHBL9j1aNUkY4Ue1gvwnGLVlOhGeYrnZaMgRK6+PKCUXaDbC7qtbW8gIkhL7aGCsOr/C56SJMy/BCZfxd1nWzAOxSDPgVsmerOBYfNqltV9/hWCqBywINIR+5dIg6JTJ72pcEpEjcYgXkE2YEFXV1JHnsKgbLWNlhScqb2UmyRkQyytRLtL+38TGxkxCflmO+5Z8CSSNY7GidjMIZ7Q4zMjA2n1nGrlTDkzwDCsw+wqFPGQA179cnfGWOWRVruj16z6XyvxvjJwbz0wQZ75XK5tKSb7FNyeIEs4TT4jk+S4dhPeAUC5y+bDYirYgM4GC7uEnztnZyaVWQ7B381AK4Qdrwt51ZqExKbQpTUNn+EjqoTwvqNj4kqx5QUCI0ThS/YkOxJCXmPUWZbhjpCg56i+2aB6CmK2JGhn57K5mj0MNdBXA4/WnwH6XoPWJzK5Nyu2zB3nAZp+S5hpQs+p1vN1/wsjk=\ngitlab.com ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBFSMqzJeV9rUzU4kWitGjeR4PWSa29SPqJ1fVkhtj3Hw9xjLVXVYrU9QlYWrOLXBpQ6KWjbjTDTdDkoohFzgbEY=\ngitlab.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAfuCHKVTjquxvt6CM6tdG4SLp1Btn/nOeHHE5UOzRdf\ngitlab.com ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQCsj2bNKTBSpIYDEGk9KxsGh3mySTRgMtXL583qmBpzeQ+jqCMRgBqB98u3z++J1sKlXHWfM9dyhSevkMwSbhoR8XIq/U0tCNyokEi/ueaBMCvbcTHhO7FcwzY92WK4Yt0aGROY5qX2UKSeOvuP4D6TPqKF1onrSzH9bx9XUf2lEdWT/ia1NEKjunUqu1xOB/StKDHMoX4/OKyIzuS0q/T1zOATthvasJFoPrAjkohTyaDUz2LN5JoH839hViyEG82yB+MjcFV5MU3N1l1QL3cVUCh93xSaua1N85qivl+siMkPGbO5xR/En4iEY6K2XPASUEMaieWVNTRCtJ4S8H+9\nssh.dev.azure.com ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC7Hr1oTWqNqOlzGJOfGJ4NakVyIzf1rXYd4d7wo6jBlkLvCA4odBlL0mDUyZ0/QUfTTqeu+tm22gOsv+VrVTMk6vwRU75gY/y9ut5Mb3bR5BV58dKXyq9A9UeB5Cakehn5Zgm6x1mKoVyf+FFn26iYqXJRgzIZZcZ5V6hrE0Qg39kZm4az48o0AUbf6Sp4SLdvnuMa2sVNwHBboS7EJkm57XQPVU3/QpyNLHbWDdzwtrlS+ez30S3AdYhLKEOxAG8weOnyrtLJAUen9mTkol8oII1edf7mWWbWVf0nBmly21+nZcmCTISQBtdcyPaEno7fFQMDD26/s0lfKob4Kw8H\nvs-ssh.visualstudio.com ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC7Hr1oTWqNqOlzGJOfGJ4NakVyIzf1rXYd4d7wo6jBlkLvCA4odBlL0mDUyZ0/QUfTTqeu+tm22gOsv+VrVTMk6vwRU75gY/y9ut5Mb3bR5BV58dKXyq9A9UeB5Cakehn5Zgm6x1mKoVyf+FFn26iYqXJRgzIZZcZ5V6hrE0Qg39kZm4az48o0AUbf6Sp4SLdvnuMa2sVNwHBboS7EJkm57XQPVU3/QpyNLHbWDdzwtrlS+ez30S3AdYhLKEOxAG8weOnyrtLJAUen9mTkol8oII1edf7mWWbWVf0nBmly21+nZcmCTISQBtdcyPaEno7fFQMDD26/s0lfKob4Kw8H\ngithub.com ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBEmKSENjQEezOmxkZMy7opKgwFB9nkt5YRrYMjNuG5N87uRgg6CLrbo5wAdT/y6v0mKV0U2w0WZ2YB/++Tpockg=\ngithub.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl"
----
-apiVersion: "v1"
-kind: "ConfigMap"
-metadata:
-  name: "burrito-ssh-known-hosts"
-  namespace: "terraform-runner-horse"
-  labels:
-    app.kubernetes.io/name: "burrito-ssh-known-hosts"
-    app.kubernetes.io/part-of: "burrito"
-  annotations: {}
-data:
-  known_hosts: "bitbucket.org ssh-rsa AAAAB3NzaC1yc2EAAAABIwAAAQEAubiN81eDcafrgMeLzaFPsw2kNvEcqTKl/VqLat/MaB33pZy0y3rJZtnqwR2qOOvbwKZYKiEO1O6VqNEBxKvJJelCq0dTXWT5pbO2gDXC6h6QDXCaHo6pOHGPUy+YBaGQRGuSusMEASYiWunYN0vCAI8QaXnWMXNMdFP3jHAJH0eDsoiGnLPBlBp4TNm6rYI74nMzgz3B9IikW4WVK+dc8KZJZWYjAuORU3jc1c/NPskD2ASinf8v3xnfXeukU0sJ5N6m5E8VLjObPEO+mN2t/FZTMZLiFqPWc/ALSqnMnnhwrNi2rbfg/rd/IpL8Le3pSBne8+seeFVBoGqzHM9yXw==\ngithub.com ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQCj7ndNxQowgcQnjshcLrqPEiiphnt+VTTvDP6mHBL9j1aNUkY4Ue1gvwnGLVlOhGeYrnZaMgRK6+PKCUXaDbC7qtbW8gIkhL7aGCsOr/C56SJMy/BCZfxd1nWzAOxSDPgVsmerOBYfNqltV9/hWCqBywINIR+5dIg6JTJ72pcEpEjcYgXkE2YEFXV1JHnsKgbLWNlhScqb2UmyRkQyytRLtL+38TGxkxCflmO+5Z8CSSNY7GidjMIZ7Q4zMjA2n1nGrlTDkzwDCsw+wqFPGQA179cnfGWOWRVruj16z6XyvxvjJwbz0wQZ75XK5tKSb7FNyeIEs4TT4jk+S4dhPeAUC5y+bDYirYgM4GC7uEnztnZyaVWQ7B381AK4Qdrwt51ZqExKbQpTUNn+EjqoTwvqNj4kqx5QUCI0ThS/YkOxJCXmPUWZbhjpCg56i+2aB6CmK2JGhn57K5mj0MNdBXA4/WnwH6XoPWJzK5Nyu2zB3nAZp+S5hpQs+p1vN1/wsjk=\ngitlab.com ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBFSMqzJeV9rUzU4kWitGjeR4PWSa29SPqJ1fVkhtj3Hw9xjLVXVYrU9QlYWrOLXBpQ6KWjbjTDTdDkoohFzgbEY=\ngitlab.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAfuCHKVTjquxvt6CM6tdG4SLp1Btn/nOeHHE5UOzRdf\ngitlab.com ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQCsj2bNKTBSpIYDEGk9KxsGh3mySTRgMtXL583qmBpzeQ+jqCMRgBqB98u3z++J1sKlXHWfM9dyhSevkMwSbhoR8XIq/U0tCNyokEi/ueaBMCvbcTHhO7FcwzY92WK4Yt0aGROY5qX2UKSeOvuP4D6TPqKF1onrSzH9bx9XUf2lEdWT/ia1NEKjunUqu1xOB/StKDHMoX4/OKyIzuS0q/T1zOATthvasJFoPrAjkohTyaDUz2LN5JoH839hViyEG82yB+MjcFV5MU3N1l1QL3cVUCh93xSaua1N85qivl+siMkPGbO5xR/En4iEY6K2XPASUEMaieWVNTRCtJ4S8H+9\nssh.dev.azure.com ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC7Hr1oTWqNqOlzGJOfGJ4NakVyIzf1rXYd4d7wo6jBlkLvCA4odBlL0mDUyZ0/QUfTTqeu+tm22gOsv+VrVTMk6vwRU75gY/y9ut5Mb3bR5BV58dKXyq9A9UeB5Cakehn5Zgm6x1mKoVyf+FFn26iYqXJRgzIZZcZ5V6hrE0Qg39kZm4az48o0AUbf6Sp4SLdvnuMa2sVNwHBboS7EJkm57XQPVU3/QpyNLHbWDdzwtrlS+ez30S3AdYhLKEOxAG8weOnyrtLJAUen9mTkol8oII1edf7mWWbWVf0nBmly21+nZcmCTISQBtdcyPaEno7fFQMDD26/s0lfKob4Kw8H\nvs-ssh.visualstudio.com ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC7Hr1oTWqNqOlzGJOfGJ4NakVyIzf1rXYd4d7wo6jBlkLvCA4odBlL0mDUyZ0/QUfTTqeu+tm22gOsv+VrVTMk6vwRU75gY/y9ut5Mb3bR5BV58dKXyq9A9UeB5Cakehn5Zgm6x1mKoVyf+FFn26iYqXJRgzIZZcZ5V6hrE0Qg39kZm4az48o0AUbf6Sp4SLdvnuMa2sVNwHBboS7EJkm57XQPVU3/QpyNLHbWDdzwtrlS+ez30S3AdYhLKEOxAG8weOnyrtLJAUen9mTkol8oII1edf7mWWbWVf0nBmly21+nZcmCTISQBtdcyPaEno7fFQMDD26/s0lfKob4Kw8H\ngithub.com ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBEmKSENjQEezOmxkZMy7opKgwFB9nkt5YRrYMjNuG5N87uRgg6CLrbo5wAdT/y6v0mKV0U2w0WZ2YB/++Tpockg=\ngithub.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl"
----
-apiVersion: "v1"
-kind: "ConfigMap"
-metadata:
-  name: "burrito-ssh-known-hosts"
-  namespace: "terraform-runner-mcp-platform"
-  labels:
-    app.kubernetes.io/name: "burrito-ssh-known-hosts"
-    app.kubernetes.io/part-of: "burrito"
-  annotations: {}
-data:
-  known_hosts: "bitbucket.org ssh-rsa AAAAB3NzaC1yc2EAAAABIwAAAQEAubiN81eDcafrgMeLzaFPsw2kNvEcqTKl/VqLat/MaB33pZy0y3rJZtnqwR2qOOvbwKZYKiEO1O6VqNEBxKvJJelCq0dTXWT5pbO2gDXC6h6QDXCaHo6pOHGPUy+YBaGQRGuSusMEASYiWunYN0vCAI8QaXnWMXNMdFP3jHAJH0eDsoiGnLPBlBp4TNm6rYI74nMzgz3B9IikW4WVK+dc8KZJZWYjAuORU3jc1c/NPskD2ASinf8v3xnfXeukU0sJ5N6m5E8VLjObPEO+mN2t/FZTMZLiFqPWc/ALSqnMnnhwrNi2rbfg/rd/IpL8Le3pSBne8+seeFVBoGqzHM9yXw==\ngithub.com ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQCj7ndNxQowgcQnjshcLrqPEiiphnt+VTTvDP6mHBL9j1aNUkY4Ue1gvwnGLVlOhGeYrnZaMgRK6+PKCUXaDbC7qtbW8gIkhL7aGCsOr/C56SJMy/BCZfxd1nWzAOxSDPgVsmerOBYfNqltV9/hWCqBywINIR+5dIg6JTJ72pcEpEjcYgXkE2YEFXV1JHnsKgbLWNlhScqb2UmyRkQyytRLtL+38TGxkxCflmO+5Z8CSSNY7GidjMIZ7Q4zMjA2n1nGrlTDkzwDCsw+wqFPGQA179cnfGWOWRVruj16z6XyvxvjJwbz0wQZ75XK5tKSb7FNyeIEs4TT4jk+S4dhPeAUC5y+bDYirYgM4GC7uEnztnZyaVWQ7B381AK4Qdrwt51ZqExKbQpTUNn+EjqoTwvqNj4kqx5QUCI0ThS/YkOxJCXmPUWZbhjpCg56i+2aB6CmK2JGhn57K5mj0MNdBXA4/WnwH6XoPWJzK5Nyu2zB3nAZp+S5hpQs+p1vN1/wsjk=\ngitlab.com ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBFSMqzJeV9rUzU4kWitGjeR4PWSa29SPqJ1fVkhtj3Hw9xjLVXVYrU9QlYWrOLXBpQ6KWjbjTDTdDkoohFzgbEY=\ngitlab.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAfuCHKVTjquxvt6CM6tdG4SLp1Btn/nOeHHE5UOzRdf\ngitlab.com ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQCsj2bNKTBSpIYDEGk9KxsGh3mySTRgMtXL583qmBpzeQ+jqCMRgBqB98u3z++J1sKlXHWfM9dyhSevkMwSbhoR8XIq/U0tCNyokEi/ueaBMCvbcTHhO7FcwzY92WK4Yt0aGROY5qX2UKSeOvuP4D6TPqKF1onrSzH9bx9XUf2lEdWT/ia1NEKjunUqu1xOB/StKDHMoX4/OKyIzuS0q/T1zOATthvasJFoPrAjkohTyaDUz2LN5JoH839hViyEG82yB+MjcFV5MU3N1l1QL3cVUCh93xSaua1N85qivl+siMkPGbO5xR/En4iEY6K2XPASUEMaieWVNTRCtJ4S8H+9\nssh.dev.azure.com ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC7Hr1oTWqNqOlzGJOfGJ4NakVyIzf1rXYd4d7wo6jBlkLvCA4odBlL0mDUyZ0/QUfTTqeu+tm22gOsv+VrVTMk6vwRU75gY/y9ut5Mb3bR5BV58dKXyq9A9UeB5Cakehn5Zgm6x1mKoVyf+FFn26iYqXJRgzIZZcZ5V6hrE0Qg39kZm4az48o0AUbf6Sp4SLdvnuMa2sVNwHBboS7EJkm57XQPVU3/QpyNLHbWDdzwtrlS+ez30S3AdYhLKEOxAG8weOnyrtLJAUen9mTkol8oII1edf7mWWbWVf0nBmly21+nZcmCTISQBtdcyPaEno7fFQMDD26/s0lfKob4Kw8H\nvs-ssh.visualstudio.com ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC7Hr1oTWqNqOlzGJOfGJ4NakVyIzf1rXYd4d7wo6jBlkLvCA4odBlL0mDUyZ0/QUfTTqeu+tm22gOsv+VrVTMk6vwRU75gY/y9ut5Mb3bR5BV58dKXyq9A9UeB5Cakehn5Zgm6x1mKoVyf+FFn26iYqXJRgzIZZcZ5V6hrE0Qg39kZm4az48o0AUbf6Sp4SLdvnuMa2sVNwHBboS7EJkm57XQPVU3/QpyNLHbWDdzwtrlS+ez30S3AdYhLKEOxAG8weOnyrtLJAUen9mTkol8oII1edf7mWWbWVf0nBmly21+nZcmCTISQBtdcyPaEno7fFQMDD26/s0lfKob4Kw8H\ngithub.com ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBEmKSENjQEezOmxkZMy7opKgwFB9nkt5YRrYMjNuG5N87uRgg6CLrbo5wAdT/y6v0mKV0U2w0WZ2YB/++Tpockg=\ngithub.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl"
----
-apiVersion: "v1"
-kind: "ConfigMap"
-metadata:
-  name: "burrito-ssh-known-hosts"
-  namespace: "terraform-runner-seaweedfs-biscuit"
-  labels:
-    app.kubernetes.io/name: "burrito-ssh-known-hosts"
-    app.kubernetes.io/part-of: "burrito"
-  annotations: {}
-data:
-  known_hosts: "bitbucket.org ssh-rsa AAAAB3NzaC1yc2EAAAABIwAAAQEAubiN81eDcafrgMeLzaFPsw2kNvEcqTKl/VqLat/MaB33pZy0y3rJZtnqwR2qOOvbwKZYKiEO1O6VqNEBxKvJJelCq0dTXWT5pbO2gDXC6h6QDXCaHo6pOHGPUy+YBaGQRGuSusMEASYiWunYN0vCAI8QaXnWMXNMdFP3jHAJH0eDsoiGnLPBlBp4TNm6rYI74nMzgz3B9IikW4WVK+dc8KZJZWYjAuORU3jc1c/NPskD2ASinf8v3xnfXeukU0sJ5N6m5E8VLjObPEO+mN2t/FZTMZLiFqPWc/ALSqnMnnhwrNi2rbfg/rd/IpL8Le3pSBne8+seeFVBoGqzHM9yXw==\ngithub.com ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQCj7ndNxQowgcQnjshcLrqPEiiphnt+VTTvDP6mHBL9j1aNUkY4Ue1gvwnGLVlOhGeYrnZaMgRK6+PKCUXaDbC7qtbW8gIkhL7aGCsOr/C56SJMy/BCZfxd1nWzAOxSDPgVsmerOBYfNqltV9/hWCqBywINIR+5dIg6JTJ72pcEpEjcYgXkE2YEFXV1JHnsKgbLWNlhScqb2UmyRkQyytRLtL+38TGxkxCflmO+5Z8CSSNY7GidjMIZ7Q4zMjA2n1nGrlTDkzwDCsw+wqFPGQA179cnfGWOWRVruj16z6XyvxvjJwbz0wQZ75XK5tKSb7FNyeIEs4TT4jk+S4dhPeAUC5y+bDYirYgM4GC7uEnztnZyaVWQ7B381AK4Qdrwt51ZqExKbQpTUNn+EjqoTwvqNj4kqx5QUCI0ThS/YkOxJCXmPUWZbhjpCg56i+2aB6CmK2JGhn57K5mj0MNdBXA4/WnwH6XoPWJzK5Nyu2zB3nAZp+S5hpQs+p1vN1/wsjk=\ngitlab.com ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBFSMqzJeV9rUzU4kWitGjeR4PWSa29SPqJ1fVkhtj3Hw9xjLVXVYrU9QlYWrOLXBpQ6KWjbjTDTdDkoohFzgbEY=\ngitlab.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAfuCHKVTjquxvt6CM6tdG4SLp1Btn/nOeHHE5UOzRdf\ngitlab.com ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQCsj2bNKTBSpIYDEGk9KxsGh3mySTRgMtXL583qmBpzeQ+jqCMRgBqB98u3z++J1sKlXHWfM9dyhSevkMwSbhoR8XIq/U0tCNyokEi/ueaBMCvbcTHhO7FcwzY92WK4Yt0aGROY5qX2UKSeOvuP4D6TPqKF1onrSzH9bx9XUf2lEdWT/ia1NEKjunUqu1xOB/StKDHMoX4/OKyIzuS0q/T1zOATthvasJFoPrAjkohTyaDUz2LN5JoH839hViyEG82yB+MjcFV5MU3N1l1QL3cVUCh93xSaua1N85qivl+siMkPGbO5xR/En4iEY6K2XPASUEMaieWVNTRCtJ4S8H+9\nssh.dev.azure.com ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC7Hr1oTWqNqOlzGJOfGJ4NakVyIzf1rXYd4d7wo6jBlkLvCA4odBlL0mDUyZ0/QUfTTqeu+tm22gOsv+VrVTMk6vwRU75gY/y9ut5Mb3bR5BV58dKXyq9A9UeB5Cakehn5Zgm6x1mKoVyf+FFn26iYqXJRgzIZZcZ5V6hrE0Qg39kZm4az48o0AUbf6Sp4SLdvnuMa2sVNwHBboS7EJkm57XQPVU3/QpyNLHbWDdzwtrlS+ez30S3AdYhLKEOxAG8weOnyrtLJAUen9mTkol8oII1edf7mWWbWVf0nBmly21+nZcmCTISQBtdcyPaEno7fFQMDD26/s0lfKob4Kw8H\nvs-ssh.visualstudio.com ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC7Hr1oTWqNqOlzGJOfGJ4NakVyIzf1rXYd4d7wo6jBlkLvCA4odBlL0mDUyZ0/QUfTTqeu+tm22gOsv+VrVTMk6vwRU75gY/y9ut5Mb3bR5BV58dKXyq9A9UeB5Cakehn5Zgm6x1mKoVyf+FFn26iYqXJRgzIZZcZ5V6hrE0Qg39kZm4az48o0AUbf6Sp4SLdvnuMa2sVNwHBboS7EJkm57XQPVU3/QpyNLHbWDdzwtrlS+ez30S3AdYhLKEOxAG8weOnyrtLJAUen9mTkol8oII1edf7mWWbWVf0nBmly21+nZcmCTISQBtdcyPaEno7fFQMDD26/s0lfKob4Kw8H\ngithub.com ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBEmKSENjQEezOmxkZMy7opKgwFB9nkt5YRrYMjNuG5N87uRgg6CLrbo5wAdT/y6v0mKV0U2w0WZ2YB/++Tpockg=\ngithub.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl"
----
-apiVersion: "v1"
-kind: "ConfigMap"
-metadata:
-  name: "burrito-ssh-known-hosts"
-  namespace: "terraform-runner-netbird"
-  labels:
-    app.kubernetes.io/name: "burrito-ssh-known-hosts"
-    app.kubernetes.io/part-of: "burrito"
-  annotations: {}
-data:
-  known_hosts: "bitbucket.org ssh-rsa AAAAB3NzaC1yc2EAAAABIwAAAQEAubiN81eDcafrgMeLzaFPsw2kNvEcqTKl/VqLat/MaB33pZy0y3rJZtnqwR2qOOvbwKZYKiEO1O6VqNEBxKvJJelCq0dTXWT5pbO2gDXC6h6QDXCaHo6pOHGPUy+YBaGQRGuSusMEASYiWunYN0vCAI8QaXnWMXNMdFP3jHAJH0eDsoiGnLPBlBp4TNm6rYI74nMzgz3B9IikW4WVK+dc8KZJZWYjAuORU3jc1c/NPskD2ASinf8v3xnfXeukU0sJ5N6m5E8VLjObPEO+mN2t/FZTMZLiFqPWc/ALSqnMnnhwrNi2rbfg/rd/IpL8Le3pSBne8+seeFVBoGqzHM9yXw==\ngithub.com ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQCj7ndNxQowgcQnjshcLrqPEiiphnt+VTTvDP6mHBL9j1aNUkY4Ue1gvwnGLVlOhGeYrnZaMgRK6+PKCUXaDbC7qtbW8gIkhL7aGCsOr/C56SJMy/BCZfxd1nWzAOxSDPgVsmerOBYfNqltV9/hWCqBywINIR+5dIg6JTJ72pcEpEjcYgXkE2YEFXV1JHnsKgbLWNlhScqb2UmyRkQyytRLtL+38TGxkxCflmO+5Z8CSSNY7GidjMIZ7Q4zMjA2n1nGrlTDkzwDCsw+wqFPGQA179cnfGWOWRVruj16z6XyvxvjJwbz0wQZ75XK5tKSb7FNyeIEs4TT4jk+S4dhPeAUC5y+bDYirYgM4GC7uEnztnZyaVWQ7B381AK4Qdrwt51ZqExKbQpTUNn+EjqoTwvqNj4kqx5QUCI0ThS/YkOxJCXmPUWZbhjpCg56i+2aB6CmK2JGhn57K5mj0MNdBXA4/WnwH6XoPWJzK5Nyu2zB3nAZp+S5hpQs+p1vN1/wsjk=\ngitlab.com ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBFSMqzJeV9rUzU4kWitGjeR4PWSa29SPqJ1fVkhtj3Hw9xjLVXVYrU9QlYWrOLXBpQ6KWjbjTDTdDkoohFzgbEY=\ngitlab.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAfuCHKVTjquxvt6CM6tdG4SLp1Btn/nOeHHE5UOzRdf\ngitlab.com ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQCsj2bNKTBSpIYDEGk9KxsGh3mySTRgMtXL583qmBpzeQ+jqCMRgBqB98u3z++J1sKlXHWfM9dyhSevkMwSbhoR8XIq/U0tCNyokEi/ueaBMCvbcTHhO7FcwzY92WK4Yt0aGROY5qX2UKSeOvuP4D6TPqKF1onrSzH9bx9XUf2lEdWT/ia1NEKjunUqu1xOB/StKDHMoX4/OKyIzuS0q/T1zOATthvasJFoPrAjkohTyaDUz2LN5JoH839hViyEG82yB+MjcFV5MU3N1l1QL3cVUCh93xSaua1N85qivl+siMkPGbO5xR/En4iEY6K2XPASUEMaieWVNTRCtJ4S8H+9\nssh.dev.azure.com ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC7Hr1oTWqNqOlzGJOfGJ4NakVyIzf1rXYd4d7wo6jBlkLvCA4odBlL0mDUyZ0/QUfTTqeu+tm22gOsv+VrVTMk6vwRU75gY/y9ut5Mb3bR5BV58dKXyq9A9UeB5Cakehn5Zgm6x1mKoVyf+FFn26iYqXJRgzIZZcZ5V6hrE0Qg39kZm4az48o0AUbf6Sp4SLdvnuMa2sVNwHBboS7EJkm57XQPVU3/QpyNLHbWDdzwtrlS+ez30S3AdYhLKEOxAG8weOnyrtLJAUen9mTkol8oII1edf7mWWbWVf0nBmly21+nZcmCTISQBtdcyPaEno7fFQMDD26/s0lfKob4Kw8H\nvs-ssh.visualstudio.com ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC7Hr1oTWqNqOlzGJOfGJ4NakVyIzf1rXYd4d7wo6jBlkLvCA4odBlL0mDUyZ0/QUfTTqeu+tm22gOsv+VrVTMk6vwRU75gY/y9ut5Mb3bR5BV58dKXyq9A9UeB5Cakehn5Zgm6x1mKoVyf+FFn26iYqXJRgzIZZcZ5V6hrE0Qg39kZm4az48o0AUbf6Sp4SLdvnuMa2sVNwHBboS7EJkm57XQPVU3/QpyNLHbWDdzwtrlS+ez30S3AdYhLKEOxAG8weOnyrtLJAUen9mTkol8oII1edf7mWWbWVf0nBmly21+nZcmCTISQBtdcyPaEno7fFQMDD26/s0lfKob4Kw8H\ngithub.com ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBEmKSENjQEezOmxkZMy7opKgwFB9nkt5YRrYMjNuG5N87uRgg6CLrbo5wAdT/y6v0mKV0U2w0WZ2YB/++Tpockg=\ngithub.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl"
----
-apiVersion: "v1"
-kind: "ConfigMap"
-metadata:
-  name: "burrito-ssh-known-hosts"
-  namespace: "terraform-runner-seaweedfs"
-  labels:
-    app.kubernetes.io/name: "burrito-ssh-known-hosts"
-    app.kubernetes.io/part-of: "burrito"
-  annotations: {}
-data:
-  known_hosts: "bitbucket.org ssh-rsa AAAAB3NzaC1yc2EAAAABIwAAAQEAubiN81eDcafrgMeLzaFPsw2kNvEcqTKl/VqLat/MaB33pZy0y3rJZtnqwR2qOOvbwKZYKiEO1O6VqNEBxKvJJelCq0dTXWT5pbO2gDXC6h6QDXCaHo6pOHGPUy+YBaGQRGuSusMEASYiWunYN0vCAI8QaXnWMXNMdFP3jHAJH0eDsoiGnLPBlBp4TNm6rYI74nMzgz3B9IikW4WVK+dc8KZJZWYjAuORU3jc1c/NPskD2ASinf8v3xnfXeukU0sJ5N6m5E8VLjObPEO+mN2t/FZTMZLiFqPWc/ALSqnMnnhwrNi2rbfg/rd/IpL8Le3pSBne8+seeFVBoGqzHM9yXw==\ngithub.com ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQCj7ndNxQowgcQnjshcLrqPEiiphnt+VTTvDP6mHBL9j1aNUkY4Ue1gvwnGLVlOhGeYrnZaMgRK6+PKCUXaDbC7qtbW8gIkhL7aGCsOr/C56SJMy/BCZfxd1nWzAOxSDPgVsmerOBYfNqltV9/hWCqBywINIR+5dIg6JTJ72pcEpEjcYgXkE2YEFXV1JHnsKgbLWNlhScqb2UmyRkQyytRLtL+38TGxkxCflmO+5Z8CSSNY7GidjMIZ7Q4zMjA2n1nGrlTDkzwDCsw+wqFPGQA179cnfGWOWRVruj16z6XyvxvjJwbz0wQZ75XK5tKSb7FNyeIEs4TT4jk+S4dhPeAUC5y+bDYirYgM4GC7uEnztnZyaVWQ7B381AK4Qdrwt51ZqExKbQpTUNn+EjqoTwvqNj4kqx5QUCI0ThS/YkOxJCXmPUWZbhjpCg56i+2aB6CmK2JGhn57K5mj0MNdBXA4/WnwH6XoPWJzK5Nyu2zB3nAZp+S5hpQs+p1vN1/wsjk=\ngitlab.com ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBFSMqzJeV9rUzU4kWitGjeR4PWSa29SPqJ1fVkhtj3Hw9xjLVXVYrU9QlYWrOLXBpQ6KWjbjTDTdDkoohFzgbEY=\ngitlab.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAfuCHKVTjquxvt6CM6tdG4SLp1Btn/nOeHHE5UOzRdf\ngitlab.com ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQCsj2bNKTBSpIYDEGk9KxsGh3mySTRgMtXL583qmBpzeQ+jqCMRgBqB98u3z++J1sKlXHWfM9dyhSevkMwSbhoR8XIq/U0tCNyokEi/ueaBMCvbcTHhO7FcwzY92WK4Yt0aGROY5qX2UKSeOvuP4D6TPqKF1onrSzH9bx9XUf2lEdWT/ia1NEKjunUqu1xOB/StKDHMoX4/OKyIzuS0q/T1zOATthvasJFoPrAjkohTyaDUz2LN5JoH839hViyEG82yB+MjcFV5MU3N1l1QL3cVUCh93xSaua1N85qivl+siMkPGbO5xR/En4iEY6K2XPASUEMaieWVNTRCtJ4S8H+9\nssh.dev.azure.com ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC7Hr1oTWqNqOlzGJOfGJ4NakVyIzf1rXYd4d7wo6jBlkLvCA4odBlL0mDUyZ0/QUfTTqeu+tm22gOsv+VrVTMk6vwRU75gY/y9ut5Mb3bR5BV58dKXyq9A9UeB5Cakehn5Zgm6x1mKoVyf+FFn26iYqXJRgzIZZcZ5V6hrE0Qg39kZm4az48o0AUbf6Sp4SLdvnuMa2sVNwHBboS7EJkm57XQPVU3/QpyNLHbWDdzwtrlS+ez30S3AdYhLKEOxAG8weOnyrtLJAUen9mTkol8oII1edf7mWWbWVf0nBmly21+nZcmCTISQBtdcyPaEno7fFQMDD26/s0lfKob4Kw8H\nvs-ssh.visualstudio.com ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC7Hr1oTWqNqOlzGJOfGJ4NakVyIzf1rXYd4d7wo6jBlkLvCA4odBlL0mDUyZ0/QUfTTqeu+tm22gOsv+VrVTMk6vwRU75gY/y9ut5Mb3bR5BV58dKXyq9A9UeB5Cakehn5Zgm6x1mKoVyf+FFn26iYqXJRgzIZZcZ5V6hrE0Qg39kZm4az48o0AUbf6Sp4SLdvnuMa2sVNwHBboS7EJkm57XQPVU3/QpyNLHbWDdzwtrlS+ez30S3AdYhLKEOxAG8weOnyrtLJAUen9mTkol8oII1edf7mWWbWVf0nBmly21+nZcmCTISQBtdcyPaEno7fFQMDD26/s0lfKob4Kw8H\ngithub.com ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBEmKSENjQEezOmxkZMy7opKgwFB9nkt5YRrYMjNuG5N87uRgg6CLrbo5wAdT/y6v0mKV0U2w0WZ2YB/++Tpockg=\ngithub.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl"
----
-apiVersion: "v1"
-kind: "ConfigMap"
-metadata:
-  name: "burrito-ssh-known-hosts"
-  namespace: "terraform-runner-stalwart"
-  labels:
-    app.kubernetes.io/name: "burrito-ssh-known-hosts"
-    app.kubernetes.io/part-of: "burrito"
-  annotations: {}
-data:
-  known_hosts: "bitbucket.org ssh-rsa AAAAB3NzaC1yc2EAAAABIwAAAQEAubiN81eDcafrgMeLzaFPsw2kNvEcqTKl/VqLat/MaB33pZy0y3rJZtnqwR2qOOvbwKZYKiEO1O6VqNEBxKvJJelCq0dTXWT5pbO2gDXC6h6QDXCaHo6pOHGPUy+YBaGQRGuSusMEASYiWunYN0vCAI8QaXnWMXNMdFP3jHAJH0eDsoiGnLPBlBp4TNm6rYI74nMzgz3B9IikW4WVK+dc8KZJZWYjAuORU3jc1c/NPskD2ASinf8v3xnfXeukU0sJ5N6m5E8VLjObPEO+mN2t/FZTMZLiFqPWc/ALSqnMnnhwrNi2rbfg/rd/IpL8Le3pSBne8+seeFVBoGqzHM9yXw==\ngithub.com ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQCj7ndNxQowgcQnjshcLrqPEiiphnt+VTTvDP6mHBL9j1aNUkY4Ue1gvwnGLVlOhGeYrnZaMgRK6+PKCUXaDbC7qtbW8gIkhL7aGCsOr/C56SJMy/BCZfxd1nWzAOxSDPgVsmerOBYfNqltV9/hWCqBywINIR+5dIg6JTJ72pcEpEjcYgXkE2YEFXV1JHnsKgbLWNlhScqb2UmyRkQyytRLtL+38TGxkxCflmO+5Z8CSSNY7GidjMIZ7Q4zMjA2n1nGrlTDkzwDCsw+wqFPGQA179cnfGWOWRVruj16z6XyvxvjJwbz0wQZ75XK5tKSb7FNyeIEs4TT4jk+S4dhPeAUC5y+bDYirYgM4GC7uEnztnZyaVWQ7B381AK4Qdrwt51ZqExKbQpTUNn+EjqoTwvqNj4kqx5QUCI0ThS/YkOxJCXmPUWZbhjpCg56i+2aB6CmK2JGhn57K5mj0MNdBXA4/WnwH6XoPWJzK5Nyu2zB3nAZp+S5hpQs+p1vN1/wsjk=\ngitlab.com ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBFSMqzJeV9rUzU4kWitGjeR4PWSa29SPqJ1fVkhtj3Hw9xjLVXVYrU9QlYWrOLXBpQ6KWjbjTDTdDkoohFzgbEY=\ngitlab.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAfuCHKVTjquxvt6CM6tdG4SLp1Btn/nOeHHE5UOzRdf\ngitlab.com ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQCsj2bNKTBSpIYDEGk9KxsGh3mySTRgMtXL583qmBpzeQ+jqCMRgBqB98u3z++J1sKlXHWfM9dyhSevkMwSbhoR8XIq/U0tCNyokEi/ueaBMCvbcTHhO7FcwzY92WK4Yt0aGROY5qX2UKSeOvuP4D6TPqKF1onrSzH9bx9XUf2lEdWT/ia1NEKjunUqu1xOB/StKDHMoX4/OKyIzuS0q/T1zOATthvasJFoPrAjkohTyaDUz2LN5JoH839hViyEG82yB+MjcFV5MU3N1l1QL3cVUCh93xSaua1N85qivl+siMkPGbO5xR/En4iEY6K2XPASUEMaieWVNTRCtJ4S8H+9\nssh.dev.azure.com ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC7Hr1oTWqNqOlzGJOfGJ4NakVyIzf1rXYd4d7wo6jBlkLvCA4odBlL0mDUyZ0/QUfTTqeu+tm22gOsv+VrVTMk6vwRU75gY/y9ut5Mb3bR5BV58dKXyq9A9UeB5Cakehn5Zgm6x1mKoVyf+FFn26iYqXJRgzIZZcZ5V6hrE0Qg39kZm4az48o0AUbf6Sp4SLdvnuMa2sVNwHBboS7EJkm57XQPVU3/QpyNLHbWDdzwtrlS+ez30S3AdYhLKEOxAG8weOnyrtLJAUen9mTkol8oII1edf7mWWbWVf0nBmly21+nZcmCTISQBtdcyPaEno7fFQMDD26/s0lfKob4Kw8H\nvs-ssh.visualstudio.com ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC7Hr1oTWqNqOlzGJOfGJ4NakVyIzf1rXYd4d7wo6jBlkLvCA4odBlL0mDUyZ0/QUfTTqeu+tm22gOsv+VrVTMk6vwRU75gY/y9ut5Mb3bR5BV58dKXyq9A9UeB5Cakehn5Zgm6x1mKoVyf+FFn26iYqXJRgzIZZcZ5V6hrE0Qg39kZm4az48o0AUbf6Sp4SLdvnuMa2sVNwHBboS7EJkm57XQPVU3/QpyNLHbWDdzwtrlS+ez30S3AdYhLKEOxAG8weOnyrtLJAUen9mTkol8oII1edf7mWWbWVf0nBmly21+nZcmCTISQBtdcyPaEno7fFQMDD26/s0lfKob4Kw8H\ngithub.com ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBEmKSENjQEezOmxkZMy7opKgwFB9nkt5YRrYMjNuG5N87uRgg6CLrbo5wAdT/y6v0mKV0U2w0WZ2YB/++Tpockg=\ngithub.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl"
----
-apiVersion: "v1"
-kind: "ConfigMap"
-metadata:
-  name: "burrito-ssh-known-hosts"
-  namespace: "terraform-runner-zitadel"
+  namespace: "terraform-runner"
   labels:
     app.kubernetes.io/name: "burrito-ssh-known-hosts"
     app.kubernetes.io/part-of: "burrito"
@@ -8018,7 +7898,7 @@ apiVersion: "rbac.authorization.k8s.io/v1"
 kind: "RoleBinding"
 metadata:
   name: "burrito-controllers"
-  namespace: "terraform-runner-apps"
+  namespace: "terraform-runner"
   labels:
     app.kubernetes.io/component: "controllers"
     app.kubernetes.io/name: "burrito-controllers"
@@ -8037,7 +7917,7 @@ apiVersion: "v1"
 kind: "ServiceAccount"
 metadata:
   name: "burrito-runner"
-  namespace: "terraform-runner-apps"
+  namespace: "terraform-runner"
   labels:
     app.kubernetes.io/component: "runner"
     app.kubernetes.io/name: "burrito-runner"
@@ -8048,7 +7928,7 @@ apiVersion: "rbac.authorization.k8s.io/v1"
 kind: "RoleBinding"
 metadata:
   name: "burrito-runner"
-  namespace: "terraform-runner-apps"
+  namespace: "terraform-runner"
   labels:
     app.kubernetes.io/component: "runner"
     app.kubernetes.io/name: "burrito-runner"
@@ -8061,13 +7941,13 @@ roleRef:
 subjects:
   - kind: "ServiceAccount"
     name: "burrito-runner"
-    namespace: "terraform-runner-apps"
+    namespace: "terraform-runner"
 ---
 apiVersion: "rbac.authorization.k8s.io/v1"
 kind: "Role"
 metadata:
   name: "secret-access"
-  namespace: "terraform-runner-apps"
+  namespace: "terraform-runner"
   labels:
     app.kubernetes.io/component: "server"
     app.kubernetes.io/name: "burrito-server"
@@ -8087,887 +7967,7 @@ apiVersion: "rbac.authorization.k8s.io/v1"
 kind: "RoleBinding"
 metadata:
   name: "burrito-server-secret-access"
-  namespace: "terraform-runner-apps"
-  labels:
-    app.kubernetes.io/component: "server"
-    app.kubernetes.io/name: "burrito-server"
-    app.kubernetes.io/part-of: "burrito"
-  annotations: {}
-roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "Role"
-  name: "secret-access"
-subjects:
-  - kind: "ServiceAccount"
-    name: "burrito-server"
-    namespace: "terraform"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "RoleBinding"
-metadata:
-  name: "burrito-controllers"
-  namespace: "terraform-runner-aws-sso"
-  labels:
-    app.kubernetes.io/component: "controllers"
-    app.kubernetes.io/name: "burrito-controllers"
-    app.kubernetes.io/part-of: "burrito"
-  annotations: {}
-roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "ClusterRole"
-  name: "burrito-controllers"
-subjects:
-  - kind: "ServiceAccount"
-    name: "burrito-controllers"
-    namespace: "terraform"
----
-apiVersion: "v1"
-kind: "ServiceAccount"
-metadata:
-  name: "burrito-runner"
-  namespace: "terraform-runner-aws-sso"
-  labels:
-    app.kubernetes.io/component: "runner"
-    app.kubernetes.io/name: "burrito-runner"
-    app.kubernetes.io/part-of: "burrito"
-  annotations: {}
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "RoleBinding"
-metadata:
-  name: "burrito-runner"
-  namespace: "terraform-runner-aws-sso"
-  labels:
-    app.kubernetes.io/component: "runner"
-    app.kubernetes.io/name: "burrito-runner"
-    app.kubernetes.io/part-of: "burrito"
-  annotations: {}
-roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "ClusterRole"
-  name: "burrito-runner"
-subjects:
-  - kind: "ServiceAccount"
-    name: "burrito-runner"
-    namespace: "terraform-runner-aws-sso"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "Role"
-metadata:
-  name: "secret-access"
-  namespace: "terraform-runner-aws-sso"
-  labels:
-    app.kubernetes.io/component: "server"
-    app.kubernetes.io/name: "burrito-server"
-    app.kubernetes.io/part-of: "burrito"
-  annotations: {}
-rules:
-  - apiGroups:
-      - ""
-    resources:
-      - "secrets"
-    verbs:
-      - "get"
-      - "list"
-      - "watch"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "RoleBinding"
-metadata:
-  name: "burrito-server-secret-access"
-  namespace: "terraform-runner-aws-sso"
-  labels:
-    app.kubernetes.io/component: "server"
-    app.kubernetes.io/name: "burrito-server"
-    app.kubernetes.io/part-of: "burrito"
-  annotations: {}
-roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "Role"
-  name: "secret-access"
-subjects:
-  - kind: "ServiceAccount"
-    name: "burrito-server"
-    namespace: "terraform"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "RoleBinding"
-metadata:
-  name: "burrito-controllers"
-  namespace: "terraform-runner-cloudflare"
-  labels:
-    app.kubernetes.io/component: "controllers"
-    app.kubernetes.io/name: "burrito-controllers"
-    app.kubernetes.io/part-of: "burrito"
-  annotations: {}
-roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "ClusterRole"
-  name: "burrito-controllers"
-subjects:
-  - kind: "ServiceAccount"
-    name: "burrito-controllers"
-    namespace: "terraform"
----
-apiVersion: "v1"
-kind: "ServiceAccount"
-metadata:
-  name: "burrito-runner"
-  namespace: "terraform-runner-cloudflare"
-  labels:
-    app.kubernetes.io/component: "runner"
-    app.kubernetes.io/name: "burrito-runner"
-    app.kubernetes.io/part-of: "burrito"
-  annotations: {}
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "RoleBinding"
-metadata:
-  name: "burrito-runner"
-  namespace: "terraform-runner-cloudflare"
-  labels:
-    app.kubernetes.io/component: "runner"
-    app.kubernetes.io/name: "burrito-runner"
-    app.kubernetes.io/part-of: "burrito"
-  annotations: {}
-roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "ClusterRole"
-  name: "burrito-runner"
-subjects:
-  - kind: "ServiceAccount"
-    name: "burrito-runner"
-    namespace: "terraform-runner-cloudflare"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "Role"
-metadata:
-  name: "secret-access"
-  namespace: "terraform-runner-cloudflare"
-  labels:
-    app.kubernetes.io/component: "server"
-    app.kubernetes.io/name: "burrito-server"
-    app.kubernetes.io/part-of: "burrito"
-  annotations: {}
-rules:
-  - apiGroups:
-      - ""
-    resources:
-      - "secrets"
-    verbs:
-      - "get"
-      - "list"
-      - "watch"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "RoleBinding"
-metadata:
-  name: "burrito-server-secret-access"
-  namespace: "terraform-runner-cloudflare"
-  labels:
-    app.kubernetes.io/component: "server"
-    app.kubernetes.io/name: "burrito-server"
-    app.kubernetes.io/part-of: "burrito"
-  annotations: {}
-roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "Role"
-  name: "secret-access"
-subjects:
-  - kind: "ServiceAccount"
-    name: "burrito-server"
-    namespace: "terraform"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "RoleBinding"
-metadata:
-  name: "burrito-controllers"
-  namespace: "terraform-runner-google-cloud"
-  labels:
-    app.kubernetes.io/component: "controllers"
-    app.kubernetes.io/name: "burrito-controllers"
-    app.kubernetes.io/part-of: "burrito"
-  annotations: {}
-roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "ClusterRole"
-  name: "burrito-controllers"
-subjects:
-  - kind: "ServiceAccount"
-    name: "burrito-controllers"
-    namespace: "terraform"
----
-apiVersion: "v1"
-kind: "ServiceAccount"
-metadata:
-  name: "burrito-runner"
-  namespace: "terraform-runner-google-cloud"
-  labels:
-    app.kubernetes.io/component: "runner"
-    app.kubernetes.io/name: "burrito-runner"
-    app.kubernetes.io/part-of: "burrito"
-  annotations: {}
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "RoleBinding"
-metadata:
-  name: "burrito-runner"
-  namespace: "terraform-runner-google-cloud"
-  labels:
-    app.kubernetes.io/component: "runner"
-    app.kubernetes.io/name: "burrito-runner"
-    app.kubernetes.io/part-of: "burrito"
-  annotations: {}
-roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "ClusterRole"
-  name: "burrito-runner"
-subjects:
-  - kind: "ServiceAccount"
-    name: "burrito-runner"
-    namespace: "terraform-runner-google-cloud"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "Role"
-metadata:
-  name: "secret-access"
-  namespace: "terraform-runner-google-cloud"
-  labels:
-    app.kubernetes.io/component: "server"
-    app.kubernetes.io/name: "burrito-server"
-    app.kubernetes.io/part-of: "burrito"
-  annotations: {}
-rules:
-  - apiGroups:
-      - ""
-    resources:
-      - "secrets"
-    verbs:
-      - "get"
-      - "list"
-      - "watch"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "RoleBinding"
-metadata:
-  name: "burrito-server-secret-access"
-  namespace: "terraform-runner-google-cloud"
-  labels:
-    app.kubernetes.io/component: "server"
-    app.kubernetes.io/name: "burrito-server"
-    app.kubernetes.io/part-of: "burrito"
-  annotations: {}
-roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "Role"
-  name: "secret-access"
-subjects:
-  - kind: "ServiceAccount"
-    name: "burrito-server"
-    namespace: "terraform"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "RoleBinding"
-metadata:
-  name: "burrito-controllers"
-  namespace: "terraform-runner-horse"
-  labels:
-    app.kubernetes.io/component: "controllers"
-    app.kubernetes.io/name: "burrito-controllers"
-    app.kubernetes.io/part-of: "burrito"
-  annotations: {}
-roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "ClusterRole"
-  name: "burrito-controllers"
-subjects:
-  - kind: "ServiceAccount"
-    name: "burrito-controllers"
-    namespace: "terraform"
----
-apiVersion: "v1"
-kind: "ServiceAccount"
-metadata:
-  name: "burrito-runner"
-  namespace: "terraform-runner-horse"
-  labels:
-    app.kubernetes.io/component: "runner"
-    app.kubernetes.io/name: "burrito-runner"
-    app.kubernetes.io/part-of: "burrito"
-  annotations: {}
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "RoleBinding"
-metadata:
-  name: "burrito-runner"
-  namespace: "terraform-runner-horse"
-  labels:
-    app.kubernetes.io/component: "runner"
-    app.kubernetes.io/name: "burrito-runner"
-    app.kubernetes.io/part-of: "burrito"
-  annotations: {}
-roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "ClusterRole"
-  name: "burrito-runner"
-subjects:
-  - kind: "ServiceAccount"
-    name: "burrito-runner"
-    namespace: "terraform-runner-horse"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "Role"
-metadata:
-  name: "secret-access"
-  namespace: "terraform-runner-horse"
-  labels:
-    app.kubernetes.io/component: "server"
-    app.kubernetes.io/name: "burrito-server"
-    app.kubernetes.io/part-of: "burrito"
-  annotations: {}
-rules:
-  - apiGroups:
-      - ""
-    resources:
-      - "secrets"
-    verbs:
-      - "get"
-      - "list"
-      - "watch"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "RoleBinding"
-metadata:
-  name: "burrito-server-secret-access"
-  namespace: "terraform-runner-horse"
-  labels:
-    app.kubernetes.io/component: "server"
-    app.kubernetes.io/name: "burrito-server"
-    app.kubernetes.io/part-of: "burrito"
-  annotations: {}
-roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "Role"
-  name: "secret-access"
-subjects:
-  - kind: "ServiceAccount"
-    name: "burrito-server"
-    namespace: "terraform"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "RoleBinding"
-metadata:
-  name: "burrito-controllers"
-  namespace: "terraform-runner-mcp-platform"
-  labels:
-    app.kubernetes.io/component: "controllers"
-    app.kubernetes.io/name: "burrito-controllers"
-    app.kubernetes.io/part-of: "burrito"
-  annotations: {}
-roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "ClusterRole"
-  name: "burrito-controllers"
-subjects:
-  - kind: "ServiceAccount"
-    name: "burrito-controllers"
-    namespace: "terraform"
----
-apiVersion: "v1"
-kind: "ServiceAccount"
-metadata:
-  name: "burrito-runner"
-  namespace: "terraform-runner-mcp-platform"
-  labels:
-    app.kubernetes.io/component: "runner"
-    app.kubernetes.io/name: "burrito-runner"
-    app.kubernetes.io/part-of: "burrito"
-  annotations: {}
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "RoleBinding"
-metadata:
-  name: "burrito-runner"
-  namespace: "terraform-runner-mcp-platform"
-  labels:
-    app.kubernetes.io/component: "runner"
-    app.kubernetes.io/name: "burrito-runner"
-    app.kubernetes.io/part-of: "burrito"
-  annotations: {}
-roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "ClusterRole"
-  name: "burrito-runner"
-subjects:
-  - kind: "ServiceAccount"
-    name: "burrito-runner"
-    namespace: "terraform-runner-mcp-platform"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "Role"
-metadata:
-  name: "secret-access"
-  namespace: "terraform-runner-mcp-platform"
-  labels:
-    app.kubernetes.io/component: "server"
-    app.kubernetes.io/name: "burrito-server"
-    app.kubernetes.io/part-of: "burrito"
-  annotations: {}
-rules:
-  - apiGroups:
-      - ""
-    resources:
-      - "secrets"
-    verbs:
-      - "get"
-      - "list"
-      - "watch"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "RoleBinding"
-metadata:
-  name: "burrito-server-secret-access"
-  namespace: "terraform-runner-mcp-platform"
-  labels:
-    app.kubernetes.io/component: "server"
-    app.kubernetes.io/name: "burrito-server"
-    app.kubernetes.io/part-of: "burrito"
-  annotations: {}
-roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "Role"
-  name: "secret-access"
-subjects:
-  - kind: "ServiceAccount"
-    name: "burrito-server"
-    namespace: "terraform"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "RoleBinding"
-metadata:
-  name: "burrito-controllers"
-  namespace: "terraform-runner-seaweedfs-biscuit"
-  labels:
-    app.kubernetes.io/component: "controllers"
-    app.kubernetes.io/name: "burrito-controllers"
-    app.kubernetes.io/part-of: "burrito"
-  annotations: {}
-roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "ClusterRole"
-  name: "burrito-controllers"
-subjects:
-  - kind: "ServiceAccount"
-    name: "burrito-controllers"
-    namespace: "terraform"
----
-apiVersion: "v1"
-kind: "ServiceAccount"
-metadata:
-  name: "burrito-runner"
-  namespace: "terraform-runner-seaweedfs-biscuit"
-  labels:
-    app.kubernetes.io/component: "runner"
-    app.kubernetes.io/name: "burrito-runner"
-    app.kubernetes.io/part-of: "burrito"
-  annotations: {}
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "RoleBinding"
-metadata:
-  name: "burrito-runner"
-  namespace: "terraform-runner-seaweedfs-biscuit"
-  labels:
-    app.kubernetes.io/component: "runner"
-    app.kubernetes.io/name: "burrito-runner"
-    app.kubernetes.io/part-of: "burrito"
-  annotations: {}
-roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "ClusterRole"
-  name: "burrito-runner"
-subjects:
-  - kind: "ServiceAccount"
-    name: "burrito-runner"
-    namespace: "terraform-runner-seaweedfs-biscuit"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "Role"
-metadata:
-  name: "secret-access"
-  namespace: "terraform-runner-seaweedfs-biscuit"
-  labels:
-    app.kubernetes.io/component: "server"
-    app.kubernetes.io/name: "burrito-server"
-    app.kubernetes.io/part-of: "burrito"
-  annotations: {}
-rules:
-  - apiGroups:
-      - ""
-    resources:
-      - "secrets"
-    verbs:
-      - "get"
-      - "list"
-      - "watch"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "RoleBinding"
-metadata:
-  name: "burrito-server-secret-access"
-  namespace: "terraform-runner-seaweedfs-biscuit"
-  labels:
-    app.kubernetes.io/component: "server"
-    app.kubernetes.io/name: "burrito-server"
-    app.kubernetes.io/part-of: "burrito"
-  annotations: {}
-roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "Role"
-  name: "secret-access"
-subjects:
-  - kind: "ServiceAccount"
-    name: "burrito-server"
-    namespace: "terraform"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "RoleBinding"
-metadata:
-  name: "burrito-controllers"
-  namespace: "terraform-runner-netbird"
-  labels:
-    app.kubernetes.io/component: "controllers"
-    app.kubernetes.io/name: "burrito-controllers"
-    app.kubernetes.io/part-of: "burrito"
-  annotations: {}
-roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "ClusterRole"
-  name: "burrito-controllers"
-subjects:
-  - kind: "ServiceAccount"
-    name: "burrito-controllers"
-    namespace: "terraform"
----
-apiVersion: "v1"
-kind: "ServiceAccount"
-metadata:
-  name: "burrito-runner"
-  namespace: "terraform-runner-netbird"
-  labels:
-    app.kubernetes.io/component: "runner"
-    app.kubernetes.io/name: "burrito-runner"
-    app.kubernetes.io/part-of: "burrito"
-  annotations: {}
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "RoleBinding"
-metadata:
-  name: "burrito-runner"
-  namespace: "terraform-runner-netbird"
-  labels:
-    app.kubernetes.io/component: "runner"
-    app.kubernetes.io/name: "burrito-runner"
-    app.kubernetes.io/part-of: "burrito"
-  annotations: {}
-roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "ClusterRole"
-  name: "burrito-runner"
-subjects:
-  - kind: "ServiceAccount"
-    name: "burrito-runner"
-    namespace: "terraform-runner-netbird"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "Role"
-metadata:
-  name: "secret-access"
-  namespace: "terraform-runner-netbird"
-  labels:
-    app.kubernetes.io/component: "server"
-    app.kubernetes.io/name: "burrito-server"
-    app.kubernetes.io/part-of: "burrito"
-  annotations: {}
-rules:
-  - apiGroups:
-      - ""
-    resources:
-      - "secrets"
-    verbs:
-      - "get"
-      - "list"
-      - "watch"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "RoleBinding"
-metadata:
-  name: "burrito-server-secret-access"
-  namespace: "terraform-runner-netbird"
-  labels:
-    app.kubernetes.io/component: "server"
-    app.kubernetes.io/name: "burrito-server"
-    app.kubernetes.io/part-of: "burrito"
-  annotations: {}
-roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "Role"
-  name: "secret-access"
-subjects:
-  - kind: "ServiceAccount"
-    name: "burrito-server"
-    namespace: "terraform"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "RoleBinding"
-metadata:
-  name: "burrito-controllers"
-  namespace: "terraform-runner-seaweedfs"
-  labels:
-    app.kubernetes.io/component: "controllers"
-    app.kubernetes.io/name: "burrito-controllers"
-    app.kubernetes.io/part-of: "burrito"
-  annotations: {}
-roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "ClusterRole"
-  name: "burrito-controllers"
-subjects:
-  - kind: "ServiceAccount"
-    name: "burrito-controllers"
-    namespace: "terraform"
----
-apiVersion: "v1"
-kind: "ServiceAccount"
-metadata:
-  name: "burrito-runner"
-  namespace: "terraform-runner-seaweedfs"
-  labels:
-    app.kubernetes.io/component: "runner"
-    app.kubernetes.io/name: "burrito-runner"
-    app.kubernetes.io/part-of: "burrito"
-  annotations: {}
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "RoleBinding"
-metadata:
-  name: "burrito-runner"
-  namespace: "terraform-runner-seaweedfs"
-  labels:
-    app.kubernetes.io/component: "runner"
-    app.kubernetes.io/name: "burrito-runner"
-    app.kubernetes.io/part-of: "burrito"
-  annotations: {}
-roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "ClusterRole"
-  name: "burrito-runner"
-subjects:
-  - kind: "ServiceAccount"
-    name: "burrito-runner"
-    namespace: "terraform-runner-seaweedfs"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "Role"
-metadata:
-  name: "secret-access"
-  namespace: "terraform-runner-seaweedfs"
-  labels:
-    app.kubernetes.io/component: "server"
-    app.kubernetes.io/name: "burrito-server"
-    app.kubernetes.io/part-of: "burrito"
-  annotations: {}
-rules:
-  - apiGroups:
-      - ""
-    resources:
-      - "secrets"
-    verbs:
-      - "get"
-      - "list"
-      - "watch"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "RoleBinding"
-metadata:
-  name: "burrito-server-secret-access"
-  namespace: "terraform-runner-seaweedfs"
-  labels:
-    app.kubernetes.io/component: "server"
-    app.kubernetes.io/name: "burrito-server"
-    app.kubernetes.io/part-of: "burrito"
-  annotations: {}
-roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "Role"
-  name: "secret-access"
-subjects:
-  - kind: "ServiceAccount"
-    name: "burrito-server"
-    namespace: "terraform"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "RoleBinding"
-metadata:
-  name: "burrito-controllers"
-  namespace: "terraform-runner-stalwart"
-  labels:
-    app.kubernetes.io/component: "controllers"
-    app.kubernetes.io/name: "burrito-controllers"
-    app.kubernetes.io/part-of: "burrito"
-  annotations: {}
-roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "ClusterRole"
-  name: "burrito-controllers"
-subjects:
-  - kind: "ServiceAccount"
-    name: "burrito-controllers"
-    namespace: "terraform"
----
-apiVersion: "v1"
-kind: "ServiceAccount"
-metadata:
-  name: "burrito-runner"
-  namespace: "terraform-runner-stalwart"
-  labels:
-    app.kubernetes.io/component: "runner"
-    app.kubernetes.io/name: "burrito-runner"
-    app.kubernetes.io/part-of: "burrito"
-  annotations: {}
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "RoleBinding"
-metadata:
-  name: "burrito-runner"
-  namespace: "terraform-runner-stalwart"
-  labels:
-    app.kubernetes.io/component: "runner"
-    app.kubernetes.io/name: "burrito-runner"
-    app.kubernetes.io/part-of: "burrito"
-  annotations: {}
-roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "ClusterRole"
-  name: "burrito-runner"
-subjects:
-  - kind: "ServiceAccount"
-    name: "burrito-runner"
-    namespace: "terraform-runner-stalwart"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "Role"
-metadata:
-  name: "secret-access"
-  namespace: "terraform-runner-stalwart"
-  labels:
-    app.kubernetes.io/component: "server"
-    app.kubernetes.io/name: "burrito-server"
-    app.kubernetes.io/part-of: "burrito"
-  annotations: {}
-rules:
-  - apiGroups:
-      - ""
-    resources:
-      - "secrets"
-    verbs:
-      - "get"
-      - "list"
-      - "watch"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "RoleBinding"
-metadata:
-  name: "burrito-server-secret-access"
-  namespace: "terraform-runner-stalwart"
-  labels:
-    app.kubernetes.io/component: "server"
-    app.kubernetes.io/name: "burrito-server"
-    app.kubernetes.io/part-of: "burrito"
-  annotations: {}
-roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "Role"
-  name: "secret-access"
-subjects:
-  - kind: "ServiceAccount"
-    name: "burrito-server"
-    namespace: "terraform"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "RoleBinding"
-metadata:
-  name: "burrito-controllers"
-  namespace: "terraform-runner-zitadel"
-  labels:
-    app.kubernetes.io/component: "controllers"
-    app.kubernetes.io/name: "burrito-controllers"
-    app.kubernetes.io/part-of: "burrito"
-  annotations: {}
-roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "ClusterRole"
-  name: "burrito-controllers"
-subjects:
-  - kind: "ServiceAccount"
-    name: "burrito-controllers"
-    namespace: "terraform"
----
-apiVersion: "v1"
-kind: "ServiceAccount"
-metadata:
-  name: "burrito-runner"
-  namespace: "terraform-runner-zitadel"
-  labels:
-    app.kubernetes.io/component: "runner"
-    app.kubernetes.io/name: "burrito-runner"
-    app.kubernetes.io/part-of: "burrito"
-  annotations: {}
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "RoleBinding"
-metadata:
-  name: "burrito-runner"
-  namespace: "terraform-runner-zitadel"
-  labels:
-    app.kubernetes.io/component: "runner"
-    app.kubernetes.io/name: "burrito-runner"
-    app.kubernetes.io/part-of: "burrito"
-  annotations: {}
-roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "ClusterRole"
-  name: "burrito-runner"
-subjects:
-  - kind: "ServiceAccount"
-    name: "burrito-runner"
-    namespace: "terraform-runner-zitadel"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "Role"
-metadata:
-  name: "secret-access"
-  namespace: "terraform-runner-zitadel"
-  labels:
-    app.kubernetes.io/component: "server"
-    app.kubernetes.io/name: "burrito-server"
-    app.kubernetes.io/part-of: "burrito"
-  annotations: {}
-rules:
-  - apiGroups:
-      - ""
-    resources:
-      - "secrets"
-    verbs:
-      - "get"
-      - "list"
-      - "watch"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "RoleBinding"
-metadata:
-  name: "burrito-server-secret-access"
-  namespace: "terraform-runner-zitadel"
+  namespace: "terraform-runner"
   labels:
     app.kubernetes.io/component: "server"
     app.kubernetes.io/name: "burrito-server"
@@ -9072,157 +8072,7 @@ apiVersion: "rbac.authorization.k8s.io/v1"
 kind: "Role"
 metadata:
   name: "burrito-failed-pod-cleaner"
-  namespace: "terraform-runner-apps"
-rules:
-  - apiGroups:
-      - ""
-    resources:
-      - "pods"
-    verbs:
-      - "get"
-      - "list"
-      - "delete"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "Role"
-metadata:
-  name: "burrito-failed-pod-cleaner"
-  namespace: "terraform-runner-aws-sso"
-rules:
-  - apiGroups:
-      - ""
-    resources:
-      - "pods"
-    verbs:
-      - "get"
-      - "list"
-      - "delete"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "Role"
-metadata:
-  name: "burrito-failed-pod-cleaner"
-  namespace: "terraform-runner-cloudflare"
-rules:
-  - apiGroups:
-      - ""
-    resources:
-      - "pods"
-    verbs:
-      - "get"
-      - "list"
-      - "delete"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "Role"
-metadata:
-  name: "burrito-failed-pod-cleaner"
-  namespace: "terraform-runner-google-cloud"
-rules:
-  - apiGroups:
-      - ""
-    resources:
-      - "pods"
-    verbs:
-      - "get"
-      - "list"
-      - "delete"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "Role"
-metadata:
-  name: "burrito-failed-pod-cleaner"
-  namespace: "terraform-runner-horse"
-rules:
-  - apiGroups:
-      - ""
-    resources:
-      - "pods"
-    verbs:
-      - "get"
-      - "list"
-      - "delete"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "Role"
-metadata:
-  name: "burrito-failed-pod-cleaner"
-  namespace: "terraform-runner-mcp-platform"
-rules:
-  - apiGroups:
-      - ""
-    resources:
-      - "pods"
-    verbs:
-      - "get"
-      - "list"
-      - "delete"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "Role"
-metadata:
-  name: "burrito-failed-pod-cleaner"
-  namespace: "terraform-runner-seaweedfs-biscuit"
-rules:
-  - apiGroups:
-      - ""
-    resources:
-      - "pods"
-    verbs:
-      - "get"
-      - "list"
-      - "delete"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "Role"
-metadata:
-  name: "burrito-failed-pod-cleaner"
-  namespace: "terraform-runner-netbird"
-rules:
-  - apiGroups:
-      - ""
-    resources:
-      - "pods"
-    verbs:
-      - "get"
-      - "list"
-      - "delete"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "Role"
-metadata:
-  name: "burrito-failed-pod-cleaner"
-  namespace: "terraform-runner-seaweedfs"
-rules:
-  - apiGroups:
-      - ""
-    resources:
-      - "pods"
-    verbs:
-      - "get"
-      - "list"
-      - "delete"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "Role"
-metadata:
-  name: "burrito-failed-pod-cleaner"
-  namespace: "terraform-runner-stalwart"
-rules:
-  - apiGroups:
-      - ""
-    resources:
-      - "pods"
-    verbs:
-      - "get"
-      - "list"
-      - "delete"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "Role"
-metadata:
-  name: "burrito-failed-pod-cleaner"
-  namespace: "terraform-runner-zitadel"
+  namespace: "terraform-runner"
 rules:
   - apiGroups:
       - ""
@@ -9237,147 +8087,7 @@ apiVersion: "rbac.authorization.k8s.io/v1"
 kind: "RoleBinding"
 metadata:
   name: "burrito-failed-pod-cleaner"
-  namespace: "terraform-runner-apps"
-roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "Role"
-  name: "burrito-failed-pod-cleaner"
-subjects:
-  - kind: "ServiceAccount"
-    name: "burrito-failed-pod-cleaner"
-    namespace: "terraform"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "RoleBinding"
-metadata:
-  name: "burrito-failed-pod-cleaner"
-  namespace: "terraform-runner-aws-sso"
-roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "Role"
-  name: "burrito-failed-pod-cleaner"
-subjects:
-  - kind: "ServiceAccount"
-    name: "burrito-failed-pod-cleaner"
-    namespace: "terraform"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "RoleBinding"
-metadata:
-  name: "burrito-failed-pod-cleaner"
-  namespace: "terraform-runner-cloudflare"
-roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "Role"
-  name: "burrito-failed-pod-cleaner"
-subjects:
-  - kind: "ServiceAccount"
-    name: "burrito-failed-pod-cleaner"
-    namespace: "terraform"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "RoleBinding"
-metadata:
-  name: "burrito-failed-pod-cleaner"
-  namespace: "terraform-runner-google-cloud"
-roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "Role"
-  name: "burrito-failed-pod-cleaner"
-subjects:
-  - kind: "ServiceAccount"
-    name: "burrito-failed-pod-cleaner"
-    namespace: "terraform"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "RoleBinding"
-metadata:
-  name: "burrito-failed-pod-cleaner"
-  namespace: "terraform-runner-horse"
-roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "Role"
-  name: "burrito-failed-pod-cleaner"
-subjects:
-  - kind: "ServiceAccount"
-    name: "burrito-failed-pod-cleaner"
-    namespace: "terraform"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "RoleBinding"
-metadata:
-  name: "burrito-failed-pod-cleaner"
-  namespace: "terraform-runner-mcp-platform"
-roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "Role"
-  name: "burrito-failed-pod-cleaner"
-subjects:
-  - kind: "ServiceAccount"
-    name: "burrito-failed-pod-cleaner"
-    namespace: "terraform"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "RoleBinding"
-metadata:
-  name: "burrito-failed-pod-cleaner"
-  namespace: "terraform-runner-seaweedfs-biscuit"
-roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "Role"
-  name: "burrito-failed-pod-cleaner"
-subjects:
-  - kind: "ServiceAccount"
-    name: "burrito-failed-pod-cleaner"
-    namespace: "terraform"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "RoleBinding"
-metadata:
-  name: "burrito-failed-pod-cleaner"
-  namespace: "terraform-runner-netbird"
-roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "Role"
-  name: "burrito-failed-pod-cleaner"
-subjects:
-  - kind: "ServiceAccount"
-    name: "burrito-failed-pod-cleaner"
-    namespace: "terraform"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "RoleBinding"
-metadata:
-  name: "burrito-failed-pod-cleaner"
-  namespace: "terraform-runner-seaweedfs"
-roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "Role"
-  name: "burrito-failed-pod-cleaner"
-subjects:
-  - kind: "ServiceAccount"
-    name: "burrito-failed-pod-cleaner"
-    namespace: "terraform"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "RoleBinding"
-metadata:
-  name: "burrito-failed-pod-cleaner"
-  namespace: "terraform-runner-stalwart"
-roleRef:
-  apiGroup: "rbac.authorization.k8s.io"
-  kind: "Role"
-  name: "burrito-failed-pod-cleaner"
-subjects:
-  - kind: "ServiceAccount"
-    name: "burrito-failed-pod-cleaner"
-    namespace: "terraform"
----
-apiVersion: "rbac.authorization.k8s.io/v1"
-kind: "RoleBinding"
-metadata:
-  name: "burrito-failed-pod-cleaner"
-  namespace: "terraform-runner-zitadel"
+  namespace: "terraform-runner"
 roleRef:
   apiGroup: "rbac.authorization.k8s.io"
   kind: "Role"
@@ -9415,263 +8125,13 @@ spec:
             seccompProfile:
               type: "RuntimeDefault"
           containers:
-            - name: "terraform-runner-apps"
+            - name: "terraform-runner"
               image: "registry.k8s.io/kubectl:v1.38.0@sha256:7e9c684fa950b451d3e0a1a70f58ed5896873280819abdf83987bddbac65e9c5"
               command:
                 - "kubectl"
               args:
                 - "-n"
-                - "terraform-runner-apps"
-                - "delete"
-                - "pods"
-                - "--field-selector=status.phase=Failed"
-                - "--ignore-not-found=true"
-              resources:
-                limits:
-                  memory: "128Mi"
-                requests:
-                  cpu: "10m"
-                  memory: "32Mi"
-              securityContext:
-                allowPrivilegeEscalation: false
-                readOnlyRootFilesystem: true
-                capabilities:
-                  drop:
-                    - "ALL"
-                seccompProfile:
-                  type: "RuntimeDefault"
-            - name: "terraform-runner-aws-sso"
-              image: "registry.k8s.io/kubectl:v1.38.0@sha256:7e9c684fa950b451d3e0a1a70f58ed5896873280819abdf83987bddbac65e9c5"
-              command:
-                - "kubectl"
-              args:
-                - "-n"
-                - "terraform-runner-aws-sso"
-                - "delete"
-                - "pods"
-                - "--field-selector=status.phase=Failed"
-                - "--ignore-not-found=true"
-              resources:
-                limits:
-                  memory: "128Mi"
-                requests:
-                  cpu: "10m"
-                  memory: "32Mi"
-              securityContext:
-                allowPrivilegeEscalation: false
-                readOnlyRootFilesystem: true
-                capabilities:
-                  drop:
-                    - "ALL"
-                seccompProfile:
-                  type: "RuntimeDefault"
-            - name: "terraform-runner-cloudflare"
-              image: "registry.k8s.io/kubectl:v1.38.0@sha256:7e9c684fa950b451d3e0a1a70f58ed5896873280819abdf83987bddbac65e9c5"
-              command:
-                - "kubectl"
-              args:
-                - "-n"
-                - "terraform-runner-cloudflare"
-                - "delete"
-                - "pods"
-                - "--field-selector=status.phase=Failed"
-                - "--ignore-not-found=true"
-              resources:
-                limits:
-                  memory: "128Mi"
-                requests:
-                  cpu: "10m"
-                  memory: "32Mi"
-              securityContext:
-                allowPrivilegeEscalation: false
-                readOnlyRootFilesystem: true
-                capabilities:
-                  drop:
-                    - "ALL"
-                seccompProfile:
-                  type: "RuntimeDefault"
-            - name: "terraform-runner-google-cloud"
-              image: "registry.k8s.io/kubectl:v1.38.0@sha256:7e9c684fa950b451d3e0a1a70f58ed5896873280819abdf83987bddbac65e9c5"
-              command:
-                - "kubectl"
-              args:
-                - "-n"
-                - "terraform-runner-google-cloud"
-                - "delete"
-                - "pods"
-                - "--field-selector=status.phase=Failed"
-                - "--ignore-not-found=true"
-              resources:
-                limits:
-                  memory: "128Mi"
-                requests:
-                  cpu: "10m"
-                  memory: "32Mi"
-              securityContext:
-                allowPrivilegeEscalation: false
-                readOnlyRootFilesystem: true
-                capabilities:
-                  drop:
-                    - "ALL"
-                seccompProfile:
-                  type: "RuntimeDefault"
-            - name: "terraform-runner-horse"
-              image: "registry.k8s.io/kubectl:v1.38.0@sha256:7e9c684fa950b451d3e0a1a70f58ed5896873280819abdf83987bddbac65e9c5"
-              command:
-                - "kubectl"
-              args:
-                - "-n"
-                - "terraform-runner-horse"
-                - "delete"
-                - "pods"
-                - "--field-selector=status.phase=Failed"
-                - "--ignore-not-found=true"
-              resources:
-                limits:
-                  memory: "128Mi"
-                requests:
-                  cpu: "10m"
-                  memory: "32Mi"
-              securityContext:
-                allowPrivilegeEscalation: false
-                readOnlyRootFilesystem: true
-                capabilities:
-                  drop:
-                    - "ALL"
-                seccompProfile:
-                  type: "RuntimeDefault"
-            - name: "terraform-runner-mcp-platform"
-              image: "registry.k8s.io/kubectl:v1.38.0@sha256:7e9c684fa950b451d3e0a1a70f58ed5896873280819abdf83987bddbac65e9c5"
-              command:
-                - "kubectl"
-              args:
-                - "-n"
-                - "terraform-runner-mcp-platform"
-                - "delete"
-                - "pods"
-                - "--field-selector=status.phase=Failed"
-                - "--ignore-not-found=true"
-              resources:
-                limits:
-                  memory: "128Mi"
-                requests:
-                  cpu: "10m"
-                  memory: "32Mi"
-              securityContext:
-                allowPrivilegeEscalation: false
-                readOnlyRootFilesystem: true
-                capabilities:
-                  drop:
-                    - "ALL"
-                seccompProfile:
-                  type: "RuntimeDefault"
-            - name: "terraform-runner-seaweedfs-biscuit"
-              image: "registry.k8s.io/kubectl:v1.38.0@sha256:7e9c684fa950b451d3e0a1a70f58ed5896873280819abdf83987bddbac65e9c5"
-              command:
-                - "kubectl"
-              args:
-                - "-n"
-                - "terraform-runner-seaweedfs-biscuit"
-                - "delete"
-                - "pods"
-                - "--field-selector=status.phase=Failed"
-                - "--ignore-not-found=true"
-              resources:
-                limits:
-                  memory: "128Mi"
-                requests:
-                  cpu: "10m"
-                  memory: "32Mi"
-              securityContext:
-                allowPrivilegeEscalation: false
-                readOnlyRootFilesystem: true
-                capabilities:
-                  drop:
-                    - "ALL"
-                seccompProfile:
-                  type: "RuntimeDefault"
-            - name: "terraform-runner-netbird"
-              image: "registry.k8s.io/kubectl:v1.38.0@sha256:7e9c684fa950b451d3e0a1a70f58ed5896873280819abdf83987bddbac65e9c5"
-              command:
-                - "kubectl"
-              args:
-                - "-n"
-                - "terraform-runner-netbird"
-                - "delete"
-                - "pods"
-                - "--field-selector=status.phase=Failed"
-                - "--ignore-not-found=true"
-              resources:
-                limits:
-                  memory: "128Mi"
-                requests:
-                  cpu: "10m"
-                  memory: "32Mi"
-              securityContext:
-                allowPrivilegeEscalation: false
-                readOnlyRootFilesystem: true
-                capabilities:
-                  drop:
-                    - "ALL"
-                seccompProfile:
-                  type: "RuntimeDefault"
-            - name: "terraform-runner-seaweedfs"
-              image: "registry.k8s.io/kubectl:v1.38.0@sha256:7e9c684fa950b451d3e0a1a70f58ed5896873280819abdf83987bddbac65e9c5"
-              command:
-                - "kubectl"
-              args:
-                - "-n"
-                - "terraform-runner-seaweedfs"
-                - "delete"
-                - "pods"
-                - "--field-selector=status.phase=Failed"
-                - "--ignore-not-found=true"
-              resources:
-                limits:
-                  memory: "128Mi"
-                requests:
-                  cpu: "10m"
-                  memory: "32Mi"
-              securityContext:
-                allowPrivilegeEscalation: false
-                readOnlyRootFilesystem: true
-                capabilities:
-                  drop:
-                    - "ALL"
-                seccompProfile:
-                  type: "RuntimeDefault"
-            - name: "terraform-runner-stalwart"
-              image: "registry.k8s.io/kubectl:v1.38.0@sha256:7e9c684fa950b451d3e0a1a70f58ed5896873280819abdf83987bddbac65e9c5"
-              command:
-                - "kubectl"
-              args:
-                - "-n"
-                - "terraform-runner-stalwart"
-                - "delete"
-                - "pods"
-                - "--field-selector=status.phase=Failed"
-                - "--ignore-not-found=true"
-              resources:
-                limits:
-                  memory: "128Mi"
-                requests:
-                  cpu: "10m"
-                  memory: "32Mi"
-              securityContext:
-                allowPrivilegeEscalation: false
-                readOnlyRootFilesystem: true
-                capabilities:
-                  drop:
-                    - "ALL"
-                seccompProfile:
-                  type: "RuntimeDefault"
-            - name: "terraform-runner-zitadel"
-              image: "registry.k8s.io/kubectl:v1.38.0@sha256:7e9c684fa950b451d3e0a1a70f58ed5896873280819abdf83987bddbac65e9c5"
-              command:
-                - "kubectl"
-              args:
-                - "-n"
-                - "terraform-runner-zitadel"
+                - "terraform-runner"
                 - "delete"
                 - "pods"
                 - "--field-selector=status.phase=Failed"
@@ -9706,17 +8166,7 @@ metadata:
 spec:
   conditions:
     - namespaces:
-        - "terraform-runner-apps"
-        - "terraform-runner-aws-sso"
-        - "terraform-runner-cloudflare"
-        - "terraform-runner-google-cloud"
-        - "terraform-runner-horse"
-        - "terraform-runner-mcp-platform"
-        - "terraform-runner-seaweedfs-biscuit"
-        - "terraform-runner-netbird"
-        - "terraform-runner-seaweedfs"
-        - "terraform-runner-stalwart"
-        - "terraform-runner-zitadel"
+        - "terraform-runner"
         - "terraform"
   provider:
     onepassword:
@@ -9847,87 +8297,7 @@ apiVersion: "v1"
 kind: "ConfigMap"
 metadata:
   name: "burrito-github-app-token"
-  namespace: "terraform-runner-apps"
-data:
-  token.sh: "set -eu\numask 077\nbase64url() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }\nnow=$(date +%s)\nheader=$(printf '%s' '{\"alg\":\"RS256\",\"typ\":\"JWT\"}' | base64url)\npayload=$(printf '{\"iat\":%s,\"exp\":%s,\"iss\":\"1359159\"}' \"$((now - 60))\" \"$((now + 540))\" | base64url)\nunsigned=\"$header.$payload\"\nsignature=$(printf '%s' \"$unsigned\" | openssl dgst -sha256 -sign /github-app/private_key | base64url)\ntoken=$(curl --fail --silent --show-error --request POST --header \"Authorization: Bearer $unsigned.$signature\" --header 'Accept: application/vnd.github+json' --header 'X-GitHub-Api-Version: 2022-11-28' https://api.github.com/app/installations/69452561/access_tokens | jq -er '.token')\nprintf '%s' \"$token\" > /github-token/token\n"
----
-apiVersion: "v1"
-kind: "ConfigMap"
-metadata:
-  name: "burrito-github-app-token"
-  namespace: "terraform-runner-aws-sso"
-data:
-  token.sh: "set -eu\numask 077\nbase64url() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }\nnow=$(date +%s)\nheader=$(printf '%s' '{\"alg\":\"RS256\",\"typ\":\"JWT\"}' | base64url)\npayload=$(printf '{\"iat\":%s,\"exp\":%s,\"iss\":\"1359159\"}' \"$((now - 60))\" \"$((now + 540))\" | base64url)\nunsigned=\"$header.$payload\"\nsignature=$(printf '%s' \"$unsigned\" | openssl dgst -sha256 -sign /github-app/private_key | base64url)\ntoken=$(curl --fail --silent --show-error --request POST --header \"Authorization: Bearer $unsigned.$signature\" --header 'Accept: application/vnd.github+json' --header 'X-GitHub-Api-Version: 2022-11-28' https://api.github.com/app/installations/69452561/access_tokens | jq -er '.token')\nprintf '%s' \"$token\" > /github-token/token\n"
----
-apiVersion: "v1"
-kind: "ConfigMap"
-metadata:
-  name: "burrito-github-app-token"
-  namespace: "terraform-runner-cloudflare"
-data:
-  token.sh: "set -eu\numask 077\nbase64url() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }\nnow=$(date +%s)\nheader=$(printf '%s' '{\"alg\":\"RS256\",\"typ\":\"JWT\"}' | base64url)\npayload=$(printf '{\"iat\":%s,\"exp\":%s,\"iss\":\"1359159\"}' \"$((now - 60))\" \"$((now + 540))\" | base64url)\nunsigned=\"$header.$payload\"\nsignature=$(printf '%s' \"$unsigned\" | openssl dgst -sha256 -sign /github-app/private_key | base64url)\ntoken=$(curl --fail --silent --show-error --request POST --header \"Authorization: Bearer $unsigned.$signature\" --header 'Accept: application/vnd.github+json' --header 'X-GitHub-Api-Version: 2022-11-28' https://api.github.com/app/installations/69452561/access_tokens | jq -er '.token')\nprintf '%s' \"$token\" > /github-token/token\n"
----
-apiVersion: "v1"
-kind: "ConfigMap"
-metadata:
-  name: "burrito-github-app-token"
-  namespace: "terraform-runner-google-cloud"
-data:
-  token.sh: "set -eu\numask 077\nbase64url() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }\nnow=$(date +%s)\nheader=$(printf '%s' '{\"alg\":\"RS256\",\"typ\":\"JWT\"}' | base64url)\npayload=$(printf '{\"iat\":%s,\"exp\":%s,\"iss\":\"1359159\"}' \"$((now - 60))\" \"$((now + 540))\" | base64url)\nunsigned=\"$header.$payload\"\nsignature=$(printf '%s' \"$unsigned\" | openssl dgst -sha256 -sign /github-app/private_key | base64url)\ntoken=$(curl --fail --silent --show-error --request POST --header \"Authorization: Bearer $unsigned.$signature\" --header 'Accept: application/vnd.github+json' --header 'X-GitHub-Api-Version: 2022-11-28' https://api.github.com/app/installations/69452561/access_tokens | jq -er '.token')\nprintf '%s' \"$token\" > /github-token/token\n"
----
-apiVersion: "v1"
-kind: "ConfigMap"
-metadata:
-  name: "burrito-github-app-token"
-  namespace: "terraform-runner-horse"
-data:
-  token.sh: "set -eu\numask 077\nbase64url() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }\nnow=$(date +%s)\nheader=$(printf '%s' '{\"alg\":\"RS256\",\"typ\":\"JWT\"}' | base64url)\npayload=$(printf '{\"iat\":%s,\"exp\":%s,\"iss\":\"1359159\"}' \"$((now - 60))\" \"$((now + 540))\" | base64url)\nunsigned=\"$header.$payload\"\nsignature=$(printf '%s' \"$unsigned\" | openssl dgst -sha256 -sign /github-app/private_key | base64url)\ntoken=$(curl --fail --silent --show-error --request POST --header \"Authorization: Bearer $unsigned.$signature\" --header 'Accept: application/vnd.github+json' --header 'X-GitHub-Api-Version: 2022-11-28' https://api.github.com/app/installations/69452561/access_tokens | jq -er '.token')\nprintf '%s' \"$token\" > /github-token/token\n"
----
-apiVersion: "v1"
-kind: "ConfigMap"
-metadata:
-  name: "burrito-github-app-token"
-  namespace: "terraform-runner-mcp-platform"
-data:
-  token.sh: "set -eu\numask 077\nbase64url() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }\nnow=$(date +%s)\nheader=$(printf '%s' '{\"alg\":\"RS256\",\"typ\":\"JWT\"}' | base64url)\npayload=$(printf '{\"iat\":%s,\"exp\":%s,\"iss\":\"1359159\"}' \"$((now - 60))\" \"$((now + 540))\" | base64url)\nunsigned=\"$header.$payload\"\nsignature=$(printf '%s' \"$unsigned\" | openssl dgst -sha256 -sign /github-app/private_key | base64url)\ntoken=$(curl --fail --silent --show-error --request POST --header \"Authorization: Bearer $unsigned.$signature\" --header 'Accept: application/vnd.github+json' --header 'X-GitHub-Api-Version: 2022-11-28' https://api.github.com/app/installations/69452561/access_tokens | jq -er '.token')\nprintf '%s' \"$token\" > /github-token/token\n"
----
-apiVersion: "v1"
-kind: "ConfigMap"
-metadata:
-  name: "burrito-github-app-token"
-  namespace: "terraform-runner-seaweedfs-biscuit"
-data:
-  token.sh: "set -eu\numask 077\nbase64url() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }\nnow=$(date +%s)\nheader=$(printf '%s' '{\"alg\":\"RS256\",\"typ\":\"JWT\"}' | base64url)\npayload=$(printf '{\"iat\":%s,\"exp\":%s,\"iss\":\"1359159\"}' \"$((now - 60))\" \"$((now + 540))\" | base64url)\nunsigned=\"$header.$payload\"\nsignature=$(printf '%s' \"$unsigned\" | openssl dgst -sha256 -sign /github-app/private_key | base64url)\ntoken=$(curl --fail --silent --show-error --request POST --header \"Authorization: Bearer $unsigned.$signature\" --header 'Accept: application/vnd.github+json' --header 'X-GitHub-Api-Version: 2022-11-28' https://api.github.com/app/installations/69452561/access_tokens | jq -er '.token')\nprintf '%s' \"$token\" > /github-token/token\n"
----
-apiVersion: "v1"
-kind: "ConfigMap"
-metadata:
-  name: "burrito-github-app-token"
-  namespace: "terraform-runner-netbird"
-data:
-  token.sh: "set -eu\numask 077\nbase64url() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }\nnow=$(date +%s)\nheader=$(printf '%s' '{\"alg\":\"RS256\",\"typ\":\"JWT\"}' | base64url)\npayload=$(printf '{\"iat\":%s,\"exp\":%s,\"iss\":\"1359159\"}' \"$((now - 60))\" \"$((now + 540))\" | base64url)\nunsigned=\"$header.$payload\"\nsignature=$(printf '%s' \"$unsigned\" | openssl dgst -sha256 -sign /github-app/private_key | base64url)\ntoken=$(curl --fail --silent --show-error --request POST --header \"Authorization: Bearer $unsigned.$signature\" --header 'Accept: application/vnd.github+json' --header 'X-GitHub-Api-Version: 2022-11-28' https://api.github.com/app/installations/69452561/access_tokens | jq -er '.token')\nprintf '%s' \"$token\" > /github-token/token\n"
----
-apiVersion: "v1"
-kind: "ConfigMap"
-metadata:
-  name: "burrito-github-app-token"
-  namespace: "terraform-runner-seaweedfs"
-data:
-  token.sh: "set -eu\numask 077\nbase64url() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }\nnow=$(date +%s)\nheader=$(printf '%s' '{\"alg\":\"RS256\",\"typ\":\"JWT\"}' | base64url)\npayload=$(printf '{\"iat\":%s,\"exp\":%s,\"iss\":\"1359159\"}' \"$((now - 60))\" \"$((now + 540))\" | base64url)\nunsigned=\"$header.$payload\"\nsignature=$(printf '%s' \"$unsigned\" | openssl dgst -sha256 -sign /github-app/private_key | base64url)\ntoken=$(curl --fail --silent --show-error --request POST --header \"Authorization: Bearer $unsigned.$signature\" --header 'Accept: application/vnd.github+json' --header 'X-GitHub-Api-Version: 2022-11-28' https://api.github.com/app/installations/69452561/access_tokens | jq -er '.token')\nprintf '%s' \"$token\" > /github-token/token\n"
----
-apiVersion: "v1"
-kind: "ConfigMap"
-metadata:
-  name: "burrito-github-app-token"
-  namespace: "terraform-runner-stalwart"
-data:
-  token.sh: "set -eu\numask 077\nbase64url() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }\nnow=$(date +%s)\nheader=$(printf '%s' '{\"alg\":\"RS256\",\"typ\":\"JWT\"}' | base64url)\npayload=$(printf '{\"iat\":%s,\"exp\":%s,\"iss\":\"1359159\"}' \"$((now - 60))\" \"$((now + 540))\" | base64url)\nunsigned=\"$header.$payload\"\nsignature=$(printf '%s' \"$unsigned\" | openssl dgst -sha256 -sign /github-app/private_key | base64url)\ntoken=$(curl --fail --silent --show-error --request POST --header \"Authorization: Bearer $unsigned.$signature\" --header 'Accept: application/vnd.github+json' --header 'X-GitHub-Api-Version: 2022-11-28' https://api.github.com/app/installations/69452561/access_tokens | jq -er '.token')\nprintf '%s' \"$token\" > /github-token/token\n"
----
-apiVersion: "v1"
-kind: "ConfigMap"
-metadata:
-  name: "burrito-github-app-token"
-  namespace: "terraform-runner-zitadel"
+  namespace: "terraform-runner"
 data:
   token.sh: "set -eu\numask 077\nbase64url() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }\nnow=$(date +%s)\nheader=$(printf '%s' '{\"alg\":\"RS256\",\"typ\":\"JWT\"}' | base64url)\npayload=$(printf '{\"iat\":%s,\"exp\":%s,\"iss\":\"1359159\"}' \"$((now - 60))\" \"$((now + 540))\" | base64url)\nunsigned=\"$header.$payload\"\nsignature=$(printf '%s' \"$unsigned\" | openssl dgst -sha256 -sign /github-app/private_key | base64url)\ntoken=$(curl --fail --silent --show-error --request POST --header \"Authorization: Bearer $unsigned.$signature\" --header 'Accept: application/vnd.github+json' --header 'X-GitHub-Api-Version: 2022-11-28' https://api.github.com/app/installations/69452561/access_tokens | jq -er '.token')\nprintf '%s' \"$token\" > /github-token/token\n"
 ---
@@ -9935,187 +8305,7 @@ apiVersion: "external-secrets.io/v1"
 kind: "ExternalSecret"
 metadata:
   name: "burrito-github-app"
-  namespace: "terraform-runner-apps"
-spec:
-  data:
-    - remoteRef:
-        key: "burrito-github-app"
-        property: "private_key"
-      secretKey: "private_key"
-  refreshInterval: "1h"
-  secretStoreRef:
-    kind: "ClusterSecretStore"
-    name: "onepassword-terraform-runner"
-  target:
-    name: "burrito-github-app"
----
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
-metadata:
-  name: "burrito-github-app"
-  namespace: "terraform-runner-aws-sso"
-spec:
-  data:
-    - remoteRef:
-        key: "burrito-github-app"
-        property: "private_key"
-      secretKey: "private_key"
-  refreshInterval: "1h"
-  secretStoreRef:
-    kind: "ClusterSecretStore"
-    name: "onepassword-terraform-runner"
-  target:
-    name: "burrito-github-app"
----
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
-metadata:
-  name: "burrito-github-app"
-  namespace: "terraform-runner-cloudflare"
-spec:
-  data:
-    - remoteRef:
-        key: "burrito-github-app"
-        property: "private_key"
-      secretKey: "private_key"
-  refreshInterval: "1h"
-  secretStoreRef:
-    kind: "ClusterSecretStore"
-    name: "onepassword-terraform-runner"
-  target:
-    name: "burrito-github-app"
----
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
-metadata:
-  name: "burrito-github-app"
-  namespace: "terraform-runner-google-cloud"
-spec:
-  data:
-    - remoteRef:
-        key: "burrito-github-app"
-        property: "private_key"
-      secretKey: "private_key"
-  refreshInterval: "1h"
-  secretStoreRef:
-    kind: "ClusterSecretStore"
-    name: "onepassword-terraform-runner"
-  target:
-    name: "burrito-github-app"
----
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
-metadata:
-  name: "burrito-github-app"
-  namespace: "terraform-runner-horse"
-spec:
-  data:
-    - remoteRef:
-        key: "burrito-github-app"
-        property: "private_key"
-      secretKey: "private_key"
-  refreshInterval: "1h"
-  secretStoreRef:
-    kind: "ClusterSecretStore"
-    name: "onepassword-terraform-runner"
-  target:
-    name: "burrito-github-app"
----
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
-metadata:
-  name: "burrito-github-app"
-  namespace: "terraform-runner-mcp-platform"
-spec:
-  data:
-    - remoteRef:
-        key: "burrito-github-app"
-        property: "private_key"
-      secretKey: "private_key"
-  refreshInterval: "1h"
-  secretStoreRef:
-    kind: "ClusterSecretStore"
-    name: "onepassword-terraform-runner"
-  target:
-    name: "burrito-github-app"
----
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
-metadata:
-  name: "burrito-github-app"
-  namespace: "terraform-runner-seaweedfs-biscuit"
-spec:
-  data:
-    - remoteRef:
-        key: "burrito-github-app"
-        property: "private_key"
-      secretKey: "private_key"
-  refreshInterval: "1h"
-  secretStoreRef:
-    kind: "ClusterSecretStore"
-    name: "onepassword-terraform-runner"
-  target:
-    name: "burrito-github-app"
----
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
-metadata:
-  name: "burrito-github-app"
-  namespace: "terraform-runner-netbird"
-spec:
-  data:
-    - remoteRef:
-        key: "burrito-github-app"
-        property: "private_key"
-      secretKey: "private_key"
-  refreshInterval: "1h"
-  secretStoreRef:
-    kind: "ClusterSecretStore"
-    name: "onepassword-terraform-runner"
-  target:
-    name: "burrito-github-app"
----
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
-metadata:
-  name: "burrito-github-app"
-  namespace: "terraform-runner-seaweedfs"
-spec:
-  data:
-    - remoteRef:
-        key: "burrito-github-app"
-        property: "private_key"
-      secretKey: "private_key"
-  refreshInterval: "1h"
-  secretStoreRef:
-    kind: "ClusterSecretStore"
-    name: "onepassword-terraform-runner"
-  target:
-    name: "burrito-github-app"
----
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
-metadata:
-  name: "burrito-github-app"
-  namespace: "terraform-runner-stalwart"
-spec:
-  data:
-    - remoteRef:
-        key: "burrito-github-app"
-        property: "private_key"
-      secretKey: "private_key"
-  refreshInterval: "1h"
-  secretStoreRef:
-    kind: "ClusterSecretStore"
-    name: "onepassword-terraform-runner"
-  target:
-    name: "burrito-github-app"
----
-apiVersion: "external-secrets.io/v1"
-kind: "ExternalSecret"
-metadata:
-  name: "burrito-github-app"
-  namespace: "terraform-runner-zitadel"
+  namespace: "terraform-runner"
 spec:
   data:
     - remoteRef:
@@ -10207,67 +8397,7 @@ spec:
     - from:
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: "terraform-runner-apps"
-          podSelector:
-            matchLabels:
-              burrito/component: "runner"
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: "terraform-runner-aws-sso"
-          podSelector:
-            matchLabels:
-              burrito/component: "runner"
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: "terraform-runner-cloudflare"
-          podSelector:
-            matchLabels:
-              burrito/component: "runner"
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: "terraform-runner-google-cloud"
-          podSelector:
-            matchLabels:
-              burrito/component: "runner"
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: "terraform-runner-horse"
-          podSelector:
-            matchLabels:
-              burrito/component: "runner"
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: "terraform-runner-mcp-platform"
-          podSelector:
-            matchLabels:
-              burrito/component: "runner"
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: "terraform-runner-seaweedfs-biscuit"
-          podSelector:
-            matchLabels:
-              burrito/component: "runner"
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: "terraform-runner-netbird"
-          podSelector:
-            matchLabels:
-              burrito/component: "runner"
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: "terraform-runner-seaweedfs"
-          podSelector:
-            matchLabels:
-              burrito/component: "runner"
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: "terraform-runner-stalwart"
-          podSelector:
-            matchLabels:
-              burrito/component: "runner"
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: "terraform-runner-zitadel"
+              kubernetes.io/metadata.name: "terraform-runner"
           podSelector:
             matchLabels:
               burrito/component: "runner"
@@ -10302,67 +8432,7 @@ spec:
     - from:
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: "terraform-runner-apps"
-          podSelector:
-            matchLabels:
-              burrito/component: "runner"
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: "terraform-runner-aws-sso"
-          podSelector:
-            matchLabels:
-              burrito/component: "runner"
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: "terraform-runner-cloudflare"
-          podSelector:
-            matchLabels:
-              burrito/component: "runner"
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: "terraform-runner-google-cloud"
-          podSelector:
-            matchLabels:
-              burrito/component: "runner"
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: "terraform-runner-horse"
-          podSelector:
-            matchLabels:
-              burrito/component: "runner"
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: "terraform-runner-mcp-platform"
-          podSelector:
-            matchLabels:
-              burrito/component: "runner"
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: "terraform-runner-seaweedfs-biscuit"
-          podSelector:
-            matchLabels:
-              burrito/component: "runner"
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: "terraform-runner-netbird"
-          podSelector:
-            matchLabels:
-              burrito/component: "runner"
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: "terraform-runner-seaweedfs"
-          podSelector:
-            matchLabels:
-              burrito/component: "runner"
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: "terraform-runner-stalwart"
-          podSelector:
-            matchLabels:
-              burrito/component: "runner"
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: "terraform-runner-zitadel"
+              kubernetes.io/metadata.name: "terraform-runner"
           podSelector:
             matchLabels:
               burrito/component: "runner"
@@ -10405,8 +8475,8 @@ spec:
 apiVersion: "cilium.io/v2"
 kind: "CiliumNetworkPolicy"
 metadata:
-  name: "burrito-runner"
-  namespace: "terraform-runner-apps"
+  name: "burrito-runner-apps"
+  namespace: "terraform-runner"
 spec:
   egress:
     - toEndpoints:
@@ -10490,12 +8560,13 @@ spec:
   endpointSelector:
     matchLabels:
       k8s:burrito/component: "runner"
+      k8s:walnuts.dev/terraform-stack: "apps"
 ---
 apiVersion: "cilium.io/v2"
 kind: "CiliumNetworkPolicy"
 metadata:
-  name: "burrito-runner"
-  namespace: "terraform-runner-aws-sso"
+  name: "burrito-runner-aws-sso"
+  namespace: "terraform-runner"
 spec:
   egress:
     - toEndpoints:
@@ -10567,12 +8638,13 @@ spec:
   endpointSelector:
     matchLabels:
       k8s:burrito/component: "runner"
+      k8s:walnuts.dev/terraform-stack: "aws-sso"
 ---
 apiVersion: "cilium.io/v2"
 kind: "CiliumNetworkPolicy"
 metadata:
-  name: "burrito-runner"
-  namespace: "terraform-runner-cloudflare"
+  name: "burrito-runner-cloudflare"
+  namespace: "terraform-runner"
 spec:
   egress:
     - toEndpoints:
@@ -10644,12 +8716,13 @@ spec:
   endpointSelector:
     matchLabels:
       k8s:burrito/component: "runner"
+      k8s:walnuts.dev/terraform-stack: "cloudflare"
 ---
 apiVersion: "cilium.io/v2"
 kind: "CiliumNetworkPolicy"
 metadata:
-  name: "burrito-runner"
-  namespace: "terraform-runner-google-cloud"
+  name: "burrito-runner-google-cloud"
+  namespace: "terraform-runner"
 spec:
   egress:
     - toEndpoints:
@@ -10713,12 +8786,13 @@ spec:
   endpointSelector:
     matchLabels:
       k8s:burrito/component: "runner"
+      k8s:walnuts.dev/terraform-stack: "google-cloud"
 ---
 apiVersion: "cilium.io/v2"
 kind: "CiliumNetworkPolicy"
 metadata:
-  name: "burrito-runner"
-  namespace: "terraform-runner-horse"
+  name: "burrito-runner-horse"
+  namespace: "terraform-runner"
 spec:
   egress:
     - toEndpoints:
@@ -10790,12 +8864,13 @@ spec:
   endpointSelector:
     matchLabels:
       k8s:burrito/component: "runner"
+      k8s:walnuts.dev/terraform-stack: "horse"
 ---
 apiVersion: "cilium.io/v2"
 kind: "CiliumNetworkPolicy"
 metadata:
-  name: "burrito-runner"
-  namespace: "terraform-runner-mcp-platform"
+  name: "burrito-runner-mcp-platform"
+  namespace: "terraform-runner"
 spec:
   egress:
     - toEndpoints:
@@ -10861,12 +8936,13 @@ spec:
   endpointSelector:
     matchLabels:
       k8s:burrito/component: "runner"
+      k8s:walnuts.dev/terraform-stack: "mcp-platform"
 ---
 apiVersion: "cilium.io/v2"
 kind: "CiliumNetworkPolicy"
 metadata:
-  name: "burrito-runner"
-  namespace: "terraform-runner-seaweedfs-biscuit"
+  name: "burrito-runner-seaweedfs-biscuit"
+  namespace: "terraform-runner"
 spec:
   egress:
     - toEndpoints:
@@ -10939,12 +9015,13 @@ spec:
   endpointSelector:
     matchLabels:
       k8s:burrito/component: "runner"
+      k8s:walnuts.dev/terraform-stack: "seaweedfs-biscuit"
 ---
 apiVersion: "cilium.io/v2"
 kind: "CiliumNetworkPolicy"
 metadata:
-  name: "burrito-runner"
-  namespace: "terraform-runner-netbird"
+  name: "burrito-runner-netbird"
+  namespace: "terraform-runner"
 spec:
   egress:
     - toEndpoints:
@@ -11029,12 +9106,13 @@ spec:
   endpointSelector:
     matchLabels:
       k8s:burrito/component: "runner"
+      k8s:walnuts.dev/terraform-stack: "netbird"
 ---
 apiVersion: "cilium.io/v2"
 kind: "CiliumNetworkPolicy"
 metadata:
-  name: "burrito-runner"
-  namespace: "terraform-runner-seaweedfs"
+  name: "burrito-runner-seaweedfs"
+  namespace: "terraform-runner"
 spec:
   egress:
     - toEndpoints:
@@ -11118,12 +9196,13 @@ spec:
   endpointSelector:
     matchLabels:
       k8s:burrito/component: "runner"
+      k8s:walnuts.dev/terraform-stack: "seaweedfs"
 ---
 apiVersion: "cilium.io/v2"
 kind: "CiliumNetworkPolicy"
 metadata:
-  name: "burrito-runner"
-  namespace: "terraform-runner-stalwart"
+  name: "burrito-runner-stalwart"
+  namespace: "terraform-runner"
 spec:
   egress:
     - toEndpoints:
@@ -11200,12 +9279,13 @@ spec:
   endpointSelector:
     matchLabels:
       k8s:burrito/component: "runner"
+      k8s:walnuts.dev/terraform-stack: "stalwart"
 ---
 apiVersion: "cilium.io/v2"
 kind: "CiliumNetworkPolicy"
 metadata:
-  name: "burrito-runner"
-  namespace: "terraform-runner-zitadel"
+  name: "burrito-runner-zitadel"
+  namespace: "terraform-runner"
 spec:
   egress:
     - toEndpoints:
@@ -11289,12 +9369,48 @@ spec:
   endpointSelector:
     matchLabels:
       k8s:burrito/component: "runner"
+      k8s:walnuts.dev/terraform-stack: "zitadel"
+---
+apiVersion: "config.terraform.padok.cloud/v1alpha1"
+kind: "TerraformRepository"
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-options: "SkipDryRunOnMissingResource=true"
+  name: "infra"
+  namespace: "terraform-runner"
+spec:
+  opentofu:
+    enabled: true
+    version: "1.13.12"
+  remediationStrategy:
+    applyWithoutPlanArtifact: false
+    autoApply: false
+    onError:
+      maxRetries: 3
+  repository:
+    url: "https://github.com/walnuts1018/infra.git"
+  terraform:
+    enabled: false
+---
+apiVersion: "v1"
+kind: "LimitRange"
+metadata:
+  name: "terraform-runner"
+  namespace: "terraform-runner"
+spec:
+  limits:
+    - default:
+        memory: "2Gi"
+      defaultRequest:
+        cpu: "100m"
+        memory: "192Mi"
+      type: "Container"
 ---
 apiVersion: "cert-manager.io/v1"
 kind: "Certificate"
 metadata:
   name: "terraform-apps"
-  namespace: "terraform-runner-apps"
+  namespace: "terraform-runner"
 spec:
   commonName: "terraform-apps"
   duration: "24h"
@@ -11315,7 +9431,7 @@ apiVersion: "rbac.authorization.k8s.io/v1"
 kind: "RoleBinding"
 metadata:
   name: "burrito-apps"
-  namespace: "terraform-runner-apps"
+  namespace: "terraform-runner"
 roleRef:
   apiGroup: "rbac.authorization.k8s.io"
   kind: "ClusterRole"
@@ -11323,13 +9439,13 @@ roleRef:
 subjects:
   - kind: "ServiceAccount"
     name: "terraform-apps"
-    namespace: "terraform-runner-apps"
+    namespace: "terraform-runner"
 ---
 apiVersion: "external-secrets.io/v1"
 kind: "ExternalSecret"
 metadata:
   name: "terraform-apps"
-  namespace: "terraform-runner-apps"
+  namespace: "terraform-runner"
 spec:
   data:
     - remoteRef:
@@ -11347,7 +9463,7 @@ apiVersion: "external-secrets.io/v1"
 kind: "ExternalSecret"
 metadata:
   name: "terraform-apps-provider"
-  namespace: "terraform-runner-apps"
+  namespace: "terraform-runner"
 spec:
   data:
     - remoteRef:
@@ -11365,7 +9481,7 @@ apiVersion: "external-secrets.io/v1"
 kind: "ExternalSecret"
 metadata:
   name: "terraform-apps-aws-identity"
-  namespace: "terraform-runner-apps"
+  namespace: "terraform-runner"
 spec:
   data:
     - remoteRef:
@@ -11391,19 +9507,22 @@ apiVersion: "v1"
 kind: "ServiceAccount"
 metadata:
   name: "terraform-apps"
-  namespace: "terraform-runner-apps"
+  namespace: "terraform-runner"
 ---
 apiVersion: "config.terraform.padok.cloud/v1alpha1"
-kind: "TerraformRepository"
+kind: "TerraformLayer"
 metadata:
   annotations:
     argocd.argoproj.io/sync-options: "SkipDryRunOnMissingResource=true"
-  name: "infra"
-  namespace: "terraform-runner-apps"
+    config.terraform.padok.cloud/additionnal-trigger-paths: "../../../k8s/apps/burrito,../../modules/zitadel-oidc-app,../../zitadel-users.json"
+  name: "apps"
+  namespace: "terraform-runner"
 spec:
-  opentofu:
-    enabled: true
-    version: "1.13.12"
+  branch: "main"
+  path: "terraform/stacks/apps"
+  repository:
+    name: "infra"
+    namespace: "terraform-runner"
   overrideRunnerSpec:
     command:
       - "/bin/sh"
@@ -11565,50 +9684,12 @@ spec:
       - name: "aws-certificate"
         secret:
           secretName: "terraform-apps-certificate"
-  remediationStrategy:
-    applyWithoutPlanArtifact: false
-    autoApply: true
-    onError:
-      maxRetries: 3
-  repository:
-    url: "https://github.com/walnuts1018/infra.git"
-  terraform:
-    enabled: false
----
-apiVersion: "config.terraform.padok.cloud/v1alpha1"
-kind: "TerraformLayer"
-metadata:
-  annotations:
-    argocd.argoproj.io/sync-options: "SkipDryRunOnMissingResource=true"
-    config.terraform.padok.cloud/additionnal-trigger-paths: "../../../k8s/apps/burrito,../../modules/zitadel-oidc-app,../../zitadel-users.json"
-  name: "apps"
-  namespace: "terraform-runner-apps"
-spec:
-  branch: "main"
-  path: "terraform/stacks/apps"
-  repository:
-    name: "infra"
-    namespace: "terraform-runner-apps"
----
-apiVersion: "v1"
-kind: "LimitRange"
-metadata:
-  name: "terraform-runner"
-  namespace: "terraform-runner-apps"
-spec:
-  limits:
-    - default:
-        memory: "2Gi"
-      defaultRequest:
-        cpu: "100m"
-        memory: "192Mi"
-      type: "Container"
 ---
 apiVersion: "cert-manager.io/v1"
 kind: "Certificate"
 metadata:
   name: "terraform-aws-sso"
-  namespace: "terraform-runner-aws-sso"
+  namespace: "terraform-runner"
 spec:
   commonName: "terraform-aws-sso"
   duration: "24h"
@@ -11629,7 +9710,7 @@ apiVersion: "rbac.authorization.k8s.io/v1"
 kind: "RoleBinding"
 metadata:
   name: "burrito-aws-sso"
-  namespace: "terraform-runner-aws-sso"
+  namespace: "terraform-runner"
 roleRef:
   apiGroup: "rbac.authorization.k8s.io"
   kind: "ClusterRole"
@@ -11637,13 +9718,13 @@ roleRef:
 subjects:
   - kind: "ServiceAccount"
     name: "terraform-aws-sso"
-    namespace: "terraform-runner-aws-sso"
+    namespace: "terraform-runner"
 ---
 apiVersion: "external-secrets.io/v1"
 kind: "ExternalSecret"
 metadata:
   name: "terraform-aws-sso"
-  namespace: "terraform-runner-aws-sso"
+  namespace: "terraform-runner"
 spec:
   data:
     - remoteRef:
@@ -11661,7 +9742,7 @@ apiVersion: "external-secrets.io/v1"
 kind: "ExternalSecret"
 metadata:
   name: "terraform-aws-sso-provider"
-  namespace: "terraform-runner-aws-sso"
+  namespace: "terraform-runner"
 spec:
   data:
     - remoteRef:
@@ -11679,7 +9760,7 @@ apiVersion: "external-secrets.io/v1"
 kind: "ExternalSecret"
 metadata:
   name: "terraform-aws-sso-aws-identity"
-  namespace: "terraform-runner-aws-sso"
+  namespace: "terraform-runner"
 spec:
   data:
     - remoteRef:
@@ -11705,19 +9786,22 @@ apiVersion: "v1"
 kind: "ServiceAccount"
 metadata:
   name: "terraform-aws-sso"
-  namespace: "terraform-runner-aws-sso"
+  namespace: "terraform-runner"
 ---
 apiVersion: "config.terraform.padok.cloud/v1alpha1"
-kind: "TerraformRepository"
+kind: "TerraformLayer"
 metadata:
   annotations:
     argocd.argoproj.io/sync-options: "SkipDryRunOnMissingResource=true"
-  name: "infra"
-  namespace: "terraform-runner-aws-sso"
+    config.terraform.padok.cloud/additionnal-trigger-paths: "../../../k8s/apps/burrito,../../zitadel-users.json"
+  name: "aws-sso"
+  namespace: "terraform-runner"
 spec:
-  opentofu:
-    enabled: true
-    version: "1.13.12"
+  branch: "main"
+  path: "terraform/stacks/aws-sso"
+  repository:
+    name: "infra"
+    namespace: "terraform-runner"
   overrideRunnerSpec:
     command:
       - "/bin/sh"
@@ -11879,50 +9963,12 @@ spec:
       - name: "aws-certificate"
         secret:
           secretName: "terraform-aws-sso-certificate"
-  remediationStrategy:
-    applyWithoutPlanArtifact: false
-    autoApply: true
-    onError:
-      maxRetries: 3
-  repository:
-    url: "https://github.com/walnuts1018/infra.git"
-  terraform:
-    enabled: false
----
-apiVersion: "config.terraform.padok.cloud/v1alpha1"
-kind: "TerraformLayer"
-metadata:
-  annotations:
-    argocd.argoproj.io/sync-options: "SkipDryRunOnMissingResource=true"
-    config.terraform.padok.cloud/additionnal-trigger-paths: "../../../k8s/apps/burrito,../../zitadel-users.json"
-  name: "aws-sso"
-  namespace: "terraform-runner-aws-sso"
-spec:
-  branch: "main"
-  path: "terraform/stacks/aws-sso"
-  repository:
-    name: "infra"
-    namespace: "terraform-runner-aws-sso"
----
-apiVersion: "v1"
-kind: "LimitRange"
-metadata:
-  name: "terraform-runner"
-  namespace: "terraform-runner-aws-sso"
-spec:
-  limits:
-    - default:
-        memory: "2Gi"
-      defaultRequest:
-        cpu: "100m"
-        memory: "192Mi"
-      type: "Container"
 ---
 apiVersion: "cert-manager.io/v1"
 kind: "Certificate"
 metadata:
   name: "terraform-cloudflare"
-  namespace: "terraform-runner-cloudflare"
+  namespace: "terraform-runner"
 spec:
   commonName: "terraform-cloudflare"
   duration: "24h"
@@ -11943,7 +9989,7 @@ apiVersion: "rbac.authorization.k8s.io/v1"
 kind: "RoleBinding"
 metadata:
   name: "burrito-cloudflare"
-  namespace: "terraform-runner-cloudflare"
+  namespace: "terraform-runner"
 roleRef:
   apiGroup: "rbac.authorization.k8s.io"
   kind: "ClusterRole"
@@ -11951,13 +9997,13 @@ roleRef:
 subjects:
   - kind: "ServiceAccount"
     name: "terraform-cloudflare"
-    namespace: "terraform-runner-cloudflare"
+    namespace: "terraform-runner"
 ---
 apiVersion: "external-secrets.io/v1"
 kind: "ExternalSecret"
 metadata:
   name: "terraform-cloudflare"
-  namespace: "terraform-runner-cloudflare"
+  namespace: "terraform-runner"
 spec:
   data:
     - remoteRef:
@@ -11975,7 +10021,7 @@ apiVersion: "external-secrets.io/v1"
 kind: "ExternalSecret"
 metadata:
   name: "terraform-cloudflare-provider"
-  namespace: "terraform-runner-cloudflare"
+  namespace: "terraform-runner"
 spec:
   data:
     - remoteRef:
@@ -11993,7 +10039,7 @@ apiVersion: "external-secrets.io/v1"
 kind: "ExternalSecret"
 metadata:
   name: "terraform-cloudflare-aws-identity"
-  namespace: "terraform-runner-cloudflare"
+  namespace: "terraform-runner"
 spec:
   data:
     - remoteRef:
@@ -12019,19 +10065,22 @@ apiVersion: "v1"
 kind: "ServiceAccount"
 metadata:
   name: "terraform-cloudflare"
-  namespace: "terraform-runner-cloudflare"
+  namespace: "terraform-runner"
 ---
 apiVersion: "config.terraform.padok.cloud/v1alpha1"
-kind: "TerraformRepository"
+kind: "TerraformLayer"
 metadata:
   annotations:
     argocd.argoproj.io/sync-options: "SkipDryRunOnMissingResource=true"
-  name: "infra"
-  namespace: "terraform-runner-cloudflare"
+    config.terraform.padok.cloud/additionnal-trigger-paths: "../../../k8s/apps/burrito"
+  name: "cloudflare"
+  namespace: "terraform-runner"
 spec:
-  opentofu:
-    enabled: true
-    version: "1.13.12"
+  branch: "main"
+  path: "terraform/stacks/cloudflare"
+  repository:
+    name: "infra"
+    namespace: "terraform-runner"
   overrideRunnerSpec:
     command:
       - "/bin/sh"
@@ -12193,50 +10242,12 @@ spec:
       - name: "aws-certificate"
         secret:
           secretName: "terraform-cloudflare-certificate"
-  remediationStrategy:
-    applyWithoutPlanArtifact: false
-    autoApply: true
-    onError:
-      maxRetries: 3
-  repository:
-    url: "https://github.com/walnuts1018/infra.git"
-  terraform:
-    enabled: false
----
-apiVersion: "config.terraform.padok.cloud/v1alpha1"
-kind: "TerraformLayer"
-metadata:
-  annotations:
-    argocd.argoproj.io/sync-options: "SkipDryRunOnMissingResource=true"
-    config.terraform.padok.cloud/additionnal-trigger-paths: "../../../k8s/apps/burrito"
-  name: "cloudflare"
-  namespace: "terraform-runner-cloudflare"
-spec:
-  branch: "main"
-  path: "terraform/stacks/cloudflare"
-  repository:
-    name: "infra"
-    namespace: "terraform-runner-cloudflare"
----
-apiVersion: "v1"
-kind: "LimitRange"
-metadata:
-  name: "terraform-runner"
-  namespace: "terraform-runner-cloudflare"
-spec:
-  limits:
-    - default:
-        memory: "2Gi"
-      defaultRequest:
-        cpu: "100m"
-        memory: "192Mi"
-      type: "Container"
 ---
 apiVersion: "cert-manager.io/v1"
 kind: "Certificate"
 metadata:
   name: "terraform-google-cloud"
-  namespace: "terraform-runner-google-cloud"
+  namespace: "terraform-runner"
 spec:
   commonName: "terraform-google-cloud"
   duration: "24h"
@@ -12257,7 +10268,7 @@ apiVersion: "rbac.authorization.k8s.io/v1"
 kind: "RoleBinding"
 metadata:
   name: "burrito-google-cloud"
-  namespace: "terraform-runner-google-cloud"
+  namespace: "terraform-runner"
 roleRef:
   apiGroup: "rbac.authorization.k8s.io"
   kind: "ClusterRole"
@@ -12265,13 +10276,13 @@ roleRef:
 subjects:
   - kind: "ServiceAccount"
     name: "terraform-google-cloud"
-    namespace: "terraform-runner-google-cloud"
+    namespace: "terraform-runner"
 ---
 apiVersion: "external-secrets.io/v1"
 kind: "ExternalSecret"
 metadata:
   name: "terraform-google-cloud"
-  namespace: "terraform-runner-google-cloud"
+  namespace: "terraform-runner"
 spec:
   data:
     - remoteRef:
@@ -12289,7 +10300,7 @@ apiVersion: "external-secrets.io/v1"
 kind: "ExternalSecret"
 metadata:
   name: "terraform-google-cloud-wif"
-  namespace: "terraform-runner-google-cloud"
+  namespace: "terraform-runner"
 spec:
   data:
     - remoteRef:
@@ -12307,7 +10318,7 @@ apiVersion: "external-secrets.io/v1"
 kind: "ExternalSecret"
 metadata:
   name: "terraform-google-cloud-aws-identity"
-  namespace: "terraform-runner-google-cloud"
+  namespace: "terraform-runner"
 spec:
   data:
     - remoteRef:
@@ -12333,19 +10344,22 @@ apiVersion: "v1"
 kind: "ServiceAccount"
 metadata:
   name: "terraform-google-cloud"
-  namespace: "terraform-runner-google-cloud"
+  namespace: "terraform-runner"
 ---
 apiVersion: "config.terraform.padok.cloud/v1alpha1"
-kind: "TerraformRepository"
+kind: "TerraformLayer"
 metadata:
   annotations:
     argocd.argoproj.io/sync-options: "SkipDryRunOnMissingResource=true"
-  name: "infra"
-  namespace: "terraform-runner-google-cloud"
+    config.terraform.padok.cloud/additionnal-trigger-paths: "../../../k8s/apps/burrito,../../google-common-services.json"
+  name: "google-cloud"
+  namespace: "terraform-runner"
 spec:
-  opentofu:
-    enabled: true
-    version: "1.13.12"
+  branch: "main"
+  path: "terraform/stacks/google-cloud"
+  repository:
+    name: "infra"
+    namespace: "terraform-runner"
   overrideRunnerSpec:
     command:
       - "/bin/sh"
@@ -12517,50 +10531,12 @@ spec:
                   - key: "credentials.json"
                     path: "credentials.json"
                 name: "terraform-google-cloud-wif"
-  remediationStrategy:
-    applyWithoutPlanArtifact: false
-    autoApply: true
-    onError:
-      maxRetries: 3
-  repository:
-    url: "https://github.com/walnuts1018/infra.git"
-  terraform:
-    enabled: false
----
-apiVersion: "config.terraform.padok.cloud/v1alpha1"
-kind: "TerraformLayer"
-metadata:
-  annotations:
-    argocd.argoproj.io/sync-options: "SkipDryRunOnMissingResource=true"
-    config.terraform.padok.cloud/additionnal-trigger-paths: "../../../k8s/apps/burrito,../../google-common-services.json"
-  name: "google-cloud"
-  namespace: "terraform-runner-google-cloud"
-spec:
-  branch: "main"
-  path: "terraform/stacks/google-cloud"
-  repository:
-    name: "infra"
-    namespace: "terraform-runner-google-cloud"
----
-apiVersion: "v1"
-kind: "LimitRange"
-metadata:
-  name: "terraform-runner"
-  namespace: "terraform-runner-google-cloud"
-spec:
-  limits:
-    - default:
-        memory: "2Gi"
-      defaultRequest:
-        cpu: "100m"
-        memory: "192Mi"
-      type: "Container"
 ---
 apiVersion: "cert-manager.io/v1"
 kind: "Certificate"
 metadata:
   name: "terraform-horse"
-  namespace: "terraform-runner-horse"
+  namespace: "terraform-runner"
 spec:
   commonName: "terraform-horse"
   duration: "24h"
@@ -12581,7 +10557,7 @@ apiVersion: "rbac.authorization.k8s.io/v1"
 kind: "RoleBinding"
 metadata:
   name: "burrito-horse"
-  namespace: "terraform-runner-horse"
+  namespace: "terraform-runner"
 roleRef:
   apiGroup: "rbac.authorization.k8s.io"
   kind: "ClusterRole"
@@ -12589,13 +10565,13 @@ roleRef:
 subjects:
   - kind: "ServiceAccount"
     name: "terraform-horse"
-    namespace: "terraform-runner-horse"
+    namespace: "terraform-runner"
 ---
 apiVersion: "external-secrets.io/v1"
 kind: "ExternalSecret"
 metadata:
   name: "terraform-horse"
-  namespace: "terraform-runner-horse"
+  namespace: "terraform-runner"
 spec:
   data:
     - remoteRef:
@@ -12613,7 +10589,7 @@ apiVersion: "external-secrets.io/v1"
 kind: "ExternalSecret"
 metadata:
   name: "terraform-horse-provider"
-  namespace: "terraform-runner-horse"
+  namespace: "terraform-runner"
 spec:
   data:
     - remoteRef:
@@ -12631,7 +10607,7 @@ apiVersion: "external-secrets.io/v1"
 kind: "ExternalSecret"
 metadata:
   name: "terraform-horse-aws-identity"
-  namespace: "terraform-runner-horse"
+  namespace: "terraform-runner"
 spec:
   data:
     - remoteRef:
@@ -12657,19 +10633,22 @@ apiVersion: "v1"
 kind: "ServiceAccount"
 metadata:
   name: "terraform-horse"
-  namespace: "terraform-runner-horse"
+  namespace: "terraform-runner"
 ---
 apiVersion: "config.terraform.padok.cloud/v1alpha1"
-kind: "TerraformRepository"
+kind: "TerraformLayer"
 metadata:
   annotations:
     argocd.argoproj.io/sync-options: "SkipDryRunOnMissingResource=true"
-  name: "infra"
-  namespace: "terraform-runner-horse"
+    config.terraform.padok.cloud/additionnal-trigger-paths: "../../../k8s/apps/burrito,../../google-common-services.json,../../zitadel-users.json"
+  name: "horse"
+  namespace: "terraform-runner"
 spec:
-  opentofu:
-    enabled: true
-    version: "1.13.12"
+  branch: "main"
+  path: "terraform/stacks/horse"
+  repository:
+    name: "infra"
+    namespace: "terraform-runner"
   overrideRunnerSpec:
     command:
       - "/bin/sh"
@@ -12831,50 +10810,12 @@ spec:
       - name: "aws-certificate"
         secret:
           secretName: "terraform-horse-certificate"
-  remediationStrategy:
-    applyWithoutPlanArtifact: false
-    autoApply: true
-    onError:
-      maxRetries: 3
-  repository:
-    url: "https://github.com/walnuts1018/infra.git"
-  terraform:
-    enabled: false
----
-apiVersion: "config.terraform.padok.cloud/v1alpha1"
-kind: "TerraformLayer"
-metadata:
-  annotations:
-    argocd.argoproj.io/sync-options: "SkipDryRunOnMissingResource=true"
-    config.terraform.padok.cloud/additionnal-trigger-paths: "../../../k8s/apps/burrito,../../google-common-services.json,../../zitadel-users.json"
-  name: "horse"
-  namespace: "terraform-runner-horse"
-spec:
-  branch: "main"
-  path: "terraform/stacks/horse"
-  repository:
-    name: "infra"
-    namespace: "terraform-runner-horse"
----
-apiVersion: "v1"
-kind: "LimitRange"
-metadata:
-  name: "terraform-runner"
-  namespace: "terraform-runner-horse"
-spec:
-  limits:
-    - default:
-        memory: "2Gi"
-      defaultRequest:
-        cpu: "100m"
-        memory: "192Mi"
-      type: "Container"
 ---
 apiVersion: "cert-manager.io/v1"
 kind: "Certificate"
 metadata:
   name: "terraform-mcp-platform"
-  namespace: "terraform-runner-mcp-platform"
+  namespace: "terraform-runner"
 spec:
   commonName: "terraform-mcp-platform"
   duration: "24h"
@@ -12895,7 +10836,7 @@ apiVersion: "rbac.authorization.k8s.io/v1"
 kind: "RoleBinding"
 metadata:
   name: "burrito-mcp-platform"
-  namespace: "terraform-runner-mcp-platform"
+  namespace: "terraform-runner"
 roleRef:
   apiGroup: "rbac.authorization.k8s.io"
   kind: "ClusterRole"
@@ -12903,13 +10844,13 @@ roleRef:
 subjects:
   - kind: "ServiceAccount"
     name: "terraform-mcp-platform"
-    namespace: "terraform-runner-mcp-platform"
+    namespace: "terraform-runner"
 ---
 apiVersion: "external-secrets.io/v1"
 kind: "ExternalSecret"
 metadata:
   name: "terraform-mcp-platform"
-  namespace: "terraform-runner-mcp-platform"
+  namespace: "terraform-runner"
 spec:
   data:
     - remoteRef:
@@ -12927,7 +10868,7 @@ apiVersion: "external-secrets.io/v1"
 kind: "ExternalSecret"
 metadata:
   name: "terraform-mcp-platform-provider"
-  namespace: "terraform-runner-mcp-platform"
+  namespace: "terraform-runner"
 spec:
   data:
     - remoteRef:
@@ -12945,7 +10886,7 @@ apiVersion: "external-secrets.io/v1"
 kind: "ExternalSecret"
 metadata:
   name: "terraform-mcp-platform-aws-identity"
-  namespace: "terraform-runner-mcp-platform"
+  namespace: "terraform-runner"
 spec:
   data:
     - remoteRef:
@@ -12971,19 +10912,22 @@ apiVersion: "v1"
 kind: "ServiceAccount"
 metadata:
   name: "terraform-mcp-platform"
-  namespace: "terraform-runner-mcp-platform"
+  namespace: "terraform-runner"
 ---
 apiVersion: "config.terraform.padok.cloud/v1alpha1"
-kind: "TerraformRepository"
+kind: "TerraformLayer"
 metadata:
   annotations:
     argocd.argoproj.io/sync-options: "SkipDryRunOnMissingResource=true"
-  name: "infra"
-  namespace: "terraform-runner-mcp-platform"
+    config.terraform.padok.cloud/additionnal-trigger-paths: "../../../k8s/apps/burrito,../../zitadel-users.json"
+  name: "mcp-platform"
+  namespace: "terraform-runner"
 spec:
-  opentofu:
-    enabled: true
-    version: "1.13.12"
+  branch: "main"
+  path: "terraform/stacks/mcp-platform"
+  repository:
+    name: "infra"
+    namespace: "terraform-runner"
   overrideRunnerSpec:
     command:
       - "/bin/sh"
@@ -13148,47 +11092,12 @@ spec:
   remediationStrategy:
     applyWithoutPlanArtifact: false
     autoApply: false
-    onError:
-      maxRetries: 3
-  repository:
-    url: "https://github.com/walnuts1018/infra.git"
-  terraform:
-    enabled: false
----
-apiVersion: "config.terraform.padok.cloud/v1alpha1"
-kind: "TerraformLayer"
-metadata:
-  annotations:
-    argocd.argoproj.io/sync-options: "SkipDryRunOnMissingResource=true"
-    config.terraform.padok.cloud/additionnal-trigger-paths: "../../../k8s/apps/burrito,../../zitadel-users.json"
-  name: "mcp-platform"
-  namespace: "terraform-runner-mcp-platform"
-spec:
-  branch: "main"
-  path: "terraform/stacks/mcp-platform"
-  repository:
-    name: "infra"
-    namespace: "terraform-runner-mcp-platform"
----
-apiVersion: "v1"
-kind: "LimitRange"
-metadata:
-  name: "terraform-runner"
-  namespace: "terraform-runner-mcp-platform"
-spec:
-  limits:
-    - default:
-        memory: "2Gi"
-      defaultRequest:
-        cpu: "100m"
-        memory: "192Mi"
-      type: "Container"
 ---
 apiVersion: "cert-manager.io/v1"
 kind: "Certificate"
 metadata:
   name: "terraform-seaweedfs-biscuit"
-  namespace: "terraform-runner-seaweedfs-biscuit"
+  namespace: "terraform-runner"
 spec:
   commonName: "terraform-seaweedfs-biscuit"
   duration: "24h"
@@ -13209,7 +11118,7 @@ apiVersion: "rbac.authorization.k8s.io/v1"
 kind: "RoleBinding"
 metadata:
   name: "burrito-seaweedfs-biscuit"
-  namespace: "terraform-runner-seaweedfs-biscuit"
+  namespace: "terraform-runner"
 roleRef:
   apiGroup: "rbac.authorization.k8s.io"
   kind: "ClusterRole"
@@ -13217,13 +11126,13 @@ roleRef:
 subjects:
   - kind: "ServiceAccount"
     name: "terraform-seaweedfs-biscuit"
-    namespace: "terraform-runner-seaweedfs-biscuit"
+    namespace: "terraform-runner"
 ---
 apiVersion: "external-secrets.io/v1"
 kind: "ExternalSecret"
 metadata:
   name: "terraform-seaweedfs-biscuit"
-  namespace: "terraform-runner-seaweedfs-biscuit"
+  namespace: "terraform-runner"
 spec:
   data:
     - remoteRef:
@@ -13241,7 +11150,7 @@ apiVersion: "external-secrets.io/v1"
 kind: "ExternalSecret"
 metadata:
   name: "terraform-seaweedfs-biscuit-provider"
-  namespace: "terraform-runner-seaweedfs-biscuit"
+  namespace: "terraform-runner"
 spec:
   data:
     - remoteRef:
@@ -13259,7 +11168,7 @@ apiVersion: "external-secrets.io/v1"
 kind: "ExternalSecret"
 metadata:
   name: "terraform-seaweedfs-biscuit-aws-identity"
-  namespace: "terraform-runner-seaweedfs-biscuit"
+  namespace: "terraform-runner"
 spec:
   data:
     - remoteRef:
@@ -13285,19 +11194,22 @@ apiVersion: "v1"
 kind: "ServiceAccount"
 metadata:
   name: "terraform-seaweedfs-biscuit"
-  namespace: "terraform-runner-seaweedfs-biscuit"
+  namespace: "terraform-runner"
 ---
 apiVersion: "config.terraform.padok.cloud/v1alpha1"
-kind: "TerraformRepository"
+kind: "TerraformLayer"
 metadata:
   annotations:
     argocd.argoproj.io/sync-options: "SkipDryRunOnMissingResource=true"
-  name: "infra"
-  namespace: "terraform-runner-seaweedfs-biscuit"
+    config.terraform.padok.cloud/additionnal-trigger-paths: "../../../k8s/apps/burrito,../../zitadel-users.json"
+  name: "seaweedfs-biscuit"
+  namespace: "terraform-runner"
 spec:
-  opentofu:
-    enabled: true
-    version: "1.13.12"
+  branch: "main"
+  path: "terraform/stacks/seaweedfs-biscuit"
+  repository:
+    name: "infra"
+    namespace: "terraform-runner"
   overrideRunnerSpec:
     command:
       - "/bin/sh"
@@ -13461,51 +11373,13 @@ spec:
           secretName: "terraform-seaweedfs-biscuit-certificate"
   remediationStrategy:
     applyWithoutPlanArtifact: false
-    autoApply: true
-    onError:
-      maxRetries: 3
-  repository:
-    url: "https://github.com/walnuts1018/infra.git"
-  terraform:
-    enabled: false
----
-apiVersion: "config.terraform.padok.cloud/v1alpha1"
-kind: "TerraformLayer"
-metadata:
-  annotations:
-    argocd.argoproj.io/sync-options: "SkipDryRunOnMissingResource=true"
-    config.terraform.padok.cloud/additionnal-trigger-paths: "../../../k8s/apps/burrito,../../zitadel-users.json"
-  name: "seaweedfs-biscuit"
-  namespace: "terraform-runner-seaweedfs-biscuit"
-spec:
-  branch: "main"
-  path: "terraform/stacks/seaweedfs-biscuit"
-  repository:
-    name: "infra"
-    namespace: "terraform-runner-seaweedfs-biscuit"
-  remediationStrategy:
-    applyWithoutPlanArtifact: false
     autoApply: false
----
-apiVersion: "v1"
-kind: "LimitRange"
-metadata:
-  name: "terraform-runner"
-  namespace: "terraform-runner-seaweedfs-biscuit"
-spec:
-  limits:
-    - default:
-        memory: "2Gi"
-      defaultRequest:
-        cpu: "100m"
-        memory: "192Mi"
-      type: "Container"
 ---
 apiVersion: "cert-manager.io/v1"
 kind: "Certificate"
 metadata:
   name: "terraform-netbird"
-  namespace: "terraform-runner-netbird"
+  namespace: "terraform-runner"
 spec:
   commonName: "terraform-netbird"
   duration: "24h"
@@ -13526,7 +11400,7 @@ apiVersion: "rbac.authorization.k8s.io/v1"
 kind: "RoleBinding"
 metadata:
   name: "burrito-netbird"
-  namespace: "terraform-runner-netbird"
+  namespace: "terraform-runner"
 roleRef:
   apiGroup: "rbac.authorization.k8s.io"
   kind: "ClusterRole"
@@ -13534,13 +11408,13 @@ roleRef:
 subjects:
   - kind: "ServiceAccount"
     name: "terraform-netbird"
-    namespace: "terraform-runner-netbird"
+    namespace: "terraform-runner"
 ---
 apiVersion: "external-secrets.io/v1"
 kind: "ExternalSecret"
 metadata:
   name: "terraform-netbird"
-  namespace: "terraform-runner-netbird"
+  namespace: "terraform-runner"
 spec:
   data:
     - remoteRef:
@@ -13558,7 +11432,7 @@ apiVersion: "external-secrets.io/v1"
 kind: "ExternalSecret"
 metadata:
   name: "terraform-netbird-provider"
-  namespace: "terraform-runner-netbird"
+  namespace: "terraform-runner"
 spec:
   data:
     - remoteRef:
@@ -13576,7 +11450,7 @@ apiVersion: "external-secrets.io/v1"
 kind: "ExternalSecret"
 metadata:
   name: "terraform-netbird-aws-identity"
-  namespace: "terraform-runner-netbird"
+  namespace: "terraform-runner"
 spec:
   data:
     - remoteRef:
@@ -13602,19 +11476,22 @@ apiVersion: "v1"
 kind: "ServiceAccount"
 metadata:
   name: "terraform-netbird"
-  namespace: "terraform-runner-netbird"
+  namespace: "terraform-runner"
 ---
 apiVersion: "config.terraform.padok.cloud/v1alpha1"
-kind: "TerraformRepository"
+kind: "TerraformLayer"
 metadata:
   annotations:
     argocd.argoproj.io/sync-options: "SkipDryRunOnMissingResource=true"
-  name: "infra"
-  namespace: "terraform-runner-netbird"
+    config.terraform.padok.cloud/additionnal-trigger-paths: "../../../k8s/apps/burrito,../../zitadel-users.json"
+  name: "netbird"
+  namespace: "terraform-runner"
 spec:
-  opentofu:
-    enabled: true
-    version: "1.13.12"
+  branch: "main"
+  path: "terraform/stacks/netbird"
+  repository:
+    name: "infra"
+    namespace: "terraform-runner"
   overrideRunnerSpec:
     command:
       - "/bin/sh"
@@ -13776,50 +11653,12 @@ spec:
       - name: "aws-certificate"
         secret:
           secretName: "terraform-netbird-certificate"
-  remediationStrategy:
-    applyWithoutPlanArtifact: false
-    autoApply: true
-    onError:
-      maxRetries: 3
-  repository:
-    url: "https://github.com/walnuts1018/infra.git"
-  terraform:
-    enabled: false
----
-apiVersion: "config.terraform.padok.cloud/v1alpha1"
-kind: "TerraformLayer"
-metadata:
-  annotations:
-    argocd.argoproj.io/sync-options: "SkipDryRunOnMissingResource=true"
-    config.terraform.padok.cloud/additionnal-trigger-paths: "../../../k8s/apps/burrito,../../zitadel-users.json"
-  name: "netbird"
-  namespace: "terraform-runner-netbird"
-spec:
-  branch: "main"
-  path: "terraform/stacks/netbird"
-  repository:
-    name: "infra"
-    namespace: "terraform-runner-netbird"
----
-apiVersion: "v1"
-kind: "LimitRange"
-metadata:
-  name: "terraform-runner"
-  namespace: "terraform-runner-netbird"
-spec:
-  limits:
-    - default:
-        memory: "2Gi"
-      defaultRequest:
-        cpu: "100m"
-        memory: "192Mi"
-      type: "Container"
 ---
 apiVersion: "cert-manager.io/v1"
 kind: "Certificate"
 metadata:
   name: "terraform-seaweedfs"
-  namespace: "terraform-runner-seaweedfs"
+  namespace: "terraform-runner"
 spec:
   commonName: "terraform-seaweedfs"
   duration: "24h"
@@ -13840,7 +11679,7 @@ apiVersion: "rbac.authorization.k8s.io/v1"
 kind: "RoleBinding"
 metadata:
   name: "burrito-seaweedfs"
-  namespace: "terraform-runner-seaweedfs"
+  namespace: "terraform-runner"
 roleRef:
   apiGroup: "rbac.authorization.k8s.io"
   kind: "ClusterRole"
@@ -13848,13 +11687,13 @@ roleRef:
 subjects:
   - kind: "ServiceAccount"
     name: "terraform-seaweedfs"
-    namespace: "terraform-runner-seaweedfs"
+    namespace: "terraform-runner"
 ---
 apiVersion: "external-secrets.io/v1"
 kind: "ExternalSecret"
 metadata:
   name: "terraform-seaweedfs"
-  namespace: "terraform-runner-seaweedfs"
+  namespace: "terraform-runner"
 spec:
   data:
     - remoteRef:
@@ -13872,7 +11711,7 @@ apiVersion: "external-secrets.io/v1"
 kind: "ExternalSecret"
 metadata:
   name: "terraform-seaweedfs-provider"
-  namespace: "terraform-runner-seaweedfs"
+  namespace: "terraform-runner"
 spec:
   data:
     - remoteRef:
@@ -13890,7 +11729,7 @@ apiVersion: "external-secrets.io/v1"
 kind: "ExternalSecret"
 metadata:
   name: "terraform-seaweedfs-aws-identity"
-  namespace: "terraform-runner-seaweedfs"
+  namespace: "terraform-runner"
 spec:
   data:
     - remoteRef:
@@ -13916,19 +11755,22 @@ apiVersion: "v1"
 kind: "ServiceAccount"
 metadata:
   name: "terraform-seaweedfs"
-  namespace: "terraform-runner-seaweedfs"
+  namespace: "terraform-runner"
 ---
 apiVersion: "config.terraform.padok.cloud/v1alpha1"
-kind: "TerraformRepository"
+kind: "TerraformLayer"
 metadata:
   annotations:
     argocd.argoproj.io/sync-options: "SkipDryRunOnMissingResource=true"
-  name: "infra"
-  namespace: "terraform-runner-seaweedfs"
+    config.terraform.padok.cloud/additionnal-trigger-paths: "../../../k8s/apps/burrito,../../../k8s/apps/seaweedfs-default/_configs/desired-state.json"
+  name: "seaweedfs"
+  namespace: "terraform-runner"
 spec:
-  opentofu:
-    enabled: true
-    version: "1.13.12"
+  branch: "main"
+  path: "terraform/stacks/seaweedfs"
+  repository:
+    name: "infra"
+    namespace: "terraform-runner"
   overrideRunnerSpec:
     command:
       - "/bin/sh"
@@ -14090,50 +11932,12 @@ spec:
       - name: "aws-certificate"
         secret:
           secretName: "terraform-seaweedfs-certificate"
-  remediationStrategy:
-    applyWithoutPlanArtifact: false
-    autoApply: true
-    onError:
-      maxRetries: 3
-  repository:
-    url: "https://github.com/walnuts1018/infra.git"
-  terraform:
-    enabled: false
----
-apiVersion: "config.terraform.padok.cloud/v1alpha1"
-kind: "TerraformLayer"
-metadata:
-  annotations:
-    argocd.argoproj.io/sync-options: "SkipDryRunOnMissingResource=true"
-    config.terraform.padok.cloud/additionnal-trigger-paths: "../../../k8s/apps/burrito,../../../k8s/apps/seaweedfs-default/_configs/desired-state.json"
-  name: "seaweedfs"
-  namespace: "terraform-runner-seaweedfs"
-spec:
-  branch: "main"
-  path: "terraform/stacks/seaweedfs"
-  repository:
-    name: "infra"
-    namespace: "terraform-runner-seaweedfs"
----
-apiVersion: "v1"
-kind: "LimitRange"
-metadata:
-  name: "terraform-runner"
-  namespace: "terraform-runner-seaweedfs"
-spec:
-  limits:
-    - default:
-        memory: "2Gi"
-      defaultRequest:
-        cpu: "100m"
-        memory: "192Mi"
-      type: "Container"
 ---
 apiVersion: "cert-manager.io/v1"
 kind: "Certificate"
 metadata:
   name: "terraform-stalwart"
-  namespace: "terraform-runner-stalwart"
+  namespace: "terraform-runner"
 spec:
   commonName: "terraform-stalwart"
   duration: "24h"
@@ -14154,7 +11958,7 @@ apiVersion: "rbac.authorization.k8s.io/v1"
 kind: "RoleBinding"
 metadata:
   name: "burrito-stalwart"
-  namespace: "terraform-runner-stalwart"
+  namespace: "terraform-runner"
 roleRef:
   apiGroup: "rbac.authorization.k8s.io"
   kind: "ClusterRole"
@@ -14162,13 +11966,13 @@ roleRef:
 subjects:
   - kind: "ServiceAccount"
     name: "terraform-stalwart"
-    namespace: "terraform-runner-stalwart"
+    namespace: "terraform-runner"
 ---
 apiVersion: "external-secrets.io/v1"
 kind: "ExternalSecret"
 metadata:
   name: "terraform-stalwart"
-  namespace: "terraform-runner-stalwart"
+  namespace: "terraform-runner"
 spec:
   data:
     - remoteRef:
@@ -14186,7 +11990,7 @@ apiVersion: "external-secrets.io/v1"
 kind: "ExternalSecret"
 metadata:
   name: "terraform-stalwart-provider"
-  namespace: "terraform-runner-stalwart"
+  namespace: "terraform-runner"
 spec:
   data:
     - remoteRef:
@@ -14204,7 +12008,7 @@ apiVersion: "external-secrets.io/v1"
 kind: "ExternalSecret"
 metadata:
   name: "terraform-stalwart-aws-identity"
-  namespace: "terraform-runner-stalwart"
+  namespace: "terraform-runner"
 spec:
   data:
     - remoteRef:
@@ -14230,19 +12034,22 @@ apiVersion: "v1"
 kind: "ServiceAccount"
 metadata:
   name: "terraform-stalwart"
-  namespace: "terraform-runner-stalwart"
+  namespace: "terraform-runner"
 ---
 apiVersion: "config.terraform.padok.cloud/v1alpha1"
-kind: "TerraformRepository"
+kind: "TerraformLayer"
 metadata:
   annotations:
     argocd.argoproj.io/sync-options: "SkipDryRunOnMissingResource=true"
-  name: "infra"
-  namespace: "terraform-runner-stalwart"
+    config.terraform.padok.cloud/additionnal-trigger-paths: "../../../k8s/apps/burrito,../../zitadel-users.json"
+  name: "stalwart"
+  namespace: "terraform-runner"
 spec:
-  opentofu:
-    enabled: true
-    version: "1.13.12"
+  branch: "main"
+  path: "terraform/stacks/stalwart"
+  repository:
+    name: "infra"
+    namespace: "terraform-runner"
   overrideRunnerSpec:
     command:
       - "/bin/sh"
@@ -14404,50 +12211,12 @@ spec:
       - name: "aws-certificate"
         secret:
           secretName: "terraform-stalwart-certificate"
-  remediationStrategy:
-    applyWithoutPlanArtifact: false
-    autoApply: true
-    onError:
-      maxRetries: 3
-  repository:
-    url: "https://github.com/walnuts1018/infra.git"
-  terraform:
-    enabled: false
----
-apiVersion: "config.terraform.padok.cloud/v1alpha1"
-kind: "TerraformLayer"
-metadata:
-  annotations:
-    argocd.argoproj.io/sync-options: "SkipDryRunOnMissingResource=true"
-    config.terraform.padok.cloud/additionnal-trigger-paths: "../../../k8s/apps/burrito,../../zitadel-users.json"
-  name: "stalwart"
-  namespace: "terraform-runner-stalwart"
-spec:
-  branch: "main"
-  path: "terraform/stacks/stalwart"
-  repository:
-    name: "infra"
-    namespace: "terraform-runner-stalwart"
----
-apiVersion: "v1"
-kind: "LimitRange"
-metadata:
-  name: "terraform-runner"
-  namespace: "terraform-runner-stalwart"
-spec:
-  limits:
-    - default:
-        memory: "2Gi"
-      defaultRequest:
-        cpu: "100m"
-        memory: "192Mi"
-      type: "Container"
 ---
 apiVersion: "cert-manager.io/v1"
 kind: "Certificate"
 metadata:
   name: "terraform-zitadel"
-  namespace: "terraform-runner-zitadel"
+  namespace: "terraform-runner"
 spec:
   commonName: "terraform-zitadel"
   duration: "24h"
@@ -14468,7 +12237,7 @@ apiVersion: "rbac.authorization.k8s.io/v1"
 kind: "RoleBinding"
 metadata:
   name: "burrito-zitadel"
-  namespace: "terraform-runner-zitadel"
+  namespace: "terraform-runner"
 roleRef:
   apiGroup: "rbac.authorization.k8s.io"
   kind: "ClusterRole"
@@ -14476,13 +12245,13 @@ roleRef:
 subjects:
   - kind: "ServiceAccount"
     name: "terraform-zitadel"
-    namespace: "terraform-runner-zitadel"
+    namespace: "terraform-runner"
 ---
 apiVersion: "external-secrets.io/v1"
 kind: "ExternalSecret"
 metadata:
   name: "terraform-zitadel"
-  namespace: "terraform-runner-zitadel"
+  namespace: "terraform-runner"
 spec:
   data:
     - remoteRef:
@@ -14504,7 +12273,7 @@ apiVersion: "external-secrets.io/v1"
 kind: "ExternalSecret"
 metadata:
   name: "terraform-zitadel-provider"
-  namespace: "terraform-runner-zitadel"
+  namespace: "terraform-runner"
 spec:
   data:
     - remoteRef:
@@ -14522,7 +12291,7 @@ apiVersion: "external-secrets.io/v1"
 kind: "ExternalSecret"
 metadata:
   name: "terraform-zitadel-aws-identity"
-  namespace: "terraform-runner-zitadel"
+  namespace: "terraform-runner"
 spec:
   data:
     - remoteRef:
@@ -14548,19 +12317,22 @@ apiVersion: "v1"
 kind: "ServiceAccount"
 metadata:
   name: "terraform-zitadel"
-  namespace: "terraform-runner-zitadel"
+  namespace: "terraform-runner"
 ---
 apiVersion: "config.terraform.padok.cloud/v1alpha1"
-kind: "TerraformRepository"
+kind: "TerraformLayer"
 metadata:
   annotations:
     argocd.argoproj.io/sync-options: "SkipDryRunOnMissingResource=true"
-  name: "infra"
-  namespace: "terraform-runner-zitadel"
+    config.terraform.padok.cloud/additionnal-trigger-paths: "../../../k8s/apps/burrito,../../zitadel-users.json"
+  name: "zitadel"
+  namespace: "terraform-runner"
 spec:
-  opentofu:
-    enabled: true
-    version: "1.13.12"
+  branch: "main"
+  path: "terraform/stacks/zitadel"
+  repository:
+    name: "infra"
+    namespace: "terraform-runner"
   overrideRunnerSpec:
     command:
       - "/bin/sh"
@@ -14722,44 +12494,6 @@ spec:
       - name: "aws-certificate"
         secret:
           secretName: "terraform-zitadel-certificate"
-  remediationStrategy:
-    applyWithoutPlanArtifact: false
-    autoApply: true
-    onError:
-      maxRetries: 3
-  repository:
-    url: "https://github.com/walnuts1018/infra.git"
-  terraform:
-    enabled: false
----
-apiVersion: "config.terraform.padok.cloud/v1alpha1"
-kind: "TerraformLayer"
-metadata:
-  annotations:
-    argocd.argoproj.io/sync-options: "SkipDryRunOnMissingResource=true"
-    config.terraform.padok.cloud/additionnal-trigger-paths: "../../../k8s/apps/burrito,../../zitadel-users.json"
-  name: "zitadel"
-  namespace: "terraform-runner-zitadel"
-spec:
-  branch: "main"
-  path: "terraform/stacks/zitadel"
-  repository:
-    name: "infra"
-    namespace: "terraform-runner-zitadel"
----
-apiVersion: "v1"
-kind: "LimitRange"
-metadata:
-  name: "terraform-runner"
-  namespace: "terraform-runner-zitadel"
-spec:
-  limits:
-    - default:
-        memory: "2Gi"
-      defaultRequest:
-        cpu: "100m"
-        memory: "192Mi"
-      type: "Container"
 ---
 apiVersion: "gateway.envoyproxy.io/v1alpha1"
 kind: "SecurityPolicy"
@@ -14808,7 +12542,7 @@ spec:
         resources:
           - "certificaterequests"
   validations:
-    - expression: "object.spec.issuerRef.name != 'terraform-ca' ||\n(request.userInfo.username == 'system:serviceaccount:cert-manager:cert-manager' &&\n request.namespace in ['terraform-runner-apps', 'terraform-runner-aws-sso', 'terraform-runner-cloudflare', 'terraform-runner-google-cloud', 'terraform-runner-horse', 'terraform-runner-mcp-platform', 'terraform-runner-seaweedfs-biscuit', 'terraform-runner-netbird', 'terraform-runner-seaweedfs', 'terraform-runner-stalwart', 'terraform-runner-zitadel'] &&\n object.spec.issuerRef.kind == 'ClusterIssuer' &&\n (!has(object.spec.isCA) || !object.spec.isCA))\n"
+    - expression: "object.spec.issuerRef.name != 'terraform-ca' ||\n(request.userInfo.username == 'system:serviceaccount:cert-manager:cert-manager' &&\n  request.namespace == 'terraform-runner' &&\n object.spec.issuerRef.kind == 'ClusterIssuer' &&\n (!has(object.spec.isCA) || !object.spec.isCA))\n"
       message: "The Terraform CA is restricted to Terraform runner identities"
 ---
 apiVersion: "admissionregistration.k8s.io/v1"
@@ -14838,7 +12572,7 @@ spec:
         resources:
           - "certificates"
   validations:
-    - expression: "object.spec.issuerRef.name != 'terraform-ca' ||\n(object.spec.issuerRef.kind == 'ClusterIssuer' &&\n {\n    \"terraform-apps\": \"terraform-runner-apps\",\n    \"terraform-aws-sso\": \"terraform-runner-aws-sso\",\n    \"terraform-cloudflare\": \"terraform-runner-cloudflare\",\n    \"terraform-google-cloud\": \"terraform-runner-google-cloud\",\n    \"terraform-horse\": \"terraform-runner-horse\",\n    \"terraform-mcp-platform\": \"terraform-runner-mcp-platform\",\n    \"terraform-seaweedfs-biscuit\": \"terraform-runner-seaweedfs-biscuit\",\n    \"terraform-netbird\": \"terraform-runner-netbird\",\n    \"terraform-seaweedfs\": \"terraform-runner-seaweedfs\",\n    \"terraform-stalwart\": \"terraform-runner-stalwart\",\n    \"terraform-zitadel\": \"terraform-runner-zitadel\"\n}.exists(name, name == object.metadata.name && {\n    \"terraform-apps\": \"terraform-runner-apps\",\n    \"terraform-aws-sso\": \"terraform-runner-aws-sso\",\n    \"terraform-cloudflare\": \"terraform-runner-cloudflare\",\n    \"terraform-google-cloud\": \"terraform-runner-google-cloud\",\n    \"terraform-horse\": \"terraform-runner-horse\",\n    \"terraform-mcp-platform\": \"terraform-runner-mcp-platform\",\n    \"terraform-seaweedfs-biscuit\": \"terraform-runner-seaweedfs-biscuit\",\n    \"terraform-netbird\": \"terraform-runner-netbird\",\n    \"terraform-seaweedfs\": \"terraform-runner-seaweedfs\",\n    \"terraform-stalwart\": \"terraform-runner-stalwart\",\n    \"terraform-zitadel\": \"terraform-runner-zitadel\"\n}[name] == request.namespace) &&\n !has(object.spec.subject) &&\n !has(object.spec.literalSubject) &&\n !has(object.spec.dnsNames) &&\n !has(object.spec.uris) &&\n !has(object.spec.ipAddresses) &&\n !has(object.spec.emailAddresses) &&\n !has(object.spec.otherNames) &&\n object.spec.commonName == object.metadata.name &&\n object.spec.secretName == object.metadata.name + '-certificate' &&\n (!has(object.spec.isCA) || !object.spec.isCA))\n"
+    - expression: "object.spec.issuerRef.name != 'terraform-ca' ||\n(object.spec.issuerRef.kind == 'ClusterIssuer' &&\n {\n     \"terraform-apps\": \"terraform-runner\",\n     \"terraform-aws-sso\": \"terraform-runner\",\n     \"terraform-cloudflare\": \"terraform-runner\",\n     \"terraform-google-cloud\": \"terraform-runner\",\n     \"terraform-horse\": \"terraform-runner\",\n     \"terraform-mcp-platform\": \"terraform-runner\",\n     \"terraform-seaweedfs-biscuit\": \"terraform-runner\",\n     \"terraform-netbird\": \"terraform-runner\",\n     \"terraform-seaweedfs\": \"terraform-runner\",\n     \"terraform-stalwart\": \"terraform-runner\",\n     \"terraform-zitadel\": \"terraform-runner\"\n}.exists(name, name == object.metadata.name && {\n     \"terraform-apps\": \"terraform-runner\",\n     \"terraform-aws-sso\": \"terraform-runner\",\n     \"terraform-cloudflare\": \"terraform-runner\",\n     \"terraform-google-cloud\": \"terraform-runner\",\n     \"terraform-horse\": \"terraform-runner\",\n     \"terraform-mcp-platform\": \"terraform-runner\",\n     \"terraform-seaweedfs-biscuit\": \"terraform-runner\",\n     \"terraform-netbird\": \"terraform-runner\",\n     \"terraform-seaweedfs\": \"terraform-runner\",\n     \"terraform-stalwart\": \"terraform-runner\",\n     \"terraform-zitadel\": \"terraform-runner\"\n}[name] == request.namespace) &&\n !has(object.spec.subject) &&\n !has(object.spec.literalSubject) &&\n !has(object.spec.dnsNames) &&\n !has(object.spec.uris) &&\n !has(object.spec.ipAddresses) &&\n !has(object.spec.emailAddresses) &&\n !has(object.spec.otherNames) &&\n object.spec.commonName == object.metadata.name &&\n object.spec.secretName == object.metadata.name + '-certificate' &&\n (!has(object.spec.isCA) || !object.spec.isCA))\n"
       message: "The Terraform CA is restricted to Terraform runner identities"
 ---
 apiVersion: "admissionregistration.k8s.io/v1"

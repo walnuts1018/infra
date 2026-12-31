@@ -101,6 +101,24 @@ spec:
   versioning: "Off"
 ---
 apiVersion: "seaweed.seaweedfs.com/v1"
+kind: "BucketLifecyclePolicy"
+metadata:
+  name: "burrito-repositories-expiration"
+  namespace: "seaweedfs"
+spec:
+  bucketRef:
+    name: "burrito"
+  reclaimPolicy: "Delete"
+  rules:
+    - id: "expire-repositories-after-seven-days"
+      prefix: "repositories/"
+      status: "Enabled"
+      expiration:
+        days: 7
+      noncurrentVersionExpiration:
+        noncurrentDays: 7
+---
+apiVersion: "seaweed.seaweedfs.com/v1"
 kind: "Bucket"
 metadata:
   name: "loki-admin"
@@ -426,6 +444,30 @@ spec:
     matchLabels:
       app.kubernetes.io/component: "s3"
       app.kubernetes.io/name: "seaweedfs"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
+  name: "seaweedfs-default-admin-credentials"
+  namespace: "seaweedfs"
+spec:
+  dataFrom:
+    - sourceRef:
+        generatorRef:
+          apiVersion: "generators.external-secrets.io/v1alpha1"
+          kind: "Password"
+          name: "seaweedfs-default-admin-credentials"
+  refreshPolicy: "CreatedOnce"
+  target:
+    creationPolicy: "CreateOrMerge"
+    immutable: true
+    name: "seaweedfs-default-admin-credentials"
+    template:
+      data:
+        adminPassword: "{{ .password }}"
+        adminUser: "admin"
+      engineVersion: "v2"
+      type: "Opaque"
 ---
 apiVersion: "external-secrets.io/v1"
 kind: "ExternalSecret"
@@ -819,6 +861,19 @@ spec:
       app.kubernetes.io/name: "seaweedfs"
   policyTypes:
     - "Ingress"
+---
+apiVersion: "generators.external-secrets.io/v1alpha1"
+kind: "Password"
+metadata:
+  name: "seaweedfs-default-admin-credentials"
+  namespace: "seaweedfs"
+spec:
+  allowRepeat: true
+  digits: 12
+  length: 48
+  secretKeys:
+    - "password"
+  symbols: 0
 ---
 apiVersion: "policy/v1"
 kind: "PodDisruptionBudget"
@@ -1314,6 +1369,10 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
 spec:
+  admin:
+    credentialsSecret:
+      name: "seaweedfs-default-admin-credentials"
+    metricsPort: 9327
   filer:
     affinity:
       nodeAffinity:
@@ -1476,6 +1535,10 @@ spec:
       - effect: "NoSchedule"
         key: "node.kubernetes.io/disk-pressure"
         operator: "Exists"
+  worker:
+    jobType: "s3_lifecycle"
+    metricsPort: 9327
+    replicas: 1
 ---
 apiVersion: "apps/v1"
 kind: "StatefulSet"
