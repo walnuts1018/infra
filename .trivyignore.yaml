@@ -312,3 +312,17 @@ misconfigurations:
   paths:
   - "biscuit/apps/smartctl-exporter.yaml"
   statement: 既存の検出を構成上の例外として管理し、構成変更時に見直す。
+
+# Grafana OperatorはCRDのreconcileおよびGrafana本体・Secret・Service・Ingressの管理にClusterRole権限を要する。
+- id: KSV-0041
+  paths:
+  - "kurumi/apps/grafana-operator/main.yaml"
+  statement: Grafana Operatorが管理対象のSecretを参照・作成するために必要なRBAC権限として管理する。
+- id: KSV-0046
+  paths:
+  - "kurumi/apps/grafana-operator/main.yaml"
+  statement: Grafana Operatorがgrafana.integreatly.orgグループ配下の全CRDをreconcileするために必要なRBAC権限として管理する。
+- id: KSV-0056
+  paths:
+  - "kurumi/apps/grafana-operator/main.yaml"
+  statement: Grafana OperatorがGrafanaのServiceおよびIngressを管理するために必要なRBAC権限として管理する。
