@@ -33,6 +33,7 @@ ingress:
   - subnet: 192.168.100.6/32
   - subnet: 192.168.100.7/32
   - subnet: 192.168.20.2/32
+  - subnet: 192.168.110.14/32
   - subnet: 192.168.0.19/32
   - subnet: fd7e:bc2d:5f4a:100::19/128
   - subnet: 192.168.0.25/32
@@ -85,6 +86,24 @@ portSelector:
   protocol: tcp
   ports: [9100, 9962-9965]
 ingress:
+  - subnet: 10.244.0.0/16
+  - subnet: fd7e:bc2d:5f4a:1100::/56
+---
+apiVersion: v1alpha1
+kind: NetworkRuleConfig
+name: cilium-health
+portSelector:
+  protocol: tcp
+  ports: [4240]
+ingress:
+  - subnet: 192.168.0.19/32
+  - subnet: fd7e:bc2d:5f4a:100::19/128
+  - subnet: 192.168.0.25/32
+  - subnet: fd7e:bc2d:5f4a:100::25/128
+  - subnet: 192.168.0.26/32
+  - subnet: fd7e:bc2d:5f4a:100::26/128
+  - subnet: 192.168.0.101/32
+  - subnet: fd7e:bc2d:5f4a:100::101/128
   - subnet: 10.244.0.0/16
   - subnet: fd7e:bc2d:5f4a:1100::/56
 ---

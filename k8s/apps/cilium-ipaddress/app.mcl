@@ -162,6 +162,12 @@ let hostFirewall = resource "cilium.io/v2/CiliumClusterwideNetworkPolicy":
                 protocol: "TCP"
               - port: "6443"
                 protocol: "TCP"
+      - fromCIDR:
+          - "192.168.110.14/32"
+        toPorts:
+          - ports:
+              - port: "6443"
+                protocol: "TCP"
       # 未参加のノードはCiliumのremote-nodeエンティティに含まれず、trustd(50001)とapiserver(6443)への接続が拒否されてjoinできないため、ノードIPをCIDRで許可する。
       - fromCIDR:
           - "192.168.0.19/32"
