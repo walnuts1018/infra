@@ -4,6 +4,7 @@ import "../../cluster.mcl" as fleet
 import "../../components/storage.mcl" as retention
 import "./storage.mcl" as storage
 import text "./strict-topology.json" as strictTopology
+import text "./affinity-leader-election.yaml" as affinityLeaderElection
 
 param cluster: String
 
@@ -191,6 +192,12 @@ emit resource "piraeus.io/v1/LinstorCluster":
           kind: "Deployment"
           name: "linstor-csi-controller"
         patch: strictTopology
+      - target:
+          group: "apps"
+          version: "v1"
+          kind: "Deployment"
+          name: "linstor-affinity-controller"
+        patch: affinityLeaderElection
 
 emit localClass("ssd", ["cake", "hotate", "lemon"])
 

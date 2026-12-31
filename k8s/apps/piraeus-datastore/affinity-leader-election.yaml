@@ -1,0 +1,18 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: linstor-affinity-controller
+spec:
+  template:
+    spec:
+      containers:
+        - name: linstor-affinity-controller
+          args:
+            - --v=$(VERBOSE)
+            - --leader-election=$(LEADER_ELECTION)
+            - --leader-election-lease-duration=60s
+            - --leader-election-renew-deadline=40s
+            - --leader-election-retry-period=15s
+            - --property-namespace=$(PROPERTY_NAMESPACE)
+            - --bind-address=$(BIND_ADDRESS)
+            - --metrics-address=$(METRICS_ADDRESS)
