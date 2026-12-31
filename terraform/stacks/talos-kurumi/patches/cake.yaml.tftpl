@@ -17,13 +17,16 @@ provisioning:
   maxSize: 48GiB
 ---
 apiVersion: v1alpha1
-kind: RawVolumeConfig
-name: piraeus-ssd
+kind: UserVolumeConfig
+name: longhorn-nvme
+volumeType: partition
 provisioning:
   diskSelector:
     match: 'system_disk'
   minSize: 700GiB
   grow: true
+filesystem:
+  type: xfs
 encryption:
   provider: luks2
   allowDiscards: true
@@ -36,6 +39,7 @@ encryption:
       static:
         passphrase: ${jsonencode(recovery)}
 ---
+# nvme1n1p1はパーティションテーブルの変更や再インストールを避けるためRawVolume名piraeus-ssd-slowを維持しつつ、cakeのssdストレージプールとして使用する。
 apiVersion: v1alpha1
 kind: RawVolumeConfig
 name: piraeus-ssd-slow
@@ -108,4 +112,4 @@ labels:
   topology.kubernetes.io/rack: rack1
 annotations:
   node.longhorn.io/default-disks-config: >-
-    [{"name":"longhorn","diskType":"filesystem","path":"/var/mnt/longhorn","allowScheduling":true,"storageReserved":53687091200}]
+    [{"name":"longhorn","diskType":"filesystem","path":"/var/mnt/longhorn","allowScheduling":true,"storageReserved":53687091200},{"name":"longhorn-nvme","diskType":"filesystem","path":"/var/mnt/longhorn-nvme","allowScheduling":true,"storageReserved":53687091200}]
