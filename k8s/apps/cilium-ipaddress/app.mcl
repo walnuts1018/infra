@@ -203,6 +203,14 @@ let hostFirewall = resource "cilium.io/v2/CiliumClusterwideNetworkPolicy":
               - port: "6443"
                 protocol: "TCP"
       - fromEndpoints:
+          - matchLabels:
+              "k8s:io.kubernetes.pod.namespace": "kube-system"
+              "k8s:io.cilium.k8s.policy.serviceaccount": "metrics-server"
+        toPorts:
+          - ports:
+              - port: "10250"
+                protocol: "TCP"
+      - fromEndpoints:
           - matchExpressions:
               - key: "k8s:io.kubernetes.pod.namespace"
                 operator: "In"
@@ -499,8 +507,6 @@ let workloadBoundaries = resource "cilium.io/v2/CiliumClusterwideNetworkPolicy":
             - "kube-apiserver"
           toPorts:
             - ports:
-                - port: "10250"
-                  protocol: "TCP"
                 - port: "10257"
                   protocol: "TCP"
                 - port: "10259"
@@ -512,6 +518,47 @@ let workloadBoundaries = resource "cilium.io/v2/CiliumClusterwideNetworkPolicy":
                 - port: "11059"
                   protocol: "TCP"
                 - port: "12381"
+                  protocol: "TCP"
+    - endpointSelector:
+        matchExpressions:
+          - key: "k8s:io.kubernetes.pod.namespace"
+            operator: "NotIn"
+            values:
+              - "kube-system"
+              - "monitoring"
+              - "opentelemetry-collector"
+              - "victoria-metrics"
+              - "longhorn-system"
+              - "velero"
+      enableDefaultDeny:
+        egress: false
+      egressDeny:
+        - toEntities:
+            - "host"
+            - "remote-node"
+            - "kube-apiserver"
+          toPorts:
+            - ports:
+                - port: "10250"
+                  protocol: "TCP"
+    - endpointSelector:
+        matchLabels:
+          "k8s:io.kubernetes.pod.namespace": "kube-system"
+        matchExpressions:
+          - key: "k8s:io.cilium.k8s.policy.serviceaccount"
+            operator: "NotIn"
+            values:
+              - "metrics-server"
+      enableDefaultDeny:
+        egress: false
+      egressDeny:
+        - toEntities:
+            - "host"
+            - "remote-node"
+            - "kube-apiserver"
+          toPorts:
+            - ports:
+                - port: "10250"
                   protocol: "TCP"
     - endpointSelector:
         matchExpressions:
