@@ -27,10 +27,18 @@ emit resource "postgresql.cnpg.io/v1/Cluster":
       podAntiAffinityType: "required"
       topologyKey: "kubernetes.io/hostname"
     bootstrap:
-      initdb:
+      recovery:
         database: "app"
         owner: "app"
+        source: "source-backup"
     enableSuperuserAccess: true
+    externalClusters:
+      - name: "source-backup"
+        plugin:
+          name: "barman-cloud.cloudnative-pg.io"
+          parameters:
+            barmanObjectName: "biscuit-store"
+            serverName: "postgresql-default-20261227"
     imageCatalogRef:
       apiGroup: "postgresql.cnpg.io"
       kind: "ClusterImageCatalog"
@@ -268,7 +276,7 @@ emit resource "postgresql.cnpg.io/v1/Cluster":
         name: "barman-cloud.cloudnative-pg.io"
         parameters:
           barmanObjectName: "biscuit-store"
-          serverName: "postgresql-default-20261227"
+          serverName: "postgresql-default-20261231"
     postgresql:
       extensions:
         - name: "postgis"
@@ -292,7 +300,7 @@ emit resource "postgresql.cnpg.io/v1/Cluster":
         cpu: "250m"
         memory: "2Gi"
     storage:
-      size: "96Gi"
+      size: "48Gi"
       storageClass: "piraeus-local-ssd"
     superuserSecret:
       name: "postgres-superuser-password-e616d3"
