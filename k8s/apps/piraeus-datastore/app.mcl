@@ -162,7 +162,8 @@ emit resource "v1/ConfigMap":
 
 emit satellites
 
-emit pool("pool-cake", "cake", "ssd", [ssd])
+# nvme1n1p1はパーティションテーブルの変更や再インストールを避けるためRawVolume名r-piraeus-ssd-slowを維持しつつ、ssdストレージプールとして使用する。
+emit pool("pool-cake", "cake", "ssd", ["/dev/mapper/luks2-r-piraeus-ssd-slow"])
 
 emit pool("pool-hotate", "hotate", "ssd", [ssd])
 
