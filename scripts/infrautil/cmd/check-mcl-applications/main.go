@@ -236,7 +236,7 @@ func check(names []string) error {
 		snapshots = "k8s/snapshots"
 	}
 	base := filepath.Join(snapshots, "berry/clusters/berry")
-	argocd, err := readDocuments(filepath.Join(base, "argocd.yaml"))
+	argocd, err := readDocuments(filepath.Join(snapshots, "berry/platform/argocd.yaml"))
 	if err != nil {
 		return err
 	}

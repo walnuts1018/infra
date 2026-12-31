@@ -80,7 +80,7 @@ wait_condition Established 120 crd/certificates.cert-manager.io crd/issuers.cert
 )
 k apply --server-side --field-manager=argocd-controller -f k8s/bootstrap/berry/certificates.yaml
 wait_condition Ready 300 -f k8s/bootstrap/berry/certificates.yaml
-mcl render k8s/clusters/berry/argocd --parameter 'cluster="berry"' --operation create --output-dir "$workdir/argocd"
+mcl render k8s/platform/argocd --parameter 'cluster="berry"' --operation create --output-dir "$workdir/argocd"
 test ! -s "$workdir/argocd/before.yaml"
 test ! -s "$workdir/argocd/after.yaml"
 if [ -s "$workdir/argocd/bootstrap.yaml" ]; then
