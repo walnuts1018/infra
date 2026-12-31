@@ -1,29 +1,4 @@
 moved {
-  from = onepassword_item.akvorado_oidc
-  to   = module.akvorado.onepassword_item.this
-}
-
-moved {
-  from = zitadel_project.akvorado
-  to   = module.akvorado.zitadel_project.this
-}
-
-moved {
-  from = zitadel_project_role.akvorado_admin
-  to   = module.akvorado.zitadel_project_role.this[0]
-}
-
-moved {
-  from = zitadel_application_oidc.akvorado
-  to   = module.akvorado.zitadel_application_oidc.this
-}
-
-moved {
-  from = zitadel_user_grant.walnuts_akvorado
-  to   = module.akvorado.zitadel_user_grant.this[0]
-}
-
-moved {
   from = onepassword_item.argo_workflows_oidc
   to   = module.argo_workflows.onepassword_item.this
 }
@@ -36,31 +11,6 @@ moved {
 moved {
   from = zitadel_application_oidc.argo_workflows
   to   = module.argo_workflows.zitadel_application_oidc.this
-}
-
-moved {
-  from = onepassword_item.beast_oidc
-  to   = module.beast.onepassword_item.this
-}
-
-moved {
-  from = zitadel_project.beast
-  to   = module.beast.zitadel_project.this
-}
-
-moved {
-  from = zitadel_project_role.beast_user
-  to   = module.beast.zitadel_project_role.this[0]
-}
-
-moved {
-  from = zitadel_application_oidc.beast
-  to   = module.beast.zitadel_application_oidc.this
-}
-
-moved {
-  from = zitadel_user_grant.walnuts_beast_user
-  to   = module.beast.zitadel_user_grant.this[0]
 }
 
 moved {

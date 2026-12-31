@@ -1,14 +1,4 @@
 import {
-  to = zitadel_project.aerial
-  id = "333339106471837764:${local.zitadel_org_id}"
-}
-
-import {
-  to = zitadel_application_api.aerial_api_server
-  id = "333339441898717252:333339106471837764:${local.zitadel_org_id}"
-}
-
-import {
   to = zitadel_project.agr
   id = "399549847444652339:${local.zitadel_org_id}"
 }
@@ -29,26 +19,6 @@ import {
 }
 
 import {
-  to = module.akvorado.zitadel_project.this
-  id = "385243484086337737:${local.zitadel_org_id}"
-}
-
-import {
-  to = module.akvorado.zitadel_project_role.this[0]
-  id = "385243484086337737:akvorado-admin:${local.zitadel_org_id}"
-}
-
-import {
-  to = module.akvorado.zitadel_application_oidc.this
-  id = "385243484572877225:385243484086337737:${local.zitadel_org_id}"
-}
-
-import {
-  to = module.akvorado.zitadel_user_grant.this[0]
-  id = "385243484807758025:237477703714865517:${local.zitadel_org_id}"
-}
-
-import {
   to = module.argo_workflows.zitadel_project.this
   id = "400249317161435276:${local.zitadel_org_id}"
 }
@@ -56,26 +26,6 @@ import {
 import {
   to = module.argo_workflows.zitadel_application_oidc.this
   id = "400249318151291797:400249317161435276:${local.zitadel_org_id}"
-}
-
-import {
-  to = module.beast.zitadel_project.this
-  id = "391616443902329228:${local.zitadel_org_id}"
-}
-
-import {
-  to = module.beast.zitadel_project_role.this[0]
-  id = "391616443902329228:beast-user:${local.zitadel_org_id}"
-}
-
-import {
-  to = module.beast.zitadel_application_oidc.this
-  id = "391616444254650414:391616443902329228:${local.zitadel_org_id}"
-}
-
-import {
-  to = module.beast.zitadel_user_grant.this[0]
-  id = "391643700670759308:237477703714865517:${local.zitadel_org_id}"
 }
 
 import {
@@ -149,21 +99,6 @@ import {
 }
 
 import {
-  to = zitadel_project.ipxe_manager
-  id = "336650775264493758:${local.zitadel_org_id}"
-}
-
-import {
-  to = zitadel_application_oidc.ipxe_manager_front
-  id = "336658504880226460:336650775264493758:${local.zitadel_org_id}"
-}
-
-import {
-  to = zitadel_application_api.ipxe_manager_api_server
-  id = "336650899332006083:336650775264493758:${local.zitadel_org_id}"
-}
-
-import {
   to = zitadel_project.kubernetes
   id = "385225927988084784:${local.zitadel_org_id}"
 }
@@ -181,16 +116,6 @@ import {
 import {
   to = zitadel_application_oidc.kubernetes_cli
   id = "393924905743155286:385225927988084784:${local.zitadel_org_id}"
-}
-
-import {
-  to = zitadel_project_role.kubernetes_radar_operator
-  id = "385225927988084784:radar-operator:${local.zitadel_org_id}"
-}
-
-import {
-  to = zitadel_application_oidc.radar
-  id = "385332731359264827:385225927988084784:${local.zitadel_org_id}"
 }
 
 import {
@@ -251,21 +176,6 @@ import {
 import {
   to = module.oekaki.zitadel_user_grant.this[0]
   id = "379396644728275381:237477703714865517:${local.zitadel_org_id}"
-}
-
-import {
-  to = zitadel_project.openchokin
-  id = "325476305464197242:${local.zitadel_org_id}"
-}
-
-import {
-  to = zitadel_application_oidc.openchokin_frontend
-  id = "325476373009268858:325476305464197242:${local.zitadel_org_id}"
-}
-
-import {
-  to = zitadel_application_api.openchokin_backend
-  id = "325476408660852806:325476305464197242:${local.zitadel_org_id}"
 }
 
 import {
@@ -349,26 +259,6 @@ import {
 }
 
 import {
-  to = zitadel_project.terrakube
-  id = "349881613179420909:${local.zitadel_org_id}"
-}
-
-import {
-  to = zitadel_project_role.terrakube_admin
-  id = "349881613179420909:admin:${local.zitadel_org_id}"
-}
-
-import {
-  to = zitadel_application_oidc.terrakube_ui
-  id = "349881633530184098:349881613179420909:${local.zitadel_org_id}"
-}
-
-import {
-  to = zitadel_user_grant.walnuts_terrakube_admin
-  id = "349974042268139674:237477703714865517:${local.zitadel_org_id}"
-}
-
-import {
   to = zitadel_project.thermohygrometer
   id = "375241036420612774:${local.zitadel_org_id}"
 }
@@ -376,26 +266,6 @@ import {
 import {
   to = zitadel_project_role.thermohygrometer_read
   id = "375241036420612774:thermohygrometer.read:${local.zitadel_org_id}"
-}
-
-import {
-  to = zitadel_project.warrior
-  id = "379396091180745141:${local.zitadel_org_id}"
-}
-
-import {
-  to = zitadel_project_role.warrior_user
-  id = "379396091180745141:warrior-user:${local.zitadel_org_id}"
-}
-
-import {
-  to = zitadel_application_oidc.warrior
-  id = "379396091549909429:379396091180745141:${local.zitadel_org_id}"
-}
-
-import {
-  to = zitadel_user_grant.walnuts_warrior
-  id = "379396644728209845:237477703714865517:${local.zitadel_org_id}"
 }
 
 import {
