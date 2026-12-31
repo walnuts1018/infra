@@ -1,46 +1,82 @@
 import "std:helm" as helm
 import "std:manifest" as manifest
 import "../../cluster.mcl" as fleet
-import "../../components/reloader.mcl" as reloader
 import "../../components/storage.mcl" as retention
 
 param cluster: String
 
 let namespace = manifest.loadOne("./app.json").namespace
 
+let chart =
+  repository: "https://stakater.github.io/stakater-charts"
+  chart: "reloader"
+  version: "2.2.21"
+
 let options = fleet.helmOptions(fleet.clusters[cluster]) with:
   releaseName: "reloader"
   namespace: namespace
-  values: {}
-
-emit each retention.protect(helm.render(reloader.chart, options))
+  values:
+    reloader:
+      watchGlobally: true
+      autoReloadAll: cluster == "berry"
+      ignoreConfigMaps: cluster != "kurumi"
+      resourceLabelSelector: "walnuts.dev/reloader=true"
+      reloadStrategy: "annotations"
+      deployment:
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 65534
+          runAsGroup: 65534
+          seccompProfile:
+            type: "RuntimeDefault"
+        containerSecurityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+              - "ALL"
+        resources:
+          requests:
+            cpu: "10m"
+            memory: "32Mi"
+          limits:
+            cpu: "100m"
+            memory: "128Mi"
 
 # reloaderはKubernetes APIを参照するだけなので、既定で全通信を拒否してAPIサーバーとDNSだけを許可する。
-emit resource "cilium.io/v2/CiliumNetworkPolicy":
-  metadata:
-    name: "default-deny"
-    namespace: namespace
-  spec:
-    endpointSelector: {}
-    ingress:
-      - fromEntities:
-          - "health"
-    egress:
-      - toEntities:
-          - "kube-apiserver"
-        toPorts:
-          - ports:
-              - port: "443"
-                protocol: "TCP"
-              - port: "6443"
-                protocol: "TCP"
-      - toEndpoints:
-          - matchLabels:
-              "k8s:io.kubernetes.pod.namespace": "kube-system"
-              "k8s:k8s-app": "kube-dns"
-        toPorts:
-          - ports:
-              - port: "53"
-                protocol: "UDP"
-              - port: "53"
-                protocol: "TCP"
+fn networkPolicies(cluster: String) -> List<Map<String, Any>>:
+  if fleet.clusters[cluster].cni == "cilium":
+    - resource "cilium.io/v2/CiliumNetworkPolicy":
+      metadata:
+        name: "default-deny"
+        namespace: namespace
+      spec:
+        endpointSelector: {}
+        ingress:
+          - fromEntities:
+              - "health"
+        egress:
+          - toEntities:
+              - "kube-apiserver"
+            toPorts:
+              - ports:
+                  - port: "443"
+                    protocol: "TCP"
+                  - port: "6443"
+                    protocol: "TCP"
+          - toEndpoints:
+              - matchLabels:
+                  "k8s:io.kubernetes.pod.namespace": "kube-system"
+                  "k8s:k8s-app": "kube-dns"
+            toPorts:
+              - ports:
+                  - port: "53"
+                    protocol: "UDP"
+                  - port: "53"
+                    protocol: "TCP"
+  else:
+    []
+
+emit each retention.protect(helm.render(chart, options))
+
+emit each networkPolicies(cluster)
