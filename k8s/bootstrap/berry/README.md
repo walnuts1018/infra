@@ -28,7 +28,7 @@ wait_condition() {
 k get nodes -o wide
 mcl render k8s/clusters/berry/namespaces --parameter 'cluster="berry"' |
   k apply --server-side --field-manager=argocd-controller -f -
-mcl render k8s/clusters/berry/cert-manager --parameter 'cluster="berry"' --operation create --output-dir "$workdir/cert-manager"
+mcl render k8s/apps/cert-manager --parameter 'cluster="berry"' --operation create --output-dir "$workdir/cert-manager"
 test ! -s "$workdir/cert-manager/before.yaml"
 test ! -s "$workdir/cert-manager/after.yaml"
 if [ -s "$workdir/cert-manager/bootstrap.yaml" ]; then
