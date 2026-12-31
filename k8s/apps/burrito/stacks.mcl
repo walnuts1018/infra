@@ -1,5 +1,3 @@
-import "std:list" as lists
-
 export type StackSpec =
   name: String
   providers: List<String>
@@ -193,13 +191,19 @@ export let stacks =
     extraTriggerPaths:
       - "../../zitadel-users.json"
 
-export let runnerNamespaces = lists.map(stacks, fn(stack) => "terraform-runner-" + stack.name)
+export let runnerNamespace = "terraform-runner"
+export let runnerNamespaces =
+  - runnerNamespace
+
+# Burrito v0.16.0はTerraformLayerのNamespaceとTerraformRepositoryのNamespaceが異なるとRunnerによるGit bundle取得を403で拒否します。そのため全Layerと共有TerraformRepositoryを同じNamespaceへ配置します。
+# Burrito v0.16.0はRepository namespace/name/branchごとにGit bundleをdatastoreへ保存するため、同じGit repositoryをStackごとに登録すると同じ履歴のbundleと同期処理が重複します。Namespace単位の隔離維持より重複ストレージと同期負荷の削減を優先し、TerraformRepositoryを1個だけ共有します。
+# Burrito Runner PodはLayerのoverrideRunnerSpecを使って起動します。RunnerのServiceAccountはStackごとに分けますが、Pod作成先Namespaceが共通になるため、Layer patch権限を持つRunnerは同Namespace内の他Stack用Secretも参照できます。
+# Burrito datastoreのtenantServiceAccountsはNamespace単位で認可されます。同一Namespaceへ統合すると、各StackのServiceAccountは他Stackのplan artifactやlogにもアクセスできるため、このNamespace統合ではその共有範囲を受け入れます。
 
 export let runnerPeers =
-  for namespace in runnerNamespaces:
-    namespaceSelector:
+  - namespaceSelector:
       matchLabels:
-        "kubernetes.io/metadata.name": namespace
+        "kubernetes.io/metadata.name": runnerNamespace
     podSelector:
       matchLabels:
         "burrito/component": "runner"

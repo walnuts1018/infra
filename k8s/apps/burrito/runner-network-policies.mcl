@@ -101,13 +101,14 @@ fn runnerPolicy(stack: config.StackSpec) -> Map<String, Any>:
   apiVersion: "cilium.io/v2"
   kind: "CiliumNetworkPolicy"
   metadata:
-    name: "burrito-runner"
-    namespace: "terraform-runner-" + stack.name
+    name: "burrito-runner-" + stack.name
+    namespace: config.runnerNamespace
   spec:
     egress: egress
     endpointSelector:
       matchLabels:
         "k8s:burrito/component": "runner"
+        "k8s:walnuts.dev/terraform-stack": stack.name
 
 let runnerPolicies =
   for stack in config.stacks:

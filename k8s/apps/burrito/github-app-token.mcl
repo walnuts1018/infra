@@ -1,21 +1,21 @@
 import "./stacks.mcl" as config
 import text "./_configs/github-app-token.sh" as tokenScript
 
-fn scriptConfig(stack: config.StackSpec) -> Map<String, Any>:
+fn scriptConfig() -> Map<String, Any>:
   apiVersion: "v1"
   kind: "ConfigMap"
   metadata:
     name: "burrito-github-app-token"
-    namespace: "terraform-runner-" + stack.name
+    namespace: config.runnerNamespace
   data:
     "token.sh": tokenScript
 
-fn appSecret(stack: config.StackSpec) -> Map<String, Any>:
+fn appSecret() -> Map<String, Any>:
   apiVersion: "external-secrets.io/v1"
   kind: "ExternalSecret"
   metadata:
     name: "burrito-github-app"
-    namespace: "terraform-runner-" + stack.name
+    namespace: config.runnerNamespace
   spec:
     data:
       - remoteRef:
@@ -29,11 +29,5 @@ fn appSecret(stack: config.StackSpec) -> Map<String, Any>:
     target:
       name: "burrito-github-app"
 
-let scripts =
-  for stack in config.stacks:
-    scriptConfig(stack)
-let secrets =
-  for stack in config.stacks:
-    appSecret(stack)
-emit each scripts
-emit each secrets
+emit scriptConfig()
+emit appSecret()

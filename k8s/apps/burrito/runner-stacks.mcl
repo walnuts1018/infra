@@ -15,7 +15,7 @@ fn providerEnv(stack: config.StackSpec, name: String) -> List<Map<String, Any>>:
           key: "token"
           name: name + "-provider"
 
-fn googleMounts(stack: config.StackSpec, name: String) -> List<Map<String, Any>>:
+fn googleMounts(stack: config.StackSpec) -> List<Map<String, Any>>:
   if stack.usesGoogleWif:
     - mountPath: "/var/run/google-identity"
       name: "google-identity"
@@ -54,20 +54,165 @@ fn stateData(stack: config.StackSpec, name: String) -> List<Map<String, Any>>:
       secretKey: key
   lists.concat(primary, extra)
 
-fn layerSpec(stack: config.StackSpec, namespace: String) -> Map<String, Any>:
-  let base =
-    branch: "main"
-    path: "terraform/stacks/" + stack.name
-    repository:
-      name: "infra"
-      namespace: namespace
-  if stack.layerAutoApply:
-    base
-  else:
-    base with:
-      remediationStrategy:
-        applyWithoutPlanArtifact: false
-        autoApply: false
+fn runnerSpec(stack: config.StackSpec, namespace: String) -> Map<String, Any>:
+  let name = "terraform-" + stack.name
+  let awsEnv =
+    - name: "AWS_EC2_METADATA_SERVICE_ENDPOINT"
+      value: "http://127.0.0.1:9911"
+  let terraformEnv =
+    - name: "TF_IN_AUTOMATION"
+      value: "true"
+    - name: "TF_INPUT"
+      value: "false"
+  let baseMounts =
+    - mountPath: "/github-token"
+      name: "github-token"
+      readOnly: true
+    - mountPath: "/runner/bin"
+      name: "tofu-bin"
+  let baseVolumes =
+    - name: "github-token"
+      emptyDir: {}
+    - name: "github-script"
+      configMap:
+        name: "burrito-github-app-token"
+    - name: "github-app"
+      secret:
+        secretName: "burrito-github-app"
+    - emptyDir: {}
+      name: "tofu-bin"
+    - name: "aws-certificate"
+      secret:
+        secretName: name + "-certificate"
+  command:
+    - "/bin/sh"
+    - "-c"
+  args:
+    - "export TENV_GITHUB_TOKEN=\"$(cat /github-token/token)\"; exec burrito runner start"
+  env: lists.concat(lists.concat(awsEnv, providerEnv(stack, name)), terraformEnv)
+  envFrom:
+    - prefix: "TF_VAR_"
+      secretRef:
+        name: name
+  extraApplyArgs:
+    - "-lock-timeout=5m"
+  extraPlanArgs:
+    - "-lock-timeout=5m"
+  initContainers:
+    - name: "github-app-token"
+      image: "ghcr.io/walnuts1018/infra/actions-runner:v1.0.13@sha256:3d3e23eca72905ec44f353ce847653a13272f26d13865a87ae13ce941cd85e3a"
+      command:
+        - "/bin/sh"
+        - "/github-script/token.sh"
+      resources:
+        limits:
+          memory: "128Mi"
+        requests:
+          cpu: "10m"
+          memory: "32Mi"
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - "ALL"
+      volumeMounts:
+        - mountPath: "/github-script"
+          name: "github-script"
+          readOnly: true
+        - mountPath: "/github-app"
+          name: "github-app"
+          readOnly: true
+        - mountPath: "/github-token"
+          name: "github-token"
+    - args:
+        - "version=\"$(tofu version | head -n 1 | cut -d \" \" -f 2 | cut -c 2-)\"; mkdir -p \"/runner/bin/OpenTofu/$version\" && cp /usr/local/bin/tofu \"/runner/bin/OpenTofu/$version/tofu\""
+      command:
+        - "/bin/sh"
+        - "-c"
+      image: config.opentofuImage
+      name: "install-tofu"
+      resources:
+        limits:
+          memory: "128Mi"
+        requests:
+          cpu: "10m"
+          memory: "32Mi"
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - "ALL"
+      volumeMounts:
+        - mountPath: "/runner/bin"
+          name: "tofu-bin"
+    - args:
+        - "serve"
+        - "--certificate"
+        - "/var/run/aws-identity/tls.crt"
+        - "--private-key"
+        - "/var/run/aws-identity/tls.key"
+        - "--trust-anchor-arn"
+        - "$(TRUST_ANCHOR_ARN)"
+        - "--profile-arn"
+        - "$(PROFILE_ARN)"
+        - "--role-arn"
+        - "$(ROLE_ARN)"
+        - "--port"
+        - "9911"
+      command:
+        - "/usr/local/bin/aws_signing_helper"
+      env:
+        - name: "TRUST_ANCHOR_ARN"
+          valueFrom:
+            secretKeyRef:
+              key: "trust-anchor-arn"
+              name: name + "-aws-identity"
+        - name: "PROFILE_ARN"
+          valueFrom:
+            secretKeyRef:
+              key: "profile-arn"
+              name: name + "-aws-identity"
+        - name: "ROLE_ARN"
+          valueFrom:
+            secretKeyRef:
+              key: "role-arn"
+              name: name + "-aws-identity"
+      image: "public.ecr.aws/rolesanywhere/credential-helper:latest@sha256:0dcc7f1bc7630d3bea5c80b9073ac1e6df8da32d5c1ee5b57b2bae5314647ebf"
+      name: "aws-identity"
+      resources:
+        limits:
+          memory: "128Mi"
+        requests:
+          cpu: "10m"
+          memory: "32Mi"
+      restartPolicy: "Always"
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - "ALL"
+      volumeMounts:
+        - mountPath: "/var/run/aws-identity"
+          name: "aws-certificate"
+          readOnly: true
+  metadata:
+    labels:
+      "walnuts.dev/terraform-stack": stack.name
+  podSecurityContext:
+    fsGroup: 65532
+    seccompProfile:
+      type: "RuntimeDefault"
+    runAsGroup: 65532
+    runAsNonRoot: true
+    runAsUser: 65532
+  securityContext:
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop:
+        - "ALL"
+  serviceAccountName: name
+  volumeMounts: lists.concat(baseMounts, googleMounts(stack))
+  volumes: lists.concat(baseVolumes, googleVolumes(stack, name))
 
 fn providerSecret(stack: config.StackSpec, name: String, namespace: String) -> Map<String, Any>:
   if stack.usesGoogleWif:
@@ -105,37 +250,24 @@ fn providerSecret(stack: config.StackSpec, name: String, namespace: String) -> M
         target:
           name: name + "-provider"
 
-fn resources(stack: config.StackSpec) -> List<Map<String, Any>>:
+fn layerSpec(stack: config.StackSpec, namespace: String) -> Map<String, Any>:
+  let base =
+    branch: "main"
+    path: "terraform/stacks/" + stack.name
+    repository:
+      name: "infra"
+      namespace: namespace
+    overrideRunnerSpec: runnerSpec(stack, namespace)
+  if stack.repositoryAutoApply and stack.layerAutoApply:
+    base
+  else:
+    base with:
+      remediationStrategy:
+        applyWithoutPlanArtifact: false
+        autoApply: false
+
+fn resources(stack: config.StackSpec, namespace: String) -> List<Map<String, Any>>:
   let name = "terraform-" + stack.name
-  let namespace = "terraform-runner-" + stack.name
-  let awsEnv =
-    - name: "AWS_EC2_METADATA_SERVICE_ENDPOINT"
-      value: "http://127.0.0.1:9911"
-  let terraformEnv =
-    - name: "TF_IN_AUTOMATION"
-      value: "true"
-    - name: "TF_INPUT"
-      value: "false"
-  let baseMounts =
-    - mountPath: "/github-token"
-      name: "github-token"
-      readOnly: true
-    - mountPath: "/runner/bin"
-      name: "tofu-bin"
-  let baseVolumes =
-    - name: "github-token"
-      emptyDir: {}
-    - name: "github-script"
-      configMap:
-        name: "burrito-github-app-token"
-    - name: "github-app"
-      secret:
-        secretName: "burrito-github-app"
-    - emptyDir: {}
-      name: "tofu-bin"
-    - name: "aws-certificate"
-      secret:
-        secretName: name + "-certificate"
   - resource "cert-manager.io/v1/Certificate":
     metadata:
       name: name
@@ -208,155 +340,6 @@ fn resources(stack: config.StackSpec) -> List<Map<String, Any>>:
     metadata:
       name: name
       namespace: namespace
-  - resource "config.terraform.padok.cloud/v1alpha1/TerraformRepository":
-    metadata:
-      annotations:
-        "argocd.argoproj.io/sync-options": "SkipDryRunOnMissingResource=true"
-      name: "infra"
-      namespace: namespace
-    spec:
-      opentofu:
-        enabled: true
-        version: config.opentofuVersion
-      overrideRunnerSpec:
-        command:
-          - "/bin/sh"
-          - "-c"
-        args:
-          - "export TENV_GITHUB_TOKEN=\"$(cat /github-token/token)\"; exec burrito runner start"
-        env: lists.concat(lists.concat(awsEnv, providerEnv(stack, name)), terraformEnv)
-        envFrom:
-          - prefix: "TF_VAR_"
-            secretRef:
-              name: name
-        extraApplyArgs:
-          - "-lock-timeout=5m"
-        extraPlanArgs:
-          - "-lock-timeout=5m"
-        initContainers:
-          - name: "github-app-token"
-            image: "ghcr.io/walnuts1018/infra/actions-runner:v1.0.13@sha256:3d3e23eca72905ec44f353ce847653a13272f26d13865a87ae13ce941cd85e3a"
-            command:
-              - "/bin/sh"
-              - "/github-script/token.sh"
-            resources:
-              limits:
-                memory: "128Mi"
-              requests:
-                cpu: "10m"
-                memory: "32Mi"
-            securityContext:
-              allowPrivilegeEscalation: false
-              capabilities:
-                drop:
-                  - "ALL"
-            volumeMounts:
-              - mountPath: "/github-script"
-                name: "github-script"
-                readOnly: true
-              - mountPath: "/github-app"
-                name: "github-app"
-                readOnly: true
-              - mountPath: "/github-token"
-                name: "github-token"
-          - args:
-              - "version=\"$(tofu version | head -n 1 | cut -d \" \" -f 2 | cut -c 2-)\"; mkdir -p \"/runner/bin/OpenTofu/$version\" && cp /usr/local/bin/tofu \"/runner/bin/OpenTofu/$version/tofu\""
-            command:
-              - "/bin/sh"
-              - "-c"
-            image: config.opentofuImage
-            name: "install-tofu"
-            resources:
-              limits:
-                memory: "128Mi"
-              requests:
-                cpu: "10m"
-                memory: "32Mi"
-            securityContext:
-              allowPrivilegeEscalation: false
-              capabilities:
-                drop:
-                  - "ALL"
-            volumeMounts:
-              - mountPath: "/runner/bin"
-                name: "tofu-bin"
-          - args:
-              - "serve"
-              - "--certificate"
-              - "/var/run/aws-identity/tls.crt"
-              - "--private-key"
-              - "/var/run/aws-identity/tls.key"
-              - "--trust-anchor-arn"
-              - "$(TRUST_ANCHOR_ARN)"
-              - "--profile-arn"
-              - "$(PROFILE_ARN)"
-              - "--role-arn"
-              - "$(ROLE_ARN)"
-              - "--port"
-              - "9911"
-            command:
-              - "/usr/local/bin/aws_signing_helper"
-            env:
-              - name: "TRUST_ANCHOR_ARN"
-                valueFrom:
-                  secretKeyRef:
-                    key: "trust-anchor-arn"
-                    name: name + "-aws-identity"
-              - name: "PROFILE_ARN"
-                valueFrom:
-                  secretKeyRef:
-                    key: "profile-arn"
-                    name: name + "-aws-identity"
-              - name: "ROLE_ARN"
-                valueFrom:
-                  secretKeyRef:
-                    key: "role-arn"
-                    name: name + "-aws-identity"
-            image: "public.ecr.aws/rolesanywhere/credential-helper:latest@sha256:0dcc7f1bc7630d3bea5c80b9073ac1e6df8da32d5c1ee5b57b2bae5314647ebf"
-            name: "aws-identity"
-            resources:
-              limits:
-                memory: "128Mi"
-              requests:
-                cpu: "10m"
-                memory: "32Mi"
-            restartPolicy: "Always"
-            securityContext:
-              allowPrivilegeEscalation: false
-              capabilities:
-                drop:
-                  - "ALL"
-            volumeMounts:
-              - mountPath: "/var/run/aws-identity"
-                name: "aws-certificate"
-                readOnly: true
-        metadata:
-          labels:
-            "walnuts.dev/terraform-stack": stack.name
-        podSecurityContext:
-          fsGroup: 65532
-          seccompProfile:
-            type: "RuntimeDefault"
-          runAsGroup: 65532
-          runAsNonRoot: true
-          runAsUser: 65532
-        securityContext:
-          allowPrivilegeEscalation: false
-          capabilities:
-            drop:
-              - "ALL"
-        serviceAccountName: name
-        volumeMounts: lists.concat(baseMounts, googleMounts(stack, name))
-        volumes: lists.concat(baseVolumes, googleVolumes(stack, name))
-      remediationStrategy:
-        applyWithoutPlanArtifact: false
-        autoApply: stack.repositoryAutoApply
-        onError:
-          maxRetries: 3
-      repository:
-        url: "https://github.com/walnuts1018/infra.git"
-      terraform:
-        enabled: false
   - resource "config.terraform.padok.cloud/v1alpha1/TerraformLayer":
     metadata:
       annotations:
@@ -368,21 +351,43 @@ fn resources(stack: config.StackSpec) -> List<Map<String, Any>>:
       name: stack.name
       namespace: namespace
     spec: layerSpec(stack, namespace)
-  - resource "v1/LimitRange":
-    metadata:
-      name: "terraform-runner"
-      namespace: namespace
-    spec:
-      limits:
-        - default:
-            memory: "2Gi"
-          defaultRequest:
-            cpu: "100m"
-            memory: "192Mi"
-          type: "Container"
 
-let runnerResources =
+let runnerNamespace = config.runnerNamespace
+let stackResources =
   for stack in config.stacks:
-    resources(stack)
+    resources(stack, runnerNamespace)
 
-emit each lists.flatten(runnerResources)
+emit resource "config.terraform.padok.cloud/v1alpha1/TerraformRepository":
+  metadata:
+    annotations:
+      "argocd.argoproj.io/sync-options": "SkipDryRunOnMissingResource=true"
+    name: "infra"
+    namespace: runnerNamespace
+  spec:
+    opentofu:
+      enabled: true
+      version: config.opentofuVersion
+    remediationStrategy:
+      applyWithoutPlanArtifact: false
+      autoApply: false
+      onError:
+        maxRetries: 3
+    repository:
+      url: "https://github.com/walnuts1018/infra.git"
+    terraform:
+      enabled: false
+
+emit resource "v1/LimitRange":
+  metadata:
+    name: "terraform-runner"
+    namespace: runnerNamespace
+  spec:
+    limits:
+      - default:
+          memory: "2Gi"
+        defaultRequest:
+          cpu: "100m"
+          memory: "192Mi"
+        type: "Container"
+
+emit each lists.flatten(stackResources)

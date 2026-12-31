@@ -5,10 +5,7 @@ import "./stacks.mcl" as config
 
 let namespace = manifest.loadOne("./app.json").namespace
 let saName = "burrito-failed-pod-cleaner"
-
-let runnerNamespaces =
-  for stack in config.stacks:
-    "terraform-runner-" + stack.name
+let runnerNamespaces = config.runnerNamespaces
 
 fn cleanerRole(ns: String) -> Map<String, Any>:
   resource "rbac.authorization.k8s.io/v1/Role":
@@ -55,7 +52,7 @@ emit resource "v1/ServiceAccount":
 emit each lists.concat(roles, roleBindings)
 
 # burritoのTerraformRunでFailedになったrunner Podが自動回収されずetcdとkube-apiserverのwatch対象を増やすため、
-# 各terraform-runner-* namespaceのFailed Podを毎時削除する。
+# terraform-runner namespaceのFailed Podを毎時削除する。
 emit resource "batch/v1/CronJob":
   metadata:
     name: saName

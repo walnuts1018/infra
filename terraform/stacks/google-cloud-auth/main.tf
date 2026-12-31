@@ -27,7 +27,7 @@ variable "billing_account_id" {
 locals {
   runner_project_id = "walnuts-dev-498009"
   subjects = {
-    google-cloud = "system:serviceaccount:terraform-runner-google-cloud:terraform-google-cloud"
+    google-cloud = "system:serviceaccount:terraform-runner:terraform-google-cloud"
   }
 }
 

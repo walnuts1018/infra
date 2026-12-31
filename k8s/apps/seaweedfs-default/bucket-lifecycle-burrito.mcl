@@ -1,0 +1,16 @@
+emit resource "seaweed.seaweedfs.com/v1/BucketLifecyclePolicy":
+  metadata:
+    name: "burrito-repositories-expiration"
+    namespace: "seaweedfs"
+  spec:
+    bucketRef:
+      name: "burrito"
+    reclaimPolicy: "Delete"
+    rules:
+      - id: "expire-repositories-after-seven-days"
+        prefix: "repositories/"
+        status: "Enabled"
+        expiration:
+          days: 7
+        noncurrentVersionExpiration:
+          noncurrentDays: 7
