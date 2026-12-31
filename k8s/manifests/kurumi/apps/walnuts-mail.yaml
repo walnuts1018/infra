@@ -1189,7 +1189,7 @@ spec:
         password:
           type: "Any"
         permissions: "+@all ~* &*"
-  replicasPerShard: 0
+  replicasPerShard: 2
   probes:
     liveness:
       periodSeconds: 15
@@ -1213,3 +1213,11 @@ spec:
             - matchExpressions:
                 - key: "storage.walnuts.dev/slow"
                   operator: "DoesNotExist"
+      podAntiAffinity:
+        preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            podAffinityTerm:
+              labelSelector:
+                matchLabels:
+                  valkey.io/cluster: "walnuts-mail-valkey"
+              topologyKey: "kubernetes.io/hostname"

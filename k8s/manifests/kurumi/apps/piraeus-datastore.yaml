@@ -2869,6 +2869,12 @@ spec:
         kind: "Deployment"
         name: "linstor-csi-controller"
       patch: "[\n  {\"op\": \"test\", \"path\": \"/spec/template/spec/containers/3/name\", \"value\": \"csi-provisioner\"},\n  {\"op\": \"add\", \"path\": \"/spec/template/spec/containers/3/args/-\", \"value\": \"--strict-topology=true\"}\n]\n"
+    - target:
+        group: "apps"
+        version: "v1"
+        kind: "Deployment"
+        name: "linstor-affinity-controller"
+      patch: "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: linstor-affinity-controller\nspec:\n  template:\n    spec:\n      containers:\n        - name: linstor-affinity-controller\n          args:\n            - --v=$(VERBOSE)\n            - --leader-election=$(LEADER_ELECTION)\n            - --leader-election-lease-duration=60s\n            - --leader-election-renew-deadline=40s\n            - --leader-election-retry-period=15s\n            - --property-namespace=$(PROPERTY_NAMESPACE)\n            - --bind-address=$(BIND_ADDRESS)\n            - --metrics-address=$(METRICS_ADDRESS)\n"
 ---
 apiVersion: "storage.k8s.io/v1"
 kind: "StorageClass"
