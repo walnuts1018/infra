@@ -1,0 +1,69 @@
+import "../app.mcl" as app
+import "../../../components/grafana-alerts.mcl" as alerts
+
+emit alerts.alertRuleGroup(
+  app.namespace,
+  "alerts-scylladb-backup-health-scylla",
+  "backup-health-scylla",
+  "alerts-scylladb",
+  "1m",
+  [{uid: "biscuit-scylla", title: "Scylla Manager backup failed or missing", condition: "B", data: [{refId: "A", relativeTimeRange: {from: 300, to: 0}, datasourceUid: "P4169E866C3094E38", model: {datasource: {type: "prometheus", uid: "P4169E866C3094E38"}, editorMode: "code", expr: "(time() - max(scylla_manager_scheduler_last_success{type=\"backup\"}) > bool 129600) + (max(increase(scylla_manager_scheduler_run_total{type=\"backup\",status=\"ERROR\"}[2h])) > bool 0 or vector(0))", instant: true, intervalMs: 1000, maxDataPoints: 43200, range: false, refId: "A"}}, alerts.thresholdExpr(
+    "B",
+    "A",
+    "gt",
+    [0],
+  )], noDataState: "Alerting", execErrState: "Alerting", for: "5m", annotations: {summary: "Inspect Manager backup progress, schema, snapshot tag and all node uploads."}, labels: {cluster: "kurumi", severity: "critical", storage: "kurumi-biscuit"}}],
+)
+
+emit alerts.alertRuleGroup(
+  app.namespace,
+  "alerts-scylladb-databases",
+  "databases",
+  "alerts-scylladb",
+  "1m",
+  [alerts.promRule(
+    "kurumi-029",
+    "Scylla CQL health失敗",
+    "max by(dc,host) (scylla_manager_healthcheck_cql_status)",
+    "5m",
+    "Alerting",
+    "Alerting",
+    {description: "DB読み書きの可用性とquorumに影響します。対象node、CQL接続、diskとScyllaログを確認してください。", runbook_url: "https://grafana.walnuts.dev/alerting/list", summary: "Scylla ManagerのCQL healthcheckが失敗しています。"},
+    {category: "databases", cluster: "kurumi", service: "scylla", severity: "critical"},
+    "eq",
+    [0],
+  ), alerts.promRule(
+    "kurumi-030",
+    "Scylla database_reads_failed_total",
+    "sum by(namespace) (increase_prometheus(scylla_database_reads_failed_total[10m]))",
+    "10m",
+    "OK",
+    "Alerting",
+    {description: "Scylla nodeログ、disk IO、quorumとcompaction backlogを確認してください。", runbook_url: "https://grafana.walnuts.dev/alerting/list", summary: "ScyllaDBのread/write/compaction failureが継続しています。"},
+    {category: "databases", cluster: "kurumi", service: "scylla", severity: "warning"},
+    "gt",
+    [0],
+  ), alerts.promRule(
+    "kurumi-031",
+    "Scylla database_writes_failed_total",
+    "sum by(namespace) (increase_prometheus(scylla_database_writes_failed_total[10m]))",
+    "10m",
+    "OK",
+    "Alerting",
+    {description: "Scylla nodeログ、disk IO、quorumとcompaction backlogを確認してください。", runbook_url: "https://grafana.walnuts.dev/alerting/list", summary: "ScyllaDBのread/write/compaction failureが継続しています。"},
+    {category: "databases", cluster: "kurumi", service: "scylla", severity: "warning"},
+    "gt",
+    [0],
+  ), alerts.promRule(
+    "kurumi-032",
+    "Scylla compaction_manager_failed_compactions_total",
+    "sum by(namespace) (increase_prometheus(scylla_compaction_manager_failed_compactions_total[10m]))",
+    "10m",
+    "OK",
+    "Alerting",
+    {description: "Scylla nodeログ、disk IO、quorumとcompaction backlogを確認してください。", runbook_url: "https://grafana.walnuts.dev/alerting/list", summary: "ScyllaDBのread/write/compaction failureが継続しています。"},
+    {category: "databases", cluster: "kurumi", service: "scylla", severity: "warning"},
+    "gt",
+    [0],
+  )],
+)

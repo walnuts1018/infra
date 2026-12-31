@@ -1,0 +1,47 @@
+import "../app.mcl" as app
+import "../../../components/grafana-alerts.mcl" as alerts
+
+emit alerts.alertRuleGroup(
+  app.namespace,
+  "alerts-health-connect-kubernetes",
+  "kubernetes",
+  "alerts-health-connect",
+  "1m",
+  [{uid: "kurumi-health-connect-missed", title: "health-connect-collect CronJob missed schedule", condition: "C", data: [alerts.vmQuery(
+    "A",
+    "label_replace((time() - (max by(exported_namespace,cronjob)(kube_cronjob_status_last_schedule_time{cronjob=\"health-connect-collect\"}) or on(exported_namespace,cronjob) max by(exported_namespace,cronjob)(kube_cronjob_created{cronjob=\"health-connect-collect\"}))),\"namespace\",\"$1\",\"exported_namespace\",\"(.+)\")",
+    600,
+    true,
+    false,
+  ), alerts.vmQuery(
+    "B",
+    "label_replace((max by(exported_namespace,cronjob)(kube_cronjob_status_active{cronjob=\"health-connect-collect\"})),\"namespace\",\"$1\",\"exported_namespace\",\"(.+)\")",
+    600,
+    true,
+    false,
+  ), alerts.vmQuery(
+    "D",
+    "label_replace((max by(exported_namespace,cronjob)(kube_cronjob_spec_suspend{cronjob=\"health-connect-collect\"})),\"namespace\",\"$1\",\"exported_namespace\",\"(.+)\")",
+    600,
+    true,
+    false,
+  ), alerts.thresholdExpr(
+    "T1",
+    "A",
+    "gt",
+    [3600],
+  ), alerts.thresholdExpr(
+    "T2",
+    "B",
+    "eq",
+    [0],
+  ), alerts.thresholdExpr(
+    "T3",
+    "D",
+    "eq",
+    [0],
+  ), alerts.mathExpr(
+    "C",
+    "$T1 && $T2 && $T3",
+  )], noDataState: "OK", execErrState: "Alerting", for: "10m", annotations: {description: "*/15 * * * * scheduleに対して、最終scheduleから60分以上経過し、active Jobがない状態を検出します。対象CronJobのeventsとPodログを確認してください。", runbook_url: "https://grafana.walnuts.dev/alerting/list", summary: "health-connect-collect CronJobの実行予定を逃しています。"}, labels: {category: "kubernetes", cluster: "kurumi", service: "cronjob", severity: "warning"}}],
+)

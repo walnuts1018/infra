@@ -1,39 +1,5 @@
-import "std:helm" as helm
 import "std:manifest" as manifest
-import "../../cluster.mcl" as fleet
-import "../../components/storage.mcl" as retention
 
 param cluster: String
 
 export let namespace = manifest.loadOne("./app.json").namespace
-
-let chart =
-  repository: "https://grafana-community.github.io/helm-charts"
-  chart: "grafana"
-  version: "15.5.0"
-
-let baseValues: Map<String, Any> = manifest.loadOne("./values.yaml")
-
-let alertFiles =
-  "argocd.yaml": manifest.loadOne("./alerts/argocd.yaml")
-  "databases.yaml": manifest.loadOne("./alerts/databases.yaml")
-  "health-connect.yaml": manifest.loadOne("./alerts/health-connect.yaml")
-  "kubernetes.yaml": manifest.loadOne("./alerts/kubernetes.yaml")
-  "mcl-playground.yaml": manifest.loadOne("./alerts/mcl-playground.yaml")
-  "monitoring.yaml": manifest.loadOne("./alerts/monitoring.yaml")
-  "network.yaml": manifest.loadOne("./alerts/network.yaml")
-  "node.yaml": manifest.loadOne("./alerts/node.yaml")
-  "opentelemetry.yaml": manifest.loadOne("./alerts/opentelemetry.yaml")
-  "scylladb.yaml": manifest.loadOne("./alerts/scylladb.yaml")
-  "seaweedfs.yaml": manifest.loadOne("./alerts/seaweedfs.yaml")
-  "security.yaml": manifest.loadOne("./alerts/security.yaml")
-  "storage.yaml": manifest.loadOne("./alerts/storage.yaml")
-  "victoriametrics.yaml": manifest.loadOne("./alerts/victoriametrics.yaml")
-
-let options = fleet.helmOptions(fleet.clusters[cluster]) with:
-  releaseName: "grafana"
-  namespace: namespace
-  values: baseValues with:
-    alerting: alertFiles
-
-emit each retention.protect(helm.render(chart, options))

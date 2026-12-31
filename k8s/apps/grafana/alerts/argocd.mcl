@@ -1,0 +1,44 @@
+import "../app.mcl" as app
+import "../../../components/grafana-alerts.mcl" as alerts
+
+emit alerts.alertRuleGroup(
+  app.namespace,
+  "alerts-argocd-applications",
+  "applications",
+  "alerts-argocd",
+  "1m",
+  [alerts.promRule(
+    "argocd-autosync-disabled",
+    "Argo CD Auto Sync無効化長期継続",
+    "max by (namespace, name, project, dest_server, dest_namespace) (argocd_app_info{autosync_enabled=\"false\"})",
+    "1h",
+    "OK",
+    "Alerting",
+    {description: "対象Applicationのsync policyを確認し、意図した無効化でなければAuto Syncを有効化してください。", runbook_url: "https://grafana.walnuts.dev/alerting/list", summary: "Argo CD ApplicationのAuto Syncが1時間以上無効化されています。"},
+    {category: "applications", cluster: "kurumi", service: "argocd", severity: "warning"},
+    "gt",
+    [0],
+  ), alerts.promRule(
+    "kurumi-040",
+    "Argo CD Healthy長期不成立",
+    "max by(name,dest_namespace) (argocd_app_info{health_status!~\"Healthy|Suspended\"})",
+    "30m",
+    "OK",
+    "Alerting",
+    {description: "対象Applicationのresource healthと既存Argo Notificationsを確認してください。", runbook_url: "https://grafana.walnuts.dev/alerting/list", summary: "Argo CD Applicationが30分以上Healthyではありません。"},
+    {category: "applications", cluster: "kurumi", service: "argocd", severity: "warning"},
+    "gt",
+    [0],
+  ), alerts.promRule(
+    "kurumi-041",
+    "Argo CD OutOfSync長期継続",
+    "max by(name,dest_namespace) (argocd_app_info{sync_status=\"OutOfSync\"})",
+    "1h",
+    "OK",
+    "Alerting",
+    {description: "対象Applicationのdiff、sync errorとreconciliation状態を確認してください。", runbook_url: "https://grafana.walnuts.dev/alerting/list", summary: "Argo CD Applicationが1時間以上OutOfSyncです。"},
+    {category: "applications", cluster: "kurumi", service: "argocd", severity: "warning"},
+    "gt",
+    [0],
+  )],
+)

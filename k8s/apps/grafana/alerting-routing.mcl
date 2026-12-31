@@ -1,0 +1,105 @@
+import "./app.mcl" as app
+
+let adminSelector =
+  matchLabels:
+    "grafana-org": "admin"
+
+emit resource "grafana.integreatly.org/v1beta1/GrafanaContactPoint":
+  metadata:
+    name: "grafana-contactpoint-critical"
+    namespace: app.namespace
+  spec:
+    instanceSelector: adminSelector
+    name: "Critical"
+    editable: false
+    receivers:
+      - uid: "cft9bh9wjbnr4a"
+        type: "email"
+        disableResolveMessage: true
+        settings:
+          addresses: "r.juglans.1018@gmail.com"
+          singleEmail: true
+      - uid: "cg0zf1a0r2kn4f"
+        type: "slack"
+        disableResolveMessage: true
+        settings:
+          icon_emoji: "grafana"
+          mentionChannel: "channel"
+          recipient: "C08CHGSDXFC"
+          username: "Grafana"
+        valuesFrom:
+          - targetPath: "token"
+            valueFrom:
+              secretKeyRef:
+                name: "grafana-operator-auth"
+                key: "slack-token"
+
+emit resource "grafana.integreatly.org/v1beta1/GrafanaContactPoint":
+  metadata:
+    name: "grafana-contactpoint-warning"
+    namespace: app.namespace
+  spec:
+    instanceSelector: adminSelector
+    name: "Warning"
+    editable: false
+    receivers:
+      - uid: "ag0zo36pfpfy8d"
+        type: "slack"
+        disableResolveMessage: true
+        settings:
+          color: "{{ if eq .Status \"firing\" }}#fac800{{ else }}#36a64f{{ end }}"
+          icon_emoji: "grafana"
+          recipient: "C08CHGSDXFC"
+          username: "Grafana"
+        valuesFrom:
+          - targetPath: "token"
+            valueFrom:
+              secretKeyRef:
+                name: "grafana-operator-auth"
+                key: "slack-token"
+
+emit resource "grafana.integreatly.org/v1beta1/GrafanaNotificationPolicy":
+  metadata:
+    name: "grafana-notification-policy"
+    namespace: app.namespace
+  spec:
+    instanceSelector: adminSelector
+    editable: false
+    route:
+      receiver: "Critical"
+      group_by:
+        - "cluster"
+        - "category"
+        - "service"
+        - "namespace"
+        - "alertname"
+      group_wait: "30s"
+      group_interval: "5m"
+      repeat_interval: "12h"
+      routes:
+        - receiver: "Critical"
+          object_matchers:
+            -
+              - "cluster"
+              - "="
+              - "kurumi"
+            -
+              - "severity"
+              - "="
+              - "critical"
+          group_wait: "10s"
+          group_interval: "2m"
+          repeat_interval: "1h"
+        - receiver: "Warning"
+          object_matchers:
+            -
+              - "cluster"
+              - "="
+              - "kurumi"
+            -
+              - "severity"
+              - "="
+              - "warning"
+          group_wait: "1m"
+          group_interval: "10m"
+          repeat_interval: "1d"

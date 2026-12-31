@@ -1,0 +1,16 @@
+import "../app.mcl" as app
+import "../../../components/grafana-alerts.mcl" as alerts
+
+emit alerts.alertRuleGroup(
+  app.namespace,
+  "alerts-mcl-playground-mcl-playground-availability",
+  "mcl-playground-availability",
+  "alerts-mcl-playground",
+  "1m",
+  [{uid: "mcl-playground-availability", title: "MCL Playground availability degraded", condition: "B", data: [{refId: "A", relativeTimeRange: {from: 300, to: 0}, datasourceUid: "P4169E866C3094E38", model: {datasource: {type: "prometheus", uid: "P4169E866C3094E38"}, editorMode: "code", expr: "sum(probe_success{target=~\"mcl-playground-(api|website)\"}) < bool 2", instant: true, intervalMs: 1000, maxDataPoints: 43200, range: false, refId: "A"}}, alerts.thresholdExpr(
+    "B",
+    "A",
+    "gt",
+    [0],
+  )], noDataState: "Alerting", execErrState: "Alerting", for: "5m", annotations: {summary: "MCL Playground API or website probe is failing."}, labels: {cluster: "kurumi", severity: "warning"}}],
+)

@@ -1,0 +1,18 @@
+import "std:helm" as helm
+import "std:manifest" as manifest
+import "../../cluster.mcl" as fleet
+import "../../components/storage.mcl" as retention
+
+param cluster: String
+
+export let namespace = manifest.loadOne("./app.json").namespace
+
+let chart = "oci://ghcr.io/grafana/helm-charts/grafana-operator"
+
+let options = fleet.helmOptions(fleet.clusters[cluster]) with:
+  version: "5.26.0"
+  releaseName: "grafana-operator"
+  namespace: namespace
+  values: manifest.loadOne("./values.yaml")
+
+emit each retention.protect(helm.render(chart, options))

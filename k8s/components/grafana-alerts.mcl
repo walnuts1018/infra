@@ -1,0 +1,110 @@
+let adminInstanceSelector =
+  matchLabels:
+    "grafana-org": "admin"
+
+export let victoriaMetricsUid = "P4169E866C3094E38"
+
+export fn alertFolder(namespace: String, name: String, title: String, uid: String, parentRef: String) -> Map<String, Any>:
+  let baseSpec =
+    instanceSelector: adminInstanceSelector
+    title: title
+    uid: uid
+  let spec =
+    if parentRef != "":
+      baseSpec with:
+        parentFolderRef: parentRef
+    else:
+      baseSpec
+  resource "grafana.integreatly.org/v1beta1/GrafanaFolder":
+    metadata:
+      name: name
+      namespace: namespace
+    spec: spec
+
+export fn alertRuleGroup(namespace: String, name: String, groupName: String, folderRef: String, interval: String, rules: List<Map<String, Any>>) -> Map<String, Any>:
+  resource "grafana.integreatly.org/v1beta1/GrafanaAlertRuleGroup":
+    metadata:
+      name: name
+      namespace: namespace
+    spec:
+      instanceSelector: adminInstanceSelector
+      name: groupName
+      folderRef: folderRef
+      interval: interval
+      editable: false
+      rules: rules
+
+export fn vmQuery(refId: String, expr: String, fromSeconds: Int, instant: Bool, range: Bool) -> Map<String, Any>:
+  refId: refId
+  relativeTimeRange:
+    from: fromSeconds
+    to: 0
+  datasourceUid: victoriaMetricsUid
+  model:
+    editorMode: "code"
+    expr: expr
+    instant: instant
+    intervalMs: 1000
+    maxDataPoints: 43200
+    range: range
+    refId: refId
+
+export fn thresholdExpr(refId: String, expression: String, op: String, params: List<Any>) -> Map<String, Any>:
+  refId: refId
+  relativeTimeRange:
+    from: 0
+    to: 0
+  datasourceUid: "__expr__"
+  queryType: "expression"
+  model:
+    conditions:
+      - evaluator:
+          params: params
+          type: op
+        operator:
+          type: "and"
+        query:
+          params:
+            - refId
+        reducer:
+          params: []
+          type: "last"
+        type: "query"
+    datasource:
+      type: "__expr__"
+      uid: "__expr__"
+    expression: expression
+    intervalMs: 1000
+    maxDataPoints: 43200
+    refId: refId
+    type: "threshold"
+
+export fn mathExpr(refId: String, expression: String) -> Map<String, Any>:
+  refId: refId
+  relativeTimeRange:
+    from: 0
+    to: 0
+  datasourceUid: "__expr__"
+  queryType: "expression"
+  model:
+    datasource:
+      type: "__expr__"
+      uid: "__expr__"
+    expression: expression
+    intervalMs: 1000
+    maxDataPoints: 43200
+    refId: refId
+    type: "math"
+
+export fn promRule(uid: String, title: String, expr: String, forDuration: String, noDataState: String, execErrState: String, annotations: Map<String, String>, labels: Map<String, String>, op: String, params: List<Any>, fromSeconds: Int = 600) -> Map<String, Any>:
+  uid: uid
+  title: title
+  condition: "C"
+  data:
+    - vmQuery("A", expr, fromSeconds, true, false)
+    - thresholdExpr("C", "A", op, params)
+  noDataState: noDataState
+  execErrState: execErrState
+  for: forDuration
+  annotations: annotations
+  labels: labels

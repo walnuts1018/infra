@@ -1,0 +1,256 @@
+import "../app.mcl" as app
+import "../../../components/grafana-alerts.mcl" as alerts
+
+emit alerts.alertRuleGroup(
+  app.namespace,
+  "alerts-network-ingress-http",
+  "ingress-http",
+  "alerts-network",
+  "1m",
+  [{uid: "kurumi-001", title: "Envoy HTTP 5xx継続", condition: "C", data: [alerts.vmQuery(
+    "A",
+    "sum by(envoy_cluster_name) (increase_prometheus(envoy_cluster_upstream_rq_xx_total{namespace=\"envoy-gateway-system\",envoy_cluster_name=~\"httproute/.*\",envoy_response_code_class=\"5\"}[10m])) / sum by(envoy_cluster_name) (increase_prometheus(envoy_cluster_upstream_rq_xx_total{namespace=\"envoy-gateway-system\",envoy_cluster_name=~\"httproute/.*\"}[10m]))",
+    600,
+    true,
+    false,
+  ), alerts.vmQuery(
+    "B",
+    "sum by(envoy_cluster_name) (increase_prometheus(envoy_cluster_upstream_rq_xx_total{namespace=\"envoy-gateway-system\",envoy_cluster_name=~\"httproute/.*\",envoy_response_code_class=\"5\"}[10m]))",
+    600,
+    true,
+    false,
+  ), alerts.thresholdExpr(
+    "T1",
+    "A",
+    "gt",
+    [0.05],
+  ), alerts.mathExpr(
+    "T2",
+    "$B >= 5",
+  ), alerts.mathExpr(
+    "C",
+    "($T1 && $T2)",
+  )], noDataState: "OK", execErrState: "Alerting", for: "10m", annotations: {description: "対象envoy_cluster_nameのbackend readiness、Envoyログ、依存DBを確認してください。", runbook_url: "https://grafana.walnuts.dev/alerting/list", summary: "HTTPRouteの5xxが5%を超え、10分間に5件以上発生しています。"}, labels: {category: "ingress-http", cluster: "kurumi", service: "envoy-gateway", severity: "warning"}}, {uid: "kurumi-002", title: "Envoy HTTP 5xx重大", condition: "C", data: [alerts.vmQuery(
+    "A",
+    "sum by(envoy_cluster_name) (increase_prometheus(envoy_cluster_upstream_rq_xx_total{namespace=\"envoy-gateway-system\",envoy_cluster_name=~\"httproute/.*\",envoy_response_code_class=\"5\"}[10m])) / sum by(envoy_cluster_name) (increase_prometheus(envoy_cluster_upstream_rq_xx_total{namespace=\"envoy-gateway-system\",envoy_cluster_name=~\"httproute/.*\"}[10m]))",
+    600,
+    true,
+    false,
+  ), alerts.vmQuery(
+    "B",
+    "sum by(envoy_cluster_name) (increase_prometheus(envoy_cluster_upstream_rq_xx_total{namespace=\"envoy-gateway-system\",envoy_cluster_name=~\"httproute/.*\",envoy_response_code_class=\"5\"}[10m]))",
+    600,
+    true,
+    false,
+  ), alerts.thresholdExpr(
+    "T1",
+    "A",
+    "gt",
+    [0.2],
+  ), alerts.mathExpr(
+    "T2",
+    "$B >= 5",
+  ), alerts.mathExpr(
+    "C",
+    "($T1 && $T2)",
+  )], noDataState: "OK", execErrState: "Alerting", for: "5m", annotations: {description: "利用者のリクエストが継続して失敗しています。対象route/backendと依存サービスを確認してください。", runbook_url: "https://grafana.walnuts.dev/alerting/list", summary: "HTTPRouteの5xxが20%を超えて継続しています。"}, labels: {category: "ingress-http", cluster: "kurumi", service: "envoy-gateway", severity: "critical"}}, {uid: "kurumi-003", title: "Envoy healthy upstream喪失", condition: "C", data: [alerts.vmQuery(
+    "A",
+    "sum by(envoy_cluster_name) (increase_prometheus(envoy_cluster_upstream_cx_none_healthy_total{namespace=\"envoy-gateway-system\",envoy_cluster_name=~\"httproute/.*\"}[10m]))",
+    600,
+    true,
+    false,
+  ), alerts.mathExpr(
+    "C",
+    "$A >= 5",
+  )], noDataState: "OK", execErrState: "Alerting", for: "5m", annotations: {description: "対象route/backendのready endpoint、接続、飽和状態とログを確認してください。", runbook_url: "https://grafana.walnuts.dev/alerting/list", summary: "Envoyからbackendへの処理失敗が継続しています。"}, labels: {category: "ingress-http", cluster: "kurumi", service: "envoy-gateway", severity: "warning"}}, {uid: "kurumi-004", title: "Envoy upstream接続失敗", condition: "C", data: [alerts.vmQuery(
+    "A",
+    "sum by(envoy_cluster_name) (increase_prometheus(envoy_cluster_upstream_cx_connect_fail_total{namespace=\"envoy-gateway-system\",envoy_cluster_name=~\"httproute/.*\"}[10m]))",
+    600,
+    true,
+    false,
+  ), alerts.mathExpr(
+    "C",
+    "$A >= 5",
+  )], noDataState: "OK", execErrState: "Alerting", for: "5m", annotations: {description: "対象route/backendのready endpoint、接続、飽和状態とログを確認してください。", runbook_url: "https://grafana.walnuts.dev/alerting/list", summary: "Envoyからbackendへの処理失敗が継続しています。"}, labels: {category: "ingress-http", cluster: "kurumi", service: "envoy-gateway", severity: "warning"}}, {uid: "kurumi-005", title: "Envoy upstream待機overflow", condition: "C", data: [alerts.vmQuery(
+    "A",
+    "sum by(envoy_cluster_name) (increase_prometheus(envoy_cluster_upstream_rq_pending_overflow_total{namespace=\"envoy-gateway-system\",envoy_cluster_name=~\"httproute/.*\"}[10m]))",
+    600,
+    true,
+    false,
+  ), alerts.mathExpr(
+    "C",
+    "$A >= 5",
+  )], noDataState: "OK", execErrState: "Alerting", for: "5m", annotations: {description: "対象route/backendのready endpoint、接続、飽和状態とログを確認してください。", runbook_url: "https://grafana.walnuts.dev/alerting/list", summary: "Envoyからbackendへの処理失敗が継続しています。"}, labels: {category: "ingress-http", cluster: "kurumi", service: "envoy-gateway", severity: "warning"}}, {uid: "kurumi-006", title: "Envoy upstream timeout", condition: "C", data: [alerts.vmQuery(
+    "A",
+    "sum by(envoy_cluster_name) (increase_prometheus(envoy_cluster_upstream_rq_timeout_total{namespace=\"envoy-gateway-system\",envoy_cluster_name=~\"httproute/.*\"}[10m]))",
+    600,
+    true,
+    false,
+  ), alerts.mathExpr(
+    "C",
+    "$A >= 5",
+  )], noDataState: "OK", execErrState: "Alerting", for: "5m", annotations: {description: "対象route/backendのready endpoint、接続、飽和状態とログを確認してください。", runbook_url: "https://grafana.walnuts.dev/alerting/list", summary: "Envoyからbackendへの処理失敗が継続しています。"}, labels: {category: "ingress-http", cluster: "kurumi", service: "envoy-gateway", severity: "warning"}}, {uid: "kurumi-007", title: "Envoy p95遅延", condition: "C", data: [alerts.vmQuery(
+    "A",
+    "histogram_quantile(0.95, sum by(le,envoy_cluster_name) (rate(envoy_cluster_upstream_rq_time_bucket{namespace=\"envoy-gateway-system\",envoy_cluster_name=~\"httproute/.*\"}[10m])))",
+    600,
+    true,
+    false,
+  ), alerts.vmQuery(
+    "B",
+    "sum by(envoy_cluster_name) (increase_prometheus(envoy_cluster_upstream_rq_time_count{namespace=\"envoy-gateway-system\",envoy_cluster_name=~\"httproute/.*\"}[10m]))",
+    600,
+    true,
+    false,
+  ), alerts.thresholdExpr(
+    "T1",
+    "A",
+    "gt",
+    [5000],
+  ), alerts.mathExpr(
+    "T2",
+    "$B >= 100",
+  ), alerts.mathExpr(
+    "C",
+    "($T1 && $T2)",
+  )], noDataState: "OK", execErrState: "Alerting", for: "15m", annotations: {description: "対象backendの処理時間、DB応答時間とqueueを確認してください。Envoyのhistogram単位はmsです。", runbook_url: "https://grafana.walnuts.dev/alerting/list", summary: "100件以上のHTTPリクエストでp95が5秒を超えています。"}, labels: {category: "ingress-http", cluster: "kurumi", service: "envoy-gateway", severity: "warning"}}],
+)
+
+emit alerts.alertRuleGroup(
+  app.namespace,
+  "alerts-network-monitoring-self",
+  "monitoring-self",
+  "alerts-network",
+  "1m",
+  [{uid: "kurumi-624", title: "NetBird client metrics欠落", condition: "C", data: [alerts.vmQuery(
+    "A",
+    "count by(pod)(count by(pod,__name__)({__name__=~\"netbird_management_connected|netbird_signal_connected|netbird_peers_connected\",pod=~\"netbird-0|netbird-1\"})) or (0 * absent({__name__=~\"netbird_management_connected|netbird_signal_connected|netbird_peers_connected\",pod=\"netbird-0\"})) or (0 * absent({__name__=~\"netbird_management_connected|netbird_signal_connected|netbird_peers_connected\",pod=\"netbird-1\"}))",
+    600,
+    true,
+    false,
+  ), alerts.thresholdExpr(
+    "C",
+    "A",
+    "lt",
+    [3],
+  )], noDataState: "OK", execErrState: "Alerting", for: "10m", isPaused: true, annotations: {description: "VPN接続状態の監視が停止しています。NetBird client/collector sidecar、loopback metrics設定、OTLP収集経路を確認してください。", runbook_url: "https://grafana.walnuts.dev/alerting/list", summary: "常時稼働NetBird clientの接続メトリクスが欠落しています。"}, labels: {category: "monitoring-self", cluster: "kurumi", service: "netbird-client", severity: "critical"}}],
+)
+
+emit alerts.alertRuleGroup(
+  app.namespace,
+  "alerts-network-networking",
+  "networking",
+  "alerts-network",
+  "1m",
+  [alerts.promRule(
+    "kurumi-035",
+    "Cilium controller失敗",
+    "max by(node) (cilium_controllers_failing)",
+    "10m",
+    "OK",
+    "Alerting",
+    {description: "対象nodeのcilium status、controller名、agentログを確認してください。", runbook_url: "https://grafana.walnuts.dev/alerting/list", summary: "Cilium controller failureが継続しています。"},
+    {category: "networking", cluster: "kurumi", service: "cilium", severity: "warning"},
+    "gt",
+    [0],
+  ), alerts.promRule(
+    "kurumi-036",
+    "Cilium BPF map逼迫",
+    "max by(node,map_name) (cilium_bpf_map_pressure)",
+    "15m",
+    "OK",
+    "Alerting",
+    {description: "map容量とendpoint/connection数を確認してください。", runbook_url: "https://grafana.walnuts.dev/alerting/list", summary: "Cilium BPF map使用率が90%を超えています。"},
+    {category: "networking", cluster: "kurumi", service: "cilium", severity: "warning"},
+    "gt",
+    [0.9],
+  ), alerts.promRule(
+    "kurumi-037",
+    "Cilium node connectivity失敗",
+    "max by(node,type) (cilium_node_health_connectivity_status{status=\"unreachable\"})",
+    "5m",
+    "OK",
+    "Alerting",
+    {description: "対象nodeとcilium-health、routing、tunnel接続を確認してください。", runbook_url: "https://grafana.walnuts.dev/alerting/list", summary: "Ciliumのnodeまたはhealth endpointが到達不能です。"},
+    {category: "networking", cluster: "kurumi", service: "cilium", severity: "warning"},
+    "gt",
+    [0],
+  ), alerts.promRule(
+    "kurumi-038",
+    "external-dns provider error",
+    "sum by(namespace) (increase_prometheus(external_dns_registry_errors_total[15m]))",
+    "15m",
+    "OK",
+    "Alerting",
+    {description: "対象controllerログ、provider API応答、権限とsource resourceを確認してください。", runbook_url: "https://grafana.walnuts.dev/alerting/list", summary: "external-dnsの同期errorが継続しています。"},
+    {category: "networking", cluster: "kurumi", service: "external-dns", severity: "warning"},
+    "gt",
+    [0],
+  ), alerts.promRule(
+    "kurumi-039",
+    "external-dns source error",
+    "sum by(namespace) (increase_prometheus(external_dns_source_errors_total[15m]))",
+    "15m",
+    "OK",
+    "Alerting",
+    {description: "対象controllerログ、provider API応答、権限とsource resourceを確認してください。", runbook_url: "https://grafana.walnuts.dev/alerting/list", summary: "external-dnsの同期errorが継続しています。"},
+    {category: "networking", cluster: "kurumi", service: "external-dns", severity: "warning"},
+    "gt",
+    [0],
+  ), alerts.promRule(
+    "kurumi-401",
+    "NetBirdServerMetricsUnavailable",
+    "absent(up{job=\"netbird/netbird-server-metrics\",namespace=\"netbird\"}) or up{job=\"netbird/netbird-server-metrics\",namespace=\"netbird\"}",
+    "3m",
+    "Alerting",
+    "Alerting",
+    {description: "The NetBird server metrics target is absent or failing scrape. 対象resource status、Pod logsと依存サービスを確認してください。", runbook_url: "https://grafana.walnuts.dev/alerting/list", summary: "NetBird server metrics scrape is unavailable"},
+    {category: "networking", cluster: "kurumi", service: "netbird", severity: "critical"},
+    "eq",
+    [0],
+  ), alerts.promRule(
+    "kurumi-402",
+    "NetBirdManagementHttp5xx",
+    "sum(increase_prometheus(management_http_response_counter_total{job=\"netbird/netbird-server-metrics\",namespace=\"netbird\",code=~\"5..\"}[5m]))",
+    "5m",
+    "OK",
+    "Alerting",
+    {description: "The Management server recorded one or more HTTP 5xx responses during the last five minutes. 対象resource status、Pod logsと依存サービスを確認してください。", runbook_url: "https://grafana.walnuts.dev/alerting/list", summary: "NetBird Management API returned HTTP 5xx"},
+    {category: "networking", cluster: "kurumi", service: "netbird", severity: "warning"},
+    "gt",
+    [0],
+  ), {uid: "kurumi-403", title: "NetBirdManagementStoreTransactionLatencyHigh", condition: "C", data: [alerts.vmQuery(
+    "A",
+    "histogram_quantile(0.95, sum by (le) (rate(management_store_transaction_duration_ms_milliseconds_bucket{job=\"netbird/netbird-server-metrics\",namespace=\"netbird\"}[5m])))",
+    600,
+    true,
+    false,
+  ), alerts.vmQuery(
+    "B",
+    "sum(increase_prometheus(management_store_transaction_duration_ms_milliseconds_count{job=\"netbird/netbird-server-metrics\"}[5m]))",
+    600,
+    true,
+    false,
+  ), alerts.thresholdExpr(
+    "T1",
+    "A",
+    "gt",
+    [1000],
+  ), alerts.mathExpr(
+    "T2",
+    "$B >= 50",
+  ), alerts.mathExpr(
+    "C",
+    "($T1 && $T2)",
+  )], noDataState: "OK", execErrState: "Alerting", for: "10m", annotations: {description: "The 95th percentile of Management store transactions exceeded 1000 milliseconds. 対象resource status、Pod logsと依存サービスを確認してください。", runbook_url: "https://grafana.walnuts.dev/alerting/list", summary: "NetBird store transaction latency is high"}, labels: {category: "networking", cluster: "kurumi", service: "netbird", severity: "warning"}}, {uid: "kurumi-622", title: "NetBird ManagementまたはSignal切断", condition: "C", data: [alerts.vmQuery(
+    "A",
+    "min by(namespace,pod) ({__name__=~\"netbird_management_connected|netbird_signal_connected\",namespace=\"netbird\",job=\"netbird-client\"})",
+    600,
+    true,
+    false,
+  ), alerts.thresholdExpr(
+    "C",
+    "A",
+    "eq",
+    [0],
+  )], noDataState: "Alerting", execErrState: "Alerting", for: "5m", isPaused: true, annotations: {description: "VPNの接続制御が失われています。NetBird client status、server、DNS/TLS、接続先ネットワークを確認してください。", runbook_url: "https://grafana.walnuts.dev/alerting/list", summary: "NetBird clientがManagementまたはSignalへ接続できません。"}, labels: {category: "networking", cluster: "kurumi", service: "netbird-client", severity: "critical"}}],
+)
