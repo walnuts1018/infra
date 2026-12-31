@@ -49,16 +49,6 @@ import {
 }
 
 import {
-  to = zitadel_project.httpdump
-  id = "341715548272329202:${local.zitadel_org_id}"
-}
-
-import {
-  to = zitadel_application_oidc.httpdump_envoy
-  id = "341715627427234290:341715548272329202:${local.zitadel_org_id}"
-}
-
-import {
   to = module.hubble.zitadel_project.this
   id = "385243484187001257:${local.zitadel_org_id}"
 }

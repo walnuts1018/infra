@@ -8,6 +8,12 @@ module "argo_workflows" {
     redirect_uris        = ["https://argoworkflows.walnuts.dev/oauth2/callback"]
     logout_redirect_uris = ["https://argoworkflows.walnuts.dev/"]
     secret_name          = "argo-workflows"
+    project_role_check   = true
+    role = {
+      key          = "argo-workflows-admin"
+      display_name = "Argo Workflows Admin"
+      user_id      = local.zitadel_human_user_ids.walnuts
+    }
   }
   legacy_secrets = [
     lookup(var.oidc_client_secrets, "argo-workflows-client-secret", null),

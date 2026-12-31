@@ -104,36 +104,6 @@ import {
 }
 
 import {
-  to = zitadel_project_role.walnuts_dev_teddy_admin
-  id = "237477822715658605:teddy-admin:237477062321897835"
-}
-
-import {
-  to = zitadel_project_role.walnuts_dev_teddy_ryokohbato
-  id = "237477822715658605:teddy-ryokohbato:237477062321897835"
-}
-
-import {
-  to = zitadel_project_role.walnuts_dev_teddy_segre
-  id = "237477822715658605:teddy-segre:237477062321897835"
-}
-
-import {
-  to = zitadel_project_role.walnuts_dev_teddy_crash
-  id = "237477822715658605:teddy-crash:237477062321897835"
-}
-
-import {
-  to = zitadel_project_role.walnuts_dev_teddy_akikaze
-  id = "237477822715658605:teddy-akikaze:237477062321897835"
-}
-
-import {
-  to = zitadel_project_role.walnuts_dev_teddy_cicada
-  id = "237477822715658605:teddy-cicada:237477062321897835"
-}
-
-import {
   to = zitadel_project_role.walnuts_dev_warrior
   id = "237477822715658605:warrior:237477062321897835"
 }
@@ -154,11 +124,6 @@ import {
 }
 
 import {
-  to = zitadel_application_oidc.walnuts_dev_teddy
-  id = "312272470495199412:237477822715658605:237477062321897835"
-}
-
-import {
   to = zitadel_application_oidc.walnuts_dev_test
   id = "307695520292274188:237477822715658605:237477062321897835"
 }
@@ -166,11 +131,6 @@ import {
 import {
   to = zitadel_application_oidc.walnuts_dev_openclarity
   id = "304079079714324766:237477822715658605:237477062321897835"
-}
-
-import {
-  to = zitadel_application_oidc.walnuts_dev_openchokin_legacy
-  id = "238653199337128329:237477822715658605:237477062321897835"
 }
 
 import {

@@ -45,6 +45,30 @@ resource "onepassword_item" "password" {
   }
 }
 
+locals {
+  generated_passwords = {
+    "mcl-playground-redis-password" = { version = 1 }
+  }
+}
+
+ephemeral "random_bytes" "generated_password" {
+  for_each = local.generated_passwords
+  length   = 32
+}
+
+resource "onepassword_item" "generated_password" {
+  for_each            = local.generated_passwords
+  vault               = var.onepassword_vault
+  title               = "terraform-runtime-${each.key}"
+  category            = "password"
+  password_wo         = ephemeral.random_bytes.generated_password[each.key].hex
+  password_wo_version = each.value.version
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
 moved {
   from = onepassword_item.password["dependency-track-database-password"]
   to   = onepassword_item.removed_password["dependency-track-database-password"]

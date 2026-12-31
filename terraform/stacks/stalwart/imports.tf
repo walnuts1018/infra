@@ -72,38 +72,3 @@ import {
   to = cloudflare_dns_record.mx_walnuts_dev
   id = "48b02398c8bc932f4d0b1dba83de196c/076187a076e202581e9667d41b6218e2"
 }
-
-import {
-  to = cloudflare_dns_record.stalwart_autoconfig
-  id = "48b02398c8bc932f4d0b1dba83de196c/52745f2595c277f55924163d3083a250"
-}
-
-import {
-  to = cloudflare_dns_record.stalwart_autodiscover
-  id = "48b02398c8bc932f4d0b1dba83de196c/fa4d3e97804979f448ea1b7a9c63bffb"
-}
-
-import {
-  to = cloudflare_dns_record.srv_imap
-  id = "48b02398c8bc932f4d0b1dba83de196c/ca7bbe8c7dca5404c0d1fc5f2aa4a521"
-}
-
-import {
-  to = cloudflare_dns_record.srv_imaps
-  id = "48b02398c8bc932f4d0b1dba83de196c/3d2fe9f19f301f18b75037ce00ada5a6"
-}
-
-import {
-  to = cloudflare_dns_record.srv_submission
-  id = "48b02398c8bc932f4d0b1dba83de196c/58ffa6680b4b727e4c51365a2b36d941"
-}
-
-import {
-  to = cloudflare_dns_record.srv_submissions
-  id = "48b02398c8bc932f4d0b1dba83de196c/4ee21f5cb60bd9935cd9167ddc54ffc4"
-}
-
-import {
-  to = cloudflare_dns_record.srv_smtps
-  id = "48b02398c8bc932f4d0b1dba83de196c/01e01a93f334e02ce841185d6735a11d"
-}

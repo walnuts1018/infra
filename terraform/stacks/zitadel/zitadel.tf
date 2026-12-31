@@ -159,54 +159,6 @@ resource "zitadel_project_role" "walnuts_dev_openclarity_admin" {
   group        = "openclarity"
 }
 
-resource "zitadel_project_role" "walnuts_dev_teddy_admin" {
-  org_id       = zitadel_org.ZITADEL.id
-  project_id   = zitadel_project.walnuts_dev.id
-  role_key     = "teddy-admin"
-  display_name = "teddy-admin"
-  group        = "teddy"
-}
-
-resource "zitadel_project_role" "walnuts_dev_teddy_ryokohbato" {
-  org_id       = zitadel_org.ZITADEL.id
-  project_id   = zitadel_project.walnuts_dev.id
-  role_key     = "teddy-ryokohbato"
-  display_name = "teddy-ryokohbato"
-  group        = "teddy"
-}
-
-resource "zitadel_project_role" "walnuts_dev_teddy_segre" {
-  org_id       = zitadel_org.ZITADEL.id
-  project_id   = zitadel_project.walnuts_dev.id
-  role_key     = "teddy-segre"
-  display_name = "teddy-segre"
-  group        = "teddy"
-}
-
-resource "zitadel_project_role" "walnuts_dev_teddy_crash" {
-  org_id       = zitadel_org.ZITADEL.id
-  project_id   = zitadel_project.walnuts_dev.id
-  role_key     = "teddy-crash"
-  display_name = "teddy-crash"
-  group        = "teddy"
-}
-
-resource "zitadel_project_role" "walnuts_dev_teddy_akikaze" {
-  org_id       = zitadel_org.ZITADEL.id
-  project_id   = zitadel_project.walnuts_dev.id
-  role_key     = "teddy-akikaze"
-  display_name = "teddy-akikaze"
-  group        = "teddy"
-}
-
-resource "zitadel_project_role" "walnuts_dev_teddy_cicada" {
-  org_id       = zitadel_org.ZITADEL.id
-  project_id   = zitadel_project.walnuts_dev.id
-  role_key     = "teddy-cicada"
-  display_name = "teddy-cicada"
-  group        = "teddy"
-}
-
 resource "zitadel_project_role" "walnuts_dev_warrior" {
   org_id       = zitadel_org.ZITADEL.id
   project_id   = zitadel_project.walnuts_dev.id
@@ -250,29 +202,6 @@ resource "zitadel_application_oidc" "walnuts_dev_komga" {
   id_token_userinfo_assertion = false
 }
 
-
-resource "zitadel_application_oidc" "walnuts_dev_teddy" {
-  org_id     = zitadel_org.ZITADEL.id
-  project_id = zitadel_project.walnuts_dev.id
-  name       = "teddy"
-
-  redirect_uris = [
-    "http://localhost:3000/api/auth/callback/zitadel",
-    "https://teddy.walnuts.dev/api/auth/callback/zitadel",
-  ]
-  response_types              = ["OIDC_RESPONSE_TYPE_CODE"]
-  grant_types                 = ["OIDC_GRANT_TYPE_AUTHORIZATION_CODE"]
-  auth_method_type            = "OIDC_AUTH_METHOD_TYPE_BASIC"
-  post_logout_redirect_uris   = []
-  version                     = "OIDC_VERSION_1_0"
-  clock_skew                  = "0s"
-  dev_mode                    = true
-  access_token_type           = "OIDC_TOKEN_TYPE_BEARER"
-  access_token_role_assertion = false
-  id_token_role_assertion     = false
-  id_token_userinfo_assertion = true
-}
-
 resource "zitadel_application_oidc" "walnuts_dev_test" {
   org_id     = zitadel_org.ZITADEL.id
   project_id = zitadel_project.walnuts_dev.id
@@ -302,35 +231,6 @@ resource "zitadel_application_oidc" "walnuts_dev_openclarity" {
   grant_types                 = ["OIDC_GRANT_TYPE_AUTHORIZATION_CODE"]
   auth_method_type            = "OIDC_AUTH_METHOD_TYPE_BASIC"
   post_logout_redirect_uris   = []
-  version                     = "OIDC_VERSION_1_0"
-  clock_skew                  = "0s"
-  dev_mode                    = false
-  access_token_type           = "OIDC_TOKEN_TYPE_BEARER"
-  access_token_role_assertion = false
-  id_token_role_assertion     = false
-  id_token_userinfo_assertion = false
-}
-
-resource "zitadel_application_oidc" "walnuts_dev_openchokin_legacy" {
-  org_id     = zitadel_org.ZITADEL.id
-  project_id = zitadel_project.walnuts_dev.id
-  name       = "OpenChokin"
-
-  redirect_uris = [
-    "http://192.168.0.13:3000/api/auth/callback/zitadel",
-    "https://openchokin.walnuts.dev/api/auth/callback/zitadel",
-    "http://localhost:3000/api/auth/callback/zitadel",
-  ]
-  response_types = ["OIDC_RESPONSE_TYPE_CODE"]
-  grant_types = [
-    "OIDC_GRANT_TYPE_AUTHORIZATION_CODE",
-    "OIDC_GRANT_TYPE_REFRESH_TOKEN",
-  ]
-  auth_method_type = "OIDC_AUTH_METHOD_TYPE_BASIC"
-  post_logout_redirect_uris = [
-    "https://openchokin.walnuts.dev",
-    "http://192.168.0.13:3000/",
-  ]
   version                     = "OIDC_VERSION_1_0"
   clock_skew                  = "0s"
   dev_mode                    = false
@@ -461,7 +361,6 @@ resource "zitadel_user_grant" "walnuts_walnuts_dev" {
     zitadel_project_role.walnuts_dev_hubble_admin.role_key,
     zitadel_project_role.walnuts_dev_argocd_admin.role_key,
     zitadel_project_role.walnuts_dev_openclarity_admin.role_key,
-    zitadel_project_role.walnuts_dev_teddy_admin.role_key,
     zitadel_project_role.walnuts_dev_warrior.role_key,
     zitadel_project_role.walnuts_dev_adguard_admin.role_key,
     zitadel_project_role.walnuts_dev_grafana_admin.role_key,

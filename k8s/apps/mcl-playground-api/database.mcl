@@ -13,9 +13,13 @@ emit resource "valkey.io/v1alpha1/ValkeyCluster":
     acl:
       users:
         - name: "default"
-          password:
-            type: "Any"
           permissions: "+@all ~* &*"
+          password:
+            type: "Secret"
+            secret:
+              name: "mcl-playground-api-f029df"
+              keys:
+                - "valkey_password"
     replicasPerShard: 2
     probes:
       liveness:

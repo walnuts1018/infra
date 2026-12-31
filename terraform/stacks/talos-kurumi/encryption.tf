@@ -18,7 +18,7 @@ variable "talos_recovery_keys" {
 
 locals {
   encryption_patches = {
-    for node, _ in var.talos_recovery_keys : node => join("---\n", [
+    for node, recovery in var.talos_recovery_keys : node => join("---\n", [
       for name in ["STATE", "ETCD", "EPHEMERAL", "CRI"] : yamlencode({
         apiVersion = "v1alpha1"
         kind       = "VolumeConfig"
@@ -26,11 +26,19 @@ locals {
         encryption = {
           provider      = "luks2"
           allowDiscards = name != "STATE"
-          keys = [{
-            slot        = 0
-            lockToState = name != "STATE"
-            tpm         = { checkSecurebootStatusOnEnroll = true }
-          }]
+          keys = [
+            {
+              slot        = 0
+              lockToState = name != "STATE"
+              tpm         = { checkSecurebootStatusOnEnroll = true }
+            },
+            {
+              slot = 1
+              static = {
+                passphrase = recovery
+              }
+            },
+          ]
         }
       })
     ])

@@ -35,7 +35,10 @@ emit resource "apps/v1/Deployment":
                     name: "mcl-playground-api-f029df"
                     key: "DATABASE_URL"
               - name: "VALKEY_URL"
-                value: "redis://valkey-mcl-playground-api-valkey.mcl-website.svc.cluster.local:6379"
+                valueFrom:
+                  secretKeyRef:
+                    name: "mcl-playground-api-f029df"
+                    key: "VALKEY_URL"
               - name: "S3_ENDPOINT"
                 value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
               - name: "S3_BUCKET"
