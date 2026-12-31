@@ -144,6 +144,22 @@ let hostFirewall = resource "cilium.io/v2/CiliumClusterwideNetworkPolicy":
                 type: 135
               - family: "IPv6"
                 type: 136
+      # IPv6のノード間cilium-healthプローブでは送信元にserver VLANのSLAACアドレスが選ばれ、
+      # remote-nodeエンティティ(固定InternalIPのみ)に一致しないため/64でTCP 4240とICMPv6 Echoを許可する。
+      - fromCIDR:
+          - "fd7e:bc2d:5f4a:100::/64"
+        toPorts:
+          - ports:
+              - port: "4240"
+                protocol: "TCP"
+      - fromCIDR:
+          - "fd7e:bc2d:5f4a:100::/64"
+        icmps:
+          - fields:
+              - family: "IPv6"
+                type: 128
+              - family: "IPv6"
+                type: 129
       - fromCIDR:
           - "192.168.0.1/32"
           - "fd7e:bc2d:5f4a:100::1/128"
