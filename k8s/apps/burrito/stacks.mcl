@@ -1,9 +1,17 @@
+import "std:list" as lists
+
 export type StackSpec =
   name: String
   providers: List<String>
   providerDomains: List<Map<String, String>>
   needsOnePassword: Bool
   needsInternalGateway: Bool
+  usesGoogleWif: Bool
+  statePassphraseProperty: String
+  extraSecretKeys: List<String>
+  repositoryAutoApply: Bool
+  layerAutoApply: Bool
+  extraTriggerPaths: List<String>
 
 export let opentofuVersion = "1.13.12"
 export let opentofuImage = "ghcr.io/opentofu/opentofu:1.13.13@sha256:d81dd6c4c57a513130c322e491ee88aa0524ff210e84a0b2f117f36f789bcf5a"
@@ -17,6 +25,14 @@ export let stacks =
       - matchName: "auth.walnuts.dev"
     needsOnePassword: true
     needsInternalGateway: true
+    usesGoogleWif: false
+    statePassphraseProperty: "state_passphrase"
+    extraSecretKeys: []
+    repositoryAutoApply: true
+    layerAutoApply: true
+    extraTriggerPaths:
+      - "../../modules/zitadel-oidc-app"
+      - "../../zitadel-users.json"
   - name: "aws-sso"
     providers:
       - "onepassword"
@@ -25,6 +41,13 @@ export let stacks =
       - matchName: "auth.walnuts.dev"
     needsOnePassword: true
     needsInternalGateway: false
+    usesGoogleWif: false
+    statePassphraseProperty: "state_passphrase"
+    extraSecretKeys: []
+    repositoryAutoApply: true
+    layerAutoApply: true
+    extraTriggerPaths:
+      - "../../zitadel-users.json"
   - name: "cloudflare"
     providers:
       - "cloudflare"
@@ -33,6 +56,12 @@ export let stacks =
       - matchName: "api.cloudflare.com"
     needsOnePassword: true
     needsInternalGateway: false
+    usesGoogleWif: false
+    statePassphraseProperty: "state_passphrase"
+    extraSecretKeys: []
+    repositoryAutoApply: true
+    layerAutoApply: true
+    extraTriggerPaths: []
   - name: "google-cloud"
     providers:
       - "google-cloud"
@@ -40,6 +69,13 @@ export let stacks =
       - matchPattern: "*.googleapis.com"
     needsOnePassword: false
     needsInternalGateway: false
+    usesGoogleWif: true
+    statePassphraseProperty: "state_passphrase"
+    extraSecretKeys: []
+    repositoryAutoApply: true
+    layerAutoApply: true
+    extraTriggerPaths:
+      - "../../google-common-services.json"
   - name: "horse"
     providers:
       - "onepassword"
@@ -48,12 +84,27 @@ export let stacks =
       - matchName: "auth.walnuts.dev"
     needsOnePassword: true
     needsInternalGateway: false
+    usesGoogleWif: false
+    statePassphraseProperty: "state_passphrase"
+    extraSecretKeys: []
+    repositoryAutoApply: true
+    layerAutoApply: true
+    extraTriggerPaths:
+      - "../../google-common-services.json"
+      - "../../zitadel-users.json"
   - name: "mcp-platform"
     providers:
       - "onepassword"
     providerDomains: []
     needsOnePassword: true
     needsInternalGateway: false
+    usesGoogleWif: false
+    statePassphraseProperty: "password"
+    extraSecretKeys: []
+    repositoryAutoApply: false
+    layerAutoApply: true
+    extraTriggerPaths:
+      - "../../zitadel-users.json"
   - name: "seaweedfs-biscuit"
     providers:
       - "backblaze-b2"
@@ -64,6 +115,13 @@ export let stacks =
       - matchName: "auth.walnuts.dev"
     needsOnePassword: true
     needsInternalGateway: false
+    usesGoogleWif: false
+    statePassphraseProperty: "state_passphrase"
+    extraSecretKeys: []
+    repositoryAutoApply: true
+    layerAutoApply: false
+    extraTriggerPaths:
+      - "../../zitadel-users.json"
   - name: "netbird"
     providers:
       - "netbird"
@@ -74,6 +132,13 @@ export let stacks =
       - matchName: "netbird.walnuts.dev"
     needsOnePassword: true
     needsInternalGateway: true
+    usesGoogleWif: false
+    statePassphraseProperty: "state_passphrase"
+    extraSecretKeys: []
+    repositoryAutoApply: true
+    layerAutoApply: true
+    extraTriggerPaths:
+      - "../../zitadel-users.json"
   - name: "seaweedfs"
     providers:
       - "onepassword"
@@ -82,6 +147,13 @@ export let stacks =
       - matchName: "seaweedfs.walnuts.dev"
     needsOnePassword: true
     needsInternalGateway: true
+    usesGoogleWif: false
+    statePassphraseProperty: "state_passphrase"
+    extraSecretKeys: []
+    repositoryAutoApply: true
+    layerAutoApply: true
+    extraTriggerPaths:
+      - "../../../k8s/apps/seaweedfs-default/_configs/desired-state.json"
   - name: "stalwart"
     providers:
       - "aws"
@@ -97,6 +169,13 @@ export let stacks =
       - matchName: "auth.walnuts.dev"
     needsOnePassword: true
     needsInternalGateway: false
+    usesGoogleWif: false
+    statePassphraseProperty: "state_passphrase"
+    extraSecretKeys: []
+    repositoryAutoApply: true
+    layerAutoApply: true
+    extraTriggerPaths:
+      - "../../zitadel-users.json"
   - name: "zitadel"
     providers:
       - "onepassword"
@@ -105,3 +184,22 @@ export let stacks =
       - matchName: "auth.walnuts.dev"
     needsOnePassword: true
     needsInternalGateway: true
+    usesGoogleWif: false
+    statePassphraseProperty: "state_passphrase"
+    extraSecretKeys:
+      - "zitadel_google_idp_client_secret"
+    repositoryAutoApply: true
+    layerAutoApply: true
+    extraTriggerPaths:
+      - "../../zitadel-users.json"
+
+export let runnerNamespaces = lists.map(stacks, fn(stack) => "terraform-runner-" + stack.name)
+
+export let runnerPeers =
+  for namespace in runnerNamespaces:
+    namespaceSelector:
+      matchLabels:
+        "kubernetes.io/metadata.name": namespace
+    podSelector:
+      matchLabels:
+        "burrito/component": "runner"

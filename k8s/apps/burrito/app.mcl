@@ -1,3 +1,5 @@
+import "./stacks.mcl" as stacks
+import "std:list" as lists
 import "std:helm" as helm
 import "std:manifest" as manifest
 import "../../cluster.mcl" as fleet
@@ -42,18 +44,10 @@ let options = fleet.helmOptions(fleet.clusters[cluster]) with:
             s3:
               bucket: "burrito"
               usePathStyle: true
-          tenantServiceAccounts:
-            - "terraform-runner-apps/terraform-apps"
-            - "terraform-runner-aws-sso/terraform-aws-sso"
-            - "terraform-runner-cloudflare/terraform-cloudflare"
-            - "terraform-runner-google-cloud/terraform-google-cloud"
-            - "terraform-runner-horse/terraform-horse"
-            - "terraform-runner-mcp-platform/terraform-mcp-platform"
-            - "terraform-runner-seaweedfs-biscuit/terraform-seaweedfs-biscuit"
-            - "terraform-runner-netbird/terraform-netbird"
-            - "terraform-runner-seaweedfs/terraform-seaweedfs"
-            - "terraform-runner-stalwart/terraform-stalwart"
-            - "terraform-runner-zitadel/terraform-zitadel"
+          tenantServiceAccounts: lists.map(
+            stacks.stacks,
+            fn(stack) => "terraform-runner-" + stack.name + "/terraform-" + stack.name,
+          )
         server:
           basicAuth:
             enabled: false
@@ -123,49 +117,10 @@ let options = fleet.helmOptions(fleet.clusters[cluster]) with:
               name: "burrito-oidc-server-b56f7c"
         replicas: 1
     tenants:
-      - namespace:
+      for namespace in stacks.runnerNamespaces:
+        namespace:
           create: false
-          name: "terraform-runner-apps"
-        serviceAccounts: []
-      - namespace:
-          create: false
-          name: "terraform-runner-aws-sso"
-        serviceAccounts: []
-      - namespace:
-          create: false
-          name: "terraform-runner-cloudflare"
-        serviceAccounts: []
-      - namespace:
-          create: false
-          name: "terraform-runner-google-cloud"
-        serviceAccounts: []
-      - namespace:
-          create: false
-          name: "terraform-runner-horse"
-        serviceAccounts: []
-      - namespace:
-          create: false
-          name: "terraform-runner-mcp-platform"
-        serviceAccounts: []
-      - namespace:
-          create: false
-          name: "terraform-runner-seaweedfs-biscuit"
-        serviceAccounts: []
-      - namespace:
-          create: false
-          name: "terraform-runner-netbird"
-        serviceAccounts: []
-      - namespace:
-          create: false
-          name: "terraform-runner-seaweedfs"
-        serviceAccounts: []
-      - namespace:
-          create: false
-          name: "terraform-runner-stalwart"
-        serviceAccounts: []
-      - namespace:
-          create: false
-          name: "terraform-runner-zitadel"
+          name: namespace
         serviceAccounts: []
 
 emit each retention.protect(helm.render(chart, options))
