@@ -51,11 +51,19 @@ dir = "k8s"
 depends = ["fetch:k8s"]
 run = "mcl render --all --output-dir snapshots/ --jobs 2"
 
+[tasks."check:cluster-versions"]
+description = "Check Kubernetes version inventory consistency"
+run = """
+set -eu
+versions=$(yq -p=toml -o=json '.project.kubernetes_versions' k8s/mcl.toml)
+jq -e --argjson versions "$versions" '. == $versions' k8s/cluster-versions.json >/dev/null
+"""
+
 [tasks."lint:k8s"]
 description = "Check Kubernetes manifests"
 dir = "k8s"
 depends = ["fetch:k8s"]
-run = ["mcl check --all --jobs 2", "mcl lint --all --jobs 2"]
+run = ["mise run check:cluster-versions", "mcl check --all --jobs 2", "mcl lint --all --jobs 2"]
 
 [tasks."fmt:mcl"]
 description = "Format MCL sources"

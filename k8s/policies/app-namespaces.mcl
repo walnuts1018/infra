@@ -1,29 +1,29 @@
 import "std:list" as lists
-import "std:map" as maps
-import "../clusters/berry/namespaces/namespaces.mcl" as berry
-import "../clusters/biscuit/namespaces/namespaces.mcl" as biscuit
-import "../clusters/kurumi/namespaces/namespaces.mcl" as kurumi
 
-param apps: List<Map<String, String>>
+fn isNamespace(item: Map<String, Any>) -> Bool:
+  item.kind == "Namespace"
 
-fn missing(app: Map<String, String>) -> Bool:
-  if app.cluster == "berry":
-    not (app.namespace in maps.keys(berry.namespaces))
-  else:
-    if app.cluster == "biscuit":
-      not (app.namespace in maps.keys(biscuit.namespaces))
-    else:
-      if app.cluster == "kurumi":
-        not (app.namespace in maps.keys(
-          kurumi.namespaces,
-        ) or app.namespace in kurumi.systemNamespaces)
-      else:
-        true
+fn namespaceName(item: Map<String, Any>) -> String:
+  let namespace: String = item.metadata?.namespace ?? ""
+  namespace
 
-rule declared(apps: List<Map<String, String>>):
-  require len(
-    lists.filter(apps, missing),
-  ) == 0 message "Application namespace must exist in the cluster namespace inventory"
+fn resourceName(item: Map<String, Any>) -> String:
+  let name: String = item.metadata.name
+  name
 
-emit each []
-validate value apps using declared
+fn allNamesDeclared(names: List<String>, declared: List<String>) -> Bool:
+  len(lists.filter(names, fn(namespace) => namespace != "" and not (namespace in declared))) == 0
+
+fn allDeclared(bundle: List<Any>) -> Bool:
+  let namespaces = lists.filter(bundle, isNamespace)
+  let declared = lists.concat(
+    ["default", "kube-system", "kube-public", "kube-node-lease", "cilium-secrets"],
+    lists.map(namespaces, resourceName),
+  )
+  # BootstrapグループはNamespace台帳を別途適用するため、台帳を含むグループで検証する。
+  len(namespaces) == 0 or allNamesDeclared(lists.map(bundle, namespaceName), declared)
+
+export rule declared(bundle: List<Any>):
+  require allDeclared(
+    bundle,
+  ) message "Resource namespace must exist in the cluster namespace inventory"

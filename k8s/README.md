@@ -6,31 +6,34 @@ MCLやHelmの展開結果は、[`snapshot`ブランチの`k8s/manifests`](https:
 
 ## ディレクトリ構成
 
-- `_argocd`: ArgoCD 用
-  - `applications`: ArgoCD Application リソース
-    - `[<cluster>]`:
-      - `apps.yaml`: ApplicationSet / `apps`ディレクトリの`app.json5`を見てApplicationを生成
-      - `argodcd.yaml`: `argocd_components`を見るApplication
-      - `namespaces.yaml`: `namespace` を見る Application
-  - `argocd_components`: ArgoCD 用のコンポーネント
-    - `appproject.jsonnet`: ArgoCD AppProject
-    - `externalsecret.jsonnet`: ArgoCD用のSecret
-    - `helm.jsonnet`: ArgoCD
-    - `notification-externalsecret.jsonnet`: Secret
-    - `values.yaml`: ArgoCDの Helm values
-  - `clusters`: クラスタ固有の設定
-- `apps`: アプリケーションごとの Manifest。
-- `components`: Jsonnet Component
-  - `application.libsonnet`: ArgoCD Application 用テンプレート
-  - `configmap.libsonnet`: ConfigMap 用テンプレート / 自動でPrefixを付与
-  - `container.libsonnet`: コンテナ用テンプレート / SecurityContextなどを自動付与
-  - `external-secret.libsonnet`: External Secret 用テンプレート / 自動でPrefixを付与
-  - `helm.libsonnet`: Helm 用のArgoCD Applicationテンプレート
-  - `labels.libsonnet`: ラベル生成用テンプレート
-  - `oauth2-proxy/`: OAuth2 Proxy 用コンポーネント
-- `init`: [./init](./init)
-- `namespaces`: namespace たち
-- `utils`: ユーティリティlibsonnet
+MCLで記述しており、`mcl.toml`がプロジェクト設定、`cluster.mcl`がクラスタ定義の入口です。
+
+- `apps`: アプリケーションごとのManifest。各ディレクトリの`app.json`に対象クラスタと名前空間を宣言し、`app.mcl`でリソースを生成します。複数クラスタで使うアプリも1つのディレクトリで管理します。
+- `clusters/<cluster>`: `berry`、`biscuit`、`kurumi`ごとに固有の設定です。`namespaces`はNamespace台帳、`bootstrap`は初期構築用のリソース、`management`は`berry`が管理するArgo CD Applicationの生成です。
+- `platform`: Argo CDとArgo CD Agentの共通定義
+- `components`: 複数アプリで共有するMCLの部品
+- `policies`: `mcl check`で実行する検証ルール
+- `bootstrap`: クラスタ初期構築用のHelm values、Talos設定、手順書
+- `ci`: CIで使う補助定義
+- `snapshots`: `mcl render`の出力先(Git管理外のレンダリング結果)
+
+## 新しいアプリの追加
+
+1. `apps/<name>/app.json`に`name`、`namespace`、`clusters`を書きます。
+2. `apps/<name>/app.mcl`にリソースを書きます。公式のHelm Chartがある場合は、Helm Chartをレンダリングしてパッチします。
+3. `clusters/<cluster>/namespaces/namespaces.mcl`に対象のNamespaceを追加します。
+4. ローカルで検証します。
+
+## ローカル検証
+
+```sh
+mise run fetch:k8s
+mise run fmt:mcl:check
+cd k8s
+mcl check --all --jobs 2
+mcl lint --all --jobs 2
+mcl render --all --redact-secrets --output-dir snapshots/ --jobs 2
+```
 
 ## クラスタ構成
 

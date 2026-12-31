@@ -41,14 +41,7 @@ jobs:
             jq -e --arg version "${version#v}" '(.sdkVersion | ltrimstr("v")) == $version and .lockFormat == 5'
           echo "image=$image" >> "$GITHUB_OUTPUT"
 
-      - name: Validate cluster versions
-        run: |
-          set -euo pipefail
-          versions=$(yq -p=toml -o=json '.project.kubernetes_versions' k8s/mcl.toml)
-          json_versions=$(jq -ce . k8s/cluster-versions.json)
-          actual=$(cd k8s && mcl render ci/cluster-versions.mcl --format json | jq -ce '.[0].data')
-          jq -en --argjson expected "$versions" --argjson actual "$actual" --argjson json_versions "$json_versions" \
-            '$expected == $actual and $actual == $json_versions'
+      - run: mise run check:cluster-versions
 
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -59,7 +52,6 @@ jobs:
 
       - run: mise run fetch:k8s
       - run: mise run fmt:mcl:check
-      - run: bash .github/check-app-namespaces.sh
       - run: mcl check --all --jobs 2
         working-directory: k8s
       - run: mcl lint --all --jobs 2
