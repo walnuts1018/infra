@@ -115,6 +115,12 @@ emit resource "seaweed.seaweedfs.com/v1/Seaweed":
                   "app.kubernetes.io/component": "s3"
                   "app.kubernetes.io/instance": "seaweedfs-default"
               topologyKey: "kubernetes.io/hostname"
+      env:
+        - name: "WEED_JWT_FILER_SIGNING_KEY"
+          valueFrom:
+            secretKeyRef:
+              key: "key"
+              name: "seaweedfs-default-admin-worker-signing-key"
       domainName: "seaweedfs.local.walnuts.dev"
       extraArgs:
         - "-iam.config=/etc/seaweedfs/iam.json"
