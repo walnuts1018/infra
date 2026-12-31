@@ -11,6 +11,12 @@ emit resource "seaweed.seaweedfs.com/v1/Seaweed":
     admin:
       credentialsSecret:
         name: "seaweedfs-default-admin-credentials"
+      env:
+        - name: "WEED_JWT_FILER_SIGNING_KEY"
+          valueFrom:
+            secretKeyRef:
+              key: "key"
+              name: "seaweedfs-default-admin-worker-signing-key"
       metricsPort: 9327
     filer:
       affinity:
@@ -175,6 +181,12 @@ emit resource "seaweed.seaweedfs.com/v1/Seaweed":
           key: "node.kubernetes.io/disk-pressure"
           operator: "Exists"
     worker:
+      env:
+        - name: "WEED_JWT_FILER_SIGNING_KEY"
+          valueFrom:
+            secretKeyRef:
+              key: "key"
+              name: "seaweedfs-default-admin-worker-signing-key"
       jobType: "s3_lifecycle"
       metricsPort: 9327
       replicas: 1
