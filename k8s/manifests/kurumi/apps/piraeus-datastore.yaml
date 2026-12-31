@@ -2740,33 +2740,6 @@ spec:
 apiVersion: "piraeus.io/v1"
 kind: "LinstorSatelliteConfiguration"
 metadata:
-  name: "pool-cake-slow"
-  annotations:
-    argocd.argoproj.io/sync-wave: "1"
-    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
-spec:
-  nodeSelector:
-    kubernetes.io/hostname: "cake"
-  storagePools:
-    - name: "ssd-slow"
-      lvmThinPool:
-        logicalVolumeCreateArguments:
-          - "--poolmetadatasize"
-          - "2G"
-          - "--errorwhenfull"
-          - "y"
-      source:
-        hostDevices:
-          - "/dev/mapper/luks2-r-piraeus-ssd-slow"
-      properties:
-        - name: "MaxTotalCapacityOversubscriptionRatio"
-          value: "1.5"
-        - name: "MaxFreeCapacityOversubscriptionRatio"
-          value: "1.5"
----
-apiVersion: "piraeus.io/v1"
-kind: "LinstorSatelliteConfiguration"
-metadata:
   name: "pool-hotate"
   annotations:
     argocd.argoproj.io/sync-wave: "1"
@@ -2897,29 +2870,6 @@ allowedTopologies:
 parameters:
   csi.storage.k8s.io/fstype: "xfs"
   linstor.csi.linbit.com/storagePool: "ssd"
-  linstor.csi.linbit.com/layerList: "storage"
-  linstor.csi.linbit.com/placementCount: "1"
-  linstor.csi.linbit.com/allowRemoteVolumeAccess: "false"
----
-apiVersion: "storage.k8s.io/v1"
-kind: "StorageClass"
-metadata:
-  name: "piraeus-local-ssd-slow"
-  annotations:
-    argocd.argoproj.io/sync-wave: "3"
-    argocd.argoproj.io/sync-options: "Prune=confirm,Delete=confirm"
-provisioner: "linstor.csi.linbit.com"
-allowVolumeExpansion: true
-reclaimPolicy: "Retain"
-volumeBindingMode: "WaitForFirstConsumer"
-allowedTopologies:
-  - matchLabelExpressions:
-      - key: "linbit.com/hostname"
-        values:
-          - "cake"
-parameters:
-  csi.storage.k8s.io/fstype: "xfs"
-  linstor.csi.linbit.com/storagePool: "ssd-slow"
   linstor.csi.linbit.com/layerList: "storage"
   linstor.csi.linbit.com/placementCount: "1"
   linstor.csi.linbit.com/allowRemoteVolumeAccess: "false"
