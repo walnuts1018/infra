@@ -472,6 +472,29 @@ spec:
 apiVersion: "external-secrets.io/v1"
 kind: "ExternalSecret"
 metadata:
+  name: "seaweedfs-default-admin-worker-signing-key"
+  namespace: "seaweedfs"
+spec:
+  dataFrom:
+    - sourceRef:
+        generatorRef:
+          apiVersion: "generators.external-secrets.io/v1alpha1"
+          kind: "Password"
+          name: "seaweedfs-default-admin-worker-signing-key"
+  refreshPolicy: "CreatedOnce"
+  target:
+    creationPolicy: "CreateOrMerge"
+    immutable: true
+    name: "seaweedfs-default-admin-worker-signing-key"
+    template:
+      data:
+        key: "{{ .password }}"
+      engineVersion: "v2"
+      type: "Opaque"
+---
+apiVersion: "external-secrets.io/v1"
+kind: "ExternalSecret"
+metadata:
   name: "seaweedfs-default-filer-config-3f1cf3"
   namespace: "seaweedfs"
 spec:
@@ -871,6 +894,19 @@ spec:
   allowRepeat: true
   digits: 12
   length: 48
+  secretKeys:
+    - "password"
+  symbols: 0
+---
+apiVersion: "generators.external-secrets.io/v1alpha1"
+kind: "Password"
+metadata:
+  name: "seaweedfs-default-admin-worker-signing-key"
+  namespace: "seaweedfs"
+spec:
+  allowRepeat: true
+  digits: 64
+  length: 64
   secretKeys:
     - "password"
   symbols: 0
@@ -1372,6 +1408,12 @@ spec:
   admin:
     credentialsSecret:
       name: "seaweedfs-default-admin-credentials"
+    env:
+      - name: "WEED_JWT_FILER_SIGNING_KEY"
+        valueFrom:
+          secretKeyRef:
+            key: "key"
+            name: "seaweedfs-default-admin-worker-signing-key"
     metricsPort: 9327
   filer:
     affinity:
@@ -1536,6 +1578,12 @@ spec:
         key: "node.kubernetes.io/disk-pressure"
         operator: "Exists"
   worker:
+    env:
+      - name: "WEED_JWT_FILER_SIGNING_KEY"
+        valueFrom:
+          secretKeyRef:
+            key: "key"
+            name: "seaweedfs-default-admin-worker-signing-key"
     jobType: "s3_lifecycle"
     metricsPort: 9327
     replicas: 1
