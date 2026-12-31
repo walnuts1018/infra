@@ -43,7 +43,7 @@ export fn renderConfig(cluster: String, extraScrapeConfigs: List<Map<String, Any
       prometheus:
         config:
           scrape_configs: lists.concat(
-            [{job_name: "kube-state-metrics", scrape_interval: "30s", static_configs: [{targets: ["kube-state-metrics.kube-state-metrics.svc.cluster.local:8080"]}]}],
+            [{job_name: "kube-state-metrics", scrape_interval: "30s", static_configs: [{targets: ["kube-state-metrics.monitoring.svc.cluster.local:8080"]}]}],
             extraScrapeConfigs,
           )
     processors:
@@ -111,40 +111,6 @@ export fn renderConfig(cluster: String, extraScrapeConfigs: List<Map<String, Any
           exporters:
             - "otlp_http/kurumi"
   json.encode(config)
-
-export let kubeStateMetricsChart =
-  repository: "https://prometheus-community.github.io/helm-charts"
-  chart: "kube-state-metrics"
-  version: "9.2.0"
-
-export let kubeStateMetricsValues =
-  replicas: 1
-  securityContext:
-    runAsNonRoot: true
-    runAsUser: 65534
-    runAsGroup: 65534
-    seccompProfile:
-      type: "RuntimeDefault"
-  containerSecurityContext:
-    allowPrivilegeEscalation: false
-    readOnlyRootFilesystem: true
-    capabilities:
-      drop:
-        - "ALL"
-  resources:
-    requests:
-      cpu: "10m"
-      memory: "32Mi"
-    limits:
-      cpu: "100m"
-      memory: "128Mi"
-  tolerations:
-    - operator: "Exists"
-  selfMonitor:
-    enabled: false
-  prometheus:
-    monitor:
-      enabled: false
 
 export let sa = resource "v1/ServiceAccount":
   metadata:

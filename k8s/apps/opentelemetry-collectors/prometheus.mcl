@@ -191,12 +191,14 @@ fn targetallocatorSa(namespace: String) -> Map<String, Any>:
       name: "otel-prometheus-targetallocator"
       namespace: app.namespace
 
-emit clusterRoleBinding(app.namespace)
+let resourcesForCluster =
+  if app.hasPrometheusOperator:
+    - clusterRoleBinding(app.namespace)
+    - clusterRole
+    - collector(app.cluster, app.namespace)
+    - sa(app.namespace)
+    - targetallocatorSa(app.namespace)
+  else:
+    []
 
-emit clusterRole
-
-emit collector(app.cluster, app.namespace)
-
-emit sa(app.namespace)
-
-emit targetallocatorSa(app.namespace)
+emit each resourcesForCluster

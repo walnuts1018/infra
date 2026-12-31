@@ -12,9 +12,37 @@ let chart =
   chart: "prometheus-smartctl-exporter"
   version: "0.20.1"
 
+let biscuitValues =
+  image:
+    repository: "ghcr.io/joryirving/smartctl_exporter"
+    tag: "0.15.0"
+  serviceAccount:
+    create: false
+  rbac:
+    create: false
+    pspEnabled: false
+  serviceMonitor:
+    enabled: false
+  tolerations:
+    - operator: "Exists"
+  resources:
+    requests:
+      cpu: "10m"
+      memory: "32Mi"
+    limits:
+      cpu: "100m"
+      memory: "128Mi"
+
+let kurumiValues: Map<String, Any> = manifest.loadOne("./values.yaml")
+let values =
+  if fleet.clusters[cluster].hasPrometheusOperator:
+    kurumiValues
+  else:
+    biscuitValues
+
 let options = fleet.helmOptions(fleet.clusters[cluster]) with:
   releaseName: "smartctl-exporter"
   namespace: namespace
-  values: manifest.loadOne("./values.yaml")
+  values: values
 
 emit each retention.protect(helm.render(chart, options))

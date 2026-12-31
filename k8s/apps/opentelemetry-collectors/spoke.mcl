@@ -1,0 +1,45 @@
+import "std:crypto" as crypto
+import "./app.mcl" as app
+import "../../components/otel-collector.mcl" as otel
+
+let extraScrapeConfigs =
+  if app.cluster == "berry":
+    - job_name: "cert-manager"
+      scrape_interval: "60s"
+      static_configs:
+        - targets:
+            - "cert-manager.cert-manager.svc.cluster.local:9402"
+  else:
+    - job_name: "smartctl-exporter"
+      scrape_interval: "60s"
+      static_configs:
+        - targets:
+            - "smartctl-exporter-prometheus-smartctl-exporter.monitoring.svc.cluster.local:80"
+
+let config = otel.renderConfig(app.cluster, extraScrapeConfigs)
+
+let cm = resource "v1/ConfigMap":
+  metadata:
+    name: "otel-collector-config"
+    namespace: app.namespace
+  data:
+    "config.yaml": config
+
+let daemonset = otel.ds with:
+  spec:
+    template:
+      metadata:
+        annotations:
+          "checksum/config": crypto.sha256(config, 64)
+
+let resourcesForCluster =
+  if app.hasPrometheusOperator:
+    []
+  else:
+    - otel.sa
+    - otel.role
+    - otel.binding
+    - cm
+    - daemonset
+
+emit each resourcesForCluster

@@ -262,14 +262,15 @@ fn service(namespace: String) -> Map<String, Any>:
         "app.kubernetes.io/part-of": "opentelemetry"
       type: "LoadBalancer"
 
-emit biscuitCA(app.namespace)
+let resourcesForCluster =
+  if app.hasPrometheusOperator:
+    - biscuitCA(app.namespace)
+    - collector(app.cluster, app.namespace)
+    - networkPolicyEgress(app.namespace)
+    - networkPolicyIngress(app.namespace)
+    - sa(app.namespace)
+    - service(app.namespace)
+  else:
+    []
 
-emit collector(app.cluster, app.namespace)
-
-emit networkPolicyEgress(app.namespace)
-
-emit networkPolicyIngress(app.namespace)
-
-emit sa(app.namespace)
-
-emit service(app.namespace)
+emit each resourcesForCluster

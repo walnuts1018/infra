@@ -29,6 +29,11 @@ fn servicemonitorTargetallocator(namespace: String) -> Map<String, Any>:
         matchLabels:
           "app.kubernetes.io/name": "prometheus-targetallocator"
 
-emit servicemonitorSelf(app.namespace)
+let resourcesForCluster =
+  if app.hasPrometheusOperator:
+    - servicemonitorSelf(app.namespace)
+    - servicemonitorTargetallocator(app.namespace)
+  else:
+    []
 
-emit servicemonitorTargetallocator(app.namespace)
+emit each resourcesForCluster

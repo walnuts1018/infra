@@ -179,10 +179,13 @@ fn sa(namespace: String) -> Map<String, Any>:
       name: "otel-default-collector"
       namespace: app.namespace
 
-emit clusterRoleBinding(app.namespace)
+let resourcesForCluster =
+  if app.hasPrometheusOperator:
+    - clusterRoleBinding(app.namespace)
+    - clusterRole
+    - collector(app.cluster, app.namespace)
+    - sa(app.namespace)
+  else:
+    []
 
-emit clusterRole
-
-emit collector(app.cluster, app.namespace)
-
-emit sa(app.namespace)
+emit each resourcesForCluster
