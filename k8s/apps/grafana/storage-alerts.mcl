@@ -109,8 +109,8 @@ export let rules =
           "biscuit-longhorn",
           "Longhorn required volume backup missing",
           "critical",
-          "(count(count by (pvc_namespace,pvc) (longhorn_volume_last_backup_at{pvc_namespace=~\"samba|netbird|netbox|misskey\",pvc=~\"books|camera-roll|mega|musics|root|netbird-server|shumoku|data-misskey-valkey-0|valkey-data-netbox-valkey-primary-0\"})) != bool 9) + (time() - min(max by (pvc_namespace,pvc) (longhorn_volume_last_backup_at{pvc_namespace=~\"samba|netbird|netbox|misskey\",pvc=~\"books|camera-roll|mega|musics|root|netbird-server|shumoku|data-misskey-valkey-0|valkey-data-netbox-valkey-primary-0\"})) > bool 129600)",
-          "Check all six Samba shares, NetBird, Shumoku and the two primary Valkey volumes.",
+          "(count(count by (pvc_namespace,pvc) (longhorn_volume_last_backup_at{pvc_namespace=~\"samba|netbird\",pvc=~\"books|camera-roll|musics|root|netbird-server\"})) != bool 5) + (time() - min(max by (pvc_namespace,pvc) (longhorn_volume_last_backup_at{pvc_namespace=~\"samba|netbird\",pvc=~\"books|camera-roll|musics|root|netbird-server\"})) > bool 129600)",
+          "Check the four backed-up Samba shares (books, camera-roll, musics, root) and NetBird.",
         )
         - alert(
           "biscuit-native-jobs",
