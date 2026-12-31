@@ -14,6 +14,9 @@ emit resource "external-secrets.io/v1/ExternalSecret":
     target:
       name: "walnuts-mail-ses"
       template:
+        metadata:
+          labels:
+            "walnuts.dev/reloader": "true"
         engineVersion: "v2"
         type: "Opaque"
         data:
@@ -41,6 +44,9 @@ emit resource "cert-manager.io/v1/Certificate":
       kind: "ClusterIssuer"
       name: "letsencrypt-prod"
     secretName: "postfix-tls"
+    secretTemplate:
+      labels:
+        "walnuts.dev/reloader": "true"
 
 emit resource "apps/v1/Deployment":
   metadata:
