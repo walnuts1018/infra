@@ -69,6 +69,8 @@ emit resource "apps/v1/Deployment":
                 value: "1"
               - name: "OTEL_EXPORTER_OTLP_ENDPOINT"
                 value: "http://default-collector.opentelemetry-collector.svc.cluster.local:4318"
+              - name: "OTEL_EXPORTER_OTLP_PROTOCOL"
+                value: "http/protobuf"
             envFrom:
               - secretRef:
                   name: "agr"
@@ -90,7 +92,7 @@ emit resource "apps/v1/Deployment":
                 memory: "2Gi"
               requests:
                 cpu: "50m"
-                memory: "1Gi"
+                memory: "512Mi"
             securityContext:
               allowPrivilegeEscalation: false
               capabilities:
