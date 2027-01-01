@@ -63,28 +63,6 @@ let encryptedParameters: Map<String, String> =
   "csi.storage.k8s.io/node-expand-secret-name": "${pvc.name}"
   "csi.storage.k8s.io/node-expand-secret-namespace": "${pvc.namespace}"
 
-# cake復帰後のsamba PVC移行完了後に削除予定
-# 既存StorageClass.parametersはimmutableなため、replicaSoftAntiAffinity等は追加せず旧パラメータを維持する。
-let encryptedSingleParameters: Map<String, String> =
-  numberOfReplicas: "1"
-  staleReplicaTimeout: "30"
-  fromBackup: ""
-  encrypted: "true"
-  "csi.storage.k8s.io/provisioner-secret-name": "${pvc.name}"
-  "csi.storage.k8s.io/provisioner-secret-namespace": "${pvc.namespace}"
-  "csi.storage.k8s.io/node-publish-secret-name": "${pvc.name}"
-  "csi.storage.k8s.io/node-publish-secret-namespace": "${pvc.namespace}"
-  "csi.storage.k8s.io/node-stage-secret-name": "${pvc.name}"
-  "csi.storage.k8s.io/node-stage-secret-namespace": "${pvc.namespace}"
-  "csi.storage.k8s.io/node-expand-secret-name": "${pvc.name}"
-  "csi.storage.k8s.io/node-expand-secret-namespace": "${pvc.namespace}"
-
-# cake復帰後のsamba PVC移行完了後に削除予定
-let singleParameters: Map<String, String> =
-  numberOfReplicas: "1"
-  staleReplicaTimeout: "30"
-  fromBackup: ""
-
 fn ingress(namespace: String, name: String, app: String, port: Int, source: String, labels: Map<String, String>) -> Map<String, Any>:
   resource "networking.k8s.io/v1/NetworkPolicy":
     metadata:
@@ -121,12 +99,6 @@ emit credentials
 emit each retention.protect(helm.render(chart, options))
 
 emit storageClass("longhorn-encrypted", encryptedParameters, "Retain")
-
-# cake復帰後のsamba PVC移行完了後に削除予定
-emit storageClass("longhorn-single", singleParameters, "Retain")
-
-# cake復帰後のsamba PVC移行完了後に削除予定
-emit storageClass("longhorn-single-encrypted", encryptedSingleParameters, "Retain")
 
 emit resource "longhorn.io/v1beta2/RecurringJob":
   metadata:
