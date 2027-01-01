@@ -67,10 +67,19 @@ let options = fleet.helmOptions(fleet.clusters[cluster]) with:
             maxAge: 28800
             secure: true
     controllers:
+      deployment:
+        resources:
+          requests:
+            cpu: "50m"
+            memory: "128Mi"
       service:
         enabled: true
     datastore:
       deployment:
+        resources:
+          requests:
+            cpu: "10m"
+            memory: "128Mi"
         envFrom:
           - secretRef:
               name: "burrito-datastore-encryption"
@@ -112,6 +121,10 @@ let options = fleet.helmOptions(fleet.clusters[cluster]) with:
                 - "burrito-hermitcrab.terraform.svc.cluster.local"
     server:
       deployment:
+        resources:
+          requests:
+            cpu: "10m"
+            memory: "96Mi"
         envFrom:
           - secretRef:
               name: "burrito-oidc-server-b56f7c"

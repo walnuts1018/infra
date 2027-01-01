@@ -23,6 +23,10 @@ let options = fleet.helmOptions(fleet.clusters[cluster]) with:
     operator:
       options:
         clusterApiKubeconfig: "<none>"
+      resources:
+        requests:
+          cpu: "50m"
+          memory: "128Mi"
     tls:
       autogenerate: false
       certManagerIssuerRef: storage.issuer("webhook")
@@ -113,6 +117,11 @@ let satellites = resource "piraeus.io/v1/LinstorSatelliteConfiguration":
     internalTLS: internalTLS
     podTemplate:
       spec:
+        # linstor-satellite(実測264〜337Mi、3d max 376Mi)とdrbd-reactor(最大10Mi)の合計をPodレベルで計上する。
+        resources:
+          requests:
+            cpu: "50m"
+            memory: "320Mi"
         initContainers:
           - name: "drbd-shutdown-guard"
             "$patch": "delete"
@@ -197,6 +206,42 @@ emit resource "piraeus.io/v1/LinstorCluster":
           kind: "Deployment"
           name: "linstor-affinity-controller"
         patch: affinityLeaderElection
+      - target:
+          group: "apps"
+          version: "v1"
+          kind: "Deployment"
+          name: "linstor-controller"
+        patch: "{\"spec\":{\"template\":{\"spec\":{\"resources\":{\"requests\":{\"cpu\":\"100m\",\"memory\":\"768Mi\"}}}}}}"
+      - target:
+          group: "apps"
+          version: "v1"
+          kind: "Deployment"
+          name: "linstor-affinity-controller"
+        patch: "{\"spec\":{\"template\":{\"spec\":{\"resources\":{\"requests\":{\"cpu\":\"10m\",\"memory\":\"64Mi\"}}}}}}"
+      - target:
+          group: "apps"
+          version: "v1"
+          kind: "Deployment"
+          name: "linstor-csi-controller"
+        patch: "{\"spec\":{\"template\":{\"spec\":{\"resources\":{\"requests\":{\"cpu\":\"20m\",\"memory\":\"256Mi\"}}}}}}"
+      - target:
+          group: "apps"
+          version: "v1"
+          kind: "DaemonSet"
+          name: "linstor-csi-node"
+        patch: "{\"spec\":{\"template\":{\"spec\":{\"resources\":{\"requests\":{\"cpu\":\"10m\",\"memory\":\"96Mi\"}}}}}}"
+      - target:
+          group: "apps"
+          version: "v1"
+          kind: "DaemonSet"
+          name: "ha-controller"
+        patch: "{\"spec\":{\"template\":{\"spec\":{\"resources\":{\"requests\":{\"cpu\":\"10m\",\"memory\":\"64Mi\"}}}}}}"
+      - target:
+          group: "apps"
+          version: "v1"
+          kind: "DaemonSet"
+          name: "linstor-csi-nfs-server"
+        patch: "{\"spec\":{\"template\":{\"spec\":{\"resources\":{\"requests\":{\"cpu\":\"10m\",\"memory\":\"96Mi\"}}}}}}"
 
 emit localClass("ssd", ["cake", "hotate", "lemon"])
 

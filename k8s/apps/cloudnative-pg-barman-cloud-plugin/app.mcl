@@ -25,7 +25,21 @@ fn bind(resource: Map<String, Any>, namespace: String) -> Map<String, Any>:
           name: "plugin-barman-cloud"
           namespace: namespace
   else:
-    resource
+    if resource.kind == "Deployment":
+      if resource.metadata.name == "barman-cloud":
+        resource with:
+          spec:
+            template:
+              spec:
+                # 3日間の実測値(p95 CPU 10m、maxメモリ60Mi)を基にrequestを設定する。
+                resources:
+                  requests:
+                    cpu: "15m"
+                    memory: "80Mi"
+      else:
+        resource
+    else:
+      resource
 
 let objects = lists.map(
   manifest.load(resourcesURL),
