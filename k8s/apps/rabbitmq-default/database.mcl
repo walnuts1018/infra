@@ -16,11 +16,17 @@ emit resource "rabbitmq.com/v1beta1/RabbitmqCluster":
             - matchExpressions:
                 - key: "storage.walnuts.dev/slow"
                   operator: "DoesNotExist"
+      podAntiAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+          - labelSelector:
+              matchLabels:
+                "app.kubernetes.io/name": "rabbitmq-default"
+            topologyKey: "kubernetes.io/hostname"
     image: "docker.io/rabbitmq:4.4.2-management@sha256:55a4d0c7057da93a9888eaba861745a673c863b6fd161e2bb01f0de4802c1df5"
     persistence:
       storage: "10Gi"
-      storageClassName: "longhorn"
-    replicas: 1
+      storageClassName: "piraeus-local-ssd"
+    replicas: 3
     resources:
       limits:
         cpu: "2"
