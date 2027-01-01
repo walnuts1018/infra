@@ -10,6 +10,13 @@ let namespace = manifest.loadOne("./app.json").namespace
 # KubeVirtは公式Helmチャートを提供せずリリース配布YAMLが正規経路のため、URLを直接読み込みmcl.lockで固定する。
 let resourcesURL = "https://github.com/kubevirt/kubevirt/releases/download/v1.10.0/kubevirt-operator.yaml"
 
+fn patchVirtOperator(item: Map<String, Any>) -> Map<String, Any>:
+  let unpinned = item without:
+    - .spec.template.spec.affinity.nodeAffinity
+  unpinned with:
+    spec:
+      replicas: 1
+
 # kubevirts.kubevirt.io等の大型CRDは262144 bytesを超えるため、last-applied-configuration annotationを避けるようServerSideApplyを指定する。
 # また、単一VM運用の構成ではvirt-operatorを2台常駐させる必要がないため、memoryとCPU使用量を抑えるようreplicasを1にする。
 fn patchOperatorObject(item: Map<String, Any>) -> Map<String, Any>:
@@ -21,14 +28,7 @@ fn patchOperatorObject(item: Map<String, Any>) -> Map<String, Any>:
   else:
     if item.kind == "Deployment":
       if item.metadata.name == "virt-operator":
-        item with:
-          spec:
-            replicas: 1
-            template:
-              spec:
-                # control-planeへの固定制約を外し、kube-schedulerに空き容量のあるNodeへ配置させる。
-                affinity:
-                  nodeAffinity: null
+        patchVirtOperator(item)
       else:
         item
     else:
