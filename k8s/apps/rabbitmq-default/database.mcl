@@ -23,6 +23,22 @@ emit resource "rabbitmq.com/v1beta1/RabbitmqCluster":
                 "app.kubernetes.io/name": "default"
             topologyKey: "kubernetes.io/hostname"
     image: "docker.io/rabbitmq:4.4.2-management@sha256:55a4d0c7057da93a9888eaba861745a673c863b6fd161e2bb01f0de4802c1df5"
+    # 1ノード停止中でも2/3クォーラムでReadyにできるよう、startupProbeのチェックをローカルヘルスに限定する。
+    override:
+      statefulSet:
+        spec:
+          template:
+            spec:
+              containers:
+                - name: "rabbitmq"
+                  startupProbe:
+                    failureThreshold: 30
+                    httpGet:
+                      path: "/api/health/checks/local-alarms"
+                      port: "management"
+                    initialDelaySeconds: 10
+                    periodSeconds: 10
+                    timeoutSeconds: 5
     persistence:
       storage: "10Gi"
       storageClassName: "piraeus-local-ssd"
