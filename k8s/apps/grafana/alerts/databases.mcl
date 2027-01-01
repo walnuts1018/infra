@@ -83,17 +83,6 @@ emit alerts.alertRuleGroup(
     {category: "backups", cluster: "kurumi", service: "postgresql-default", severity: "critical"},
     "gt",
     [777600],
-  ), alerts.promRule(
-    "kurumi-312",
-    "MisskeyPostgreSQLBackupStale",
-    "time() - max by (namespace) (barman_cloud_cloudnative_pg_io_last_available_backup_timestamp{namespace=\"misskey\"})",
-    "5m",
-    "Alerting",
-    "Alerting",
-    {description: "backup周期3日に1日のgrace periodを加えた期限を超えています。ScheduledBackup、Backup CR、WAL archivingとobject storageを確認してください。", runbook_url: "https://grafana.walnuts.dev/alerting/list", summary: "Misskey PostgreSQLの成功backupが4日以上ありません"},
-    {category: "backups", cluster: "kurumi", service: "misskey-postgresql", severity: "critical"},
-    "gt",
-    [345600],
   )],
 )
 
@@ -437,17 +426,6 @@ emit alerts.alertRuleGroup(
     "Alerting",
     {description: "DBへの読み書きが停止するおそれがあります。CNPG Cluster status、instance readiness、failoverとlogsを確認してください。", runbook_url: "https://grafana.walnuts.dev/alerting/list", summary: "PostgreSQL primaryが存在しません。"},
     {category: "databases", cluster: "kurumi", service: "postgresql-default", severity: "critical"},
-    "lt",
-    [1],
-  ), alerts.promRule(
-    "kurumi-327",
-    "PostgreSQL primary不在 misskey",
-    "sum(1 - cnpg_pg_replication_in_recovery{namespace=\"misskey\"}) or (0 * absent(cnpg_pg_replication_in_recovery{namespace=\"misskey\"}))",
-    "2m",
-    "Alerting",
-    "Alerting",
-    {description: "DBへの読み書きが停止するおそれがあります。CNPG Cluster status、instance readiness、failoverとlogsを確認してください。", runbook_url: "https://grafana.walnuts.dev/alerting/list", summary: "PostgreSQL primaryが存在しません。"},
-    {category: "databases", cluster: "kurumi", service: "misskey-postgresql", severity: "critical"},
     "lt",
     [1],
   ), alerts.promRule(

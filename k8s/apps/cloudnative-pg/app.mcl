@@ -42,7 +42,7 @@ emit resource "admissionregistration.k8s.io/v1/ValidatingAdmissionPolicy":
           scope: "Namespaced"
     matchConditions:
       - name: "restored-databases"
-        expression: "request.namespace + '/' + object.metadata.name in ['databases/postgresql-default', 'misskey/misskey-postgresql']"
+        expression: "request.namespace + '/' + object.metadata.name in ['databases/postgresql-default']"
     variables:
       - name: "approved"
         expression: "has(object.metadata.annotations) && 'walnuts.dev/restore-from' in object.metadata.annotations ? object.metadata.annotations['walnuts.dev/restore-from'] : ''"
