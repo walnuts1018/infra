@@ -34,6 +34,7 @@ emit resource "batch/v1/CronJob":
               runAsGroup: 65532
               seccompProfile:
                 type: "RuntimeDefault"
+              fsGroup: 65532
             imagePullSecrets:
               - name: "ghcr-login-secret"
             containers:
@@ -68,6 +69,10 @@ emit resource "batch/v1/CronJob":
                         key: "GOOGLE_TOKEN_KEY"
                   - name: "SYNC_HISTORY_START"
                     value: "2007-01-01"
+                volumeMounts:
+                  - name: "pg-tls-runtime"
+                    mountPath: "/etc/pg-tls"
+                    readOnly: true
                 resources:
                   requests:
                     cpu: "100m"
@@ -75,3 +80,8 @@ emit resource "batch/v1/CronJob":
                   limits:
                     cpu: "500m"
                     memory: "512Mi"
+            volumes:
+              - name: "pg-tls-runtime"
+                secret:
+                  defaultMode: 288
+                  secretName: "health-connect-runtime-pg-client-tls"

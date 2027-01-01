@@ -33,6 +33,7 @@ emit resource "apps/v1/Deployment":
           runAsNonRoot: true
           runAsUser: 65532
           runAsGroup: 65532
+          fsGroup: 65532
           seccompProfile:
             type: "RuntimeDefault"
         imagePullSecrets:
@@ -51,6 +52,10 @@ emit resource "apps/v1/Deployment":
                   secretKeyRef:
                     name: "health-connect"
                     key: "MIGRATE_DATABASE_URL"
+            volumeMounts:
+              - name: "pg-tls-migrate"
+                mountPath: "/etc/pg-tls"
+                readOnly: true
             resources:
               requests:
                 cpu: "10m"
@@ -114,6 +119,10 @@ emit resource "apps/v1/Deployment":
                   secretKeyRef:
                     name: "health-connect"
                     key: "GOOGLE_TOKEN_KEY"
+            volumeMounts:
+              - name: "pg-tls-runtime"
+                mountPath: "/etc/pg-tls"
+                readOnly: true
             livenessProbe:
               httpGet:
                 path: "/livez"
@@ -131,3 +140,12 @@ emit resource "apps/v1/Deployment":
               limits:
                 cpu: "500m"
                 memory: "512Mi"
+        volumes:
+          - name: "pg-tls-migrate"
+            secret:
+              defaultMode: 288
+              secretName: "health-connect-migrate-pg-client-tls"
+          - name: "pg-tls-runtime"
+            secret:
+              defaultMode: 288
+              secretName: "health-connect-runtime-pg-client-tls"

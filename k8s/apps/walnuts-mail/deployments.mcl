@@ -8,6 +8,9 @@ let stsVolumeMount =
   - name: "seaweedfs-sts-token"
     mountPath: "/var/run/secrets/sts.seaweedfs.com/serviceaccount"
     readOnly: true
+  - name: "pg-tls"
+    mountPath: "/etc/pg-tls"
+    readOnly: true
 
 let stsVolume =
   - name: "seaweedfs-sts-token"
@@ -17,6 +20,10 @@ let stsVolume =
             audience: "sts.seaweedfs.com"
             expirationSeconds: 86400
             path: "token"
+  - name: "pg-tls"
+    secret:
+      defaultMode: 288
+      secretName: "walnuts-mail-pg-client-tls"
 
 emit resource "apps/v1/Deployment":
   metadata:
@@ -45,6 +52,7 @@ emit resource "apps/v1/Deployment":
           runAsNonRoot: true
           runAsUser: 65532
           runAsGroup: 65532
+          fsGroup: 65532
           seccompProfile:
             type: "RuntimeDefault"
         imagePullSecrets:
@@ -59,6 +67,10 @@ emit resource "apps/v1/Deployment":
             envFrom:
               - secretRef:
                   name: "walnuts-mail-backend"
+            volumeMounts:
+              - name: "pg-tls"
+                mountPath: "/etc/pg-tls"
+                readOnly: true
             resources:
               requests:
                 cpu: "20m"
@@ -165,6 +177,7 @@ emit resource "apps/v1/Deployment":
           runAsNonRoot: true
           runAsUser: 65532
           runAsGroup: 65532
+          fsGroup: 65532
           seccompProfile:
             type: "RuntimeDefault"
         imagePullSecrets:
@@ -212,6 +225,9 @@ emit resource "apps/v1/Deployment":
               - name: "seaweedfs-sts-token"
                 mountPath: "/var/run/secrets/sts.seaweedfs.com/serviceaccount"
                 readOnly: true
+              - name: "pg-tls"
+                mountPath: "/etc/pg-tls"
+                readOnly: true
               - name: "submission-tls"
                 mountPath: "/var/run/walnuts-mail-tls"
                 readOnly: true
@@ -236,6 +252,10 @@ emit resource "apps/v1/Deployment":
                     audience: "sts.seaweedfs.com"
                     expirationSeconds: 86400
                     path: "token"
+          - name: "pg-tls"
+            secret:
+              defaultMode: 288
+              secretName: "walnuts-mail-pg-client-tls"
           - name: "submission-tls"
             secret:
               secretName: "postfix-tls"
@@ -267,6 +287,7 @@ emit resource "apps/v1/Deployment":
           runAsNonRoot: true
           runAsUser: 65532
           runAsGroup: 65532
+          fsGroup: 65532
           seccompProfile:
             type: "RuntimeDefault"
         imagePullSecrets:
@@ -349,6 +370,7 @@ emit resource "apps/v1/Deployment":
           runAsNonRoot: true
           runAsUser: 65532
           runAsGroup: 65532
+          fsGroup: 65532
           seccompProfile:
             type: "RuntimeDefault"
         imagePullSecrets:

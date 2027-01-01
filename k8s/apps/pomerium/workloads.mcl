@@ -80,6 +80,9 @@ emit resource "apps/v1/Deployment":
                 readOnly: true
               - name: "tmp"
                 mountPath: "/tmp"
+              - name: "pg-tls"
+                mountPath: "/etc/pg-tls"
+                readOnly: true
             securityContext: security.restrictedContainer
             startupProbe:
               httpGet:
@@ -108,3 +111,7 @@ emit resource "apps/v1/Deployment":
           - name: "tmp"
             emptyDir:
               sizeLimit: "128Mi"
+          - name: "pg-tls"
+            secret:
+              defaultMode: 288
+              secretName: "pomerium-pg-client-tls"

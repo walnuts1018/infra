@@ -72,7 +72,10 @@ emit resource "grafana.integreatly.org/v1beta1/Grafana":
         host: "postgresql-default-rw.databases.svc.cluster.local"
         name: "grafana"
         user: "grafana"
-        password: "$__file{/etc/secrets/postgres_password}"
+        ssl_mode: "verify-full"
+        ca_cert_path: "/etc/pg-tls/ca.crt"
+        client_cert_path: "/etc/pg-tls/tls.crt"
+        client_key_path: "/etc/pg-tls/tls.key"
     deployment:
       metadata:
         annotations:
@@ -85,6 +88,8 @@ emit resource "grafana.integreatly.org/v1beta1/Grafana":
               "app.kubernetes.io/instance": "grafana"
               "app.kubernetes.io/name": "grafana"
           spec:
+            securityContext:
+              fsGroup: 10001
             topologySpreadConstraints:
               - maxSkew: 1
                 topologyKey: "kubernetes.io/hostname"
@@ -115,10 +120,17 @@ emit resource "grafana.integreatly.org/v1beta1/Grafana":
                   - name: "auth-generic-oauth-secret"
                     mountPath: "/etc/secrets"
                     readOnly: true
+                  - name: "pg-tls"
+                    mountPath: "/etc/pg-tls"
+                    readOnly: true
             volumes:
               - name: "auth-generic-oauth-secret"
                 secret:
                   secretName: "grafana"
+              - name: "pg-tls"
+                secret:
+                  defaultMode: 288
+                  secretName: "grafana-pg-client-tls"
     service:
       metadata:
         labels:

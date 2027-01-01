@@ -1,0 +1,47 @@
+import "./app.mcl" as app
+
+emit resource "cert-manager.io/v1/Certificate":
+  metadata:
+    name: "health-connect-migrate-pg-client-tls"
+    namespace: app.namespace
+  spec:
+    commonName: "health_connect"
+    duration: "720h"
+    issuerRef:
+      kind: "ClusterIssuer"
+      name: "postgresql-default-client-ca"
+    privateKey:
+      algorithm: "ECDSA"
+      rotationPolicy: "Always"
+      size: 256
+    renewBefore: "240h"
+    secretName: "health-connect-migrate-pg-client-tls"
+    secretTemplate:
+      labels:
+        "walnuts.dev/reloader": "true"
+    usages:
+      - "digital signature"
+      - "client auth"
+
+emit resource "cert-manager.io/v1/Certificate":
+  metadata:
+    name: "health-connect-runtime-pg-client-tls"
+    namespace: app.namespace
+  spec:
+    commonName: "health_connect_runtime"
+    duration: "720h"
+    issuerRef:
+      kind: "ClusterIssuer"
+      name: "postgresql-default-client-ca"
+    privateKey:
+      algorithm: "ECDSA"
+      rotationPolicy: "Always"
+      size: 256
+    renewBefore: "240h"
+    secretName: "health-connect-runtime-pg-client-tls"
+    secretTemplate:
+      labels:
+        "walnuts.dev/reloader": "true"
+    usages:
+      - "digital signature"
+      - "client auth"
