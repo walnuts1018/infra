@@ -48,6 +48,11 @@ let bgpClusterConfig = resource "cilium.io/v2/CiliumBGPClusterConfig":
     nodeSelector:
       matchLabels:
         "kubernetes.io/os": "linux"
+      matchExpressions:
+        - key: "walnuts.dev/cloud-temp"
+          operator: "NotIn"
+          values:
+            - "true"
 
 let bgpPeerConfig = resource "cilium.io/v2/CiliumBGPPeerConfig":
   metadata:
@@ -194,6 +199,10 @@ let hostFirewall = resource "cilium.io/v2/CiliumClusterwideNetworkPolicy":
           - "fd7e:bc2d:5f4a:100::26/128"
           - "192.168.0.101/32"
           - "fd7e:bc2d:5f4a:100::101/128"
+          - "192.168.199.1/32"
+          - "fd7e:bc2d:5f4a:199::1/128"
+          - "192.168.199.2/32"
+          - "fd7e:bc2d:5f4a:199::2/128"
         toPorts:
           - ports:
               - port: "50000"
