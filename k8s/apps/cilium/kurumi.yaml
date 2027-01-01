@@ -2,11 +2,13 @@ hostFirewall:
   enabled: true
 routingMode: native
 autoDirectNodeRoutes: true
+# chiffonのwg0(MTU 1380)経由のnative routingで大きいTCPパケットがBPF_FIB_LKUP_RET_FRAG_NEEDED(8)でドロップされるのを防ぐ。
+mtu: 1380
 ipv4NativeRoutingCIDR: 10.244.0.0/16
 ipv6NativeRoutingCIDR: fd7e:bc2d:5f4a:1100::/56
 bpf:
   masquerade: true
-  hostLegacyRouting: false
+  hostLegacyRouting: true
 bandwidthManager:
   enabled: true
   bbr: true
