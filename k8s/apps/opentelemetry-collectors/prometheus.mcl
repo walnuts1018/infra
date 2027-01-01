@@ -74,6 +74,8 @@ fn collector(clusterName: String, namespace: String) -> Map<String, Any>:
         exporters: common.exporters with:
           "prometheus_remote_write/victoriametrics":
             disable_scope_info: true
+            external_labels:
+              k8s_cluster_name: clusterName
             resource_to_telemetry_conversion:
               enabled: false
             target_info:

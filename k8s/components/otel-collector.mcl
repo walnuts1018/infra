@@ -25,6 +25,43 @@ export fn renderConfig(cluster: String, extraScrapeConfigs: List<Map<String, Any
           cpu: {}
           memory: {}
           disk: {}
+          filesystem:
+            exclude_fs_types:
+              fs_types:
+                - "autofs"
+                - "binfmt_misc"
+                - "bpf"
+                - "cgroup"
+                - "cgroup2"
+                - "configfs"
+                - "debugfs"
+                - "devpts"
+                - "devtmpfs"
+                - "erofs"
+                - "fusectl"
+                - "hugetlbfs"
+                - "iso9660"
+                - "mqueue"
+                - "nsfs"
+                - "overlay"
+                - "proc"
+                - "procfs"
+                - "pstore"
+                - "rpc_pipefs"
+                - "securityfs"
+                - "selinuxfs"
+                - "squashfs"
+                - "sysfs"
+                - "tmpfs"
+                - "tracefs"
+              match_type: "strict"
+            exclude_mount_points:
+              match_type: "regexp"
+              mount_points:
+                - "^/(dev|proc|sys|run/containerd/.+|var/lib/docker/.+|var/lib/kubelet/.+)($|/)"
+            metrics:
+              "system.filesystem.utilization":
+                enabled: true
           network: {}
           load: {}
           system: {}
@@ -70,6 +107,11 @@ export fn renderConfig(cluster: String, extraScrapeConfigs: List<Map<String, Any
           - key: "k8s.cluster.name"
             action: "upsert"
             value: cluster
+      "resource/node_name":
+        attributes:
+          - key: "k8s.node.name"
+            action: "insert"
+            value: "${env:K8S_NODE_NAME}"
     exporters:
       "otlp_http/kurumi":
         endpoint: "https://otlp.local.walnuts.dev"
@@ -95,6 +137,7 @@ export fn renderConfig(cluster: String, extraScrapeConfigs: List<Map<String, Any
           processors:
             - "memory_limiter"
             - "k8s_attributes"
+            - "resource/node_name"
             - "resource/cluster_name"
           exporters:
             - "otlp_http/kurumi"
@@ -107,6 +150,7 @@ export fn renderConfig(cluster: String, extraScrapeConfigs: List<Map<String, Any
           processors:
             - "memory_limiter"
             - "k8s_attributes"
+            - "resource/node_name"
             - "resource/cluster_name"
           exporters:
             - "otlp_http/kurumi"
@@ -238,14 +282,9 @@ export let ds = resource "apps/v1/DaemonSet":
               - name: "varlogpods"
                 mountPath: "/var/log/pods"
                 readOnly: true
-              - name: "hostproc"
-                mountPath: "/hostfs/proc"
-                readOnly: true
-              - name: "hostsys"
-                mountPath: "/hostfs/sys"
-                readOnly: true
-              - name: "hostosrelease"
-                mountPath: "/hostfs/etc/os-release"
+              - name: "hostfs"
+                mountPath: "/hostfs"
+                mountPropagation: "HostToContainer"
                 readOnly: true
         volumes:
           - name: "config"
@@ -254,12 +293,6 @@ export let ds = resource "apps/v1/DaemonSet":
           - name: "varlogpods"
             hostPath:
               path: "/var/log/pods"
-          - name: "hostproc"
+          - name: "hostfs"
             hostPath:
-              path: "/proc"
-          - name: "hostsys"
-            hostPath:
-              path: "/sys"
-          - name: "hostosrelease"
-            hostPath:
-              path: "/etc/os-release"
+              path: "/"

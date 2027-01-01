@@ -117,10 +117,49 @@ fn collector(clusterName: String, namespace: String) -> Map<String, Any>:
                 type: "container"
           host_metrics:
             collection_interval: "30s"
+            root_path: "/hostfs"
             scrapers:
               cpu:
                 metrics:
                   "system.cpu.logical.count":
+                    enabled: true
+              disk: {}
+              filesystem:
+                exclude_fs_types:
+                  fs_types:
+                    - "autofs"
+                    - "binfmt_misc"
+                    - "bpf"
+                    - "cgroup"
+                    - "cgroup2"
+                    - "configfs"
+                    - "debugfs"
+                    - "devpts"
+                    - "devtmpfs"
+                    - "erofs"
+                    - "fusectl"
+                    - "hugetlbfs"
+                    - "iso9660"
+                    - "mqueue"
+                    - "nsfs"
+                    - "overlay"
+                    - "proc"
+                    - "procfs"
+                    - "pstore"
+                    - "rpc_pipefs"
+                    - "securityfs"
+                    - "selinuxfs"
+                    - "squashfs"
+                    - "sysfs"
+                    - "tmpfs"
+                    - "tracefs"
+                  match_type: "strict"
+                exclude_mount_points:
+                  match_type: "regexp"
+                  mount_points:
+                    - "^/(dev|proc|sys|run/containerd/.+|var/lib/docker/.+|var/lib/kubelet/.+)($|/)"
+                metrics:
+                  "system.filesystem.utilization":
                     enabled: true
               memory:
                 metrics:
@@ -200,12 +239,19 @@ fn collector(clusterName: String, namespace: String) -> Map<String, Any>:
         - mountPath: "/var/log/pods"
           name: "varlogpods"
           readOnly: true
+        - mountPath: "/hostfs"
+          mountPropagation: "HostToContainer"
+          name: "hostfs"
+          readOnly: true
         - mountPath: "/tmp"
           name: "tmp"
       volumes:
         - hostPath:
             path: "/var/log/pods"
           name: "varlogpods"
+        - hostPath:
+            path: "/"
+          name: "hostfs"
         - emptyDir: {}
           name: "tmp"
 
