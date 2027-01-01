@@ -128,14 +128,6 @@ export let values =
         default_acl: "private"
         addressing_style: "path"
   extraEnvVars:
-    - name: "PGSSLMODE"
-      value: "verify-full"
-    - name: "PGSSLROOTCERT"
-      value: "/etc/pg-tls/ca.crt"
-    - name: "PGSSLCERT"
-      value: "/etc/pg-tls/tls.crt"
-    - name: "PGSSLKEY"
-      value: "/etc/pg-tls/tls.key"
     - name: "AWS_WEB_IDENTITY_TOKEN_FILE"
       value: "/var/run/secrets/sts.seaweedfs.com/serviceaccount/token"
     - name: "AWS_ENDPOINT_URL_STS"
@@ -210,3 +202,11 @@ export let values =
   extraConfig:
     - secret:
         secretName: ref(oidcConfig.oidcConfig).metadata.name
+    - values:
+        DATABASES:
+          default:
+            OPTIONS:
+              sslmode: "verify-full"
+              sslrootcert: "/etc/pg-tls/ca.crt"
+              sslcert: "/etc/pg-tls/tls.crt"
+              sslkey: "/etc/pg-tls/tls.key"
