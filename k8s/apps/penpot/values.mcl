@@ -1,4 +1,5 @@
 import "./external-secret-secrets.mcl" as secrets
+import "./valkey-credentials.mcl" as valkeySecrets
 
 export let values =
   serviceAccount:
@@ -18,7 +19,7 @@ export let values =
         usernameKey: "username"
         passwordKey: "password"
     redis:
-      existingSecret: ref(secrets.secrets).spec.target.name
+      existingSecret: ref(valkeySecrets.redisSecrets).spec.target.name
       secretKeys:
         redisUriKey: "redis-uri"
     objectsStorage:

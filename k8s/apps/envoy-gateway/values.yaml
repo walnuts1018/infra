@@ -23,6 +23,16 @@ config:
     provider:
       kubernetes:
         rateLimitDeployment:
+          annotations:
+            reloader.stakater.com/auto: "true"
+          pod:
+            securityContext:
+              fsGroup: 65534
+            volumes:
+              - name: valkey-tls
+                secret:
+                  secretName: envoy-gateway-ratelimit-valkey-tls
+                  defaultMode: 0440
           container:
             resources:
               requests:
@@ -31,6 +41,16 @@ config:
               limits:
                 cpu: 500m
                 memory: 512Mi
+            volumeMounts:
+              - name: valkey-tls
+                mountPath: /etc/valkey-tls
+                readOnly: true
             env:
             - name: REDIS_TLS
-              value: "false"
+              value: "true"
+            - name: REDIS_TLS_CACERT
+              value: "/etc/valkey-tls/ca.crt"
+            - name: REDIS_TLS_CLIENT_CERT
+              value: "/etc/valkey-tls/tls.crt"
+            - name: REDIS_TLS_CLIENT_KEY
+              value: "/etc/valkey-tls/tls.key"

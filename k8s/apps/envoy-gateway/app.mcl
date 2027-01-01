@@ -39,9 +39,23 @@ emit resource "valkey.io/v1alpha1/ValkeyCluster":
     acl:
       users:
         - name: "default"
+          state: "Disabled"
+        - name: "ratelimit"
           password:
-            type: "Any"
+            type: "Disabled"
           permissions: "+@all ~* &*"
+          state: "Enabled"
+    config:
+      "tls-auto-reload-interval": "300"
+    image: "valkey/valkey:9.2.2"
+    networking:
+      tls:
+        certificates:
+          server:
+            secretName: "envoy-gateway-valkey-server-tls"
+        clientAuth:
+          certificateUser: "CN"
+          mode: "Required"
     replicasPerShard: 0
     probes:
       liveness:

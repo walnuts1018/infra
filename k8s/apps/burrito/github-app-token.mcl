@@ -1,14 +1,4 @@
 import "./stacks.mcl" as config
-import text "./_configs/github-app-token.sh" as tokenScript
-
-fn scriptConfig() -> Map<String, Any>:
-  apiVersion: "v1"
-  kind: "ConfigMap"
-  metadata:
-    name: "burrito-github-app-token"
-    namespace: config.runnerNamespace
-  data:
-    "token.sh": tokenScript
 
 fn appSecret() -> Map<String, Any>:
   apiVersion: "external-secrets.io/v1"
@@ -29,5 +19,39 @@ fn appSecret() -> Map<String, Any>:
     target:
       name: "burrito-github-app"
 
-emit scriptConfig()
+fn tokenGenerator() -> Map<String, Any>:
+  apiVersion: "generators.external-secrets.io/v1alpha1"
+  kind: "GithubAccessToken"
+  metadata:
+    name: "burrito-github-token"
+    namespace: config.runnerNamespace
+  spec:
+    appID: "1359159"
+    auth:
+      privateKey:
+        secretRef:
+          key: "private_key"
+          name: "burrito-github-app"
+    installID: "69452561"
+
+fn tokenSecret() -> Map<String, Any>:
+  apiVersion: "external-secrets.io/v1"
+  kind: "ExternalSecret"
+  metadata:
+    name: "burrito-github-token"
+    namespace: config.runnerNamespace
+  spec:
+    dataFrom:
+      - sourceRef:
+          generatorRef:
+            apiVersion: "generators.external-secrets.io/v1alpha1"
+            kind: "GithubAccessToken"
+            name: "burrito-github-token"
+    # GitHub AppのInstallation Tokenは1時間で失効するため、30分ごとに更新する。
+    refreshInterval: "30m"
+    target:
+      name: "burrito-github-token"
+
 emit appSecret()
+emit tokenGenerator()
+emit tokenSecret()

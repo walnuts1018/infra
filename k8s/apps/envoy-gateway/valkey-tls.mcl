@@ -1,0 +1,85 @@
+import "std:manifest" as manifest
+
+let namespace = manifest.loadOne("./app.json").namespace
+
+emit resource "cert-manager.io/v1/Issuer":
+  metadata:
+    name: "envoy-gateway-valkey-selfsigned"
+    namespace: namespace
+  spec:
+    selfSigned: {}
+
+emit resource "cert-manager.io/v1/Certificate":
+  metadata:
+    name: "envoy-gateway-valkey-ca"
+    namespace: namespace
+  spec:
+    commonName: "envoy-gateway-valkey-ca"
+    duration: "87600h"
+    isCA: true
+    issuerRef:
+      kind: "Issuer"
+      name: "envoy-gateway-valkey-selfsigned"
+    privateKey:
+      algorithm: "ECDSA"
+      size: 256
+    renewBefore: "720h"
+    secretName: "envoy-gateway-valkey-ca"
+
+emit resource "cert-manager.io/v1/Issuer":
+  metadata:
+    name: "envoy-gateway-valkey-ca"
+    namespace: namespace
+  spec:
+    ca:
+      secretName: "envoy-gateway-valkey-ca"
+
+emit resource "cert-manager.io/v1/Certificate":
+  metadata:
+    name: "envoy-gateway-valkey-server-tls"
+    namespace: namespace
+  spec:
+    commonName: "valkey-envoy-gateway-valkey"
+    dnsNames:
+      - "valkey-envoy-gateway-valkey"
+      - "valkey-envoy-gateway-valkey." + namespace
+      - "valkey-envoy-gateway-valkey." + namespace + ".svc"
+      - "valkey-envoy-gateway-valkey." + namespace + ".svc.cluster.local"
+      - "*.valkey-envoy-gateway-valkey-headless." + namespace + ".svc.cluster.local"
+    duration: "2160h"
+    issuerRef:
+      kind: "Issuer"
+      name: "envoy-gateway-valkey-ca"
+    privateKey:
+      algorithm: "ECDSA"
+      rotationPolicy: "Always"
+      size: 256
+    renewBefore: "720h"
+    secretName: "envoy-gateway-valkey-server-tls"
+    usages:
+      - "digital signature"
+      - "server auth"
+      - "client auth"
+
+emit resource "cert-manager.io/v1/Certificate":
+  metadata:
+    name: "envoy-gateway-ratelimit-valkey-tls"
+    namespace: namespace
+  spec:
+    commonName: "ratelimit"
+    duration: "720h"
+    issuerRef:
+      kind: "Issuer"
+      name: "envoy-gateway-valkey-ca"
+    privateKey:
+      algorithm: "ECDSA"
+      rotationPolicy: "Always"
+      size: 256
+    renewBefore: "240h"
+    secretName: "envoy-gateway-ratelimit-valkey-tls"
+    secretTemplate:
+      labels:
+        "walnuts.dev/reloader": "true"
+    usages:
+      - "digital signature"
+      - "client auth"

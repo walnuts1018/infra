@@ -26,6 +26,39 @@ fn externalSecret(namespace: String, base: String, data: List<Map<String, Any>>,
         name: name
         template: template
 
+fn passwordGenerator(namespace: String, name: String) -> Map<String, Any>:
+  resource "generators.external-secrets.io/v1alpha1/Password":
+    metadata:
+      name: name
+      namespace: namespace
+    spec:
+      allowRepeat: true
+      digits: 12
+      length: 48
+      secretKeys:
+        - "password"
+      symbols: 0
+
+fn generatedExternalSecret(namespace: String, base: String, template: Map<String, Any>, versioned: Bool) -> Map<String, Any>:
+  let name = resourceName(namespace + "-" + base, template, versioned)
+  resource "external-secrets.io/v1/ExternalSecret":
+    metadata:
+      name: name
+      namespace: namespace
+    spec:
+      dataFrom:
+        - sourceRef:
+            generatorRef:
+              apiVersion: "generators.external-secrets.io/v1alpha1"
+              kind: "Password"
+              name: name
+      refreshPolicy: "CreatedOnce"
+      target:
+        creationPolicy: "CreateOrMerge"
+        immutable: true
+        name: name
+        template: template
+
 fn configMap(namespace: String, base: String, data: Map<String, String>, versioned: Bool) -> Map<String, Any>:
   resource "v1/ConfigMap":
     metadata:
@@ -144,17 +177,14 @@ export fn configuration(namespace: String, versioned: Bool) -> Map<String, Any>:
       SCYLLA_PASSWORD: "{{ .scylla_password }}"
     engineVersion: "v2"
     type: "Opaque"
-  let valkeyData =
-    - remoteRef:
-        key: "terraform-external-secrets"
-        property: namespace + "-redis-password"
-      secretKey: "valkey_password"
   let valkeyTemplate =
     data:
-      VALKEY_URL: "redis://:{{ .valkey_password }}@valkey-" + namespace + "-valkey." + namespace + ".svc.cluster.local:6379/0"
-      valkey_password: "{{ .valkey_password }}"
+      VALKEY_URL: "redis://:{{ .password }}@valkey-" + namespace + "-valkey." + namespace + ".svc.cluster.local:6379/0"
+      valkey_password: "{{ .password }}"
     engineVersion: "v2"
     type: "Opaque"
+  let valkeySecret = generatedExternalSecret(namespace, "valkey", valkeyTemplate, versioned)
+  let valkeyGenerator = passwordGenerator(namespace, valkeySecret.metadata.name)
   plans: configMap(namespace, "plans", plansData, versioned)
   albumCapability: externalSecret(
     namespace,
@@ -175,7 +205,8 @@ export fn configuration(namespace: String, versioned: Bool) -> Map<String, Any>:
     false,
   )
   scylla: externalSecret(namespace, "scylla", scyllaData, scyllaTemplate, versioned)
-  valkey: externalSecret(namespace, "valkey", valkeyData, valkeyTemplate, versioned)
+  valkey: valkeySecret
+  valkeyGenerator: valkeyGenerator
 
 export fn resources(config: Map<String, Any>) -> List<Map<String, Any>>:
   - config.plans
@@ -186,4 +217,5 @@ export fn resources(config: Map<String, Any>) -> List<Map<String, Any>>:
   - config.rabbitmq
   - config.rabbitmqUserCredentials
   - config.scylla
+  - config.valkeyGenerator
   - config.valkey
