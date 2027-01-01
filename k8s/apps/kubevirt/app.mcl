@@ -26,9 +26,6 @@ let operatorObjects = lists.map(
   withServerSideApply,
 )
 
-# VirtualMachine CRDはvirt-operatorが動的に作成し上流リリースに単体YAMLが含まれないため、mclの静的スキーマ検証用に定義を保持する。
-let virtualMachineCrd = withServerSideApply(manifest.loadOne("./crd-virtualmachines.json"))
-
 let kubevirtCr = resource "kubevirt.io/v1/KubeVirt":
   metadata:
     name: "kubevirt"
@@ -48,8 +45,6 @@ let kubevirtCr = resource "kubevirt.io/v1/KubeVirt":
     workloadUpdateStrategy: {}
 
 emit each retention.protect(operatorObjects)
-
-emit each retention.protect([virtualMachineCrd])
 
 emit kubevirtCr
 
