@@ -64,8 +64,20 @@ let encryptedParameters: Map<String, String> =
   "csi.storage.k8s.io/node-expand-secret-namespace": "${pvc.namespace}"
 
 # cake復帰後のsamba PVC移行完了後に削除予定
-let encryptedSingleParameters = encryptedParameters with:
+# 既存StorageClass.parametersはimmutableなため、replicaSoftAntiAffinity等は追加せず旧パラメータを維持する。
+let encryptedSingleParameters: Map<String, String> =
   numberOfReplicas: "1"
+  staleReplicaTimeout: "30"
+  fromBackup: ""
+  encrypted: "true"
+  "csi.storage.k8s.io/provisioner-secret-name": "${pvc.name}"
+  "csi.storage.k8s.io/provisioner-secret-namespace": "${pvc.namespace}"
+  "csi.storage.k8s.io/node-publish-secret-name": "${pvc.name}"
+  "csi.storage.k8s.io/node-publish-secret-namespace": "${pvc.namespace}"
+  "csi.storage.k8s.io/node-stage-secret-name": "${pvc.name}"
+  "csi.storage.k8s.io/node-stage-secret-namespace": "${pvc.namespace}"
+  "csi.storage.k8s.io/node-expand-secret-name": "${pvc.name}"
+  "csi.storage.k8s.io/node-expand-secret-namespace": "${pvc.namespace}"
 
 # cake復帰後のsamba PVC移行完了後に削除予定
 let singleParameters: Map<String, String> =
