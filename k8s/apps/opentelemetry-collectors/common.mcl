@@ -50,8 +50,13 @@ export let exporters =
       insecure: true
   "prometheus_remote_write/victoriametrics":
     endpoint: "http://victoria-metrics-victoria-metrics-cluster-vminsert.victoria-metrics.svc.cluster.local:8480/insert/0/prometheus/api/v1/write"
-    resource_to_telemetry_conversion:
+    remote_write_queue:
       enabled: true
+      num_consumers: 5
+      queue_size: 10000
+    resource_constant_labels:
+      included:
+        - "*"
     timeout: "30s"
 
 export fn processors(clusterName: String) -> Map<String, Any>:

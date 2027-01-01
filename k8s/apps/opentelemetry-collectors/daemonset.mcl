@@ -87,10 +87,12 @@ fn collector(clusterName: String, namespace: String) -> Map<String, Any>:
                     name: "k8s.pod.uid"
               - sources:
                   - from: "connection"
+          # limit_mibとspike_limit_percentageを混在させるとspike_limit_percentageが無視されるため、
+          # 両方mibで明示してlimits.memory(2Gi)の75%を上限にする。
           memory_limiter:
             check_interval: "1s"
-            limit_mib: 1600
-            spike_limit_percentage: 15
+            limit_mib: 1536
+            spike_limit_mib: 384
           resource_detection:
             detectors:
               - "env"
@@ -115,6 +117,12 @@ fn collector(clusterName: String, namespace: String) -> Map<String, Any>:
             operators:
               - id: "container-parser"
                 type: "container"
+            # 下流がメモリ逼迫などで一時的に拒否したときに読み取りを止めてログ欠損を防ぐ。
+            retry_on_failure:
+              enabled: true
+              initial_interval: "1s"
+              max_elapsed_time: "5m"
+              max_interval: "30s"
           host_metrics:
             collection_interval: "30s"
             root_path: "/hostfs"
@@ -211,6 +219,8 @@ fn collector(clusterName: String, namespace: String) -> Map<String, Any>:
                 - "host_metrics"
                 - "kubelet_stats"
       env:
+        - name: "GOMEMLIMIT"
+          value: "1638MiB"
         - name: "K8S_NODE_IP"
           valueFrom:
             fieldRef:

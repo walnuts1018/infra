@@ -30,10 +30,12 @@ fn collector(clusterName: String, namespace: String) -> Map<String, Any>:
       config:
         exporters: common.exporters
         processors: common.processors(clusterName) with:
+          # limit_mibとspike_limit_percentageを混在させるとspike_limit_percentageが無視されるため、
+          # 両方mibで明示してlimits.memory(1Gi)の75%を上限にする。
           memory_limiter:
             check_interval: "1s"
-            limit_mib: 512
-            spike_limit_percentage: 15
+            limit_mib: 768
+            spike_limit_mib: 192
           "resource/vyos":
             attributes:
               - action: "upsert"
@@ -115,6 +117,9 @@ fn collector(clusterName: String, namespace: String) -> Map<String, Any>:
                 - "resource/cluster_name"
               receivers:
                 - "prometheus"
+      env:
+        - name: "GOMEMLIMIT"
+          value: "820MiB"
       image: common.collector.image
       managementState: "managed"
       mode: "deployment"

@@ -66,6 +66,11 @@ fn collector(clusterName: String, namespace: String) -> Map<String, Any>:
       config:
         exporters: common.exporters
         processors: common.processors(clusterName) with:
+          # Lokiが古いサンプルでバッチ全体を400で落とさないよう、55分以上前のイベントを事前に除外する。
+          "filter/drop_old_events":
+            error_mode: "ignore"
+            log_conditions:
+              - "time < Now() - Duration(\"55m\")"
           k8s_attributes:
             auth_type: "serviceAccount"
             extract:
@@ -80,10 +85,12 @@ fn collector(clusterName: String, namespace: String) -> Map<String, Any>:
                     name: "k8s.pod.uid"
               - sources:
                   - from: "connection"
+          # limit_mibとspike_limit_percentageを混在させるとspike_limit_percentageが無視されるため、
+          # 両方mibで明示してlimits.memory(2Gi)の75%を上限にする。
           memory_limiter:
             check_interval: "1s"
-            limit_mib: 900
-            spike_limit_percentage: 15
+            limit_mib: 1536
+            spike_limit_mib: 384
           "resource/k8s-events-receiver":
             attributes:
               - action: "upsert"
@@ -136,6 +143,7 @@ fn collector(clusterName: String, namespace: String) -> Map<String, Any>:
                 - "otlp_http/loki"
               processors:
                 - "memory_limiter"
+                - "filter/drop_old_events"
                 - "k8s_attributes"
                 - "resource/k8s-events-receiver"
                 - "resource/cluster_name"
@@ -152,6 +160,8 @@ fn collector(clusterName: String, namespace: String) -> Map<String, Any>:
                 - "k8s_cluster"
                 - "prometheus"
       env:
+        - name: "GOMEMLIMIT"
+          value: "1638MiB"
         - name: "K8S_NODE_IP"
           valueFrom:
             fieldRef:

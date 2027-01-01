@@ -18,6 +18,12 @@ export fn renderConfig(cluster: String, extraScrapeConfigs: List<Map<String, Any
         operators:
           - id: "container-parser"
             type: "container"
+        # 下流がメモリ逼迫などで一時的に拒否したときに読み取りを止めてログ欠損を防ぐ。
+        retry_on_failure:
+          enabled: true
+          initial_interval: "1s"
+          max_interval: "30s"
+          max_elapsed_time: "5m"
       host_metrics:
         collection_interval: "30s"
         root_path: "/hostfs"
@@ -84,10 +90,12 @@ export fn renderConfig(cluster: String, extraScrapeConfigs: List<Map<String, Any
             extraScrapeConfigs,
           )
     processors:
+      # limit_mibとspike_limit_percentageを混在させるとspike_limit_percentageが無視されるため、
+      # 両方mibで明示してlimits.memory(256Mi)の75%を上限にする。
       memory_limiter:
         check_interval: "5s"
         limit_mib: 192
-        spike_limit_percentage: 20
+        spike_limit_mib: 48
       k8s_attributes:
         auth_type: "serviceAccount"
         filter:
@@ -252,6 +260,8 @@ export let ds = resource "apps/v1/DaemonSet":
             args:
               - "--config=/conf/config.yaml"
             env:
+              - name: "GOMEMLIMIT"
+                value: "205MiB"
               - name: "K8S_NODE_NAME"
                 valueFrom:
                   fieldRef:

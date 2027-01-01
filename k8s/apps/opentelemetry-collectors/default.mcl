@@ -34,9 +34,12 @@ fn collector(clusterName: String, namespace: String) -> Map<String, Any>:
       namespace: app.namespace
     spec:
       autoscaler:
+        behavior:
+          scaleDown:
+            stabilizationWindowSeconds: 600
         maxReplicas: 5
-        minReplicas: 1
-        targetMemoryUtilization: 100
+        minReplicas: 2
+        targetCPUUtilization: 80
       config:
         connectors:
           span_metrics:
@@ -63,10 +66,12 @@ fn collector(clusterName: String, namespace: String) -> Map<String, Any>:
             extract:
               metadata:
                 - "k8s.cluster.uid"
+          # limit_mibとspike_limit_percentageを混在させるとspike_limit_percentageが無視されるため、
+          # 両方mibで明示してlimits.memory(2Gi)の約80%を上限にする。
           memory_limiter:
             check_interval: "5s"
-            limit_mib: 2000
-            spike_limit_percentage: 15
+            limit_mib: 1600
+            spike_limit_mib: 320
           # berryやbiscuitのcollectorから送信されたk8s.cluster.nameを上書きしないためinsertを使う。
           "resource/cluster_name":
             attributes:
@@ -147,6 +152,8 @@ fn collector(clusterName: String, namespace: String) -> Map<String, Any>:
               receivers:
                 - "otlp"
       env:
+        - name: "GOMEMLIMIT"
+          value: "1638MiB"
         - name: "K8S_NODE_IP"
           valueFrom:
             fieldRef:
@@ -158,13 +165,15 @@ fn collector(clusterName: String, namespace: String) -> Map<String, Any>:
       image: common.collector.image
       managementState: "managed"
       mode: "deployment"
+      podDisruptionBudget:
+        minAvailable: 1
       resources:
         limits:
           cpu: "1"
           memory: "2Gi"
         requests:
-          cpu: "4m"
-          memory: "156Mi"
+          cpu: "50m"
+          memory: "512Mi"
       serviceAccount: "otel-default-collector"
       volumeMounts:
         - mountPath: "/tmp"

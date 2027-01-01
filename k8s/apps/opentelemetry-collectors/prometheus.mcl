@@ -30,12 +30,17 @@ let clusterRole = resource "rbac.authorization.k8s.io/v1/ClusterRole":
         - "get"
         - "list"
         - "watch"
+    # Target AllocatorのPrometheusCRWatcherはsecretsとconfigmapsのPartialObjectMetadata informerを同期する。
+    # list/watch権限がないとキャッシュ同期に失敗し続けるため付与する。
     - apiGroups:
         - ""
       resources:
         - "configmaps"
+        - "secrets"
       verbs:
         - "get"
+        - "list"
+        - "watch"
     - apiGroups:
         - "discovery.k8s.io"
       resources:
@@ -76,8 +81,8 @@ fn collector(clusterName: String, namespace: String) -> Map<String, Any>:
             disable_scope_info: true
             external_labels:
               k8s_cluster_name: clusterName
-            resource_to_telemetry_conversion:
-              enabled: false
+            resource_constant_labels:
+              included: []
             target_info:
               enabled: false
         processors: common.processors(clusterName) with:
@@ -97,8 +102,8 @@ fn collector(clusterName: String, namespace: String) -> Map<String, Any>:
                   - from: "connection"
           memory_limiter:
             check_interval: "1s"
-            limit_mib: 3500
-            spike_limit_mib: 200
+            limit_mib: 3200
+            spike_limit_mib: 600
         receivers:
           prometheus:
             config:
@@ -115,6 +120,9 @@ fn collector(clusterName: String, namespace: String) -> Map<String, Any>:
                 - "memory_limiter"
               receivers:
                 - "prometheus"
+      env:
+        - name: "GOMEMLIMIT"
+          value: "3400MiB"
       image: common.collector.image
       managementState: "managed"
       mode: "statefulset"
