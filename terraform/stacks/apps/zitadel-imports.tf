@@ -259,26 +259,6 @@ import {
 }
 
 import {
-  to = module.webtop.zitadel_project.this
-  id = "393366993551491741:${local.zitadel_org_id}"
-}
-
-import {
-  to = module.webtop.zitadel_project_role.this[0]
-  id = "393366993551491741:webtop-user:${local.zitadel_org_id}"
-}
-
-import {
-  to = module.webtop.zitadel_application_oidc.this
-  id = "393366993970921720:393366993551491741:${local.zitadel_org_id}"
-}
-
-import {
-  to = module.webtop.zitadel_user_grant.this[0]
-  id = "393366994356798109:237477703714865517:${local.zitadel_org_id}"
-}
-
-import {
   to = zitadel_machine_user.thermohygrometer_exporter
   id = "375322474050486927:false:${local.zitadel_org_id}"
 }

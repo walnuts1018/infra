@@ -192,28 +192,3 @@ moved {
   from = zitadel_application_oidc.shumoku
   to   = module.shumoku.zitadel_application_oidc.this
 }
-
-moved {
-  from = onepassword_item.webtop_oidc
-  to   = module.webtop.onepassword_item.this
-}
-
-moved {
-  from = zitadel_project.webtop
-  to   = module.webtop.zitadel_project.this
-}
-
-moved {
-  from = zitadel_project_role.webtop_user
-  to   = module.webtop.zitadel_project_role.this[0]
-}
-
-moved {
-  from = zitadel_application_oidc.webtop
-  to   = module.webtop.zitadel_application_oidc.this
-}
-
-moved {
-  from = zitadel_user_grant.walnuts_webtop_user
-  to   = module.webtop.zitadel_user_grant.this[0]
-}

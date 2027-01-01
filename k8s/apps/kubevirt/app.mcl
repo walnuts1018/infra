@@ -1,0 +1,56 @@
+import "../../cluster.mcl" as fleet
+import "../../components/storage.mcl" as retention
+import "std:list" as lists
+import "std:manifest" as manifest
+
+param cluster: String
+
+let namespace = manifest.loadOne("./app.json").namespace
+
+# KubeVirtは公式Helmチャートを提供せずリリース配布YAMLが正規経路のため、URLを直接読み込みmcl.lockで固定する。
+let resourcesURL = "https://github.com/kubevirt/kubevirt/releases/download/v1.10.0/kubevirt-operator.yaml"
+
+# kubevirts.kubevirt.io等の大型CRDは262144 bytesを超えるため、last-applied-configuration annotationを避けるようServerSideApplyを指定する。
+fn withServerSideApply(item: Map<String, Any>) -> Map<String, Any>:
+  if item.kind == "CustomResourceDefinition":
+    item with:
+      metadata:
+        annotations:
+          "argocd.argoproj.io/sync-options": "ServerSideApply=true"
+  else:
+    item
+
+# Namespace本体はclusters/kurumi/namespaces/namespaces.mclの台帳で管理するため除外する。
+let operatorObjects = lists.map(
+  lists.filter(manifest.load(resourcesURL), fn(item) => item.kind != "Namespace"),
+  withServerSideApply,
+)
+
+# VirtualMachine CRDはvirt-operatorが動的に作成し上流リリースに単体YAMLが含まれないため、mclの静的スキーマ検証用に定義を保持する。
+let virtualMachineCrd = withServerSideApply(manifest.loadOne("./crd-virtualmachines.json"))
+
+let kubevirtCr = resource "kubevirt.io/v1/KubeVirt":
+  metadata:
+    name: "kubevirt"
+    namespace: namespace
+    annotations:
+      "argocd.argoproj.io/sync-wave": "1"
+  spec:
+    certificateRotateStrategy: {}
+    configuration:
+      developerConfiguration:
+        useEmulation: false
+        featureGates:
+          - "ExpandDisks"
+      imagePullPolicy: "IfNotPresent"
+    customizeComponents: {}
+    imagePullPolicy: "IfNotPresent"
+    workloadUpdateStrategy: {}
+
+emit each retention.protect(operatorObjects)
+
+emit each retention.protect([virtualMachineCrd])
+
+emit kubevirtCr
+
+validate value cluster using fleet.target

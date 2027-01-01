@@ -1,0 +1,36 @@
+emit resource "cilium.io/v2/CiliumNetworkPolicy":
+  metadata:
+    name: "rikka"
+    namespace: "rikka"
+  spec:
+    endpointSelector:
+      matchLabels:
+        "k8s:app": "rikka"
+        "k8s:app.kubernetes.io/name": "rikka"
+    # RDP(3389/tcp)とSSH(22/tcp)はゲストOS内のNetBird WireGuard(wt0)経由で着信するため、Pod eth0への直接Ingressを拒否する。
+    ingress: []
+    egress:
+      - toEndpoints:
+          - matchLabels:
+              "k8s:io.kubernetes.pod.namespace": "kube-system"
+              "k8s:k8s-app": "kube-dns"
+        toPorts:
+          - ports:
+              - port: "53"
+                protocol: "UDP"
+              - port: "53"
+                protocol: "TCP"
+      - toEntities:
+          - "world"
+      - toCIDR:
+          - "192.168.12.138/32"
+        toPorts:
+          - ports:
+              - port: "443"
+                protocol: "TCP"
+      - toCIDR:
+          - "192.168.12.142/32"
+        toPorts:
+          - ports:
+              - port: "3478"
+                protocol: "UDP"

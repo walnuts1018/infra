@@ -116,6 +116,26 @@ resource "netbird_policy" "remote_clients_to_kubernetes_lan" {
   }
 }
 
+resource "netbird_group" "dev_workstation" {
+  name = "dev-workstation"
+}
+
+resource "netbird_policy" "remote_clients_to_dev_workstation" {
+  name        = "remote-clients-to-dev-workstation"
+  description = "Allow remote clients to connect to the dev workstation via RDP, SSH, and dev ports"
+  enabled     = true
+
+  rule {
+    name          = "all"
+    action        = "accept"
+    bidirectional = false
+    enabled       = true
+    protocol      = "all"
+    sources       = [netbird_group.remote_clients.id]
+    destinations  = [netbird_group.dev_workstation.id]
+  }
+}
+
 resource "netbird_setup_key" "vyos_router" {
   name                   = "vyos-routing-peer"
   type                   = "one-off"
@@ -125,4 +145,18 @@ resource "netbird_setup_key" "vyos_router" {
   ephemeral              = false
   revoked                = true
   usage_limit            = 1
+}
+
+resource "netbird_setup_key" "dev_workstation" {
+  name                   = "dev-workstation"
+  type                   = "one-off"
+  expiry_seconds         = 86400
+  allow_extra_dns_labels = false
+  auto_groups = [
+    netbird_group.remote_clients.id,
+    netbird_group.dev_workstation.id,
+  ]
+  ephemeral   = false
+  revoked     = false
+  usage_limit = 1
 }
