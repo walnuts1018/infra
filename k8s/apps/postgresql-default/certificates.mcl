@@ -1,0 +1,87 @@
+emit resource "cert-manager.io/v1/Issuer":
+  metadata:
+    name: "postgresql-default-client-selfsigned"
+    namespace: "cert-manager"
+  spec:
+    selfSigned: {}
+
+emit resource "cert-manager.io/v1/Certificate":
+  metadata:
+    name: "postgresql-default-client-ca"
+    namespace: "cert-manager"
+  spec:
+    commonName: "postgresql-default-client-ca"
+    duration: "87600h"
+    isCA: true
+    issuerRef:
+      kind: "Issuer"
+      name: "postgresql-default-client-selfsigned"
+    privateKey:
+      algorithm: "ECDSA"
+      rotationPolicy: "Never"
+      size: 256
+    renewBefore: "720h"
+    secretName: "postgresql-default-client-ca"
+    usages:
+      - "cert sign"
+      - "crl sign"
+
+emit resource "cert-manager.io/v1/ClusterIssuer":
+  metadata:
+    name: "postgresql-default-client-ca"
+  spec:
+    ca:
+      secretName: "postgresql-default-client-ca"
+
+emit resource "cert-manager.io/v1/Certificate":
+  metadata:
+    name: "postgresql-default-replication-tls"
+    namespace: "databases"
+  spec:
+    commonName: "streaming_replica"
+    duration: "2160h"
+    issuerRef:
+      kind: "ClusterIssuer"
+      name: "postgresql-default-client-ca"
+    privateKey:
+      algorithm: "ECDSA"
+      rotationPolicy: "Always"
+      size: 256
+    renewBefore: "720h"
+    secretName: "postgresql-default-replication-tls"
+    usages:
+      - "digital signature"
+      - "client auth"
+
+emit resource "cert-manager.io/v1/Certificate":
+  metadata:
+    name: "postgresql-default-server-tls"
+    namespace: "databases"
+  spec:
+    commonName: "postgresql-default-rw"
+    dnsNames:
+      - "postgresql-default-rw"
+      - "postgresql-default-rw.databases"
+      - "postgresql-default-rw.databases.svc"
+      - "postgresql-default-rw.databases.svc.cluster.local"
+      - "postgresql-default-ro"
+      - "postgresql-default-ro.databases"
+      - "postgresql-default-ro.databases.svc"
+      - "postgresql-default-ro.databases.svc.cluster.local"
+      - "postgresql-default-r"
+      - "postgresql-default-r.databases"
+      - "postgresql-default-r.databases.svc"
+      - "postgresql-default-r.databases.svc.cluster.local"
+    duration: "2160h"
+    issuerRef:
+      kind: "ClusterIssuer"
+      name: "local"
+    privateKey:
+      algorithm: "ECDSA"
+      rotationPolicy: "Always"
+      size: 256
+    renewBefore: "720h"
+    secretName: "postgresql-default-server-tls"
+    usages:
+      - "digital signature"
+      - "server auth"
