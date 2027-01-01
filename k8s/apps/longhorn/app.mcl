@@ -47,8 +47,10 @@ fn storageClass(name: String, parameters: Map<String, String>, reclaimPolicy: St
     parameters: parameters
     reclaimPolicy: reclaimPolicy
 
-let encryptedBaseParameters: Map<String, String> =
-  numberOfReplicas: "1"
+let encryptedParameters: Map<String, String> =
+  numberOfReplicas: "2"
+  replicaSoftAntiAffinity: "enabled"
+  replicaDiskSoftAntiAffinity: "disabled"
   staleReplicaTimeout: "30"
   fromBackup: ""
   encrypted: "true"
@@ -61,15 +63,11 @@ let encryptedBaseParameters: Map<String, String> =
   "csi.storage.k8s.io/node-expand-secret-name": "${pvc.name}"
   "csi.storage.k8s.io/node-expand-secret-namespace": "${pvc.namespace}"
 
-let encryptedLocalParameters = encryptedBaseParameters with:
-  dataLocality: "best-effort"
-
-let localParameters: Map<String, String> =
+# cake復帰後のsamba PVC移行完了後に削除予定
+let encryptedSingleParameters = encryptedParameters with:
   numberOfReplicas: "1"
-  dataLocality: "best-effort"
-  staleReplicaTimeout: "30"
-  fromBackup: ""
 
+# cake復帰後のsamba PVC移行完了後に削除予定
 let singleParameters: Map<String, String> =
   numberOfReplicas: "1"
   staleReplicaTimeout: "30"
@@ -110,17 +108,13 @@ emit credentials
 
 emit each retention.protect(helm.render(chart, options))
 
-emit storageClass("longhorn-coder-workspace", localParameters, "Delete")
+emit storageClass("longhorn-encrypted", encryptedParameters, "Retain")
 
-emit storageClass("longhorn-local", localParameters, "Retain")
-
-emit storageClass("longhorn-local-temporary", localParameters, "Delete")
-
+# cake復帰後のsamba PVC移行完了後に削除予定
 emit storageClass("longhorn-single", singleParameters, "Retain")
 
-emit storageClass("longhorn-local-encrypted", encryptedLocalParameters, "Retain")
-
-emit storageClass("longhorn-single-encrypted", encryptedBaseParameters, "Retain")
+# cake復帰後のsamba PVC移行完了後に削除予定
+emit storageClass("longhorn-single-encrypted", encryptedSingleParameters, "Retain")
 
 emit resource "longhorn.io/v1beta2/RecurringJob":
   metadata:

@@ -94,7 +94,7 @@
   - `cake`はスケジュール有効で、`/var/lib/longhorn/`(スケジュール無効)、`/mnt/nvme/longhorn`(`nvme-disk-1`)、`/mnt/data/longhorn`(`sata-disk-1`)の3ディスクを登録しています。
   - `hotate`と`lemon`はスケジュール有効で、`/var/lib/longhorn/`を使用しています。
   - `rusk`はノード単位でLonghornのスケジュールが無効です。
-- 利用可能なStorageClassは`longhorn`(default)、`longhorn-local`、`longhorn-local-encrypted`、`longhorn-local-temporary`、`longhorn-single`、`longhorn-single-encrypted`、`longhorn-coder-workspace`、`longhorn-static`、`local-path`、`topolvm-hdd`です。
+- 利用可能なStorageClassは`longhorn`(default)、`longhorn-encrypted`、`longhorn-single`(移行後廃止予定)、`longhorn-single-encrypted`(移行後廃止予定)、`longhorn-static`、`local-path`、`topolvm-hdd`です。
 
 ## biscuitクラスタのノード詳細
 
