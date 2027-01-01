@@ -103,12 +103,14 @@ firewall {
             address "fd7e:bc2d:5f4a:100::25"
             address "fd7e:bc2d:5f4a:100::26"
             address "fd7e:bc2d:5f4a:100::101"
+            address "fd7e:bc2d:5f4a:199::2"
         }
         address-group KURUMI-NODES {
             address "192.168.0.19"
             address "192.168.0.25"
             address "192.168.0.26"
             address "192.168.0.101"
+            address "192.168.199.2"
         }
         address-group CLUSTER-MANAGERS {
             address "192.168.100.4"
@@ -539,6 +541,44 @@ firewall {
                         }
                     }
                 }
+                rule 270 {
+                    action "accept"
+                    description "chiffon wg0 to kurumi API VIP"
+                    destination {
+                        address "192.168.13.1/32"
+                        port "6443"
+                    }
+                    inbound-interface {
+                        name "wg0"
+                    }
+                    outbound-interface {
+                        name "eth0.100"
+                    }
+                    protocol "tcp"
+                    source {
+                        address "192.168.199.2/32"
+                    }
+                }
+                rule 271 {
+                    action "accept"
+                    description "chiffon wg0 to server VLAN"
+                    inbound-interface {
+                        name "wg0"
+                    }
+                    outbound-interface {
+                        name "eth0.100"
+                    }
+                }
+                rule 272 {
+                    action "accept"
+                    description "server VLAN to chiffon wg0"
+                    inbound-interface {
+                        name "eth0.100"
+                    }
+                    outbound-interface {
+                        name "wg0"
+                    }
+                }
                 rule 300 {
                     action "accept"
                     description "fixed IPv4 WEB to ingress"
@@ -818,6 +858,31 @@ firewall {
                         address "192.168.0.0/16"
                     }
                 }
+                rule 170 {
+                    action "accept"
+                    description "chiffon temporary WireGuard"
+                    destination {
+                        port "51820"
+                    }
+                    inbound-interface {
+                        name "tun0"
+                    }
+                    protocol "udp"
+                    source {
+                        address "35.213.10.110/32"
+                    }
+                }
+                rule 171 {
+                    action "accept"
+                    description "chiffon wg0 DNS"
+                    destination {
+                        port "53"
+                    }
+                    inbound-interface {
+                        name "wg0"
+                    }
+                    protocol "tcp_udp"
+                }
             }
         }
     }
@@ -1077,6 +1142,26 @@ firewall {
                         name "eth0.20"
                     }
                 }
+                rule 105 {
+                    action "accept"
+                    description "chiffon wg0 to server VLAN IPv6"
+                    inbound-interface {
+                        name "wg0"
+                    }
+                    outbound-interface {
+                        name "eth0.100"
+                    }
+                }
+                rule 106 {
+                    action "accept"
+                    description "server VLAN to chiffon wg0 IPv6"
+                    inbound-interface {
+                        name "eth0.100"
+                    }
+                    outbound-interface {
+                        name "wg0"
+                    }
+                }
                 rule 110 {
                     action "accept"
                     inbound-interface {
@@ -1202,6 +1287,17 @@ firewall {
                     }
                     protocol "tcp_udp"
                 }
+                rule 120 {
+                    action "accept"
+                    description "chiffon wg0 DNS IPv6"
+                    destination {
+                        port "53"
+                    }
+                    inbound-interface {
+                        name "wg0"
+                    }
+                    protocol "tcp_udp"
+                }
             }
         }
     }
@@ -1287,6 +1383,22 @@ interfaces {
         }
         mtu "1460"
         remote "{{ op://Network/vanilla/tunnel_remote_ipv6 }}"
+    }
+    wireguard wg0 {
+        address "192.168.199.1/30"
+        address "fd7e:bc2d:5f4a:199::1/64"
+        description "chiffon temporary GCE worker"
+        mtu "1380"
+        peer chiffon {
+            allowed-ips "192.168.199.2/32"
+            allowed-ips "fd7e:bc2d:5f4a:199::2/128"
+            allowed-ips "10.244.4.0/24"
+            allowed-ips "fd7e:bc2d:5f4a:1104::/64"
+            persistent-keepalive "25"
+            public-key "4j9eY+O2CLVmftEtlsNmjrVewUlity2zcy6pYSibgwM="
+        }
+        port "51820"
+        private-key "{{ op://Network/vanilla/wg_chiffon_private_key }}"
     }
     wireless wlan0 {
         hw-id "{{ op://Network/vanilla/interface_wlan0_mac }}"
@@ -2124,6 +2236,22 @@ protocols {
         }
     }
     static {
+        route6 fd7e:bc2d:5f4a:1100::/64 {
+            next-hop fd7e:bc2d:5f4a:100::19 {
+            }
+        }
+        route6 fd7e:bc2d:5f4a:1102::/64 {
+            next-hop fd7e:bc2d:5f4a:100::26 {
+            }
+        }
+        route6 fd7e:bc2d:5f4a:1103::/64 {
+            next-hop fd7e:bc2d:5f4a:100::101 {
+            }
+        }
+        route6 fd7e:bc2d:5f4a:1104::/64 {
+            next-hop fd7e:bc2d:5f4a:199::2 {
+            }
+        }
         route6 fd7e:bc2d:5f4a:1300::/64 {
             blackhole {
                 distance "254"
@@ -2136,6 +2264,22 @@ protocols {
         }
         route 0.0.0.0/0 {
             interface tun0 {
+            }
+        }
+        route 10.244.0.0/24 {
+            next-hop 192.168.0.19 {
+            }
+        }
+        route 10.244.2.0/24 {
+            next-hop 192.168.0.26 {
+            }
+        }
+        route 10.244.3.0/24 {
+            next-hop 192.168.0.101 {
+            }
+        }
+        route 10.244.4.0/24 {
+            next-hop 192.168.199.2 {
             }
         }
         route 192.168.13.19/32 {
@@ -2262,6 +2406,8 @@ service {
             allow-from "192.168.100.0/24"
             allow-from "fd7e:bc2d:5f4a:100::/64"
             allow-from "fd7e:bc2d:5f4a:200::/64"
+            allow-from "192.168.199.0/30"
+            allow-from "fd7e:bc2d:5f4a:199::/64"
             allow-from "127.0.0.0/8"
             authoritative-domain {{ op://Network/vanilla/dns_authoritative_domain }} {
                 records {
