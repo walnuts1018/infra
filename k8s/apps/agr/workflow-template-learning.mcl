@@ -22,7 +22,6 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
         - name: "baseline-model-key"
           value: "heuristic-v1"
         - name: "teacher-simulations"
-          value: "0"
         - name: "model-kind"
           value: "shared"
     entrypoint: "learning"
@@ -227,8 +226,6 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
           env:
             - name: "OTEL_EXPORTER_OTLP_ENDPOINT"
               value: "http://default-collector.opentelemetry-collector.svc.cluster.local:4318"
-            - name: "OTEL_EXPORTER_OTLP_PROTOCOL"
-              value: "http/protobuf"
             - name: "AWS_ENDPOINT_URL_S3"
               value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
             - name: "AWS_ENDPOINT_URL_STS"
@@ -257,12 +254,12 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
             - name: "ARGO_WORKFLOW_NAME"
               value: "{{workflow.name}}"
             - name: "AGR_TRAINING_IMAGE_REFERENCE"
-              value: "ghcr.io/walnuts1018/agr-training:0.1.188@sha256:e63b69bf0f256de9bf735d5303b2e77124090a521e82020802797ccc75abf896"
+              value: "ghcr.io/walnuts1018/agr-training:0.1.173@sha256:c894a533891b41fc9644f11231525c044fa173004b78557b877362bd0976a9f0"
             - name: "AGR_WORKFLOW_TRIGGER"
               value: "{{inputs.parameters.trigger}}"
             - name: "AGR_WORKFLOW_RETRY_GENERATION_ID"
               value: "{{inputs.parameters.retry-generation-id}}"
-          image: "ghcr.io/walnuts1018/agr-training:0.1.188@sha256:e63b69bf0f256de9bf735d5303b2e77124090a521e82020802797ccc75abf896"
+          image: "ghcr.io/walnuts1018/agr-training:0.1.173@sha256:c894a533891b41fc9644f11231525c044fa173004b78557b877362bd0976a9f0"
           resources:
             limits:
               cpu: "500m"
@@ -308,7 +305,7 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
             - name: "skipped"
               valueFrom:
                 path: "/tmp/create-attempt-output/skipped"
-        podSpecPatch: "{\"imagePullSecrets\":[{\"name\":\"ghcr-login-secret\"}],\"nodeSelector\":{\"feature.node.kubernetes.io/cpu-cpuid.AVX2\":\"true\",\"feature.node.kubernetes.io/cpu-cpuid.FMA3\":\"true\"},\"priorityClassName\":\"default\",\"securityContext\":{\"runAsGroup\":10001,\"runAsNonRoot\":true,\"runAsUser\":10001,\"seccompProfile\":{\"type\":\"RuntimeDefault\"}}}"
+        podSpecPatch: "{\"imagePullSecrets\":[{\"name\":\"ghcr-login-secret\"}],\"nodeSelector\":{\"feature.node.kubernetes.io/cpu-cpuid.AVX2\":\"true\",\"feature.node.kubernetes.io/cpu-cpuid.FMA3\":\"true\"},\"priorityClassName\":\"default\",\"securityContext\":{\"runAsGroup\":10001,\"runAsNonRoot\":true,\"runAsUser\":10001,\"seccompProfile\":{\"type\":\"RuntimeDefault\"}},\"topologySpreadConstraints\":[{\"labelSelector\":{\"matchLabels\":{\"app.kubernetes.io/name\":\"agr-workflow\"}},\"maxSkew\":1,\"topologyKey\":\"kubernetes.io/hostname\",\"whenUnsatisfiable\":\"ScheduleAnyway\"}]}"
         serviceAccountName: "agr-planner"
         volumes:
           - name: "sts-token"
@@ -332,8 +329,6 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
           env:
             - name: "OTEL_EXPORTER_OTLP_ENDPOINT"
               value: "http://default-collector.opentelemetry-collector.svc.cluster.local:4318"
-            - name: "OTEL_EXPORTER_OTLP_PROTOCOL"
-              value: "http/protobuf"
             - name: "AWS_ENDPOINT_URL_S3"
               value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
             - name: "AWS_ENDPOINT_URL_STS"
@@ -362,23 +357,23 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
             - name: "ARGO_WORKFLOW_NAME"
               value: "{{workflow.name}}"
             - name: "AGR_TRAINING_IMAGE_REFERENCE"
-              value: "ghcr.io/walnuts1018/agr-training:0.1.188@sha256:e63b69bf0f256de9bf735d5303b2e77124090a521e82020802797ccc75abf896"
+              value: "ghcr.io/walnuts1018/agr-training:0.1.173@sha256:c894a533891b41fc9644f11231525c044fa173004b78557b877362bd0976a9f0"
             - name: "AGR_WORKFLOW_GENERATION_ID"
               value: "{{inputs.parameters.generation-id}}"
             - name: "AGR_PIPELINE_BASELINE_MODEL_KEY"
               value: "{{inputs.parameters.baseline-model-key}}"
             - name: "AGR_BEHAVIOR_POLICY"
               value: "{{workflow.parameters.behavior-policy}}"
-          image: "ghcr.io/walnuts1018/agr-training:0.1.188@sha256:e63b69bf0f256de9bf735d5303b2e77124090a521e82020802797ccc75abf896"
+          image: "ghcr.io/walnuts1018/agr-training:0.1.173@sha256:c894a533891b41fc9644f11231525c044fa173004b78557b877362bd0976a9f0"
           resources:
             limits:
               cpu: "1200m"
               "ephemeral-storage": "1Gi"
               memory: "3200Mi"
             requests:
-              cpu: "500m"
+              cpu: "600m"
               "ephemeral-storage": "128Mi"
-              memory: "1Gi"
+              memory: "1600Mi"
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
@@ -435,7 +430,7 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
             - name: "behavior-policy"
               valueFrom:
                 path: "/tmp/plan-output/behavior-policy"
-        podSpecPatch: "{\"imagePullSecrets\":[{\"name\":\"ghcr-login-secret\"}],\"nodeSelector\":{\"feature.node.kubernetes.io/cpu-cpuid.AVX2\":\"true\",\"feature.node.kubernetes.io/cpu-cpuid.FMA3\":\"true\"},\"priorityClassName\":\"default\",\"securityContext\":{\"runAsGroup\":10001,\"runAsNonRoot\":true,\"runAsUser\":10001,\"seccompProfile\":{\"type\":\"RuntimeDefault\"}}}"
+        podSpecPatch: "{\"imagePullSecrets\":[{\"name\":\"ghcr-login-secret\"}],\"nodeSelector\":{\"feature.node.kubernetes.io/cpu-cpuid.AVX2\":\"true\",\"feature.node.kubernetes.io/cpu-cpuid.FMA3\":\"true\"},\"priorityClassName\":\"default\",\"securityContext\":{\"runAsGroup\":10001,\"runAsNonRoot\":true,\"runAsUser\":10001,\"seccompProfile\":{\"type\":\"RuntimeDefault\"}},\"topologySpreadConstraints\":[{\"labelSelector\":{\"matchLabels\":{\"app.kubernetes.io/name\":\"agr-workflow\"}},\"maxSkew\":1,\"topologyKey\":\"kubernetes.io/hostname\",\"whenUnsatisfiable\":\"ScheduleAnyway\"}]}"
         serviceAccountName: "agr-planner"
         volumes:
           - name: "sts-token"
@@ -448,14 +443,6 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
           - emptyDir:
               sizeLimit: "1Gi"
             name: "tmp"
-        retryStrategy:
-          backoff:
-            duration: "10s"
-            factor: 2
-            maxDuration: "2h"
-          expression: "lastRetry.status == \"Error\" || asInt(lastRetry.exitCode) == 75 || asInt(lastRetry.exitCode) == 137 || lastRetry.message contains \"low on resource\" || lastRetry.message contains \"Evicted\" || lastRetry.message contains \"S3 error\" || lastRetry.message contains \"DiskPressure\" || lastRetry.message contains \"Pod was rejected\""
-          limit: "5"
-          retryPolicy: "Always"
       - dag:
           tasks:
             - arguments:
@@ -496,15 +483,11 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
             - "0"
             - "--unit-index"
             - "{{inputs.parameters.unit-index}}"
-            - "--teacher-simulations"
-            - "{{workflow.parameters.teacher-simulations}}"
           command:
             - "worker"
           env:
             - name: "OTEL_EXPORTER_OTLP_ENDPOINT"
               value: "http://default-collector.opentelemetry-collector.svc.cluster.local:4318"
-            - name: "OTEL_EXPORTER_OTLP_PROTOCOL"
-              value: "http/protobuf"
             - name: "AWS_ENDPOINT_URL_S3"
               value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
             - name: "AWS_ENDPOINT_URL_STS"
@@ -531,21 +514,21 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
                   key: "SERVICE_GATEWAY_TOKEN"
                   name: "agr-learning-token"
             - name: "AGR_WORKER_IMAGE_REFERENCE"
-              value: "ghcr.io/walnuts1018/agr-worker:0.1.188@sha256:dc914dce962391ffad9d6176b1974aff7781454ed90b6d5a0c295ca03dd4ca84"
+              value: "ghcr.io/walnuts1018/agr-worker:0.1.173@sha256:0d657769780e8b9d545a4bacde9f75b5ab3b85f9ce11062c21daa99af2591c1e"
             - name: "WORKER_S3_ENDPOINT"
               value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
             - name: "OMP_NUM_THREADS"
               value: "1"
-          image: "ghcr.io/walnuts1018/agr-worker:0.1.188@sha256:dc914dce962391ffad9d6176b1974aff7781454ed90b6d5a0c295ca03dd4ca84"
+          image: "ghcr.io/walnuts1018/agr-worker:0.1.173@sha256:0d657769780e8b9d545a4bacde9f75b5ab3b85f9ce11062c21daa99af2591c1e"
           resources:
             limits:
-              cpu: "2"
+              cpu: "1750m"
               "ephemeral-storage": "3Gi"
               memory: "2560Mi"
             requests:
-              cpu: "1500m"
+              cpu: "650m"
               "ephemeral-storage": "512Mi"
-              memory: "1536Mi"
+              memory: "1280Mi"
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
@@ -569,7 +552,7 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
             - name: "plan-uri"
             - name: "plan-sha256"
         name: "rollout-unit"
-        podSpecPatch: "{\"imagePullSecrets\":[{\"name\":\"ghcr-login-secret\"}],\"nodeSelector\":{\"feature.node.kubernetes.io/cpu-cpuid.AVX2\":\"true\",\"feature.node.kubernetes.io/cpu-cpuid.FMA3\":\"true\"},\"priorityClassName\":\"default\",\"securityContext\":{\"runAsGroup\":10001,\"runAsNonRoot\":true,\"runAsUser\":10001,\"seccompProfile\":{\"type\":\"RuntimeDefault\"}}}"
+        podSpecPatch: "{\"imagePullSecrets\":[{\"name\":\"ghcr-login-secret\"}],\"nodeSelector\":{\"feature.node.kubernetes.io/cpu-cpuid.AVX2\":\"true\",\"feature.node.kubernetes.io/cpu-cpuid.FMA3\":\"true\"},\"priorityClassName\":\"default\",\"securityContext\":{\"runAsGroup\":10001,\"runAsNonRoot\":true,\"runAsUser\":10001,\"seccompProfile\":{\"type\":\"RuntimeDefault\"}},\"topologySpreadConstraints\":[{\"labelSelector\":{\"matchLabels\":{\"app.kubernetes.io/name\":\"agr-workflow\"}},\"maxSkew\":1,\"topologyKey\":\"kubernetes.io/hostname\",\"whenUnsatisfiable\":\"ScheduleAnyway\"}]}"
         retryStrategy:
           backoff:
             duration: "10s"
@@ -599,8 +582,6 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
           env:
             - name: "OTEL_EXPORTER_OTLP_ENDPOINT"
               value: "http://default-collector.opentelemetry-collector.svc.cluster.local:4318"
-            - name: "OTEL_EXPORTER_OTLP_PROTOCOL"
-              value: "http/protobuf"
             - name: "AWS_ENDPOINT_URL_S3"
               value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
             - name: "AWS_ENDPOINT_URL_STS"
@@ -631,14 +612,14 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
             - name: "MKL_NUM_THREADS"
               value: "1"
             - name: "AGR_TRAINING_IMAGE_REFERENCE"
-              value: "ghcr.io/walnuts1018/agr-training:0.1.188@sha256:e63b69bf0f256de9bf735d5303b2e77124090a521e82020802797ccc75abf896"
+              value: "ghcr.io/walnuts1018/agr-training:0.1.173@sha256:c894a533891b41fc9644f11231525c044fa173004b78557b877362bd0976a9f0"
             - name: "AGR_WORKFLOW_GENERATION_ID"
               value: "{{inputs.parameters.generation-id}}"
             - name: "AGR_WORKFLOW_PLAN_URI"
               value: "{{inputs.parameters.plan-uri}}"
             - name: "AGR_WORKFLOW_PLAN_SHA256"
               value: "{{inputs.parameters.plan-sha256}}"
-          image: "ghcr.io/walnuts1018/agr-training:0.1.188@sha256:e63b69bf0f256de9bf735d5303b2e77124090a521e82020802797ccc75abf896"
+          image: "ghcr.io/walnuts1018/agr-training:0.1.173@sha256:c894a533891b41fc9644f11231525c044fa173004b78557b877362bd0976a9f0"
           resources:
             limits:
               cpu: "1"
@@ -674,7 +655,7 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
             - name: "dataset-uri"
               valueFrom:
                 path: "/tmp/dataset-output/dataset-uri"
-        podSpecPatch: "{\"imagePullSecrets\":[{\"name\":\"ghcr-login-secret\"}],\"nodeSelector\":{\"feature.node.kubernetes.io/cpu-cpuid.AVX2\":\"true\",\"feature.node.kubernetes.io/cpu-cpuid.FMA3\":\"true\"},\"priorityClassName\":\"default\",\"securityContext\":{\"runAsGroup\":10001,\"runAsNonRoot\":true,\"runAsUser\":10001,\"seccompProfile\":{\"type\":\"RuntimeDefault\"}}}"
+        podSpecPatch: "{\"imagePullSecrets\":[{\"name\":\"ghcr-login-secret\"}],\"nodeSelector\":{\"feature.node.kubernetes.io/cpu-cpuid.AVX2\":\"true\",\"feature.node.kubernetes.io/cpu-cpuid.FMA3\":\"true\"},\"priorityClassName\":\"default\",\"securityContext\":{\"runAsGroup\":10001,\"runAsNonRoot\":true,\"runAsUser\":10001,\"seccompProfile\":{\"type\":\"RuntimeDefault\"}},\"topologySpreadConstraints\":[{\"labelSelector\":{\"matchLabels\":{\"app.kubernetes.io/name\":\"agr-workflow\"}},\"maxSkew\":1,\"topologyKey\":\"kubernetes.io/hostname\",\"whenUnsatisfiable\":\"ScheduleAnyway\"}]}"
         serviceAccountName: "agr-dataset"
         volumes:
           - name: "sts-token"
@@ -689,15 +670,13 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
             name: "tmp"
       - container:
           args:
-            - "/app/.venv/bin/agr-build-teacher --dataset-manifest-uri {{inputs.parameters.dataset-uri}} --plan-uri {{inputs.parameters.plan-uri}} --argo-output-dir /tmp/teacher-output\n"
+            - "/app/.venv/bin/agr-build-teacher --dataset-manifest-uri {{inputs.parameters.dataset-uri}} --plan-uri {{inputs.parameters.plan-uri}} --argo-output-dir /tmp/teacher-output || true\n"
           command:
             - "/bin/sh"
             - "-c"
           env:
             - name: "OTEL_EXPORTER_OTLP_ENDPOINT"
               value: "http://default-collector.opentelemetry-collector.svc.cluster.local:4318"
-            - name: "OTEL_EXPORTER_OTLP_PROTOCOL"
-              value: "http/protobuf"
             - name: "AWS_ENDPOINT_URL_S3"
               value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
             - name: "AWS_ENDPOINT_URL_STS"
@@ -727,7 +706,7 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
               value: "{{inputs.parameters.generation-id}}"
             - name: "AGR_WORKFLOW_PLAN_URI"
               value: "{{inputs.parameters.plan-uri}}"
-          image: "ghcr.io/walnuts1018/agr-training:0.1.188@sha256:e63b69bf0f256de9bf735d5303b2e77124090a521e82020802797ccc75abf896"
+          image: "ghcr.io/walnuts1018/agr-training:0.1.173@sha256:c894a533891b41fc9644f11231525c044fa173004b78557b877362bd0976a9f0"
           resources:
             limits:
               cpu: "1"
@@ -768,7 +747,7 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
               valueFrom:
                 default: ""
                 path: "/tmp/teacher-output/teacher-sha256"
-        podSpecPatch: "{\"imagePullSecrets\":[{\"name\":\"ghcr-login-secret\"}],\"nodeSelector\":{\"feature.node.kubernetes.io/cpu-cpuid.AVX2\":\"true\",\"feature.node.kubernetes.io/cpu-cpuid.FMA3\":\"true\"},\"priorityClassName\":\"default\",\"securityContext\":{\"runAsGroup\":10001,\"runAsNonRoot\":true,\"runAsUser\":10001,\"seccompProfile\":{\"type\":\"RuntimeDefault\"}}}"
+        podSpecPatch: "{\"imagePullSecrets\":[{\"name\":\"ghcr-login-secret\"}],\"nodeSelector\":{\"feature.node.kubernetes.io/cpu-cpuid.AVX2\":\"true\",\"feature.node.kubernetes.io/cpu-cpuid.FMA3\":\"true\"},\"priorityClassName\":\"default\",\"securityContext\":{\"runAsGroup\":10001,\"runAsNonRoot\":true,\"runAsUser\":10001,\"seccompProfile\":{\"type\":\"RuntimeDefault\"}},\"topologySpreadConstraints\":[{\"labelSelector\":{\"matchLabels\":{\"app.kubernetes.io/name\":\"agr-workflow\"}},\"maxSkew\":1,\"topologyKey\":\"kubernetes.io/hostname\",\"whenUnsatisfiable\":\"ScheduleAnyway\"}]}"
         serviceAccountName: "agr-dataset"
         volumes:
           - name: "sts-token"
@@ -809,8 +788,6 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
           env:
             - name: "OTEL_EXPORTER_OTLP_ENDPOINT"
               value: "http://default-collector.opentelemetry-collector.svc.cluster.local:4318"
-            - name: "OTEL_EXPORTER_OTLP_PROTOCOL"
-              value: "http/protobuf"
             - name: "AWS_ENDPOINT_URL_S3"
               value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
             - name: "AWS_ENDPOINT_URL_STS"
@@ -837,23 +814,21 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
                   key: "SERVICE_GATEWAY_TOKEN"
                   name: "agr-learning-token"
             - name: "OMP_NUM_THREADS"
-              value: "10"
+              value: "8"
             - name: "MKL_NUM_THREADS"
-              value: "10"
+              value: "8"
             - name: "OPENBLAS_NUM_THREADS"
-              value: "10"
+              value: "8"
             - name: "TORCH_NUM_THREADS"
-              value: "10"
+              value: "8"
             - name: "MALLOC_ARENA_MAX"
               value: "2"
             - name: "PYTHONUNBUFFERED"
               value: "1"
             - name: "AGR_TRAINING_IMAGE_REFERENCE"
-              value: "ghcr.io/walnuts1018/agr-training:0.1.188@sha256:e63b69bf0f256de9bf735d5303b2e77124090a521e82020802797ccc75abf896"
+              value: "ghcr.io/walnuts1018/agr-training:0.1.173@sha256:c894a533891b41fc9644f11231525c044fa173004b78557b877362bd0976a9f0"
             - name: "AGR_WORKFLOW_GENERATION_ID"
               value: "{{inputs.parameters.generation-id}}"
-            - name: "WORKFLOW_ATTEMPT_ID"
-              value: "{{workflow.outputs.parameters.attempt-id}}"
             - name: "AGR_WORKFLOW_PLAN_URI"
               value: "{{inputs.parameters.plan-uri}}"
             - name: "AGR_WORKFLOW_INPUT_URI"
@@ -866,16 +841,16 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
               value: "{{inputs.parameters.learner-sha256}}"
             - name: "AGR_WORKFLOW_BEHAVIOR_POLICY_SHA256"
               value: "{{inputs.parameters.learner-sha256}}"
-          image: "ghcr.io/walnuts1018/agr-training:0.1.188@sha256:e63b69bf0f256de9bf735d5303b2e77124090a521e82020802797ccc75abf896"
+          image: "ghcr.io/walnuts1018/agr-training:0.1.173@sha256:c894a533891b41fc9644f11231525c044fa173004b78557b877362bd0976a9f0"
           resources:
             limits:
-              cpu: "12"
+              cpu: "8"
               "ephemeral-storage": "10Gi"
               memory: "8192Mi"
             requests:
               cpu: "6"
               "ephemeral-storage": "2Gi"
-              memory: "4Gi"
+              memory: "3Gi"
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
@@ -915,7 +890,7 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
             - name: "model-id"
               valueFrom:
                 path: "/tmp/train-output/model-id"
-        podSpecPatch: "{\"imagePullSecrets\":[{\"name\":\"ghcr-login-secret\"}],\"nodeSelector\":{\"feature.node.kubernetes.io/cpu-cpuid.AVX2\":\"true\",\"feature.node.kubernetes.io/cpu-cpuid.FMA3\":\"true\"},\"priorityClassName\":\"default\",\"securityContext\":{\"runAsGroup\":10001,\"runAsNonRoot\":true,\"runAsUser\":10001,\"seccompProfile\":{\"type\":\"RuntimeDefault\"}}}"
+        podSpecPatch: "{\"imagePullSecrets\":[{\"name\":\"ghcr-login-secret\"}],\"nodeSelector\":{\"feature.node.kubernetes.io/cpu-cpuid.AVX2\":\"true\",\"feature.node.kubernetes.io/cpu-cpuid.FMA3\":\"true\"},\"priorityClassName\":\"default\",\"securityContext\":{\"runAsGroup\":10001,\"runAsNonRoot\":true,\"runAsUser\":10001,\"seccompProfile\":{\"type\":\"RuntimeDefault\"}},\"topologySpreadConstraints\":[{\"labelSelector\":{\"matchLabels\":{\"app.kubernetes.io/name\":\"agr-workflow\"}},\"maxSkew\":1,\"topologyKey\":\"kubernetes.io/hostname\",\"whenUnsatisfiable\":\"ScheduleAnyway\"}]}"
         retryStrategy:
           backoff:
             duration: "1m"
@@ -943,8 +918,6 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
           env:
             - name: "OTEL_EXPORTER_OTLP_ENDPOINT"
               value: "http://default-collector.opentelemetry-collector.svc.cluster.local:4318"
-            - name: "OTEL_EXPORTER_OTLP_PROTOCOL"
-              value: "http/protobuf"
             - name: "AWS_ENDPOINT_URL_S3"
               value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
             - name: "AWS_ENDPOINT_URL_STS"
@@ -971,12 +944,12 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
                   key: "SERVICE_GATEWAY_TOKEN"
                   name: "agr-learning-token"
             - name: "AGR_TRAINING_IMAGE_REFERENCE"
-              value: "ghcr.io/walnuts1018/agr-training:0.1.188@sha256:e63b69bf0f256de9bf735d5303b2e77124090a521e82020802797ccc75abf896"
+              value: "ghcr.io/walnuts1018/agr-training:0.1.173@sha256:c894a533891b41fc9644f11231525c044fa173004b78557b877362bd0976a9f0"
             - name: "AGR_WORKFLOW_GENERATION_ID"
               value: "{{inputs.parameters.generation-id}}"
             - name: "AGR_WORKFLOW_PLAN_URI"
               value: "{{inputs.parameters.plan-uri}}"
-          image: "ghcr.io/walnuts1018/agr-training:0.1.188@sha256:e63b69bf0f256de9bf735d5303b2e77124090a521e82020802797ccc75abf896"
+          image: "ghcr.io/walnuts1018/agr-training:0.1.173@sha256:c894a533891b41fc9644f11231525c044fa173004b78557b877362bd0976a9f0"
           resources:
             limits:
               cpu: "2"
@@ -1020,7 +993,7 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
             - name: "validation-uri"
               valueFrom:
                 path: "/tmp/validate-output/validation-uri"
-        podSpecPatch: "{\"imagePullSecrets\":[{\"name\":\"ghcr-login-secret\"}],\"nodeSelector\":{\"feature.node.kubernetes.io/cpu-cpuid.AVX2\":\"true\",\"feature.node.kubernetes.io/cpu-cpuid.FMA3\":\"true\"},\"priorityClassName\":\"default\",\"securityContext\":{\"runAsGroup\":10001,\"runAsNonRoot\":true,\"runAsUser\":10001,\"seccompProfile\":{\"type\":\"RuntimeDefault\"}}}"
+        podSpecPatch: "{\"imagePullSecrets\":[{\"name\":\"ghcr-login-secret\"}],\"nodeSelector\":{\"feature.node.kubernetes.io/cpu-cpuid.AVX2\":\"true\",\"feature.node.kubernetes.io/cpu-cpuid.FMA3\":\"true\"},\"priorityClassName\":\"default\",\"securityContext\":{\"runAsGroup\":10001,\"runAsNonRoot\":true,\"runAsUser\":10001,\"seccompProfile\":{\"type\":\"RuntimeDefault\"}},\"topologySpreadConstraints\":[{\"labelSelector\":{\"matchLabels\":{\"app.kubernetes.io/name\":\"agr-workflow\"}},\"maxSkew\":1,\"topologyKey\":\"kubernetes.io/hostname\",\"whenUnsatisfiable\":\"ScheduleAnyway\"}]}"
         retryStrategy:
           backoff:
             duration: "1m"
@@ -1245,8 +1218,6 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
           env:
             - name: "OTEL_EXPORTER_OTLP_ENDPOINT"
               value: "http://default-collector.opentelemetry-collector.svc.cluster.local:4318"
-            - name: "OTEL_EXPORTER_OTLP_PROTOCOL"
-              value: "http/protobuf"
             - name: "AWS_ENDPOINT_URL_S3"
               value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
             - name: "AWS_ENDPOINT_URL_STS"
@@ -1273,23 +1244,23 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
                   key: "SERVICE_GATEWAY_TOKEN"
                   name: "agr-learning-token"
             - name: "AGR_WORKER_IMAGE_REFERENCE"
-              value: "ghcr.io/walnuts1018/agr-worker:0.1.188@sha256:dc914dce962391ffad9d6176b1974aff7781454ed90b6d5a0c295ca03dd4ca84"
+              value: "ghcr.io/walnuts1018/agr-worker:0.1.173@sha256:0d657769780e8b9d545a4bacde9f75b5ab3b85f9ce11062c21daa99af2591c1e"
             - name: "AGR_CANDIDATE_VALIDATION_URI"
               value: "{{inputs.parameters.validation-uri}}"
             - name: "WORKER_S3_ENDPOINT"
               value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
             - name: "OMP_NUM_THREADS"
               value: "1"
-          image: "ghcr.io/walnuts1018/agr-worker:0.1.188@sha256:dc914dce962391ffad9d6176b1974aff7781454ed90b6d5a0c295ca03dd4ca84"
+          image: "ghcr.io/walnuts1018/agr-worker:0.1.173@sha256:0d657769780e8b9d545a4bacde9f75b5ab3b85f9ce11062c21daa99af2591c1e"
           resources:
             limits:
-              cpu: "3"
+              cpu: "2"
               "ephemeral-storage": "3Gi"
               memory: "4Gi"
             requests:
-              cpu: "1500m"
+              cpu: "1"
               "ephemeral-storage": "512Mi"
-              memory: "1536Mi"
+              memory: "2Gi"
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
@@ -1315,7 +1286,7 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
             - name: "validation-uri"
             - name: "look-index"
         name: "evaluation-unit"
-        podSpecPatch: "{\"imagePullSecrets\":[{\"name\":\"ghcr-login-secret\"}],\"nodeSelector\":{\"feature.node.kubernetes.io/cpu-cpuid.AVX2\":\"true\",\"feature.node.kubernetes.io/cpu-cpuid.FMA3\":\"true\"},\"priorityClassName\":\"default\",\"securityContext\":{\"runAsGroup\":10001,\"runAsNonRoot\":true,\"runAsUser\":10001,\"seccompProfile\":{\"type\":\"RuntimeDefault\"}}}"
+        podSpecPatch: "{\"imagePullSecrets\":[{\"name\":\"ghcr-login-secret\"}],\"nodeSelector\":{\"feature.node.kubernetes.io/cpu-cpuid.AVX2\":\"true\",\"feature.node.kubernetes.io/cpu-cpuid.FMA3\":\"true\"},\"priorityClassName\":\"default\",\"securityContext\":{\"runAsGroup\":10001,\"runAsNonRoot\":true,\"runAsUser\":10001,\"seccompProfile\":{\"type\":\"RuntimeDefault\"}},\"topologySpreadConstraints\":[{\"labelSelector\":{\"matchLabels\":{\"app.kubernetes.io/name\":\"agr-workflow\"}},\"maxSkew\":1,\"topologyKey\":\"kubernetes.io/hostname\",\"whenUnsatisfiable\":\"ScheduleAnyway\"}]}"
         retryStrategy:
           backoff:
             duration: "10s"
@@ -1357,8 +1328,6 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
           env:
             - name: "OTEL_EXPORTER_OTLP_ENDPOINT"
               value: "http://default-collector.opentelemetry-collector.svc.cluster.local:4318"
-            - name: "OTEL_EXPORTER_OTLP_PROTOCOL"
-              value: "http/protobuf"
             - name: "AWS_ENDPOINT_URL_S3"
               value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
             - name: "AWS_ENDPOINT_URL_STS"
@@ -1377,24 +1346,15 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
               value: "agr-evaluator"
             - name: "AGR_WORKFLOW_UID"
               value: "{{workflow.uid}}"
-            - name: "SERVICE_ENDPOINT"
-              value: "http://agr-server.agr.svc.cluster.local:8080"
-            - name: "SERVICE_GATEWAY_TOKEN"
-              valueFrom:
-                secretKeyRef:
-                  key: "SERVICE_GATEWAY_TOKEN"
-                  name: "agr-learning-token"
             - name: "AGR_TRAINING_IMAGE_REFERENCE"
-              value: "ghcr.io/walnuts1018/agr-training:0.1.188@sha256:e63b69bf0f256de9bf735d5303b2e77124090a521e82020802797ccc75abf896"
+              value: "ghcr.io/walnuts1018/agr-training:0.1.173@sha256:c894a533891b41fc9644f11231525c044fa173004b78557b877362bd0976a9f0"
             - name: "AGR_WORKFLOW_GENERATION_ID"
               value: "{{inputs.parameters.generation-id}}"
-            - name: "WORKFLOW_ATTEMPT_ID"
-              value: "{{workflow.outputs.parameters.attempt-id}}"
             - name: "AGR_WORKFLOW_PLAN_URI"
               value: "{{inputs.parameters.plan-uri}}"
             - name: "AGR_WORKFLOW_PLAN_SHA256"
               value: "{{inputs.parameters.plan-sha256}}"
-          image: "ghcr.io/walnuts1018/agr-training:0.1.188@sha256:e63b69bf0f256de9bf735d5303b2e77124090a521e82020802797ccc75abf896"
+          image: "ghcr.io/walnuts1018/agr-training:0.1.173@sha256:c894a533891b41fc9644f11231525c044fa173004b78557b877362bd0976a9f0"
           resources:
             limits:
               cpu: "1"
@@ -1438,7 +1398,7 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
               valueFrom:
                 default: "false"
                 path: "/tmp/verify-output/rejected"
-        podSpecPatch: "{\"imagePullSecrets\":[{\"name\":\"ghcr-login-secret\"}],\"nodeSelector\":{\"feature.node.kubernetes.io/cpu-cpuid.AVX2\":\"true\",\"feature.node.kubernetes.io/cpu-cpuid.FMA3\":\"true\"},\"priorityClassName\":\"default\",\"securityContext\":{\"runAsGroup\":10001,\"runAsNonRoot\":true,\"runAsUser\":10001,\"seccompProfile\":{\"type\":\"RuntimeDefault\"}}}"
+        podSpecPatch: "{\"imagePullSecrets\":[{\"name\":\"ghcr-login-secret\"}],\"nodeSelector\":{\"feature.node.kubernetes.io/cpu-cpuid.AVX2\":\"true\",\"feature.node.kubernetes.io/cpu-cpuid.FMA3\":\"true\"},\"priorityClassName\":\"default\",\"securityContext\":{\"runAsGroup\":10001,\"runAsNonRoot\":true,\"runAsUser\":10001,\"seccompProfile\":{\"type\":\"RuntimeDefault\"}},\"topologySpreadConstraints\":[{\"labelSelector\":{\"matchLabels\":{\"app.kubernetes.io/name\":\"agr-workflow\"}},\"maxSkew\":1,\"topologyKey\":\"kubernetes.io/hostname\",\"whenUnsatisfiable\":\"ScheduleAnyway\"}]}"
         serviceAccountName: "agr-evaluator"
         volumes:
           - name: "sts-token"
@@ -1460,8 +1420,6 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
           env:
             - name: "OTEL_EXPORTER_OTLP_ENDPOINT"
               value: "http://default-collector.opentelemetry-collector.svc.cluster.local:4318"
-            - name: "OTEL_EXPORTER_OTLP_PROTOCOL"
-              value: "http/protobuf"
             - name: "AWS_ENDPOINT_URL_S3"
               value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
             - name: "AWS_ENDPOINT_URL_STS"
@@ -1488,7 +1446,7 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
                   key: "SERVICE_GATEWAY_TOKEN"
                   name: "agr-learning-token"
             - name: "AGR_TRAINING_IMAGE_REFERENCE"
-              value: "ghcr.io/walnuts1018/agr-training:0.1.188@sha256:e63b69bf0f256de9bf735d5303b2e77124090a521e82020802797ccc75abf896"
+              value: "ghcr.io/walnuts1018/agr-training:0.1.173@sha256:c894a533891b41fc9644f11231525c044fa173004b78557b877362bd0976a9f0"
             - name: "AGR_WORKFLOW_GENERATION_ID"
               value: "{{inputs.parameters.generation-id}}"
             - name: "AGR_WORKFLOW_PLAN_URI"
@@ -1497,7 +1455,7 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
               value: "{{inputs.parameters.plan-sha256}}"
             - name: "AGR_CANDIDATE_VALIDATION_URI"
               value: "{{inputs.parameters.validation-uri}}"
-          image: "ghcr.io/walnuts1018/agr-training:0.1.188@sha256:e63b69bf0f256de9bf735d5303b2e77124090a521e82020802797ccc75abf896"
+          image: "ghcr.io/walnuts1018/agr-training:0.1.173@sha256:c894a533891b41fc9644f11231525c044fa173004b78557b877362bd0976a9f0"
           resources:
             limits:
               cpu: "1"
@@ -1534,7 +1492,7 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
             - name: "report-uri"
               valueFrom:
                 path: "/tmp/aggregate-output/report-uri"
-        podSpecPatch: "{\"imagePullSecrets\":[{\"name\":\"ghcr-login-secret\"}],\"nodeSelector\":{\"feature.node.kubernetes.io/cpu-cpuid.AVX2\":\"true\",\"feature.node.kubernetes.io/cpu-cpuid.FMA3\":\"true\"},\"priorityClassName\":\"default\",\"securityContext\":{\"runAsGroup\":10001,\"runAsNonRoot\":true,\"runAsUser\":10001,\"seccompProfile\":{\"type\":\"RuntimeDefault\"}}}"
+        podSpecPatch: "{\"imagePullSecrets\":[{\"name\":\"ghcr-login-secret\"}],\"nodeSelector\":{\"feature.node.kubernetes.io/cpu-cpuid.AVX2\":\"true\",\"feature.node.kubernetes.io/cpu-cpuid.FMA3\":\"true\"},\"priorityClassName\":\"default\",\"securityContext\":{\"runAsGroup\":10001,\"runAsNonRoot\":true,\"runAsUser\":10001,\"seccompProfile\":{\"type\":\"RuntimeDefault\"}},\"topologySpreadConstraints\":[{\"labelSelector\":{\"matchLabels\":{\"app.kubernetes.io/name\":\"agr-workflow\"}},\"maxSkew\":1,\"topologyKey\":\"kubernetes.io/hostname\",\"whenUnsatisfiable\":\"ScheduleAnyway\"}]}"
         serviceAccountName: "agr-evaluator"
         volumes:
           - name: "sts-token"
@@ -1556,8 +1514,6 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
           env:
             - name: "OTEL_EXPORTER_OTLP_ENDPOINT"
               value: "http://default-collector.opentelemetry-collector.svc.cluster.local:4318"
-            - name: "OTEL_EXPORTER_OTLP_PROTOCOL"
-              value: "http/protobuf"
             - name: "AWS_ENDPOINT_URL_S3"
               value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
             - name: "AWS_ENDPOINT_URL_STS"
@@ -1584,14 +1540,14 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
                   key: "SERVICE_GATEWAY_TOKEN"
                   name: "agr-learning-token"
             - name: "AGR_TRAINING_IMAGE_REFERENCE"
-              value: "ghcr.io/walnuts1018/agr-training:0.1.188@sha256:e63b69bf0f256de9bf735d5303b2e77124090a521e82020802797ccc75abf896"
+              value: "ghcr.io/walnuts1018/agr-training:0.1.173@sha256:c894a533891b41fc9644f11231525c044fa173004b78557b877362bd0976a9f0"
             - name: "AGR_WORKFLOW_GENERATION_ID"
               value: "{{inputs.parameters.generation-id}}"
             - name: "AGR_WORKFLOW_PLAN_URI"
               value: "{{inputs.parameters.plan-uri}}"
             - name: "AGR_EVALUATION_REPORT_URI"
               value: "{{inputs.parameters.report-uri}}"
-          image: "ghcr.io/walnuts1018/agr-training:0.1.188@sha256:e63b69bf0f256de9bf735d5303b2e77124090a521e82020802797ccc75abf896"
+          image: "ghcr.io/walnuts1018/agr-training:0.1.173@sha256:c894a533891b41fc9644f11231525c044fa173004b78557b877362bd0976a9f0"
           resources:
             limits:
               cpu: "500m"
@@ -1628,7 +1584,7 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
               name: "promote"
               valueFrom:
                 path: "/tmp/decision-output/promote"
-        podSpecPatch: "{\"imagePullSecrets\":[{\"name\":\"ghcr-login-secret\"}],\"nodeSelector\":{\"feature.node.kubernetes.io/cpu-cpuid.AVX2\":\"true\",\"feature.node.kubernetes.io/cpu-cpuid.FMA3\":\"true\"},\"priorityClassName\":\"default\",\"securityContext\":{\"runAsGroup\":10001,\"runAsNonRoot\":true,\"runAsUser\":10001,\"seccompProfile\":{\"type\":\"RuntimeDefault\"}}}"
+        podSpecPatch: "{\"imagePullSecrets\":[{\"name\":\"ghcr-login-secret\"}],\"nodeSelector\":{\"feature.node.kubernetes.io/cpu-cpuid.AVX2\":\"true\",\"feature.node.kubernetes.io/cpu-cpuid.FMA3\":\"true\"},\"priorityClassName\":\"default\",\"securityContext\":{\"runAsGroup\":10001,\"runAsNonRoot\":true,\"runAsUser\":10001,\"seccompProfile\":{\"type\":\"RuntimeDefault\"}},\"topologySpreadConstraints\":[{\"labelSelector\":{\"matchLabels\":{\"app.kubernetes.io/name\":\"agr-workflow\"}},\"maxSkew\":1,\"topologyKey\":\"kubernetes.io/hostname\",\"whenUnsatisfiable\":\"ScheduleAnyway\"}]}"
         serviceAccountName: "agr-evaluator"
         volumes:
           - name: "sts-token"
@@ -1656,8 +1612,6 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
           env:
             - name: "OTEL_EXPORTER_OTLP_ENDPOINT"
               value: "http://default-collector.opentelemetry-collector.svc.cluster.local:4318"
-            - name: "OTEL_EXPORTER_OTLP_PROTOCOL"
-              value: "http/protobuf"
             - name: "AWS_ENDPOINT_URL_S3"
               value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
             - name: "AWS_ENDPOINT_URL_STS"
@@ -1684,7 +1638,7 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
                   key: "SERVICE_GATEWAY_TOKEN"
                   name: "agr-learning-token"
             - name: "AGR_TRAINING_IMAGE_REFERENCE"
-              value: "ghcr.io/walnuts1018/agr-training:0.1.188@sha256:e63b69bf0f256de9bf735d5303b2e77124090a521e82020802797ccc75abf896"
+              value: "ghcr.io/walnuts1018/agr-training:0.1.173@sha256:c894a533891b41fc9644f11231525c044fa173004b78557b877362bd0976a9f0"
             - name: "AGR_WORKFLOW_GENERATION_ID"
               value: "{{inputs.parameters.generation-id}}"
             - name: "AGR_WORKFLOW_PLAN_URI"
@@ -1699,16 +1653,16 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
               value: "{{inputs.parameters.look-3-rejected}}"
             - name: "AGR_EVALUATION_LOOK_4_REJECTED"
               value: "{{inputs.parameters.look-4-rejected}}"
-          image: "ghcr.io/walnuts1018/agr-training:0.1.188@sha256:e63b69bf0f256de9bf735d5303b2e77124090a521e82020802797ccc75abf896"
+          image: "ghcr.io/walnuts1018/agr-training:0.1.173@sha256:c894a533891b41fc9644f11231525c044fa173004b78557b877362bd0976a9f0"
           resources:
             limits:
-              cpu: "1"
+              cpu: "1800m"
               "ephemeral-storage": "2Gi"
-              memory: "1Gi"
+              memory: "1280Mi"
             requests:
-              cpu: "200m"
+              cpu: "900m"
               "ephemeral-storage": "512Mi"
-              memory: "256Mi"
+              memory: "640Mi"
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
@@ -1742,7 +1696,7 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
             - name: "decision-uri"
               valueFrom:
                 path: "/tmp/rejection-output/decision-uri"
-        podSpecPatch: "{\"imagePullSecrets\":[{\"name\":\"ghcr-login-secret\"}],\"nodeSelector\":{\"feature.node.kubernetes.io/cpu-cpuid.AVX2\":\"true\",\"feature.node.kubernetes.io/cpu-cpuid.FMA3\":\"true\"},\"priorityClassName\":\"default\",\"securityContext\":{\"runAsGroup\":10001,\"runAsNonRoot\":true,\"runAsUser\":10001,\"seccompProfile\":{\"type\":\"RuntimeDefault\"}}}"
+        podSpecPatch: "{\"imagePullSecrets\":[{\"name\":\"ghcr-login-secret\"}],\"nodeSelector\":{\"feature.node.kubernetes.io/cpu-cpuid.AVX2\":\"true\",\"feature.node.kubernetes.io/cpu-cpuid.FMA3\":\"true\"},\"priorityClassName\":\"default\",\"securityContext\":{\"runAsGroup\":10001,\"runAsNonRoot\":true,\"runAsUser\":10001,\"seccompProfile\":{\"type\":\"RuntimeDefault\"}},\"topologySpreadConstraints\":[{\"labelSelector\":{\"matchLabels\":{\"app.kubernetes.io/name\":\"agr-workflow\"}},\"maxSkew\":1,\"topologyKey\":\"kubernetes.io/hostname\",\"whenUnsatisfiable\":\"ScheduleAnyway\"}]}"
         serviceAccountName: "agr-evaluator"
         volumes:
           - name: "sts-token"
@@ -1766,8 +1720,6 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
           env:
             - name: "OTEL_EXPORTER_OTLP_ENDPOINT"
               value: "http://default-collector.opentelemetry-collector.svc.cluster.local:4318"
-            - name: "OTEL_EXPORTER_OTLP_PROTOCOL"
-              value: "http/protobuf"
             - name: "AWS_ENDPOINT_URL_S3"
               value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
             - name: "AWS_ENDPOINT_URL_STS"
@@ -1794,14 +1746,14 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
                   key: "SERVICE_GATEWAY_TOKEN"
                   name: "agr-learning-token"
             - name: "AGR_TRAINING_IMAGE_REFERENCE"
-              value: "ghcr.io/walnuts1018/agr-training:0.1.188@sha256:e63b69bf0f256de9bf735d5303b2e77124090a521e82020802797ccc75abf896"
+              value: "ghcr.io/walnuts1018/agr-training:0.1.173@sha256:c894a533891b41fc9644f11231525c044fa173004b78557b877362bd0976a9f0"
             - name: "AGR_EVALUATION_REPORT_URI"
               value: "{{inputs.parameters.report-uri}}"
             - name: "AGR_WORKFLOW_GENERATION_ID"
               value: "{{inputs.parameters.generation-id}}"
             - name: "AGR_WORKFLOW_PLAN_URI"
               value: "{{inputs.parameters.plan-uri}}"
-          image: "ghcr.io/walnuts1018/agr-training:0.1.188@sha256:e63b69bf0f256de9bf735d5303b2e77124090a521e82020802797ccc75abf896"
+          image: "ghcr.io/walnuts1018/agr-training:0.1.173@sha256:c894a533891b41fc9644f11231525c044fa173004b78557b877362bd0976a9f0"
           resources:
             limits:
               cpu: "500m"
@@ -1833,7 +1785,7 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
             - name: "report-uri"
             - name: "model-id"
         name: "publish"
-        podSpecPatch: "{\"imagePullSecrets\":[{\"name\":\"ghcr-login-secret\"}],\"nodeSelector\":{\"feature.node.kubernetes.io/cpu-cpuid.AVX2\":\"true\",\"feature.node.kubernetes.io/cpu-cpuid.FMA3\":\"true\"},\"priorityClassName\":\"default\",\"securityContext\":{\"runAsGroup\":10001,\"runAsNonRoot\":true,\"runAsUser\":10001,\"seccompProfile\":{\"type\":\"RuntimeDefault\"}}}"
+        podSpecPatch: "{\"imagePullSecrets\":[{\"name\":\"ghcr-login-secret\"}],\"nodeSelector\":{\"feature.node.kubernetes.io/cpu-cpuid.AVX2\":\"true\",\"feature.node.kubernetes.io/cpu-cpuid.FMA3\":\"true\"},\"priorityClassName\":\"default\",\"securityContext\":{\"runAsGroup\":10001,\"runAsNonRoot\":true,\"runAsUser\":10001,\"seccompProfile\":{\"type\":\"RuntimeDefault\"}},\"topologySpreadConstraints\":[{\"labelSelector\":{\"matchLabels\":{\"app.kubernetes.io/name\":\"agr-workflow\"}},\"maxSkew\":1,\"topologyKey\":\"kubernetes.io/hostname\",\"whenUnsatisfiable\":\"ScheduleAnyway\"}]}"
         serviceAccountName: "agr-promoter"
         volumes:
           - name: "sts-token"
@@ -1853,8 +1805,6 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
           env:
             - name: "OTEL_EXPORTER_OTLP_ENDPOINT"
               value: "http://default-collector.opentelemetry-collector.svc.cluster.local:4318"
-            - name: "OTEL_EXPORTER_OTLP_PROTOCOL"
-              value: "http/protobuf"
             - name: "AWS_ENDPOINT_URL_S3"
               value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
             - name: "AWS_ENDPOINT_URL_STS"
@@ -1881,7 +1831,7 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
                   key: "SERVICE_GATEWAY_TOKEN"
                   name: "agr-learning-token"
             - name: "AGR_TRAINING_IMAGE_REFERENCE"
-              value: "ghcr.io/walnuts1018/agr-training:0.1.188@sha256:e63b69bf0f256de9bf735d5303b2e77124090a521e82020802797ccc75abf896"
+              value: "ghcr.io/walnuts1018/agr-training:0.1.173@sha256:c894a533891b41fc9644f11231525c044fa173004b78557b877362bd0976a9f0"
             - name: "AGR_WORKFLOW_GENERATION_ID"
               value: "{{inputs.parameters.generation-id}}"
             - name: "AGR_WORKFLOW_PLAN_URI"
@@ -1890,7 +1840,7 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
               value: "http://agr-server.agr.svc.cluster.local:8081"
             - name: "AGR_AGENT_SERVICE_HEALTH_URL"
               value: "http://agr-agent.agr.svc.cluster.local:8081"
-          image: "ghcr.io/walnuts1018/agr-training:0.1.188@sha256:e63b69bf0f256de9bf735d5303b2e77124090a521e82020802797ccc75abf896"
+          image: "ghcr.io/walnuts1018/agr-training:0.1.173@sha256:c894a533891b41fc9644f11231525c044fa173004b78557b877362bd0976a9f0"
           resources:
             limits:
               cpu: "500m"
@@ -1923,7 +1873,7 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
             - name: "generation-id"
             - name: "plan-uri"
         name: "verify"
-        podSpecPatch: "{\"imagePullSecrets\":[{\"name\":\"ghcr-login-secret\"}],\"nodeSelector\":{\"feature.node.kubernetes.io/cpu-cpuid.AVX2\":\"true\",\"feature.node.kubernetes.io/cpu-cpuid.FMA3\":\"true\"},\"priorityClassName\":\"default\",\"securityContext\":{\"runAsGroup\":10001,\"runAsNonRoot\":true,\"runAsUser\":10001,\"seccompProfile\":{\"type\":\"RuntimeDefault\"}}}"
+        podSpecPatch: "{\"imagePullSecrets\":[{\"name\":\"ghcr-login-secret\"}],\"nodeSelector\":{\"feature.node.kubernetes.io/cpu-cpuid.AVX2\":\"true\",\"feature.node.kubernetes.io/cpu-cpuid.FMA3\":\"true\"},\"priorityClassName\":\"default\",\"securityContext\":{\"runAsGroup\":10001,\"runAsNonRoot\":true,\"runAsUser\":10001,\"seccompProfile\":{\"type\":\"RuntimeDefault\"}},\"topologySpreadConstraints\":[{\"labelSelector\":{\"matchLabels\":{\"app.kubernetes.io/name\":\"agr-workflow\"}},\"maxSkew\":1,\"topologyKey\":\"kubernetes.io/hostname\",\"whenUnsatisfiable\":\"ScheduleAnyway\"}]}"
         serviceAccountName: "agr-verify"
         volumes:
           - name: "sts-token"
@@ -1963,8 +1913,6 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
           env:
             - name: "OTEL_EXPORTER_OTLP_ENDPOINT"
               value: "http://default-collector.opentelemetry-collector.svc.cluster.local:4318"
-            - name: "OTEL_EXPORTER_OTLP_PROTOCOL"
-              value: "http/protobuf"
             - name: "WORKER_CONTROLLER_ID"
               value: "agr-planner"
             - name: "AGR_WORKFLOW_UID"
@@ -1976,7 +1924,7 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
                 secretKeyRef:
                   key: "SERVICE_GATEWAY_TOKEN"
                   name: "agr-learning-token"
-          image: "ghcr.io/walnuts1018/agr-training:0.1.188@sha256:e63b69bf0f256de9bf735d5303b2e77124090a521e82020802797ccc75abf896"
+          image: "ghcr.io/walnuts1018/agr-training:0.1.173@sha256:c894a533891b41fc9644f11231525c044fa173004b78557b877362bd0976a9f0"
           resources:
             limits:
               cpu: "100m"
@@ -1999,7 +1947,7 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
             - mountPath: "/tmp"
               name: "tmp"
         name: "finalize"
-        podSpecPatch: "{\"imagePullSecrets\":[{\"name\":\"ghcr-login-secret\"}],\"nodeSelector\":{\"feature.node.kubernetes.io/cpu-cpuid.AVX2\":\"true\",\"feature.node.kubernetes.io/cpu-cpuid.FMA3\":\"true\"},\"priorityClassName\":\"default\",\"securityContext\":{\"runAsGroup\":10001,\"runAsNonRoot\":true,\"runAsUser\":10001,\"seccompProfile\":{\"type\":\"RuntimeDefault\"}}}"
+        podSpecPatch: "{\"imagePullSecrets\":[{\"name\":\"ghcr-login-secret\"}],\"nodeSelector\":{\"feature.node.kubernetes.io/cpu-cpuid.AVX2\":\"true\",\"feature.node.kubernetes.io/cpu-cpuid.FMA3\":\"true\"},\"priorityClassName\":\"default\",\"securityContext\":{\"runAsGroup\":10001,\"runAsNonRoot\":true,\"runAsUser\":10001,\"seccompProfile\":{\"type\":\"RuntimeDefault\"}},\"topologySpreadConstraints\":[{\"labelSelector\":{\"matchLabels\":{\"app.kubernetes.io/name\":\"agr-workflow\"}},\"maxSkew\":1,\"topologyKey\":\"kubernetes.io/hostname\",\"whenUnsatisfiable\":\"ScheduleAnyway\"}]}"
         retryStrategy:
           backoff:
             duration: "10s"
