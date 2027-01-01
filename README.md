@@ -25,7 +25,7 @@ Walnuts 家の自宅サーバ全般のリポジトリです。
 
 ### YAML
 
-このリポジトリではjsonnetを用いてマニフェスト管理を行っています。
+このリポジトリではMCLを用いてマニフェスト管理を行っています。
 YAMLの生成結果は[snapshot](https://github.com/walnuts1018/infra/tree/snapshot)ブランチへと自動的にpushされるので、そちらを参照してください。
 
 

@@ -1,6 +1,6 @@
 # Kubernetes
 
-Kubernetes クラスタに適用される Manifest 群です。
+Kubernetesクラスタに適用されるManifest群です。
 
 MCLやHelmの展開結果は、[`snapshot`ブランチの`k8s/manifests`](https://github.com/walnuts1018/infra/tree/snapshot/k8s/manifests)でクラスター別のKubernetes YAMLとして確認できます。
 
@@ -8,14 +8,14 @@ MCLやHelmの展開結果は、[`snapshot`ブランチの`k8s/manifests`](https:
 
 MCLで記述しており、`mcl.toml`がプロジェクト設定、`cluster.mcl`がクラスタ定義の入口です。
 
-- `apps`: アプリケーションごとのManifest。各ディレクトリの`app.json`に対象クラスタと名前空間を宣言し、`app.mcl`でリソースを生成します。複数クラスタで使うアプリも1つのディレクトリで管理します。
-- `clusters/<cluster>`: `berry`、`biscuit`、`kurumi`ごとに固有の設定です。`namespaces`はNamespace台帳、`bootstrap`は初期構築用のリソース、`management`は`berry`が管理するArgo CD Applicationの生成です。
-- `platform`: Argo CDとArgo CD Agentの共通定義
-- `components`: 複数アプリで共有するMCLの部品
-- `policies`: `mcl check`で実行する検証ルール
-- `bootstrap`: クラスタ初期構築用のHelm values、Talos設定、手順書
-- `ci`: CIで使う補助定義
-- `snapshots`: `mcl render`の出力先(Git管理外のレンダリング結果)
+- `apps`にはアプリケーションごとのManifestを配置します。各ディレクトリの`app.json`に対象クラスタと名前空間を宣言し、`app.mcl`でリソースを生成します。複数クラスタで使うアプリも1つのディレクトリで管理します。
+- `clusters/<cluster>`には`berry`、`biscuit`、`kurumi`ごとに固有の設定を配置します。`namespaces`はNamespace台帳、`bootstrap`は初期構築用のリソース、`management`は`berry`が管理するArgo CD Applicationの生成です。
+- `platform`にはArgo CDとArgo CD Agentの共通定義を配置します。
+- `components`には複数アプリで共有するMCLの部品を配置します。
+- `policies`には`mcl check`で実行する検証ルールを配置します。
+- `bootstrap`にはクラスタ初期構築用のHelm values、Talos設定、手順書を配置します。
+- `ci`にはCIで使う補助定義を配置します。
+- `snapshots`は`mcl render`の出力先(Git管理外のレンダリング結果)です。
 
 ## 新しいアプリの追加
 
@@ -41,103 +41,127 @@ mcl render --all --redact-secrets --output-dir snapshots/ --jobs 2
 
 ## 稼働サービス
 
+各ディレクトリ(`k8s/apps/*`)が管理するサービスの一覧です。
+
 ### システム・インフラ
 
-- **actions-runner-controller**: GitHub Actions Runner Controller (ARC) Operator
-- **actions-runners**: GitHub Actions Self-hosted Runner Scale Sets (Small / Large)
-- **api-server-proxy**
-- **api-server-service-account-issuer-discovery**
-- **argo-workflows**: Namespaceをまたいで共有するArgo Workflows ControllerとWorkflow Archive
-- **argocd-proxy**
-- **cert-manager**
-- **cilium**
-- **cilium-hubble-oauth2-proxy**: Cilium Hubble UI の OAuth2 Proxy
-- **cilium-ipaddress**: Cilium LB 用 の IP アドレス管理
-- **cloudflare-tunnel**: Cloudflare Tunnel Resource
-- **cloudflare-tunnel-operator**: Cloudflare TunnelをCustom Resourceから自動作成
-- **cluster-api-operator**
-- **clusterissuer**
-- **coredns**
-- **descheduler**
-- **envoy-gateway**
-- **envoy-gateway-class**
-- **external-dns**
-- **external-secrets**
-- **external-secrets-store**: External Secrets のOnePassword プロバイダー
-- **eck-operator**: Elastic 公式の Elastic Cloud on Kubernetes Operator
-- **external-snapshotter**
-- **ghcr-login-secret**
-- **kube-virt**
-- **local-path-provisioner**
-- **longhorn**
-- **longhorn-backup**: Longhorn バックアップ設定
-- **longhorn-backup-validate**
-- **longhorn-backup-validate-template**
-- **longhorn-oauth2-proxy**: Longhorn UI の OAuth2 Proxy
-- **mcs-api**
-- **nvidia-gpu-operator**
-- **priorities**: Pod 優先度クラスの設定
-- **renovate**: Self-hosted Renovate
-- **tailscale**
-- **trust-manager**
-- **velero**
+- `actions-runner-controller` (GitHub Actions Runner Controller Operator)
+- `actions-runners` (GitHub Actions Self-hosted Runner Scale Sets)
+- `api-server-proxy`
+- `api-server-service-account-issuer-discovery`
+- `argo-workflows` (Argo Workflows Controller / Workflow Archive)
+- `argocd-proxy`
+- `biscuit-network`
+- `burrito`
+- `cert-manager`
+- `cilium`
+- `cilium-hubble-oauth2-proxy`
+- `cilium-ipaddress`
+- `clusterissuer`
+- `coredns`
+- `descheduler`
+- `eck-operator` (Elastic Cloud on Kubernetes Operator)
+- `envoy-gateway`
+- `envoy-gateway-class`
+- `external-dns-cloudflare`
+- `external-dns-coredns`
+- `external-secrets`
+- `external-secrets-store`
+- `external-snapshotter`
+- `ghcr-login-secret`
+- `ipv6-prefix-operator`
+- `keda`
+- `keda-http-addon`
+- `kube-oidc-proxy`
+- `kube-system-coredns`
+- `kubelet-csr-approver`
+- `kubevirt`
+- `longhorn`
+- `longhorn-backup`
+- `longhorn-oauth2-proxy`
+- `nvidia-gpu-operator`
+- `piraeus-datastore`
+- `pomerium`
+- `priorities`
+- `reloader`
+- `renovate`
+- `trust-manager`
+- `velero`
+- `vertical-pod-autoscaler`
+- `zitadel-kubernetes-rbac`
 
 ### モニタリング・オブザーバビリティ
 
-- **blackbox-exporter**
-- **ephemeral-storage-metrics**
-- **grafana**
-- **kube-state-metrics**
-- **loki**
-- **metrics-server**
-- **opencost**
-- **opentelemetry-collectors**
-- **opentelemetry-instrumentations**
-- **opentelemetry-operator**
-- **prometheus-node-exporter**
-- **prometheus-operator-crds**
-- **pyroscope**
-- **smartctl-exporter**
-- **snmp-exporter**
-- **tempo**
-- **victoria-metrics**
+- `blackbox-exporter`
+- `ephemeral-storage-metrics`
+- `grafana`
+- `grafana-operator`
+- `kube-state-metrics`
+- `kubernetes-control-plane-metrics`
+- `loki`
+- `mcp-grafana`
+- `metrics-server`
+- `opencost`
+- `opentelemetry-collectors`
+- `opentelemetry-instrumentations`
+- `opentelemetry-operator`
+- `prometheus-node-exporter`
+- `prometheus-operator-crds`
+- `pyroscope`
+- `smartctl-exporter`
+- `snmp-exporter`
+- `tempo`
+- `victoria-metrics`
 
 ### データベース・ストレージ
 
-- **cloudnative-pg**: PostgreSQL オペレーター
-- **cloudnative-pg-barman-cloud-plugin**: PostgreSQL バックアッププラグイン
-- **cloudnative-pg-image-catalog**
-- **minio-default-backup**
-- **moco**: MySQL オペレーター
-- **postgresql-default**: 複数サービスで共用の PostgreSQL インスタンス
-- **rabbitmq-cluster-operator**
-- **rabbitmq-default**
-- **rabbitmq-topology-operator**
-- **samba**
-- **scylla-manager**
-- **scylla-node-config**
-- **scylla-operator**
-- **seaweedfs-default**
-- **seaweedfs-operator**
-- **stalwart-search**: Stalwart の全文検索用 Elasticsearch クラスター
+- `biscuit-seaweedfs`
+- `cloudnative-pg`
+- `cloudnative-pg-barman-cloud-plugin`
+- `cloudnative-pg-image-catalog`
+- `kafka-operator`
+- `postgresql-default`
+- `qdrant`
+- `rabbitmq-cluster-operator`
+- `rabbitmq-default`
+- `rabbitmq-topology-operator`
+- `samba`
+- `scylla-cluster-default`
+- `scylla-manager`
+- `scylla-operator`
+- `seaweedfs-default`
+- `seaweedfs-default-backup`
+- `seaweedfs-operator`
+- `tidb-operator`
+- `tikv-cluster`
+- `valkey-operator`
 
 ### アプリケーション
 
-- **affine**: ノート
-- **esp32-thermohygrometer-exporter**: ESP32 の温湿度データを OpenTelemetry にエクスポート
-- **github-readme-stats**
-- **http-dump**: HTTP テスト用サイト / <https://httptest.walnuts.dev>
-- **ipu**: IPU Doc
-- **komga**: 電子書籍管理 / <https://komga.org/>
-- **machine-status-api**: GPIOで物理サーバーを起動するためのAPIサーバー
-- **misskey**: <https://misskey.walnuts.dev>
-- **mucaron**: 音楽アプリ
-- **oekaki-dengon-game**: NF2023で開催したお絵描き伝言ゲーム / <https://oekaki.walnuts.dev/public>
-- **openchokin**: 家計簿アプリ
-- **prfexample**
-- **stalwart**
-- **ubuntu-test**: テスト・デバッグ用のコンテナ
-- **walnuk**: 短縮URLサービス <https://waln.uk>
-- **walnuts-dev**: <https://walnuts.dev>
-- **warrior**
-- **zitadel**: 自宅IdP / Walnuts.devの各サービスにSSOを提供
+- `agr`
+- `coder`
+- `coder-workspaces`
+- `esp32-thermohygrometer-exporter`
+- `health-connect`
+- `horse`
+- `http-dump` (<https://httptest.walnuts.dev>)
+- `ipu`
+- `maps`
+- `mcl-playground-api`
+- `mcl-website`
+- `misskey` (<https://misskey.walnuts.dev>)
+- `netbird`
+- `netbox`
+- `oekaki-dengon-game` (<https://oekaki.walnuts.dev/public>)
+- `penpot`
+- `picca`
+- `picca-dev`
+- `prfexample`
+- `rikka`
+- `shumoku`
+- `ubuntu-test`
+- `visual-regression-tracker`
+- `walnuk` (<https://waln.uk>)
+- `walnuts-dev` (<https://walnuts.dev>)
+- `walnuts-mail`
+- `zitadel`
