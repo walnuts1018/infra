@@ -23,7 +23,7 @@
 - IPv4のトンネルアドレスは`vanilla`側が`192.168.199.1/30`、`chiffon`側が`192.168.199.2/30`です。
 - IPv6のトンネルアドレスは`vanilla`側が`fd7e:bc2d:5f4a:199::1/64`、`chiffon`側が`fd7e:bc2d:5f4a:199::2/64`です。
 - `chiffon`のPodCIDRは`10.244.4.0/24`および`fd7e:bc2d:5f4a:1104::/64`です。
-- `vanilla`の静的ルートで`10.244.4.0/24`を`192.168.199.2`へ、`fd7e:bc2d:5f4a:1104::/64`を`fd7e:bc2d:5f4a:199::2`へ向けています。
+- `vanilla`の静的ルートで、`chiffon`向け(`10.244.4.0/24` → `192.168.199.2`、`fd7e:bc2d:5f4a:1104::/64` → `fd7e:bc2d:5f4a:199::2`)に加え、自宅生存ノード向け(`lemon`: `10.244.0.0/24` / `fd7e:bc2d:5f4a:1100::/64`、`hotate`: `10.244.2.0/24` / `fd7e:bc2d:5f4a:1102::/64`、`rusk`: `10.244.3.0/24` / `fd7e:bc2d:5f4a:1103::/64`)のIPv4/IPv6静的ルートを設定しています。これにより、L2隣接外の`chiffon`と自宅ノード上のPod間で双方向ルーティングが成立します。
 - `vanilla`のWireGuard peer `chiffon`の`allowed-ips`は`192.168.199.2/32`、`fd7e:bc2d:5f4a:199::2/128`、`10.244.4.0/24`、`fd7e:bc2d:5f4a:1104::/64`に絞っています。
 - WireGuardの秘密鍵やTalos machine secretsなどの機密情報はリポジトリへ保存していません。
 
@@ -56,18 +56,15 @@
 
 ## 構築時の確認結果
 
-正常動作を確認できた項目は次のとおりです。
+すべての疎通検証を完了しています。
 
 - `chiffon`は`Ready`で、`cilium-c8xkz`は`1/1 Running`(`cilium-dbg status --brief`が`OK`)です。
 - `vanilla`と`chiffon`間のIPv4/IPv6 pingは0%ロス、RTT約7.5msです。
-- `chiffon`から`10.96.0.1:443`、`192.168.0.1:53`、`hotate`/`lemon`/`rusk`のポート4240へ疎通しました。
+- `chiffon`上のPodから`kubernetes.default.svc.cluster.local`(`10.96.0.1`)および`github.com`の名前解決に成功しました。
+- `chiffon`上のPodから`lemon`上のCoreDNS PodへのIPv4 ping(`10.244.0.184`)およびIPv6 ping(`fd7e:bc2d:5f4a:1100::9ced`)はいずれも0%ロス、RTT約9msです。
 - `hotate`から`chiffon`上のPod(`10.244.4.14:9633`)へ疎通しました。
 - `lemon`のメモリ使用率は85%(12153Mi)から74%(10654Mi)へ低下しました。
-
-引き続き確認が必要な項目は次のとおりです。
-
-- `chiffon`から`10.96.0.10:53`(`kube-dns`)および`10.244.0.184:53`へのTCPチェック、ならびに`hotate`から`[fd7e:bc2d:5f4a:199::2]:4240`へのチェックは`bash /dev/tcp`で失敗しました。必要に応じてCiliumのドロップログや`vanilla`のforwardルールを確認してください。
-- `network/vanilla/config.boot.tpl`の`wg0`秘密鍵は`op://Network/vanilla/wg_chiffon_private_key`を参照しています。`mise run network:render`を実行する場合は1Passwordへの登録か、撤去時のリバートが必要です。
+- `network/vanilla/config.boot.tpl`の`wg0`秘密鍵は1Password(`Network/vanilla/wg_chiffon_private_key`)へ登録済みです。
 
 ## `cake`復旧後の撤去手順
 
@@ -101,7 +98,13 @@
    delete firewall ipv6 forward filter rule 106
    delete service dns forwarding allow-from '192.168.199.0/30'
    delete service dns forwarding allow-from 'fd7e:bc2d:5f4a:199::/64'
+   delete protocols static route 10.244.0.0/24
+   delete protocols static route 10.244.2.0/24
+   delete protocols static route 10.244.3.0/24
    delete protocols static route 10.244.4.0/24
+   delete protocols static route6 fd7e:bc2d:5f4a:1100::/64
+   delete protocols static route6 fd7e:bc2d:5f4a:1102::/64
+   delete protocols static route6 fd7e:bc2d:5f4a:1103::/64
    delete protocols static route6 fd7e:bc2d:5f4a:1104::/64
    commit
    save

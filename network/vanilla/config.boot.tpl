@@ -2236,6 +2236,18 @@ protocols {
         }
     }
     static {
+        route6 fd7e:bc2d:5f4a:1100::/64 {
+            next-hop fd7e:bc2d:5f4a:100::19 {
+            }
+        }
+        route6 fd7e:bc2d:5f4a:1102::/64 {
+            next-hop fd7e:bc2d:5f4a:100::26 {
+            }
+        }
+        route6 fd7e:bc2d:5f4a:1103::/64 {
+            next-hop fd7e:bc2d:5f4a:100::101 {
+            }
+        }
         route6 fd7e:bc2d:5f4a:1104::/64 {
             next-hop fd7e:bc2d:5f4a:199::2 {
             }
@@ -2252,6 +2264,18 @@ protocols {
         }
         route 0.0.0.0/0 {
             interface tun0 {
+            }
+        }
+        route 10.244.0.0/24 {
+            next-hop 192.168.0.19 {
+            }
+        }
+        route 10.244.2.0/24 {
+            next-hop 192.168.0.26 {
+            }
+        }
+        route 10.244.3.0/24 {
+            next-hop 192.168.0.101 {
             }
         }
         route 10.244.4.0/24 {
