@@ -20,6 +20,15 @@ emit resource "apps/v1/Deployment":
           app: "netbird-server"
           "app.kubernetes.io/name": "netbird-server"
       spec:
+        affinity:
+          nodeAffinity:
+            requiredDuringSchedulingIgnoredDuringExecution:
+              nodeSelectorTerms:
+                - matchExpressions:
+                    - key: "walnuts.dev/cloud-temp"
+                      operator: "NotIn"
+                      values:
+                        - "true"
         automountServiceAccountToken: false
         securityContext:
           seccompProfile:
