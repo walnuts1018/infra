@@ -46,6 +46,8 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
           env:
             - name: "OTEL_EXPORTER_OTLP_ENDPOINT"
               value: "http://default-collector.opentelemetry-collector.svc.cluster.local:4318"
+            - name: "OTEL_EXPORTER_OTLP_PROTOCOL"
+              value: "http/protobuf"
             - name: "AWS_ENDPOINT_URL_S3"
               value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
             - name: "AWS_ENDPOINT_URL_STS"
@@ -99,7 +101,7 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
             - mountPath: "/tmp"
               name: "tmp"
         name: "operate-model"
-        podSpecPatch: "{\"imagePullSecrets\":[{\"name\":\"ghcr-login-secret\"}],\"nodeSelector\":{\"feature.node.kubernetes.io/cpu-cpuid.AVX2\":\"true\",\"feature.node.kubernetes.io/cpu-cpuid.FMA3\":\"true\"},\"priorityClassName\":\"default\",\"securityContext\":{\"runAsGroup\":10001,\"runAsNonRoot\":true,\"runAsUser\":10001,\"seccompProfile\":{\"type\":\"RuntimeDefault\"}},\"topologySpreadConstraints\":[{\"labelSelector\":{\"matchLabels\":{\"app.kubernetes.io/name\":\"agr-workflow\"}},\"maxSkew\":1,\"topologyKey\":\"kubernetes.io/hostname\",\"whenUnsatisfiable\":\"ScheduleAnyway\"}]}"
+        podSpecPatch: "{\"imagePullSecrets\":[{\"name\":\"ghcr-login-secret\"}],\"nodeSelector\":{\"feature.node.kubernetes.io/cpu-cpuid.AVX2\":\"true\",\"feature.node.kubernetes.io/cpu-cpuid.FMA3\":\"true\"},\"priorityClassName\":\"default\",\"securityContext\":{\"runAsGroup\":10001,\"runAsNonRoot\":true,\"runAsUser\":10001,\"seccompProfile\":{\"type\":\"RuntimeDefault\"}}}"
         serviceAccountName: "agr-promoter"
         volumes:
           - name: "sts-token"
