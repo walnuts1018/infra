@@ -1,0 +1,24 @@
+import "./params.mcl" as app
+
+emit resource "cert-manager.io/v1/Certificate":
+  metadata:
+    name: "coder-pg-client-tls"
+    namespace: app.namespace
+  spec:
+    commonName: "coder"
+    duration: "720h"
+    issuerRef:
+      kind: "ClusterIssuer"
+      name: "postgresql-default-client-ca"
+    privateKey:
+      algorithm: "ECDSA"
+      rotationPolicy: "Always"
+      size: 256
+    renewBefore: "240h"
+    secretName: "coder-pg-client-tls"
+    secretTemplate:
+      labels:
+        "walnuts.dev/reloader": "true"
+    usages:
+      - "digital signature"
+      - "client auth"

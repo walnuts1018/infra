@@ -4,6 +4,8 @@ import "./external-secret-oidc.mcl" as oidc
 
 export let values =
   coder:
+    annotations:
+      "reloader.stakater.com/auto": "true"
     httproute:
       enable: true
       host: "coder.walnuts.dev"
@@ -31,8 +33,8 @@ export let values =
     env:
       - name: "CODER_PG_CONNECTION_URL"
         valueFrom:
-          secretKeyRef:
-            name: ref(dbUrl.dbUrl).spec.target.name
+          configMapKeyRef:
+            name: ref(dbUrl.dbUrl).metadata.name
             key: "url"
       - name: "CODER_ACCESS_URL"
         value: "https://coder.walnuts.dev"
@@ -70,3 +72,12 @@ export let values =
             key: "client-secret"
       - name: "CODER_EXTERNAL_AUTH_0_APP_INSTALL_URL"
         value: "https://github.com/apps/kurumi-coder-app/installations/new"
+    volumes:
+      - name: "pg-tls"
+        secret:
+          defaultMode: 288
+          secretName: "coder-pg-client-tls"
+    volumeMounts:
+      - name: "pg-tls"
+        mountPath: "/etc/pg-tls"
+        readOnly: true

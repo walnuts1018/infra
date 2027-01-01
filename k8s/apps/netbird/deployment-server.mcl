@@ -1,5 +1,7 @@
 emit resource "apps/v1/Deployment":
   metadata:
+    annotations:
+      "reloader.stakater.com/auto": "true"
     labels:
       app: "netbird-server"
       "app.kubernetes.io/name": "netbird-server"
@@ -80,7 +82,14 @@ emit resource "apps/v1/Deployment":
                 name: "tmp"
               - mountPath: "/var/lib/netbird"
                 name: "data"
+              - mountPath: "/etc/pg-tls"
+                name: "pg-tls"
+                readOnly: true
         volumes:
+          - name: "pg-tls"
+            secret:
+              defaultMode: 292
+              secretName: "netbird-pg-client-tls"
           - name: "config"
             secret:
               secretName: "netbird-config-1c3823"

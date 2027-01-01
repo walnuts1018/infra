@@ -27,5 +27,5 @@ server:
     - "10.0.3.0/24"
   store:
     engine: "postgres"
-    dsn: "host=postgresql-default-rw.databases.svc.cluster.local port=5432 user=netbird password={{ .postgres_password }} dbname=netbird sslmode=disable"
+    dsn: "host=postgresql-default-rw.databases.svc.cluster.local port=5432 user=netbird dbname=netbird sslmode=verify-full sslrootcert=/etc/pg-tls/ca.crt sslcert=/etc/pg-tls/tls.crt sslkey=/etc/pg-tls/tls.key"
     encryptionKey: "{{ .store_encryption_key | b64enc }}"

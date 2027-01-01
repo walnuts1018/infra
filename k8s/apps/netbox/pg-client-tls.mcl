@@ -1,0 +1,22 @@
+emit resource "cert-manager.io/v1/Certificate":
+  metadata:
+    name: "netbox-pg-client-tls"
+    namespace: "netbox"
+  spec:
+    commonName: "netbox"
+    duration: "720h"
+    issuerRef:
+      kind: "ClusterIssuer"
+      name: "postgresql-default-client-ca"
+    privateKey:
+      algorithm: "ECDSA"
+      rotationPolicy: "Always"
+      size: 256
+    renewBefore: "240h"
+    secretName: "netbox-pg-client-tls"
+    secretTemplate:
+      labels:
+        "walnuts.dev/reloader": "true"
+    usages:
+      - "digital signature"
+      - "client auth"

@@ -128,6 +128,14 @@ export let values =
         default_acl: "private"
         addressing_style: "path"
   extraEnvVars:
+    - name: "PGSSLMODE"
+      value: "verify-full"
+    - name: "PGSSLROOTCERT"
+      value: "/etc/pg-tls/ca.crt"
+    - name: "PGSSLCERT"
+      value: "/etc/pg-tls/tls.crt"
+    - name: "PGSSLKEY"
+      value: "/etc/pg-tls/tls.key"
     - name: "AWS_WEB_IDENTITY_TOKEN_FILE"
       value: "/var/run/secrets/sts.seaweedfs.com/serviceaccount/token"
     - name: "AWS_ENDPOINT_URL_STS"
@@ -137,6 +145,10 @@ export let values =
     - name: "AWS_ROLE_ARN"
       value: "arn:aws:iam::role/netbox"
   extraVolumes:
+    - name: "pg-tls"
+      secret:
+        defaultMode: 288
+        secretName: "netbox-pg-client-tls"
     - name: "seaweedfs-sa-token"
       projected:
         sources:
@@ -145,6 +157,9 @@ export let values =
               expirationSeconds: 86400
               path: "token"
   extraVolumeMounts:
+    - name: "pg-tls"
+      mountPath: "/etc/pg-tls"
+      readOnly: true
     - name: "seaweedfs-sa-token"
       mountPath: "/var/run/secrets/sts.seaweedfs.com/serviceaccount"
       readOnly: true

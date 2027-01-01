@@ -1,0 +1,22 @@
+emit resource "cert-manager.io/v1/Certificate":
+  metadata:
+    name: "zitadel-pg-client-tls"
+    namespace: "zitadel"
+  spec:
+    commonName: "zitadel"
+    duration: "720h"
+    issuerRef:
+      kind: "ClusterIssuer"
+      name: "postgresql-default-client-ca"
+    privateKey:
+      algorithm: "ECDSA"
+      rotationPolicy: "Always"
+      size: 256
+    renewBefore: "240h"
+    secretName: "zitadel-pg-client-tls"
+    secretTemplate:
+      labels:
+        "walnuts.dev/reloader": "true"
+    usages:
+      - "digital signature"
+      - "client auth"

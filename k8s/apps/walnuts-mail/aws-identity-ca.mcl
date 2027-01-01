@@ -1,0 +1,34 @@
+emit resource "cert-manager.io/v1/Issuer":
+  metadata:
+    name: "walnuts-mail-aws-selfsigned"
+    namespace: "cert-manager"
+  spec:
+    selfSigned: {}
+
+emit resource "cert-manager.io/v1/Certificate":
+  metadata:
+    name: "walnuts-mail-aws-ca"
+    namespace: "cert-manager"
+  spec:
+    commonName: "walnuts-mail-aws-ca"
+    duration: "87600h"
+    isCA: true
+    issuerRef:
+      kind: "Issuer"
+      name: "walnuts-mail-aws-selfsigned"
+    privateKey:
+      algorithm: "ECDSA"
+      rotationPolicy: "Never"
+      size: 256
+    renewBefore: "720h"
+    secretName: "walnuts-mail-aws-ca"
+    usages:
+      - "cert sign"
+      - "crl sign"
+
+emit resource "cert-manager.io/v1/ClusterIssuer":
+  metadata:
+    name: "walnuts-mail-aws-ca"
+  spec:
+    ca:
+      secretName: "walnuts-mail-aws-ca"
