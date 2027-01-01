@@ -1,4 +1,4 @@
-schedule: "*/5 * * * *"
+schedule: "*/30 * * * *"
 
 deschedulerPolicy:
   # 1回の実行でevictできるのは、1Nodeあたり3Podまでとする
@@ -36,6 +36,11 @@ deschedulerPolicy:
           # Job系は除外
           - key: batch.kubernetes.io/controller-uid
             operator: DoesNotExist
+          # ValkeyClusterはevict後に同じNodeへ戻って再作成とoperatorエラーを反復するため除外する
+          - key: app.kubernetes.io/name
+            operator: NotIn
+            values:
+            - valkey
         podProtections:
           defaultDisabled:
           - PodsWithLocalStorage
@@ -105,6 +110,11 @@ deschedulerPolicy:
           # Job系は除外
           - key: batch.kubernetes.io/controller-uid
             operator: DoesNotExist
+          # ValkeyClusterはevict後に同じNodeへ戻って再作成とoperatorエラーを反復するため除外する
+          - key: app.kubernetes.io/name
+            operator: NotIn
+            values:
+            - valkey
         podProtections:
           defaultDisabled:
           - PodsWithLocalStorage

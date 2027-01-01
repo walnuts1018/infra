@@ -39,7 +39,8 @@ export let values =
     workflowDefaults:
       spec:
         ttlStrategy:
-          secondsAfterCompletion: 604800
+          # persistence.archiveでPostgreSQLへ90日保持しているため、etcdとwatch cacheを圧迫しないよう1日で削除する。
+          secondsAfterCompletion: 86400
         podGC:
           strategy: "OnWorkflowCompletion"
     persistence:

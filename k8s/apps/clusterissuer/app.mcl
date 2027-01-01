@@ -10,7 +10,7 @@ emit resource "external-secrets.io/v1/ExternalSecret":
     namespace: namespace
     name: "cloudflare-api-token-fb60a7"
   spec:
-    refreshInterval: "5m"
+    refreshInterval: "1h"
     secretStoreRef:
       kind: "ClusterSecretStore"
       name: "onepassword"
@@ -74,6 +74,10 @@ emit resource "trust.cert-manager.io/v1alpha1/Bundle":
           name: "local-ca-secret"
           key: "tls.crt"
     target:
+      # 全namespaceへ0.22MBずつ配布するとConfigMapとwatch対象が膨らむため、参照するnamespaceに限定する。
+      namespaceSelector:
+        matchLabels:
+          "walnuts.dev/local-ca-bundle": "true"
       configMap:
         key: "trust-bundle.pem"
         metadata:

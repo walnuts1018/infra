@@ -11,19 +11,31 @@ let namespace = manifest.loadOne("./app.json").namespace
 let resourcesURL = "https://github.com/kubevirt/kubevirt/releases/download/v1.10.0/kubevirt-operator.yaml"
 
 # kubevirts.kubevirt.io等の大型CRDは262144 bytesを超えるため、last-applied-configuration annotationを避けるようServerSideApplyを指定する。
-fn withServerSideApply(item: Map<String, Any>) -> Map<String, Any>:
+# また、単一VM運用の構成ではvirt-operatorを2台常駐させる必要がないため、memoryとCPU使用量を抑えるようreplicasを1にする。
+fn patchOperatorObject(item: Map<String, Any>) -> Map<String, Any>:
   if item.kind == "CustomResourceDefinition":
     item with:
       metadata:
         annotations:
           "argocd.argoproj.io/sync-options": "ServerSideApply=true"
   else:
-    item
+    if item.kind == "Deployment":
+      if item.metadata.name == "virt-operator":
+        item with:
+          spec:
+            replicas: 1
+            template:
+              spec:
+                affinity: {}
+      else:
+        item
+    else:
+      item
 
 # Namespace本体はclusters/kurumi/namespaces/namespaces.mclの台帳で管理するため除外する。
 let operatorObjects = lists.map(
   lists.filter(manifest.load(resourcesURL), fn(item) => item.kind != "Namespace"),
-  withServerSideApply,
+  patchOperatorObject,
 )
 
 let kubevirtCr = resource "kubevirt.io/v1/KubeVirt":
@@ -40,7 +52,16 @@ let kubevirtCr = resource "kubevirt.io/v1/KubeVirt":
         featureGates:
           - "ExpandDisks"
       imagePullPolicy: "IfNotPresent"
-    customizeComponents: {}
+    # 単一VM運用ではinfra系Podを各2台常駐させると実使用量とrequestが過大になるため、各1台にする。
+    infra:
+      replicas: 1
+    # virt-exportproxyの実使用量は10〜13Miのため、request(既定150Mi)を実測に合わせてschedulerの空き容量計算を正確にする。
+    customizeComponents:
+      patches:
+        - resourceType: "Deployment"
+          resourceName: "virt-exportproxy"
+          type: "strategic"
+          patch: "{\"spec\":{\"template\":{\"spec\":{\"containers\":[{\"name\":\"exportproxy\",\"resources\":{\"requests\":{\"memory\":\"32Mi\"}}}]}}}}"
     imagePullPolicy: "IfNotPresent"
     workloadUpdateStrategy: {}
 
