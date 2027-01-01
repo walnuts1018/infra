@@ -272,6 +272,13 @@ emit resource "postgresql.cnpg.io/v1/Cluster":
           passwordSecret:
             name: "walnuts-mail-db-password"
           superuser: false
+        - ensure: "present"
+          inRoles: []
+          login: true
+          name: "misskey"
+          passwordSecret:
+            name: "misskey-db-password"
+          superuser: false
     plugins:
       - isWALArchiver: true
         name: "barman-cloud.cloudnative-pg.io"
@@ -283,8 +290,8 @@ emit resource "postgresql.cnpg.io/v1/Cluster":
         - name: "postgis"
       parameters:
         max_connections: "200"
-        shared_buffers: "1GB"
-        effective_cache_size: "3GB"
+        shared_buffers: "1536MB"
+        effective_cache_size: "4GB"
         work_mem: "16MB"
         maintenance_work_mem: "256MB"
         wal_buffers: "16MB"
@@ -298,10 +305,10 @@ emit resource "postgresql.cnpg.io/v1/Cluster":
         effective_io_concurrency: "200"
     resources:
       requests:
-        cpu: "250m"
-        memory: "2Gi"
+        cpu: "300m"
+        memory: "3Gi"
     storage:
-      size: "48Gi"
+      size: "64Gi"
       storageClass: "piraeus-local-ssd"
     superuserSecret:
       name: "postgres-superuser-password-e616d3"
