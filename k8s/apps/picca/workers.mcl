@@ -27,70 +27,70 @@ let video = size("1", "1Gi", "4", "2Gi")
 
 let workers: List<Worker> =
   - name: "download-worker"
-    image: "ghcr.io/walnuts1018/picca/download-worker:v0.0.96@sha256:16122e4ada29dc03a4bbf7181cc0a3c1467b28eed8a0c94249c84855982557fc"
+    image: "ghcr.io/walnuts1018/picca/download-worker:v0.0.97@sha256:0c19a641b466c21b6299ee708a923ed22eab4c6ec1e0460274c36c4d8d7bf19c"
     resources: medium
     replicas: 0
     connections: "2"
     scylla: true
     extra: []
   - name: "image-processing-worker"
-    image: "ghcr.io/walnuts1018/picca/image-processing-worker:v0.0.96@sha256:2ca58c76d090ad8cdc504794c81a2e43759a2caf73c16a0126d244308aa2c73b"
+    image: "ghcr.io/walnuts1018/picca/image-processing-worker:v0.0.97@sha256:5b4b4c6562e6fdd57b071f04e92ed23c520eeda07f4e93aa518397d8717c5f03"
     resources: size("200m", "256Mi", "2", "4Gi")
     replicas: 0
     connections: "8"
     scylla: true
     extra: []
   - name: "outbox-worker"
-    image: "ghcr.io/walnuts1018/picca/outbox-worker:v0.0.96@sha256:d7f4a9f827ea5000189d0f1ed9b2920bf71b24f64df4b389a471566d8efae2f5"
+    image: "ghcr.io/walnuts1018/picca/outbox-worker:v0.0.97@sha256:2f3b6102acadf52d2e2f800e01a203826f4037bbc8547f7f57740d1b6b377569"
     resources: small
     replicas: 1
     connections: "2"
     scylla: true
     extra: []
   - name: "stack-timeline-worker"
-    image: "ghcr.io/walnuts1018/picca/stack-timeline-worker:v0.0.96@sha256:4f4142446af2c0a5021d1244af7a1b201983390cc28ae5762d90e86802af5311"
+    image: "ghcr.io/walnuts1018/picca/stack-timeline-worker:v0.0.97@sha256:751beca8cfef46b503655bcc584914d9603fe5500fb24deed8e490726f44fb6b"
     resources: small
     replicas: 0
     connections: "8"
     scylla: true
     extra: []
   - name: "empty-trash-worker"
-    image: "ghcr.io/walnuts1018/picca/empty-trash-worker:v0.0.95"
+    image: "ghcr.io/walnuts1018/picca/empty-trash-worker:v0.0.97@sha256:331e6252f5a68c4a918d1f06eb29887a6c443d39f6f7daaf0243f162c2c9c5aa"
     resources: medium
     replicas: 0
     connections: "2"
     scylla: true
     extra: []
   - name: "library-notify-worker"
-    image: "ghcr.io/walnuts1018/picca/library-notify-worker:v0.0.96@sha256:18904f7cc7c8ce5f68a843c86080b76032685e9b31c8cf8ff5b2f638206b220c"
+    image: "ghcr.io/walnuts1018/picca/library-notify-worker:v0.0.97@sha256:1c48815523a879bcd901865a3ecec60a62b9fb662804a7452341858c2d5b90c5"
     resources: small
     replicas: 0
     connections: "2"
     scylla: true
     extra: []
   - name: "video-processing-worker"
-    image: "ghcr.io/walnuts1018/picca/video-processing-worker:v0.0.96@sha256:b86ee7a7038b45431e22bf9d69e730dd048a9411cd274e7bef5abd9bb87abbad"
+    image: "ghcr.io/walnuts1018/picca/video-processing-worker:v0.0.97@sha256:19eda944dc027790a43e22586dd1d4c47cb581b6f7d3ef7c17b8057401ecaf2d"
     resources: video
     replicas: 0
     connections: "8"
     scylla: true
     extra: []
   - name: "processing-reconciler"
-    image: "ghcr.io/walnuts1018/picca/processing-reconciler:v0.0.96@sha256:9d7a83e7af5bf50909c559098cbdf86eb8d0e39e52d1c54ecd01447163727ba2"
+    image: "ghcr.io/walnuts1018/picca/processing-reconciler:v0.0.97@sha256:74b95148ee119c342c9c0e2757a21eaf0e40bc0cc2119a77b0ad963061ff396d"
     resources: small
     replicas: 1
     connections: "2"
     scylla: true
     extra: []
   - name: "video-transcode-worker"
-    image: "ghcr.io/walnuts1018/picca/video-transcode-worker:v0.0.96@sha256:50f1b37675b837159f63943e047a184481463a0e6dcdcaf1fb5ca6191fc2cc67"
+    image: "ghcr.io/walnuts1018/picca/video-transcode-worker:v0.0.97@sha256:c06b18df3278bdfbd27e6eb69570c8fbe1e4a9fe5977fc4b2a8ae2e711a692b7"
     resources: video
     replicas: 0
     connections: "2"
     scylla: true
     extra: []
   - name: "index-commit-worker"
-    image: "ghcr.io/walnuts1018/picca/index-commit-worker:v0.0.96@sha256:e9a31b1c81d765df6d988c88dab3e2f02267647a695059dfe2cc41e6889e8688"
+    image: "ghcr.io/walnuts1018/picca/index-commit-worker:v0.0.97@sha256:3eb72e81cd29c8ee5d42e53882dd15e90d494769d0d737632d1d0863c73955f5"
     resources: size("250m", "256Mi", "2", "1Gi")
     replicas: 0
     connections: "12"
@@ -103,14 +103,14 @@ let workers: List<Worker> =
       - name: "AI_RABBITMQ_EXCHANGE"
         value: "picca.events"
   - name: "embedding-worker"
-    image: "ghcr.io/walnuts1018/picca/embedding-worker:v0.0.96@sha256:f7bcc390840e5d38192cd9eec033e7126f4a64e62a88ff614eccb90c89e19236"
+    image: "ghcr.io/walnuts1018/picca/embedding-worker:v0.0.97@sha256:ce12754a3ff87e311663a67e55e0d70a792a6acc62857c18f8465750a836bc2f"
     resources: size("250m", "256Mi", "1", "512Mi")
     replicas: 0
     connections: "2"
     scylla: false
     extra: []
   - name: "storage-reconciler"
-    image: "ghcr.io/walnuts1018/picca/storage-reconciler:v0.0.96@sha256:227178add57152b0b6d266d4cd69a4124d694b2e010cf007504e08b9bf950708"
+    image: "ghcr.io/walnuts1018/picca/storage-reconciler:v0.0.97@sha256:baf9e7967537a7ac93888ed3dd1cfec6bab8344636108436b47793e7fc706b2e"
     resources: small
     replicas: 1
     connections: "2"
