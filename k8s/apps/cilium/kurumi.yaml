@@ -8,10 +8,11 @@ ipv4NativeRoutingCIDR: 10.244.0.0/16
 ipv6NativeRoutingCIDR: fd7e:bc2d:5f4a:1100::/56
 bpf:
   masquerade: true
-  hostLegacyRouting: false
+  # BBRはBPF host routingを必須とするため、hostLegacyRouting有効化に合わせてBBRを無効化する。
+  hostLegacyRouting: true
 bandwidthManager:
   enabled: true
-  bbr: true
+  bbr: false
 loadBalancer:
   mode: hybrid
 localRedirectPolicy: true
