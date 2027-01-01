@@ -157,6 +157,6 @@ resource "netbird_setup_key" "dev_workstation" {
     netbird_group.dev_workstation.id,
   ]
   ephemeral   = false
-  revoked     = false
+  revoked     = true
   usage_limit = 1
 }
