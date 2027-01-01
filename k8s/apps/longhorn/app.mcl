@@ -1,4 +1,5 @@
 import "std:helm" as helm
+import "std:list" as lists
 import "std:manifest" as manifest
 import "../../cluster.mcl" as fleet
 import "../../components/biscuit.mcl" as biscuit
@@ -116,9 +117,45 @@ let proxy =
   "app.kubernetes.io/managed-by": "envoy-gateway"
   "app.kubernetes.io/name": "envoy"
 
+fn withLonghornRequests(item: Map<String, Any>) -> Map<String, Any>:
+  if item.kind == "Deployment":
+    if item.metadata.name == "longhorn-global-manager":
+      item with:
+        spec:
+          template:
+            spec:
+              resources:
+                requests:
+                  cpu: "15m"
+                  memory: "80Mi"
+    else:
+      if item.metadata.name == "longhorn-driver-deployer":
+        item with:
+          spec:
+            template:
+              spec:
+                resources:
+                  requests:
+                    cpu: "5m"
+                    memory: "24Mi"
+      else:
+        if item.metadata.name == "longhorn-ui":
+          item with:
+            spec:
+              template:
+                spec:
+                  resources:
+                    requests:
+                      cpu: "5m"
+                      memory: "24Mi"
+        else:
+          item
+  else:
+    item
+
 emit credentials
 
-emit each retention.protect(helm.render(chart, options))
+emit each retention.protect(lists.map(helm.render(chart, options), withLonghornRequests))
 
 emit storageClass("longhorn-encrypted", encryptedParameters, "Retain")
 
