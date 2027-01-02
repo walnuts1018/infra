@@ -88,14 +88,9 @@ jobs:
           MCL_IMAGE: ${{ steps.cmp.outputs.image }}
         run: |
           set -euo pipefail
-          mgmt="k8s/snapshots/berry/clusters/berry/management.yaml"
-          for name in berry-argocd biscuit-agent biscuit-cilium biscuit-network biscuit-seaweedfs; do
+          run_cmp() {
+            local name=$1 src_path=$2 namespace=$3 parameters=$4
             echo "Checking $name"
-            app_json=$(yq -o=json -r "select(.kind == \"Application\" and .metadata.name == \"$name\")" "$mgmt")
-            test -n "$app_json"
-            src_path=$(printf '%s' "$app_json" | jq -er '.spec.source | select(.plugin.name == "mcl" and (.helm == null) and .targetRevision == "main" and (.path | length) > 0) | .path')
-            namespace=$(printf '%s' "$app_json" | jq -r '.spec.destination.namespace // ""')
-            parameters=$(printf '%s' "$app_json" | jq -c '.spec.source.plugin.parameters // []')
             output=$(docker run --rm --network none --read-only --cap-drop ALL --tmpfs /tmp \
               --user "$(id -u):$(id -g)" -v "$PWD/k8s:/repo/k8s:ro" -w "/repo/$src_path" \
               -e "MCL_CACHE_DIRECTORY=/repo/k8s/.mcl/cache" -e "GOMAXPROCS=2" \
@@ -103,6 +98,22 @@ jobs:
               -e "ARGOCD_APP_NAMESPACE=$namespace" -e "ARGOCD_APP_PARAMETERS=$parameters" \
               --entrypoint /usr/local/bin/mcl-argocd "$MCL_IMAGE" generate)
             test -n "$output"
+          }
+          mgmt="k8s/snapshots/berry/clusters/berry/management.yaml"
+          for name in berry-argocd biscuit-agent; do
+            app_json=$(yq -o=json -r "select(.kind == \"Application\" and .metadata.name == \"$name\")" "$mgmt")
+            test -n "$app_json"
+            src_path=$(printf '%s' "$app_json" | jq -er '.spec.source | select(.plugin.name == "mcl" and (.helm == null) and .targetRevision == "main" and (.path | length) > 0) | .path')
+            namespace=$(printf '%s' "$app_json" | jq -r '.spec.destination.namespace // ""')
+            parameters=$(printf '%s' "$app_json" | jq -c '.spec.source.plugin.parameters // []')
+            run_cmp "$name" "$src_path" "$namespace" "$parameters"
+          done
+          for dir in cilium biscuit-network biscuit-seaweedfs; do
+            meta="k8s/apps/$dir/app.json"
+            jq -e '.clusters.biscuit != null' "$meta" >/dev/null
+            app_name=$(jq -er '.name' "$meta")
+            namespace=$(jq -er '.namespace' "$meta")
+            run_cmp "biscuit-$app_name" "k8s/apps/$dir" "$namespace" '[{"name":"cluster","string":"biscuit"}]'
           done
 
       - name: Scan rendered resource misconfigurations
