@@ -23,7 +23,7 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
           value: "heuristic-v1"
         - name: "teacher-simulations"
         - name: "model-kind"
-          value: "shared"
+          value: "entity"
     entrypoint: "learning"
     executor:
       serviceAccountName: "agr-workflow-executor"
@@ -368,6 +368,8 @@ emit resource "argoproj.io/v1alpha1/WorkflowTemplate":
               value: "{{inputs.parameters.baseline-model-key}}"
             - name: "AGR_BEHAVIOR_POLICY"
               value: "{{workflow.parameters.behavior-policy}}"
+            - name: "AGR_MODEL_KIND"
+              value: "{{workflow.parameters.model-kind}}"
           image: "ghcr.io/walnuts1018/agr-training:0.1.189@sha256:556998142419a1e6671ab377bc7945606f1e1b9d5bad1ff4eb361a2d183d273a"
           resources:
             limits:
