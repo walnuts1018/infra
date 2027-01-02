@@ -909,6 +909,87 @@
                 "Version": "2012-10-17"
             },
             "name": "horse"
+        },
+        {
+            "document": {
+                "Statement": [
+                    {
+                        "Action": [
+                            "s3:GetObject"
+                        ],
+                        "Effect": "Allow",
+                        "Resource": [
+                            "arn:aws:s3:::ipu/*"
+                        ]
+                    }
+                ],
+                "Version": "2012-10-17"
+            },
+            "name": "ipu"
+        },
+        {
+            "document": {
+                "Statement": [
+                    {
+                        "Action": [
+                            "s3:Get*"
+                        ],
+                        "Effect": "Allow",
+                        "Resource": [
+                            "arn:aws:s3:::maps",
+                            "arn:aws:s3:::maps/*"
+                        ]
+                    }
+                ],
+                "Version": "2012-10-17"
+            },
+            "name": "maps-read"
+        },
+        {
+            "document": {
+                "Statement": [
+                    {
+                        "Action": [
+                            "s3:Get*",
+                            "s3:Put*",
+                            "s3:Delete*",
+                            "s3:AbortMultipartUpload",
+                            "s3:List*",
+                            "s3:*Tagging"
+                        ],
+                        "Effect": "Allow",
+                        "Resource": [
+                            "arn:aws:s3:::visual-regression-tracker",
+                            "arn:aws:s3:::visual-regression-tracker/*"
+                        ]
+                    }
+                ],
+                "Version": "2012-10-17"
+            },
+            "name": "visual-regression-tracker"
+        },
+        {
+            "document": {
+                "Statement": [
+                    {
+                        "Action": [
+                            "s3:Get*",
+                            "s3:Put*",
+                            "s3:Delete*",
+                            "s3:AbortMultipartUpload",
+                            "s3:List*",
+                            "s3:*Tagging"
+                        ],
+                        "Effect": "Allow",
+                        "Resource": [
+                            "arn:aws:s3:::oekaki-dengon-game",
+                            "arn:aws:s3:::oekaki-dengon-game/*"
+                        ]
+                    }
+                ],
+                "Version": "2012-10-17"
+            },
+            "name": "oekaki-dengon-game"
         }
     ],
     "roles": [
@@ -1707,6 +1788,130 @@
                 ],
                 "Version": "2012-10-17"
             }
+        },
+        {
+            "attachedPolicies": [
+                "ipu"
+            ],
+            "roleArn": "arn:aws:iam::role/ipu",
+            "roleName": "ipu",
+            "trustPolicy": {
+                "Statement": [
+                    {
+                        "Action": [
+                            "sts:AssumeRoleWithWebIdentity"
+                        ],
+                        "Condition": {
+                            "StringEquals": {
+                                "oidc:iss": "https://192.168.13.1:6443"
+                            },
+                            "StringLike": {
+                                "oidc:sub": [
+                                    "system:serviceaccount:ipu:ipu"
+                                ]
+                            }
+                        },
+                        "Effect": "Allow",
+                        "Principal": {
+                            "Federated": "*"
+                        }
+                    }
+                ],
+                "Version": "2012-10-17"
+            }
+        },
+        {
+            "attachedPolicies": [
+                "maps-read"
+            ],
+            "roleArn": "arn:aws:iam::role/maps-read",
+            "roleName": "maps-read",
+            "trustPolicy": {
+                "Statement": [
+                    {
+                        "Action": [
+                            "sts:AssumeRoleWithWebIdentity"
+                        ],
+                        "Condition": {
+                            "StringEquals": {
+                                "oidc:iss": "https://192.168.13.1:6443"
+                            },
+                            "StringLike": {
+                                "oidc:sub": [
+                                    "system:serviceaccount:maps:maps-versatiles-server"
+                                ]
+                            }
+                        },
+                        "Effect": "Allow",
+                        "Principal": {
+                            "Federated": "*"
+                        }
+                    }
+                ],
+                "Version": "2012-10-17"
+            }
+        },
+        {
+            "attachedPolicies": [
+                "visual-regression-tracker"
+            ],
+            "roleArn": "arn:aws:iam::role/visual-regression-tracker",
+            "roleName": "visual-regression-tracker",
+            "trustPolicy": {
+                "Statement": [
+                    {
+                        "Action": [
+                            "sts:AssumeRoleWithWebIdentity"
+                        ],
+                        "Condition": {
+                            "StringEquals": {
+                                "oidc:iss": "https://192.168.13.1:6443"
+                            },
+                            "StringLike": {
+                                "oidc:sub": [
+                                    "system:serviceaccount:visual-regression-tracker:visual-regression-tracker-api"
+                                ]
+                            }
+                        },
+                        "Effect": "Allow",
+                        "Principal": {
+                            "Federated": "*"
+                        }
+                    }
+                ],
+                "Version": "2012-10-17"
+            }
+        },
+        {
+            "attachedPolicies": [
+                "oekaki-dengon-game"
+            ],
+            "roleArn": "arn:aws:iam::role/oekaki-dengon-game",
+            "roleName": "oekaki-dengon-game",
+            "trustPolicy": {
+                "Statement": [
+                    {
+                        "Action": [
+                            "sts:AssumeRoleWithWebIdentity"
+                        ],
+                        "Condition": {
+                            "StringEquals": {
+                                "oidc:iss": "https://192.168.13.1:6443"
+                            },
+                            "StringLike": {
+                                "oidc:sub": [
+                                    "system:serviceaccount:oekaki-dengon-game:oekaki-dengon-game-back"
+                                ]
+                            }
+                        },
+                        "Effect": "Allow",
+                        "Principal": {
+                            "Federated": "*"
+                        }
+                    }
+                ],
+                "Version": "2012-10-17"
+            }
         }
     ],
     "sts": {
@@ -1835,6 +2040,26 @@
                                 "claim": "sub",
                                 "role": "arn:aws:iam::role/terraform-seaweedfs",
                                 "value": "system:serviceaccount:terraform-runner:terraform-seaweedfs"
+                            },
+                            {
+                                "claim": "sub",
+                                "role": "arn:aws:iam::role/ipu",
+                                "value": "system:serviceaccount:ipu:ipu"
+                            },
+                            {
+                                "claim": "sub",
+                                "role": "arn:aws:iam::role/maps-read",
+                                "value": "system:serviceaccount:maps:maps-versatiles-server"
+                            },
+                            {
+                                "claim": "sub",
+                                "role": "arn:aws:iam::role/visual-regression-tracker",
+                                "value": "system:serviceaccount:visual-regression-tracker:visual-regression-tracker-api"
+                            },
+                            {
+                                "claim": "sub",
+                                "role": "arn:aws:iam::role/oekaki-dengon-game",
+                                "value": "system:serviceaccount:oekaki-dengon-game:oekaki-dengon-game-back"
                             }
                         ]
                     },

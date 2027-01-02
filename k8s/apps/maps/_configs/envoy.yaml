@@ -34,6 +34,12 @@ static_resources:
                       region: us-east-1
                       use_unsigned_payload: true
                       host_rewrite: seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333
+                      credential_provider:
+                        assume_role_with_web_identity_provider:
+                          role_arn: arn:aws:iam::role/maps-read
+                          role_session_name: maps-envoy
+                          web_identity_token_data_source:
+                            filename: /var/run/secrets/sts.seaweedfs.com/serviceaccount/token
                       match_excluded_headers:
                         - prefix: x-envoy
                         - prefix: x-forwarded
@@ -48,6 +54,20 @@ static_resources:
       lb_policy: ROUND_ROBIN
       load_assignment:
         cluster_name: seaweedfs_s3
+        endpoints:
+          - lb_endpoints:
+              - endpoint:
+                  address:
+                    socket_address:
+                      address: seaweedfs-default-s3.seaweedfs.svc.cluster.local
+                      port_value: 8333
+    - name: sts_token_service_internal-us-east-1
+      type: STRICT_DNS
+      dns_lookup_family: V4_ONLY
+      connect_timeout: 5s
+      lb_policy: ROUND_ROBIN
+      load_assignment:
+        cluster_name: sts_token_service_internal-us-east-1
         endpoints:
           - lb_endpoints:
               - endpoint:

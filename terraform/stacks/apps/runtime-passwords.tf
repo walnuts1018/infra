@@ -1,19 +1,12 @@
 locals {
   passwords = {
     "agr-database-password"                    = { version = 1 }
-    "agr-gateway-token"                        = { version = 1 }
-    "agr-learning-admin-gateway-token"         = { version = 1 }
-    "agr-redis-password"                       = { version = 1 }
     "argo-workflows-database-password"         = { version = 1 }
     "beast-database-password"                  = { version = 1 }
-    "coder-database-password"                  = { version = 1 }
     "mcl-playground-database-password"         = { version = 1 }
     "penpot-database-password"                 = { version = 1 }
-    "penpot-redis-password"                    = { version = 1 }
     "picca-dev-rabbitmq-password"              = { version = 1 }
-    "picca-dev-redis-password"                 = { version = 1 }
     "picca-rabbitmq-password"                  = { version = 1 }
-    "picca-redis-password"                     = { version = 1 }
     "visual-regression-tracker-admin-password" = { version = 1 }
     "visual-regression-tracker-jwt-secret"     = { version = 1 }
   }
@@ -46,9 +39,7 @@ resource "onepassword_item" "password" {
 }
 
 locals {
-  generated_passwords = {
-    "mcl-playground-redis-password" = { version = 1 }
-  }
+  generated_passwords = {}
 }
 
 ephemeral "random_bytes" "generated_password" {
@@ -77,6 +68,46 @@ moved {
 moved {
   from = onepassword_item.password["dependency-track-admin-password"]
   to   = onepassword_item.removed_password["dependency-track-admin-password"]
+}
+
+moved {
+  from = onepassword_item.password["agr-gateway-token"]
+  to   = onepassword_item.removed_password["agr-gateway-token"]
+}
+
+moved {
+  from = onepassword_item.password["agr-learning-admin-gateway-token"]
+  to   = onepassword_item.removed_password["agr-learning-admin-gateway-token"]
+}
+
+moved {
+  from = onepassword_item.password["agr-redis-password"]
+  to   = onepassword_item.removed_password["agr-redis-password"]
+}
+
+moved {
+  from = onepassword_item.password["coder-database-password"]
+  to   = onepassword_item.removed_password["coder-database-password"]
+}
+
+moved {
+  from = onepassword_item.password["penpot-redis-password"]
+  to   = onepassword_item.removed_password["penpot-redis-password"]
+}
+
+moved {
+  from = onepassword_item.password["picca-dev-redis-password"]
+  to   = onepassword_item.removed_password["picca-dev-redis-password"]
+}
+
+moved {
+  from = onepassword_item.password["picca-redis-password"]
+  to   = onepassword_item.removed_password["picca-redis-password"]
+}
+
+moved {
+  from = onepassword_item.generated_password["mcl-playground-redis-password"]
+  to   = onepassword_item.removed_password["mcl-playground-redis-password"]
 }
 
 removed {

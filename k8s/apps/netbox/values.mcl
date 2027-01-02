@@ -1,6 +1,8 @@
 import "./external-secret-oidc-config.mcl" as oidcConfig
 
 export let values =
+  commonAnnotations:
+    "reloader.stakater.com/auto": "true"
   image:
     registry: "ghcr.io"
     repository: "ghcr.io/netbox-community/netbox:v4.6.8"
@@ -32,6 +34,7 @@ export let values =
     port: 5432
     database: "netbox"
     username: "netbox"
+    # Chart 8.5.0 mounts externalDatabase secretKeyRef unconditionally; external-secret.mcl keeps an empty db-password key.
     existingSecretName: "netbox"
     existingSecretKey: "db-password"
   valkey:
@@ -120,7 +123,7 @@ export let values =
           sources:
             - serviceAccountToken:
                 audience: "sts.seaweedfs.com"
-                expirationSeconds: 86400
+                expirationSeconds: 3600
                 path: "token"
     extraVolumeMounts:
       - name: "pg-tls"
@@ -165,7 +168,7 @@ export let values =
         sources:
           - serviceAccountToken:
               audience: "sts.seaweedfs.com"
-              expirationSeconds: 86400
+              expirationSeconds: 3600
               path: "token"
   extraVolumeMounts:
     - name: "pg-tls"
@@ -206,7 +209,7 @@ export let values =
           sources:
             - serviceAccountToken:
                 audience: "sts.seaweedfs.com"
-                expirationSeconds: 86400
+                expirationSeconds: 3600
                 path: "token"
     extraVolumeMounts:
       - name: "pg-tls"

@@ -1,9 +1,5 @@
 terraform {
   required_providers {
-    onepassword = {
-      source  = "1Password/onepassword"
-      version = "3.5.0"
-    }
     aws = {
       source  = "hashicorp/aws"
       version = "6.69.1"
@@ -30,5 +26,3 @@ provider "aws" {
     web_identity_token_file = "/var/run/seaweedfs-identity/token"
   }
 }
-
-provider "onepassword" {}

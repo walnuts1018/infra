@@ -184,8 +184,25 @@ static_resources:
                 region: us-east-1
                 use_unsigned_payload: true
                 credential_provider:
-                  custom_credential_provider_chain: true
-                  environment_credential_provider: {}
+                  assume_role_with_web_identity_provider:
+                    role_arn: arn:aws:iam::role/ipu
+                    role_session_name: ipu-envoy
+                    web_identity_token_data_source:
+                      filename: /var/run/secrets/sts.seaweedfs.com/serviceaccount/token
             - name: envoy.filters.http.upstream_codec
               typed_config:
                 "@type": type.googleapis.com/envoy.extensions.filters.http.upstream_codec.v3.UpstreamCodec
+    - name: sts_token_service_internal-us-east-1
+      type: STRICT_DNS
+      dns_lookup_family: V4_ONLY
+      connect_timeout: 5s
+      lb_policy: ROUND_ROBIN
+      load_assignment:
+        cluster_name: sts_token_service_internal-us-east-1
+        endpoints:
+          - lb_endpoints:
+              - endpoint:
+                  address:
+                    socket_address:
+                      address: seaweedfs-default-s3.seaweedfs.svc.cluster.local
+                      port_value: 8333

@@ -42,12 +42,15 @@ emit resource "external-secrets.io/v1/ExternalSecret":
             apiVersion: "generators.external-secrets.io/v1alpha1"
             kind: "Password"
             name: "mcp-grafana-server-token"
-    refreshPolicy: "CreatedOnce"
+    refreshInterval: "168h"
+    refreshPolicy: "Periodic"
     target:
-      creationPolicy: "CreateOrMerge"
-      immutable: true
+      creationPolicy: "Owner"
       name: "mcp-grafana-secret"
       template:
+        metadata:
+          labels:
+            "walnuts.dev/reloader": "true"
         engineVersion: "v2"
         type: "Opaque"
 

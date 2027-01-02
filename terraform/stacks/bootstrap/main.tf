@@ -115,6 +115,19 @@ resource "aws_rolesanywhere_trust_anchor" "runner" {
       x509_certificate_data = format("%s\n", trimspace(var.runner_ca_certificate))
     }
   }
+
+  notification_settings {
+    channel = "ALL"
+    enabled = false
+    event   = "END_ENTITY_CERTIFICATE_EXPIRY"
+  }
+
+  notification_settings {
+    channel   = "ALL"
+    enabled   = true
+    event     = "CA_CERTIFICATE_EXPIRY"
+    threshold = 45
+  }
 }
 
 resource "aws_iam_role" "state" {

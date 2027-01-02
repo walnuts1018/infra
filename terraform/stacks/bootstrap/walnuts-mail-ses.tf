@@ -13,6 +13,19 @@ resource "aws_rolesanywhere_trust_anchor" "walnuts_mail_ses" {
       x509_certificate_data = var.walnuts_mail_aws_ca_certificate
     }
   }
+
+  notification_settings {
+    channel = "ALL"
+    enabled = false
+    event   = "END_ENTITY_CERTIFICATE_EXPIRY"
+  }
+
+  notification_settings {
+    channel   = "ALL"
+    enabled   = true
+    event     = "CA_CERTIFICATE_EXPIRY"
+    threshold = 45
+  }
 }
 
 resource "aws_iam_role" "walnuts_mail_ses" {

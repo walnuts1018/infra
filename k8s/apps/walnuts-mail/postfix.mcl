@@ -6,7 +6,7 @@ emit resource "cert-manager.io/v1/Certificate":
     namespace: app.namespace
   spec:
     commonName: "walnuts-mail-ses"
-    duration: "720h"
+    duration: "24h"
     issuerRef:
       kind: "ClusterIssuer"
       name: "walnuts-mail-aws-ca"
@@ -14,7 +14,7 @@ emit resource "cert-manager.io/v1/Certificate":
       algorithm: "ECDSA"
       rotationPolicy: "Always"
       size: 256
-    renewBefore: "240h"
+    renewBefore: "8h"
     secretName: "walnuts-mail-ses-aws-tls"
     secretTemplate:
       labels:
@@ -206,6 +206,10 @@ emit resource "apps/v1/Deployment":
                     key: "role-arn"
             securityContext:
               allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              runAsNonRoot: true
+              runAsUser: 65532
+              runAsGroup: 65532
               capabilities:
                 drop:
                   - "ALL"
@@ -231,6 +235,10 @@ emit resource "apps/v1/Deployment":
                 value: "ap-northeast-1"
             securityContext:
               allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              runAsNonRoot: true
+              runAsUser: 65532
+              runAsGroup: 65532
               capabilities:
                 drop:
                   - "ALL"

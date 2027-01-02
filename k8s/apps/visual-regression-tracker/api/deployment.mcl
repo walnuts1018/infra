@@ -4,6 +4,8 @@ emit resource "apps/v1/Deployment":
   metadata:
     name: "visual-regression-tracker-api"
     namespace: namespace
+    annotations:
+      "reloader.stakater.com/auto": "true"
     labels:
       app: "visual-regression-tracker-api"
       "app.kubernetes.io/name": "visual-regression-tracker-api"
@@ -20,8 +22,10 @@ emit resource "apps/v1/Deployment":
           app: "visual-regression-tracker-api"
           "app.kubernetes.io/name": "visual-regression-tracker-api"
       spec:
+        serviceAccountName: "visual-regression-tracker-api"
         automountServiceAccountToken: false
         securityContext:
+          fsGroup: 1000
           runAsNonRoot: true
           seccompProfile:
             type: "RuntimeDefault"
@@ -54,16 +58,12 @@ emit resource "apps/v1/Deployment":
                 value: "us-east-1"
               - name: "AWS_ENDPOINT_URL_S3"
                 value: "https://seaweedfs.local.walnuts.dev"
-              - name: "AWS_ACCESS_KEY_ID"
-                valueFrom:
-                  secretKeyRef:
-                    name: "visual-regression-tracker-s3-credentials"
-                    key: "AWS_ACCESS_KEY_ID"
-              - name: "AWS_SECRET_ACCESS_KEY"
-                valueFrom:
-                  secretKeyRef:
-                    name: "visual-regression-tracker-s3-credentials"
-                    key: "AWS_SECRET_ACCESS_KEY"
+              - name: "AWS_ENDPOINT_URL_STS"
+                value: "https://seaweedfs.local.walnuts.dev"
+              - name: "AWS_ROLE_ARN"
+                value: "arn:aws:iam::role/visual-regression-tracker"
+              - name: "AWS_WEB_IDENTITY_TOKEN_FILE"
+                value: "/var/run/secrets/sts.seaweedfs.com/serviceaccount/token"
             image: "docker.io/visualregressiontracker/api:6.0.0@sha256:77868af441050859ea92cb5beab7a7ea0ae364b2af6eb31f2c87103b60f813d0"
             imagePullPolicy: "IfNotPresent"
             livenessProbe:
@@ -99,6 +99,23 @@ emit resource "apps/v1/Deployment":
             volumeMounts:
               - name: "tmp"
                 mountPath: "/tmp"
+              - name: "pg-tls"
+                mountPath: "/etc/pg-tls"
+                readOnly: true
+              - name: "seaweedfs-sts-token"
+                mountPath: "/var/run/secrets/sts.seaweedfs.com/serviceaccount"
+                readOnly: true
         volumes:
           - name: "tmp"
             emptyDir: {}
+          - name: "pg-tls"
+            secret:
+              defaultMode: 288
+              secretName: "visual-regression-tracker-pg-client-tls"
+          - name: "seaweedfs-sts-token"
+            projected:
+              sources:
+                - serviceAccountToken:
+                    audience: "sts.seaweedfs.com"
+                    expirationSeconds: 3600
+                    path: "token"

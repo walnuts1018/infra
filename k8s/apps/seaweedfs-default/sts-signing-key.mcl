@@ -1,0 +1,82 @@
+emit resource "generators.external-secrets.io/v1alpha1/Password":
+  metadata:
+    name: "seaweedfs-sts-signing-key"
+    namespace: "seaweedfs"
+  spec:
+    allowRepeat: true
+    digits: 12
+    length: 48
+    secretKeys:
+      - "password"
+    symbols: 0
+
+emit resource "external-secrets.io/v1/ExternalSecret":
+  metadata:
+    name: "seaweedfs-sts-signing-key"
+    namespace: "seaweedfs"
+  spec:
+    dataFrom:
+      - sourceRef:
+          generatorRef:
+            apiVersion: "generators.external-secrets.io/v1alpha1"
+            kind: "Password"
+            name: "seaweedfs-sts-signing-key"
+    refreshPolicy: "CreatedOnce"
+    target:
+      creationPolicy: "CreateOrMerge"
+      immutable: true
+      name: "seaweedfs-sts-signing-key"
+      template:
+        engineVersion: "v2"
+        type: "Opaque"
+
+emit resource "v1/ServiceAccount":
+  metadata:
+    name: "seaweedfs-sts-signing-key-reader"
+    namespace: "seaweedfs"
+
+emit resource "rbac.authorization.k8s.io/v1/Role":
+  metadata:
+    name: "seaweedfs-read-sts-signing-key"
+    namespace: "seaweedfs"
+  rules:
+    - apiGroups:
+        - ""
+      resourceNames:
+        - "seaweedfs-sts-signing-key"
+      resources:
+        - "secrets"
+      verbs:
+        - "get"
+
+emit resource "rbac.authorization.k8s.io/v1/RoleBinding":
+  metadata:
+    name: "seaweedfs-read-sts-signing-key"
+    namespace: "seaweedfs"
+  roleRef:
+    apiGroup: "rbac.authorization.k8s.io"
+    kind: "Role"
+    name: "seaweedfs-read-sts-signing-key"
+  subjects:
+    - kind: "ServiceAccount"
+      name: "seaweedfs-sts-signing-key-reader"
+      namespace: "seaweedfs"
+
+emit resource "external-secrets.io/v1/SecretStore":
+  metadata:
+    name: "seaweedfs-sts-signing-key"
+    namespace: "seaweedfs"
+  spec:
+    provider:
+      kubernetes:
+        auth:
+          serviceAccount:
+            name: "seaweedfs-sts-signing-key-reader"
+            namespace: "seaweedfs"
+        remoteNamespace: "seaweedfs"
+        server:
+          caProvider:
+            key: "ca.crt"
+            name: "kube-root-ca.crt"
+            type: "ConfigMap"
+          url: "https://kubernetes.default.svc"

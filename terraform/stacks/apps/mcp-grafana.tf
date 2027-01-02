@@ -1,25 +1,15 @@
-resource "random_password" "mcp_grafana_server_token" {
-  length  = 48
-  special = false
-}
-
-resource "onepassword_item" "mcp_grafana_server_token_secure_note" {
-  vault    = var.onepassword_vault
-  title    = "terraform-mcp-grafana-server-token-secure-note"
-  category = "secure_note"
-
-  section_map = {
-    terraform = {
-      field_map = {
-        server-token = {
-          type  = "CONCEALED"
-          value = random_password.mcp_grafana_server_token.result
-        }
-      }
-    }
-  }
+removed {
+  from = random_password.mcp_grafana_server_token
 
   lifecycle {
-    prevent_destroy = true
+    destroy = true
+  }
+}
+
+removed {
+  from = onepassword_item.mcp_grafana_server_token_secure_note
+
+  lifecycle {
+    destroy = false
   }
 }
