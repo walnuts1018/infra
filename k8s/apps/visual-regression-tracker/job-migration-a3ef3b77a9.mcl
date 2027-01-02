@@ -29,6 +29,11 @@ emit resource "batch/v1/Job":
                   secretKeyRef:
                     name: "visual-regression-tracker-f1bb43"
                     key: "DATABASE_URL"
+              - name: "MIGRATION_DATABASE_URL"
+                valueFrom:
+                  secretKeyRef:
+                    name: "visual-regression-tracker-f1bb43"
+                    key: "MIGRATION_DATABASE_URL"
               - name: "DEFAULT_USER_EMAIL"
                 value: "admin@vrt.local.walnuts.dev"
               - name: "DEFAULT_USER_PASSWORD"
@@ -44,11 +49,12 @@ emit resource "batch/v1/Job":
             image: "docker.io/visualregressiontracker/migration:6.0.0@sha256:0937916aeef93c408027a8b89d84f1f4829a458f7f96507b4d3914c2eec0896c"
             imagePullPolicy: "IfNotPresent"
             # イメージのentrypointは存在しないホスト名postgres:5432を待ち続けるため、実際のCNPG接続先を待ってからmigrationとseedを実行する。
+            # prisma migrate deployはPKCS#12形式のMIGRATION_DATABASE_URLを使い、seed.tsはnode-postgres互換のDATABASE_URLを使う。
             command:
               - "/bin/sh"
               - "-c"
             args:
-              - "/app/wait-for-it.sh postgresql-default-rw.databases.svc.cluster.local:5432 && npx prisma migrate deploy && npx ts-node seed.ts"
+              - "/app/wait-for-it.sh postgresql-default-rw.databases.svc.cluster.local:5432 && DATABASE_URL=\"$MIGRATION_DATABASE_URL\" npx prisma migrate deploy && npx ts-node seed.ts"
             securityContext:
               allowPrivilegeEscalation: false
               capabilities:
