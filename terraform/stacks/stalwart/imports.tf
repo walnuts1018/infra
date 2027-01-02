@@ -14,16 +14,6 @@ import {
 }
 
 import {
-  to = aws_iam_user.stalwart_ses_smtp
-  id = "stalwart-ses-smtp"
-}
-
-import {
-  to = aws_iam_user_policy.stalwart_ses_smtp
-  id = "stalwart-ses-smtp:ses-send-raw-email"
-}
-
-import {
   to = cloudflare_dns_record.spf_walnuts_dev
   id = "48b02398c8bc932f4d0b1dba83de196c/4a534f32d60a2508051e16684293119b"
 }

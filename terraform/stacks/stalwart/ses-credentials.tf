@@ -8,8 +8,6 @@ resource "onepassword_item" "ses" {
       field_map = {
         "verification-token" = { type = "STRING", value = aws_ses_domain_identity.walnuts_dev.verification_token }
         "dkim-tokens"        = { type = "STRING", value = jsonencode(aws_ses_domain_dkim.walnuts_dev.dkim_tokens) }
-        "smtp-username"      = { type = "STRING", value = aws_iam_access_key.stalwart_ses_smtp.id }
-        "smtp-password"      = { type = "CONCEALED", value = aws_iam_access_key.stalwart_ses_smtp.ses_smtp_password_v4 }
       }
     }
   }
