@@ -541,6 +541,21 @@ firewall {
                         }
                     }
                 }
+                rule 261 {
+                    action "accept"
+                    description "berry to biscuit kube-apiserver cert-sync"
+                    destination {
+                        address "192.168.120.15/32"
+                        port "6443"
+                    }
+                    inbound-interface {
+                        name "eth0.110"
+                    }
+                    protocol "tcp"
+                    source {
+                        address "192.168.110.14/32"
+                    }
+                }
                 rule 270 {
                     action "accept"
                     description "chiffon wg0 to kurumi API VIP"

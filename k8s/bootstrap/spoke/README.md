@@ -58,7 +58,19 @@ wait_condition Ready 600 nodes
 apply_mcl csr-approver kube-system k8s/apps/kubelet-csr-approver
 k -n kube-system rollout status deployment/kubelet-csr-approver --timeout=300s
 
-mise run argocd:agent-certs "$cluster"
+# 初回のみberryからCA・Client・Redis TLS SecretをSpokeへ配布し、argocd-redis Secret作成とPrincipal登録を行う。
+kubectl --context berry -n argocd wait --for=condition=Ready "certificate/$cluster-client-tls" "certificate/$cluster-redis-tls" "certificate/$cluster-resource-tls" --timeout=120s
+kubectl --context berry -n argocd get secret argocd-agent-ca -o json |
+  jq '{apiVersion,kind,type,data:{"ca.crt":.data["ca.crt"]},metadata:{name:"argocd-agent-ca",namespace:"argocd"}}' |
+  k -n argocd apply --server-side --field-manager=berry-certificates -f -
+kubectl --context berry -n argocd get secret "$cluster-client-tls" -o json |
+  jq '{apiVersion,kind,type,data,metadata:{name:"argocd-agent-client-tls",namespace:"argocd"}}' |
+  k -n argocd apply --server-side --field-manager=berry-certificates -f -
+kubectl --context berry -n argocd get secret "$cluster-redis-tls" -o json |
+  jq '{apiVersion,kind,type,data,metadata:{name:"argocd-redis-tls",namespace:"argocd"}}' |
+  k -n argocd apply --server-side --field-manager=berry-certificates -f -
+openssl rand -hex 32 | tr -d '\n' | k -n argocd create secret generic argocd-redis --from-file=auth=/dev/stdin
+argocd-agentctl agent create "$cluster" --principal-context berry --principal-namespace argocd --tls-from-secret "$cluster-resource-tls" --ca-from-secret argocd-agent-resource-ca
 apply_mcl argocd argocd k8s/platform/argocd
 wait_condition Established 120 crd/applications.argoproj.io crd/applicationsets.argoproj.io crd/appprojects.argoproj.io
 apply_mcl agent argocd k8s/platform/argocd-agent
@@ -67,4 +79,4 @@ k -n argocd wait --for=create "application/$cluster-agent" "application/$cluster
 k -n argocd wait --for=jsonpath='{.status.sync.status}'=Synced "application/$cluster-agent" "application/$cluster-argocd" --timeout=300s
 ```
 
-証明書同期タスクが初回に Redis の認証情報を作成し、公式 argocd-agentctl で Principal に登録する。秘密鍵や Redis の認証情報は Git や MCL のレンダリング結果に含めない。以後は Argo CD のみで更新し、証明書更新時は同じ mise タスクを実行する。CA や JWT 鍵の再生成は行わない。
+初回の手順で Redis の認証情報を作成し、公式 argocd-agentctl で Principal に登録する。秘密鍵や Redis の認証情報は Git や MCL のレンダリング結果に含めない。以後の定常更新は Argo CD と `berry` の `argocd-agent-cert-sync` CronJob(`kurumi` と `biscuit` 対象)で自動化する。CA や JWT 鍵の再生成は行わない。

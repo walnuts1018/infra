@@ -154,7 +154,7 @@ emit resource "networking.k8s.io/v1/NetworkPolicy":
           - protocol: "TCP"
             port: 6379
 
-# kurumiとの証明書自動更新CronJobおよび最小権限RBAC。
+# kurumiとbiscuitとの証明書自動更新CronJobおよび最小権限RBAC。
 emit resource "v1/ServiceAccount":
   metadata:
     name: "argocd-agent-cert-sync"
@@ -173,6 +173,9 @@ emit resource "rbac.authorization.k8s.io/v1/Role":
         - "argocd-agent-ca"
         - "argocd-agent-resource-ca"
         - "berry-ui-issuer"
+        - "biscuit-client-tls"
+        - "biscuit-redis-tls"
+        - "biscuit-resource-tls"
         - "kurumi-client-tls"
         - "kurumi-redis-tls"
         - "kurumi-resource-tls"
@@ -183,6 +186,7 @@ emit resource "rbac.authorization.k8s.io/v1/Role":
       resources:
         - "secrets"
       resourceNames:
+        - "cluster-biscuit"
         - "cluster-kurumi"
       verbs:
         - "get"
@@ -243,6 +247,8 @@ emit resource "batch/v1/CronJob":
                 env:
                   - name: "KURUMI_API_URL"
                     value: "https://192.168.0.26:6443"
+                  - name: "BISCUIT_API_URL"
+                    value: "https://192.168.120.15:6443"
                 securityContext: security.restrictedContainer
                 resources:
                   requests:
@@ -257,6 +263,9 @@ emit resource "batch/v1/CronJob":
                   - name: "kurumi-creds"
                     mountPath: "/etc/kurumi"
                     readOnly: true
+                  - name: "biscuit-creds"
+                    mountPath: "/etc/biscuit"
+                    readOnly: true
             volumes:
               - name: "script"
                 configMap:
@@ -265,5 +274,10 @@ emit resource "batch/v1/CronJob":
                 secret:
                   secretName: "kurumi-cert-sync-kubeconfig"
                   defaultMode: 292
+              - name: "biscuit-creds"
+                secret:
+                  secretName: "biscuit-cert-sync-kubeconfig"
+                  defaultMode: 292
+                  optional: true
 
 validate value cluster using fleet.target

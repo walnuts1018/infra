@@ -1,0 +1,39 @@
+import text "../mcl.toml" as mclToml
+import "std:manifest" as manifest
+import "std:map" as maps
+import "std:list" as lists
+import "std:string" as text
+
+let inventory: Map<String, String> = manifest.loadOne("../cluster-versions.json")
+
+let sectionHeader = "[project.kubernetes_versions]"
+
+fn extractSection(content: String) -> String:
+  let parts = text.split(content, sectionHeader)
+  if len(parts) < 2:
+    ""
+  else:
+    text.split(parts[1], "\n[")[0]
+
+fn isKeyValueLine(line: String) -> Bool:
+  let uncommented = text.split(line, "#")[0]
+  text.contains(uncommented, "=")
+
+let versionLines = lists.filter(text.split(extractSection(mclToml), "\n"), isKeyValueLine)
+
+fn matchesInventory(cluster: String) -> Bool:
+  let expected = cluster + " = \"" + inventory[cluster] + "\""
+  len(lists.filter(versionLines, fn(line) => text.split(line, "#")[0] == expected)) == 1
+
+let clusters = maps.keys(inventory)
+
+let allConsistent = len(
+  versionLines,
+) == len(
+  clusters,
+) and len(
+  lists.filter(clusters, fn(cluster) => matchesInventory(cluster) == false),
+) == 0
+
+export rule consistent(bundle: List<Any>):
+  require allConsistent message "k8s/mcl.toml [project.kubernetes_versions] must match k8s/cluster-versions.json"

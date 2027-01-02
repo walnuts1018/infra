@@ -3,20 +3,31 @@ import "std:list" as lists
 import "std:string" as text
 
 fn providerEnv(stack: config.StackSpec, name: String) -> List<Map<String, Any>>:
-  if stack.usesGoogleWif:
-    - name: "GOOGLE_APPLICATION_CREDENTIALS"
-      value: "/var/run/google-identity/credentials.json"
-  else:
-    if stack.needsOnePassword:
-      - name: "OP_CONNECT_HOST"
-        value: "http://onepassword-connect.onepassword.svc.cluster.local:8080"
-      - name: "OP_CONNECT_TOKEN"
+  let githubEnv =
+    if "github" in stack.providers:
+      - name: "GITHUB_TOKEN"
         valueFrom:
           secretKeyRef:
             key: "token"
-            name: name + "-provider"
+            name: "burrito-github-token"
     else:
       []
+  let baseEnv =
+    if stack.usesGoogleWif:
+      - name: "GOOGLE_APPLICATION_CREDENTIALS"
+        value: "/var/run/google-identity/credentials.json"
+    else:
+      if stack.needsOnePassword:
+        - name: "OP_CONNECT_HOST"
+          value: "http://onepassword-connect.onepassword.svc.cluster.local:8080"
+        - name: "OP_CONNECT_TOKEN"
+          valueFrom:
+            secretKeyRef:
+              key: "token"
+              name: name + "-provider"
+      else:
+        []
+  lists.concat(baseEnv, githubEnv)
 
 fn googleMounts(stack: config.StackSpec) -> List<Map<String, Any>>:
   if stack.usesGoogleWif:

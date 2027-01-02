@@ -68,4 +68,4 @@ kubectl --context berry -n argocd get applications
 - 問題時は新規同期を止め、原因を確認してから同期を再開。証明書エラーで別 CA を作らないこと。再構築が必要でも HDD とメタデータ領域を初期化せず、暗号化 state・既存 Talos の認証情報を使用。旧 kurumi の経路とデータを切り替えない。
 - OptiPlex 790のUEFIファームウェアは`HD(1)`(`sda1`)のみ起動対象として認識する制約があるため、OSディスクのブートパーティション構成とWWIDを変更しないこと。
 - Talosの`NetworkDefaultActionConfig`(`ingress: block`)とCiliumの`CiliumClusterwideNetworkPolicy/talos-host-ingress`は同じ許可ポート集合を維持すること。Hubble有効時はpeerポートTCP `4244`を双方で許可する。
-- ローカル検証: `talosctl validate --mode metal --strict`、`tofu fmt -check -recursive terraform/modules/talos`、`mise run k8s:fmt:check`をCIで実行する。
+- ローカル検証: `mise run talos:test`、`mise run tofu:fmt:check`、`mise run k8s:fmt:check`をCIで実行する。

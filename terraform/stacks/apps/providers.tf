@@ -1,5 +1,9 @@
 terraform {
   required_providers {
+    github = {
+      source  = "integrations/github"
+      version = "6.11.0"
+    }
     onepassword = {
       source  = "1Password/onepassword"
       version = "3.5.0"
@@ -16,6 +20,10 @@ terraform {
 }
 
 provider "onepassword" {}
+
+provider "github" {
+  owner = "walnuts1018"
+}
 
 variable "onepassword_vault" {
   type    = string

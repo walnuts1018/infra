@@ -58,9 +58,49 @@ fn withRedisCA(resource: Map<String, Any>) -> Map<String, Any>:
 let rendered = helm.render("../../bootstrap/charts/agent", options)
 let redisCAResources = lists.map(rendered, withRedisCA)
 
+fn certSyncRules(cluster: String) -> List<Map<String, Any>>:
+  let base =
+    - apiGroups:
+        - ""
+      resources:
+        - "secrets"
+      resourceNames:
+        - "argocd-agent-ca"
+        - "argocd-agent-client-tls"
+        - "argocd-redis-tls"
+      verbs:
+        - "get"
+        - "patch"
+        - "update"
+    - apiGroups:
+        - "apps"
+      resources:
+        - "deployments"
+      resourceNames:
+        - "argocd-agent-agent"
+        - "argocd-redis"
+      verbs:
+        - "get"
+        - "patch"
+  let uiCA =
+    if cluster == "kurumi":
+      - apiGroups:
+          - ""
+        resources:
+          - "configmaps"
+        resourceNames:
+          - "berry-argocd-ca"
+        verbs:
+          - "get"
+          - "patch"
+          - "update"
+    else:
+      []
+  lists.concat(base, uiCA)
+
 # berryからの証明書自動更新に使う最小権限SA。argocd Namespace内の指定オブジェクトの更新・対象Deploymentの再起動のみ許可する。
 fn certSyncResources(cluster: String) -> List<Map<String, Any>>:
-  if cluster == "kurumi":
+  if cluster in ["kurumi", "biscuit"]:
     - resource "v1/ServiceAccount":
       metadata:
         name: "argocd-agent-cert-sync"
@@ -76,39 +116,7 @@ fn certSyncResources(cluster: String) -> List<Map<String, Any>>:
       metadata:
         name: "argocd-agent-cert-sync"
         namespace: "argocd"
-      rules:
-        - apiGroups:
-            - ""
-          resources:
-            - "secrets"
-          resourceNames:
-            - "argocd-agent-ca"
-            - "argocd-agent-client-tls"
-            - "argocd-redis-tls"
-          verbs:
-            - "get"
-            - "patch"
-            - "update"
-        - apiGroups:
-            - ""
-          resources:
-            - "configmaps"
-          resourceNames:
-            - "berry-argocd-ca"
-          verbs:
-            - "get"
-            - "patch"
-            - "update"
-        - apiGroups:
-            - "apps"
-          resources:
-            - "deployments"
-          resourceNames:
-            - "argocd-agent-agent"
-            - "argocd-redis"
-          verbs:
-            - "get"
-            - "patch"
+      rules: certSyncRules(cluster)
     - resource "rbac.authorization.k8s.io/v1/RoleBinding":
       metadata:
         name: "argocd-agent-cert-sync"

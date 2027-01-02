@@ -28,7 +28,7 @@ argo-cd:
       applicationsetcontroller.enable.new.git.file.globbing: "true"
     rbac:
       policy.default: ""
-    # argocd-secret の webhook.github.secret は mise run argocd:webhook で patch 管理している。
+    # argocd-secret の webhook.github.secret は OpenTofu (terraform/stacks/apps/argocd-webhook.tf) と 1Password (terraform-argocd-webhook-secret) で管理している。
     # Server-Side Apply で data を上書きしないよう、ここでは configs.secret を定義しない。
   controller:
     replicas: 1
@@ -80,6 +80,8 @@ argo-cd:
         memory: 512Mi
   applicationSet:
     enabled: true
+    deploymentAnnotations:
+      secret.reloader.stakater.com/reload: argocd-secret
     resources:
       requests:
         cpu: 50m

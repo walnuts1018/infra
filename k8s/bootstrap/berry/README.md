@@ -96,7 +96,7 @@ k -n argocd wait --for=jsonpath='{.status.sync.status}'=Synced application/berry
 k -n argocd rollout status deploy/argocd-agent-principal --timeout=300s
 ```
 
-以後は berry-root が Argo CD 自身、Principal、cert-manager、Reloader を同期する。初回の mcl render は定常時の Argo CD CMP と同じ MCL entry と lock を参照する。Helm CLI と Helm release は不要。MCL の create operation で bootstrap phase があれば先に適用する。現在の chart では CRD は main phase に含まれるため、対応するカスタムリソースの適用前に CRD の確立を待つ。現在の構成では初回に必要な秘密情報は手動で投入し、chart の初期化 Job は使用しない。cert-manager はリーフを自動更新し、Reloader は argocd namespace の対象証明書を参照するワークロードを再起動する。CA は手動で作成した信頼ルートで、自動更新の対象外。CA、JWT、Redis 認証情報は K3s のデータストアに保持する。10年の期限前に別途信頼移行を行う。Spoke の証明書は毎月 `mise run argocd:agent-certs <cluster>` で配布する。証明書の発行自体は cert-manager が行う。CA 秘密鍵を Spoke に配布しない。
+以後は berry-root が Argo CD 自身、Principal、cert-manager、Reloader を同期する。初回の mcl render は定常時の Argo CD CMP と同じ MCL entry と lock を参照する。Helm CLI と Helm release は不要。MCL の create operation で bootstrap phase があれば先に適用する。現在の chart では CRD は main phase に含まれるため、対応するカスタムリソースの適用前に CRD の確立を待つ。現在の構成では初回に必要な秘密情報は手動で投入し、chart の初期化 Job は使用しない。cert-manager はリーフを自動更新し、Reloader は argocd namespace の対象証明書を参照するワークロードを再起動する。CA は手動で作成した信頼ルートで、自動更新の対象外。CA、JWT、Redis 認証情報は K3s のデータストアに保持する。10年の期限前に別途信頼移行を行う。Spoke の証明書は `berry` の `argocd-agent-cert-sync` CronJob が 6 時間ごとに `kurumi` と `biscuit` へ自動配布する。証明書の発行自体は cert-manager が行う。CA 秘密鍵を Spoke に配布しない。
 
 管理 UI は `kubectl --context berry -n argocd port-forward svc/argocd-server 8443:443` でアクセス可能。
 
@@ -135,13 +135,13 @@ k -n argocd rollout status deploy/argocd-agent-principal --timeout=300s
 
 新しいシェルでは `export KUBECONFIG="$HOME/.kube/berry:${KUBECONFIG:-$HOME/.kube/config}"` で他の context と併用する。サーバー側の証明書も期限切れなら、SSH で `k3s certificate check` を確認し、メンテナンス時に `systemctl restart k3s` で更新してから再取得する。
 
-Spoke への証明書配布が中断したときは `mise run argocd:agent-certs <cluster>` を再実行する。初回は未作成の Deployment をスキップし、作成済みなら毎回 Redis、Agent の順で再起動を待つ。配布済みの Secret が同じでも短時間の再接続が発生する。
+Spoke の証明書更新は `berry` の `argocd-agent-cert-sync` CronJob(`k8s/clusters/berry/resources/app.mcl`)が `kurumi` と `biscuit` に対して 6 時間ごとに自動実行する。`biscuit` 側の自動同期を有効にするには、`biscuit` の `argocd-agent-cert-sync-token` Secret から作成した kubeconfig を `berry` の `argocd` Namespace に `biscuit-cert-sync-kubeconfig` Secret として投入する。
 
 ## GitHub Webhook の同期とローテーション
 
-`argocd-secret` の `webhook.github.secret` と GitHub リポジトリ（`walnuts1018/infra`）の Webhook 設定は `mise run argocd:webhook` で同期する。初回構築や再構築時は既存シークレットがなければ新規生成し、Application 用（`https://argocd.walnuts.dev/api/webhook`）と ApplicationSet 用（`https://argocd.walnuts.dev/api/applicationset/webhook`）の Webhook を登録・更新する。
+GitHub リポジトリ(`walnuts1018/infra`)の Webhook 設定(`https://argocd.walnuts.dev/api/webhook` と `https://argocd.walnuts.dev/api/applicationset/webhook`)とシークレット生成は OpenTofu([terraform/stacks/apps/argocd-webhook.tf](../../../terraform/stacks/apps/argocd-webhook.tf))で管理する。生成したシークレットは 1Password の `terraform-argocd-webhook-secret` アイテムに保存される。
 
-シークレットをローテーションするときは `mise run argocd:webhook --rotate` を実行する。`berry` の `argocd-secret` と GitHub 側の Webhook を同じ値で一括更新する。
+`berry` の `argocd-secret` の `webhook.github.secret` を更新すると、`argocd-applicationset-controller` は Reloader の `secret.reloader.stakater.com/reload: argocd-secret` アノテーションで自動再起動する。シークレットをローテーションするときは `tofu apply -replace=random_id.argocd_webhook` を実行し、`argocd-secret` の値を更新する。
 # Argo CDの管理者アカウントの緊急復旧
 
 ZITADEL SSOを利用できない場合は、berryで`kubectl -n argocd edit configmap argocd-cm`を実行し、`admin.enabled`を一時的に`"true"`へ変更します。SSOの復旧後はGitOpsの設定を再適用して管理者アカウントを無効に戻します。

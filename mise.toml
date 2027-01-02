@@ -34,7 +34,7 @@ windows-arm64 = { asset_pattern = "mcl_{{ version }}_windows_arm64.zip", rename_
 
 [tasks.lint]
 description = "Run all repository lint and validation checks"
-depends = ["k8s:verify", "gha:lint", "shell:lint", "tofu:validate", "talos:validate"]
+depends = ["k8s:verify", "gha:lint", "shell:lint", "tofu:fmt:check", "tofu:validate", "talos:test"]
 run = "mise tasks validate"
 
 [tasks.fmt]
@@ -52,13 +52,6 @@ dir = "k8s"
 sources = ["mcl.toml", "mcl.lock"]
 outputs = { auto = true }
 run = "mcl fetch --all --locked --jobs ${MCL_JOBS:-4}"
-
-[tasks."k8s:check-versions"]
-description = "Check Kubernetes version inventory consistency"
-run = """
-versions=$(yq -p=toml -o=json '.project.kubernetes_versions' k8s/mcl.toml)
-jq -e --argjson versions "$versions" '. == $versions' k8s/cluster-versions.json >/dev/null
-"""
 
 [tasks."k8s:fmt"]
 description = "Format MCL sources"
@@ -83,8 +76,8 @@ depends = ["k8s:fetch"]
 run = "mcl lint --all --deny-warnings --jobs ${MCL_JOBS:-4}"
 
 [tasks."k8s:verify"]
-description = "Check Kubernetes manifests and version inventory"
-depends = ["k8s:check-versions", "k8s:fmt:check", "k8s:check", "k8s:lint"]
+description = "Check Kubernetes manifests and policy consistency"
+depends = ["k8s:fmt:check", "k8s:check", "k8s:lint"]
 
 [tasks."k8s:render"]
 description = "Render all Kubernetes manifests with redacted secrets"
@@ -103,6 +96,15 @@ run = "arbitre --shellcheck shellcheck"
 [tasks."shell:lint"]
 description = "Lint shell scripts and mise file tasks"
 run = "git ls-files -z --cached --others --exclude-standard '*.sh' 'mise-tasks' | xargs -0 shellcheck -x -P SCRIPTDIR"
+
+[tasks."tofu:fmt:check"]
+description = "Check OpenTofu formatting"
+run = "tofu fmt -check -recursive terraform"
+
+[tasks."talos:test"]
+description = "Run OpenTofu tests for Talos bootstrap configuration"
+dir = "terraform/stacks/talos-biscuit"
+run = "tofu test"
 
 [tasks."talos:kurumi"]
 description = "Run OpenTofu in terraform/stacks/talos-kurumi"
