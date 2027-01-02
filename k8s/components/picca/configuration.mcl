@@ -205,71 +205,71 @@ export fn configuration(namespace: String, versioned: Bool) -> Map<String, Any>:
     if useGeneratedRabbitmqPassword:
       - passwordGenerator(namespace, rabbitmqPasswordName)
       - resource "external-secrets.io/v1/ExternalSecret":
-          metadata:
+        metadata:
+          name: rabbitmqPasswordName
+          namespace: namespace
+        spec:
+          dataFrom:
+            - sourceRef:
+                generatorRef:
+                  apiVersion: "generators.external-secrets.io/v1alpha1"
+                  kind: "Password"
+                  name: rabbitmqPasswordName
+          refreshPolicy: "CreatedOnce"
+          target:
+            creationPolicy: "CreateOrMerge"
+            immutable: true
             name: rabbitmqPasswordName
-            namespace: namespace
-          spec:
-            dataFrom:
-              - sourceRef:
-                  generatorRef:
-                    apiVersion: "generators.external-secrets.io/v1alpha1"
-                    kind: "Password"
-                    name: rabbitmqPasswordName
-            refreshPolicy: "CreatedOnce"
-            target:
-              creationPolicy: "CreateOrMerge"
-              immutable: true
-              name: rabbitmqPasswordName
-              template:
-                engineVersion: "v2"
-                type: "Opaque"
+            template:
+              engineVersion: "v2"
+              type: "Opaque"
       - resource "v1/ServiceAccount":
-          metadata:
+        metadata:
+          name: rabbitmqPasswordName + "-reader"
+          namespace: namespace
+      - resource "rbac.authorization.k8s.io/v1/Role":
+        metadata:
+          name: rabbitmqPasswordName
+          namespace: namespace
+        rules:
+          - apiGroups:
+              - ""
+            resourceNames:
+              - rabbitmqPasswordName
+            resources:
+              - "secrets"
+            verbs:
+              - "get"
+      - resource "rbac.authorization.k8s.io/v1/RoleBinding":
+        metadata:
+          name: rabbitmqPasswordName
+          namespace: namespace
+        roleRef:
+          apiGroup: "rbac.authorization.k8s.io"
+          kind: "Role"
+          name: rabbitmqPasswordName
+        subjects:
+          - kind: "ServiceAccount"
             name: rabbitmqPasswordName + "-reader"
             namespace: namespace
-      - resource "rbac.authorization.k8s.io/v1/Role":
-          metadata:
-            name: rabbitmqPasswordName
-            namespace: namespace
-          rules:
-            - apiGroups:
-                - ""
-              resourceNames:
-                - rabbitmqPasswordName
-              resources:
-                - "secrets"
-              verbs:
-                - "get"
-      - resource "rbac.authorization.k8s.io/v1/RoleBinding":
-          metadata:
-            name: rabbitmqPasswordName
-            namespace: namespace
-          roleRef:
-            apiGroup: "rbac.authorization.k8s.io"
-            kind: "Role"
-            name: rabbitmqPasswordName
-          subjects:
-            - kind: "ServiceAccount"
-              name: rabbitmqPasswordName + "-reader"
-              namespace: namespace
       - resource "external-secrets.io/v1/SecretStore":
-          metadata:
-            name: rabbitmqPasswordName
-            namespace: namespace
-          spec:
-            provider:
-              kubernetes:
-                auth:
-                  serviceAccount:
-                    name: rabbitmqPasswordName + "-reader"
-                    namespace: namespace
-                remoteNamespace: namespace
-                server:
-                  caProvider:
-                    key: "ca.crt"
-                    name: "kube-root-ca.crt"
-                    type: "ConfigMap"
-                  url: "https://kubernetes.default.svc"
+        metadata:
+          name: rabbitmqPasswordName
+          namespace: namespace
+        spec:
+          provider:
+            kubernetes:
+              auth:
+                serviceAccount:
+                  name: rabbitmqPasswordName + "-reader"
+                  namespace: namespace
+              remoteNamespace: namespace
+              server:
+                caProvider:
+                  key: "ca.crt"
+                  name: "kube-root-ca.crt"
+                  type: "ConfigMap"
+                url: "https://kubernetes.default.svc"
     else:
       []
   let rabbitmqUserCredentialsTemplate =
