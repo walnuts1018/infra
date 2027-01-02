@@ -1,0 +1,15 @@
+import "std:list" as lists
+import "std:manifest" as manifest
+
+fn isBerryArgocdCm(item: Map<String, Any>) -> Bool:
+  item.kind == "ConfigMap" and item.metadata?.name == "argocd-cm" and item.data?.url == "https://argocd.walnuts.dev"
+
+fn hasInvalidOidcConfig(item: Map<String, Any>) -> Bool:
+  let sso: Map<String, Any> = manifest.loadOne("../bootstrap/charts/argocd/sso.yaml")
+  let expected: String = sso["argo-cd"].configs.cm["oidc.config"]
+  isBerryArgocdCm(item) and item.data?["oidc.config"] != expected
+
+export rule sso(bundle: List<Any>):
+  require len(
+    lists.filter(bundle, hasInvalidOidcConfig),
+  ) == 0 message "generated argocd-cm oidc.config must match k8s/bootstrap/charts/argocd/sso.yaml"

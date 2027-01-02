@@ -22,7 +22,8 @@ MCLで記述しており、`mcl.toml`がプロジェクト設定、`cluster.mcl`
 1. `apps/<name>/app.json`に`name`、`namespace`、`clusters`を書きます。
 2. `apps/<name>/app.mcl`にリソースを書きます。公式のHelm Chartがある場合は、Helm Chartをレンダリングしてパッチします。
 3. `clusters/<cluster>/namespaces/namespaces.mcl`に対象のNamespaceを追加します。
-4. ローカルで検証します。
+4. `clusters/berry/management/apps.mcl`の`appDirs`にディレクトリ名を追加します。
+5. ローカルで検証します。
 
 ## ローカル検証
 

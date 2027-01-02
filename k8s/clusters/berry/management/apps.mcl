@@ -1,99 +1,226 @@
-import text "./_configs/template-patch.yaml.tmpl" as templatePatch
+import "std:list" as lists
+import "std:manifest" as manifest
+import "std:map" as maps
 
-emit resource "argoproj.io/v1alpha1/ApplicationSet":
-  metadata:
-    name: "apps"
-    namespace: "argocd"
-  spec:
-    syncPolicy:
-      preserveResourcesOnDeletion: false
-    goTemplate: true
-    generators:
-      - matrix:
-          generators:
-            - git:
-                repoURL: "https://github.com/walnuts1018/infra"
-                revision: "main"
-                files:
-                  - path: "k8s/apps/*/app.json"
-            - list:
-                elementsYaml: "{{- $targets := list -}}{{- range $site, $_ := .clusters -}}{{- $targets = append $targets (dict \"cluster\" $site) -}}{{- end -}}{{ $targets | toJson }}"
-    ignoreApplicationDifferences:
-      - jsonPointers:
-          - "/spec/syncPolicy/syncOptions"
-    template:
-      metadata:
-        name: "{{ if and (ne .cluster \"kurumi\") (gt (len .clusters) 1) }}{{.cluster}}-{{end}}{{.name}}"
-        labels:
-          "argocd-agent": "{{ if eq .cluster \"berry\" }}false{{else}}true{{end}}"
-        # Application削除時に配下のリソースを連動して削除するため付与する。
-        # PVや永続データを持つリソースはcomponents/storage.mclのDelete=confirm/Prune=confirmで保護される。
-        finalizers:
-          - "resources-finalizer.argocd.argoproj.io"
-        # TODO: argocd-agent-principalをPR #1230(26848bf34)を含むリリースへ更新したら削除する。
-        # argocd-agent v0.11.1のUpdateStatusは、metadata.annotationsが存在しないApplicationにrefresh annotationを追加するJSON Patchを送る。
-        # APIサーバーがそのJSON Patchを422で拒否し、principalが古いイベントを再試行し続けてstatus更新が停止するため、常にannotationsマップが存在するよう一時的に設定する。
-        annotations:
-          "argocd-agent-workaround.walnuts.dev/ensure-annotations": "true"
-          "argocd.argoproj.io/manifest-generate-paths": ".;/k8s/cluster.mcl;/k8s/components;/k8s/mcl.toml;/k8s/mcl.lock"
-      spec:
-        project: "{{ if eq .cluster \"berry\" }}default{{else}}{{.cluster}}{{end}}"
-        destination:
-          name: "{{ if eq .cluster \"berry\" }}in-cluster{{else}}{{.cluster}}{{end}}"
-          namespace: "{{.namespace}}"
-        source:
-          repoURL: "https://github.com/walnuts1018/infra"
-          targetRevision: "main"
-          path: "{{.path.path}}"
-          plugin:
-            name: "mcl"
-            parameters:
-              - name: "cluster"
-                string: "{{.cluster}}"
-        ignoreDifferences:
-          - group: "apps"
-            kind: "StatefulSet"
-            jsonPointers:
-              - "/spec/template/metadata/annotations/reloader.stakater.com~1last-reloaded-from"
-          - group: "apps"
-            kind: "Deployment"
-            namespace: "coredns"
-            name: "coredns"
-            jsonPointers:
-              - "/spec/replicas"
-          - group: "apps"
-            kind: "Deployment"
-            namespace: "default"
-            name: "http-dump"
-            jsonPointers:
-              - "/spec/replicas"
-          - group: "apps"
-            kind: "Deployment"
-            namespace: "prfexample"
-            name: "prfexample"
-            jsonPointers:
-              - "/spec/replicas"
-          - group: "apps"
-            kind: "Deployment"
-            namespace: "netbox"
-            name: "shumoku"
-            jsonPointers:
-              - "/spec/replicas"
-          - group: "apps"
-            kind: "Deployment"
-            namespace: "zitadel"
-            name: "zitadel"
-            jsonPointers:
-              - "/spec/replicas"
-        syncPolicy:
-          automated:
-            selfHeal: true
-            prune: true
-          syncOptions:
-            - "ServerSideApply=true"
-            - "RespectIgnoreDifferences=true"
-            - "FailOnSharedResource=true"
-    # BurritoのRunner Namespaceはkurumi-namespacesでも宣言されているため、Burritoのチャートから外れても自動削除しない。
-    templatePatch: templatePatch
-    goTemplateOptions:
-      - "missingkey=error"
+let appDirs: List<String> =
+  - "actions-runner-controller"
+  - "actions-runners"
+  - "agr"
+  - "api-server-proxy"
+  - "api-server-service-account-issuer-discovery"
+  - "argo-workflows"
+  - "argocd-proxy"
+  - "biscuit-network"
+  - "biscuit-seaweedfs"
+  - "blackbox-exporter"
+  - "burrito"
+  - "cert-manager"
+  - "cilium"
+  - "cilium-hubble-oauth2-proxy"
+  - "cilium-ipaddress"
+  - "cloudnative-pg"
+  - "cloudnative-pg-barman-cloud-plugin"
+  - "cloudnative-pg-image-catalog"
+  - "clusterissuer"
+  - "coder"
+  - "coder-workspaces"
+  - "coredns"
+  - "descheduler"
+  - "eck-operator"
+  - "envoy-gateway"
+  - "envoy-gateway-class"
+  - "ephemeral-storage-metrics"
+  - "esp32-thermohygrometer-exporter"
+  - "external-dns-cloudflare"
+  - "external-dns-coredns"
+  - "external-secrets"
+  - "external-secrets-store"
+  - "external-snapshotter"
+  - "ghcr-login-secret"
+  - "grafana"
+  - "grafana-operator"
+  - "health-connect"
+  - "horse"
+  - "http-dump"
+  - "ipu"
+  - "ipv6-prefix-operator"
+  - "keda"
+  - "keda-http-addon"
+  - "kube-oidc-proxy"
+  - "kube-state-metrics"
+  - "kube-system-coredns"
+  - "kubelet-csr-approver"
+  - "kubernetes-control-plane-metrics"
+  - "kubevirt"
+  - "loki"
+  - "longhorn"
+  - "longhorn-backup"
+  - "longhorn-oauth2-proxy"
+  - "maps"
+  - "mcl-playground-api"
+  - "mcl-website"
+  - "mcp-grafana"
+  - "metrics-server"
+  - "misskey"
+  - "netbird"
+  - "netbox"
+  - "nvidia-gpu-operator"
+  - "oekaki-dengon-game"
+  - "opencost"
+  - "opentelemetry-collectors"
+  - "opentelemetry-instrumentations"
+  - "opentelemetry-operator"
+  - "penpot"
+  - "picca"
+  - "picca-dev"
+  - "piraeus-datastore"
+  - "pomerium"
+  - "postgresql-default"
+  - "prfexample"
+  - "priorities"
+  - "prometheus-node-exporter"
+  - "prometheus-operator-crds"
+  - "pyroscope"
+  - "qdrant"
+  - "rabbitmq-cluster-operator"
+  - "rabbitmq-default"
+  - "rabbitmq-topology-operator"
+  - "reloader"
+  - "renovate"
+  - "rikka"
+  - "samba"
+  - "scylla-cluster-default"
+  - "scylla-manager"
+  - "scylla-operator"
+  - "seaweedfs-default"
+  - "seaweedfs-default-backup"
+  - "seaweedfs-operator"
+  - "shumoku"
+  - "smartctl-exporter"
+  - "snmp-exporter"
+  - "tempo"
+  - "tidb-operator"
+  - "tikv-cluster"
+  - "trust-manager"
+  - "ubuntu-test"
+  - "valkey-operator"
+  - "velero"
+  - "vertical-pod-autoscaler"
+  - "victoria-metrics"
+  - "visual-regression-tracker"
+  - "walnuk"
+  - "walnuts-dev"
+  - "walnuts-mail"
+  - "zitadel"
+  - "zitadel-kubernetes-rbac"
+
+let ignoreDifferences =
+  - group: "apps"
+    kind: "StatefulSet"
+    jsonPointers:
+      - "/spec/template/metadata/annotations/reloader.stakater.com~1last-reloaded-from"
+  - group: "apps"
+    kind: "Deployment"
+    namespace: "coredns"
+    name: "coredns"
+    jsonPointers:
+      - "/spec/replicas"
+  - group: "apps"
+    kind: "Deployment"
+    namespace: "default"
+    name: "http-dump"
+    jsonPointers:
+      - "/spec/replicas"
+  - group: "apps"
+    kind: "Deployment"
+    namespace: "prfexample"
+    name: "prfexample"
+    jsonPointers:
+      - "/spec/replicas"
+  - group: "apps"
+    kind: "Deployment"
+    namespace: "netbox"
+    name: "shumoku"
+    jsonPointers:
+      - "/spec/replicas"
+  - group: "apps"
+    kind: "Deployment"
+    namespace: "zitadel"
+    name: "zitadel"
+    jsonPointers:
+      - "/spec/replicas"
+
+fn appAnnotations(meta: Map<String, Any>) -> Map<String, Any>:
+  let extra: Map<String, Any> = meta?.annotations ?? {}
+  extra with:
+    "argocd-agent-workaround.walnuts.dev/ensure-annotations": "true"
+    "argocd.argoproj.io/manifest-generate-paths": ".;/k8s/cluster.mcl;/k8s/components;/k8s/mcl.toml;/k8s/mcl.lock"
+
+fn buildApp(dir: String, meta: Map<String, Any>, cluster: String, multiCluster: Bool) -> Map<String, Any>:
+  let isBerry = cluster == "berry"
+  let name =
+    if cluster != "kurumi" and multiCluster:
+      cluster + "-" + meta.name
+    else:
+      meta.name
+  let managed =
+    if isBerry:
+      "false"
+    else:
+      "true"
+  let project =
+    if isBerry:
+      "default"
+    else:
+      cluster
+  let destination =
+    if isBerry:
+      "in-cluster"
+    else:
+      cluster
+  resource "argoproj.io/v1alpha1/Application":
+    metadata:
+      name: name
+      namespace: "argocd"
+      labels:
+        "argocd-agent": managed
+      # Application削除時に配下のリソースを連動して削除するため付与する。
+      # PVや永続データを持つリソースはcomponents/storage.mclのDelete=confirm/Prune=confirmで保護される。
+      finalizers:
+        - "resources-finalizer.argocd.argoproj.io"
+      # TODO: argocd-agent-principalをPR #1230(26848bf34)を含むリリースへ更新したら削除する。
+      # argocd-agent v0.11.1のUpdateStatusは、metadata.annotationsが存在しないApplicationにrefresh annotationを追加するJSON Patchを送る。
+      # APIサーバーがそのJSON Patchを422で拒否し、principalが古いイベントを再試行し続けてstatus更新が停止するため、常にannotationsマップが存在するよう一時的に設定する。
+      annotations: appAnnotations(meta)
+    spec:
+      project: project
+      destination:
+        name: destination
+        namespace: meta.namespace
+      source:
+        repoURL: "https://github.com/walnuts1018/infra"
+        targetRevision: "main"
+        path: "k8s/apps/" + dir
+        plugin:
+          name: "mcl"
+          parameters:
+            - name: "cluster"
+              string: cluster
+      ignoreDifferences: ignoreDifferences
+      syncPolicy:
+        automated:
+          selfHeal: true
+          # BurritoのRunner Namespaceはkurumi-namespacesでも宣言されているため、Burritoのチャートから外れても自動削除しない。
+          prune: meta.name != "burrito"
+        syncOptions:
+          - "ServerSideApply=true"
+          - "RespectIgnoreDifferences=true"
+          - "FailOnSharedResource=true"
+
+fn appsForDir(dir: String) -> List<Map<String, Any>>:
+  let meta: Map<String, Any> = manifest.loadOne("../../../apps/" + dir + "/app.json")
+  let clusters = maps.keys(meta.clusters)
+  let multiCluster = len(clusters) > 1
+  lists.map(clusters, fn(cluster) => buildApp(dir, meta, cluster, multiCluster))
+
+emit each lists.flatten(lists.map(appDirs, appsForDir))

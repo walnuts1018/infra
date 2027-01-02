@@ -66,7 +66,7 @@ jobs:
 
       - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
         with:
-          install_args: --locked github:manifest-configuration-language/mcl trivy yq jq kubectl go
+          install_args: --locked github:manifest-configuration-language/mcl trivy yq jq
 
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -83,18 +83,27 @@ jobs:
           echo "image=$image" >> "$GITHUB_OUTPUT"
       - run: mise run k8s:render
 
-      - uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
-        with:
-          cluster_name: mcl
-          wait: 120s
-
-      - name: Expand fleet ApplicationSets and generate critical applications with the pinned CMP
+      - name: Generate critical applications with the pinned CMP
         env:
           MCL_IMAGE: ${{ steps.cmp.outputs.image }}
-        run: >-
-          mise exec go kubectl -- go -C scripts/infrautil run ./cmd/check-mcl-applications
-          berry-argocd
-          biscuit-agent biscuit-cilium biscuit-network biscuit-seaweedfs
+        run: |
+          set -euo pipefail
+          mgmt="k8s/snapshots/berry/clusters/berry/management.yaml"
+          for name in berry-argocd biscuit-agent biscuit-cilium biscuit-network biscuit-seaweedfs; do
+            echo "Checking $name"
+            app_json=$(yq -o=json -r "select(.kind == \"Application\" and .metadata.name == \"$name\")" "$mgmt")
+            test -n "$app_json"
+            src_path=$(printf '%s' "$app_json" | jq -er '.spec.source | select(.plugin.name == "mcl" and (.helm == null) and .targetRevision == "main" and (.path | length) > 0) | .path')
+            namespace=$(printf '%s' "$app_json" | jq -r '.spec.destination.namespace // ""')
+            parameters=$(printf '%s' "$app_json" | jq -c '.spec.source.plugin.parameters // []')
+            output=$(docker run --rm --network none --read-only --cap-drop ALL --tmpfs /tmp \
+              --user "$(id -u):$(id -g)" -v "$PWD/k8s:/repo/k8s:ro" -w "/repo/$src_path" \
+              -e "MCL_CACHE_DIRECTORY=/repo/k8s/.mcl/cache" -e "GOMAXPROCS=2" \
+              -e "ARGOCD_APP_SOURCE_PATH=$src_path" -e "ARGOCD_APP_NAME=$name" \
+              -e "ARGOCD_APP_NAMESPACE=$namespace" -e "ARGOCD_APP_PARAMETERS=$parameters" \
+              --entrypoint /usr/local/bin/mcl-argocd "$MCL_IMAGE" generate)
+            test -n "$output"
+          done
 
       - name: Scan rendered resource misconfigurations
         run: mise run k8s:scan
