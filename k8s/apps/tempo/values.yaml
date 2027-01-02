@@ -14,6 +14,24 @@ multitenancyEnabled: false
 streamOverHTTPEnabled: true
 distributor:
   replicas: 1
+  affinity: |
+    podAffinity:
+      preferredDuringSchedulingIgnoredDuringExecution:
+        - weight: 20
+          podAffinityTerm:
+            labelSelector:
+              matchLabels:
+                strimzi.io/cluster: tempo-kafka
+                strimzi.io/name: tempo-kafka-kafka
+            topologyKey: kubernetes.io/hostname
+    podAntiAffinity:
+      preferredDuringSchedulingIgnoredDuringExecution:
+        - weight: 100
+          podAffinityTerm:
+            labelSelector:
+              matchLabels:
+                {{- include "tempo.selectorLabels" (dict "ctx" . "component" "distributor") | nindent 16 }}
+            topologyKey: kubernetes.io/hostname
   autoscaling:
     enabled: false
     minReplicas: 1
@@ -184,6 +202,24 @@ ingest:
     auto_create_topic_default_partitions: 3
 blockBuilder:
   replicas: 1
+  affinity: |
+    podAffinity:
+      preferredDuringSchedulingIgnoredDuringExecution:
+        - weight: 20
+          podAffinityTerm:
+            labelSelector:
+              matchLabels:
+                strimzi.io/cluster: tempo-kafka
+                strimzi.io/name: tempo-kafka-kafka
+            topologyKey: kubernetes.io/hostname
+    podAntiAffinity:
+      preferredDuringSchedulingIgnoredDuringExecution:
+        - weight: 100
+          podAffinityTerm:
+            labelSelector:
+              matchLabels:
+                {{- include "tempo.selectorLabels" (dict "ctx" . "component" "block-builder") | nindent 16 }}
+            topologyKey: kubernetes.io/hostname
   extraVolumes:
     - name: seaweedfs-sts-token
       projected:
@@ -204,6 +240,24 @@ blockBuilder:
       memory: 1Gi
 liveStore:
   replicas: 1
+  affinity: |
+    podAffinity:
+      preferredDuringSchedulingIgnoredDuringExecution:
+        - weight: 20
+          podAffinityTerm:
+            labelSelector:
+              matchLabels:
+                strimzi.io/cluster: tempo-kafka
+                strimzi.io/name: tempo-kafka-kafka
+            topologyKey: kubernetes.io/hostname
+    podAntiAffinity:
+      preferredDuringSchedulingIgnoredDuringExecution:
+        - weight: 100
+          podAffinityTerm:
+            labelSelector:
+              matchLabels:
+                {{- include "tempo.selectorLabels" (dict "ctx" . "component" "live-store") | nindent 16 }}
+            topologyKey: kubernetes.io/hostname
   extraVolumes:
     - name: seaweedfs-sts-token
       projected:
