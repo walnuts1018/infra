@@ -915,41 +915,6 @@
                 "Statement": [
                     {
                         "Action": [
-                            "s3:GetObject"
-                        ],
-                        "Effect": "Allow",
-                        "Resource": [
-                            "arn:aws:s3:::ipu/*"
-                        ]
-                    }
-                ],
-                "Version": "2012-10-17"
-            },
-            "name": "ipu"
-        },
-        {
-            "document": {
-                "Statement": [
-                    {
-                        "Action": [
-                            "s3:Get*"
-                        ],
-                        "Effect": "Allow",
-                        "Resource": [
-                            "arn:aws:s3:::maps",
-                            "arn:aws:s3:::maps/*"
-                        ]
-                    }
-                ],
-                "Version": "2012-10-17"
-            },
-            "name": "maps-read"
-        },
-        {
-            "document": {
-                "Statement": [
-                    {
-                        "Action": [
                             "s3:Get*",
                             "s3:Put*",
                             "s3:Delete*",
@@ -1791,68 +1756,6 @@
         },
         {
             "attachedPolicies": [
-                "ipu"
-            ],
-            "roleArn": "arn:aws:iam::role/ipu",
-            "roleName": "ipu",
-            "trustPolicy": {
-                "Statement": [
-                    {
-                        "Action": [
-                            "sts:AssumeRoleWithWebIdentity"
-                        ],
-                        "Condition": {
-                            "StringEquals": {
-                                "oidc:iss": "https://192.168.13.1:6443"
-                            },
-                            "StringLike": {
-                                "oidc:sub": [
-                                    "system:serviceaccount:ipu:ipu"
-                                ]
-                            }
-                        },
-                        "Effect": "Allow",
-                        "Principal": {
-                            "Federated": "*"
-                        }
-                    }
-                ],
-                "Version": "2012-10-17"
-            }
-        },
-        {
-            "attachedPolicies": [
-                "maps-read"
-            ],
-            "roleArn": "arn:aws:iam::role/maps-read",
-            "roleName": "maps-read",
-            "trustPolicy": {
-                "Statement": [
-                    {
-                        "Action": [
-                            "sts:AssumeRoleWithWebIdentity"
-                        ],
-                        "Condition": {
-                            "StringEquals": {
-                                "oidc:iss": "https://192.168.13.1:6443"
-                            },
-                            "StringLike": {
-                                "oidc:sub": [
-                                    "system:serviceaccount:maps:maps-versatiles-server"
-                                ]
-                            }
-                        },
-                        "Effect": "Allow",
-                        "Principal": {
-                            "Federated": "*"
-                        }
-                    }
-                ],
-                "Version": "2012-10-17"
-            }
-        },
-        {
-            "attachedPolicies": [
                 "visual-regression-tracker"
             ],
             "roleArn": "arn:aws:iam::role/visual-regression-tracker",
@@ -2040,16 +1943,6 @@
                                 "claim": "sub",
                                 "role": "arn:aws:iam::role/terraform-seaweedfs",
                                 "value": "system:serviceaccount:terraform-runner:terraform-seaweedfs"
-                            },
-                            {
-                                "claim": "sub",
-                                "role": "arn:aws:iam::role/ipu",
-                                "value": "system:serviceaccount:ipu:ipu"
-                            },
-                            {
-                                "claim": "sub",
-                                "role": "arn:aws:iam::role/maps-read",
-                                "value": "system:serviceaccount:maps:maps-versatiles-server"
                             },
                             {
                                 "claim": "sub",
