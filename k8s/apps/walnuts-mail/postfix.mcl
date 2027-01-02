@@ -23,39 +23,6 @@ emit resource "cert-manager.io/v1/Certificate":
       - "digital signature"
       - "client auth"
 
-emit resource "external-secrets.io/v1/ExternalSecret":
-  metadata:
-    name: "walnuts-mail-ses-aws-identity"
-    namespace: app.namespace
-    annotations:
-      "argocd.argoproj.io/sync-wave": "-2"
-  spec:
-    refreshInterval: "5m"
-    secretStoreRef:
-      kind: "ClusterSecretStore"
-      name: "onepassword-terraform-runner"
-    target:
-      name: "walnuts-mail-ses-aws-identity"
-      template:
-        metadata:
-          labels:
-            "walnuts.dev/reloader": "true"
-        engineVersion: "v2"
-        type: "Opaque"
-    data:
-      - secretKey: "trust-anchor-arn"
-        remoteRef:
-          key: "walnuts-mail-ses-aws-identity"
-          property: "trust-anchor-arn"
-      - secretKey: "profile-arn"
-        remoteRef:
-          key: "walnuts-mail-ses-aws-identity"
-          property: "profile-arn"
-      - secretKey: "role-arn"
-        remoteRef:
-          key: "walnuts-mail-ses-aws-identity"
-          property: "role-arn"
-
 emit resource "cert-manager.io/v1/Certificate":
   metadata:
     name: "postfix-tls"
@@ -190,20 +157,11 @@ emit resource "apps/v1/Deployment":
               - "9911"
             env:
               - name: "TRUST_ANCHOR_ARN"
-                valueFrom:
-                  secretKeyRef:
-                    name: "walnuts-mail-ses-aws-identity"
-                    key: "trust-anchor-arn"
+                value: "arn:aws:rolesanywhere:ap-northeast-1:412381771768:trust-anchor/6be7774d-88c2-472b-87d0-fc4aec5952ce"
               - name: "PROFILE_ARN"
-                valueFrom:
-                  secretKeyRef:
-                    name: "walnuts-mail-ses-aws-identity"
-                    key: "profile-arn"
+                value: "arn:aws:rolesanywhere:ap-northeast-1:412381771768:profile/944dbbd3-547c-4c30-a758-ec611a6c6393"
               - name: "ROLE_ARN"
-                valueFrom:
-                  secretKeyRef:
-                    name: "walnuts-mail-ses-aws-identity"
-                    key: "role-arn"
+                value: "arn:aws:iam::412381771768:role/infra-walnuts-mail-ses"
             securityContext:
               allowPrivilegeEscalation: false
               capabilities:
