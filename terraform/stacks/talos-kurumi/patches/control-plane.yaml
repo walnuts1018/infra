@@ -7,6 +7,31 @@ resources:
     cpu: "200m"
     memory: "2560Mi"
 ---
+# Node間でCPUとメモリの空き率に大きな偏りがあり(lemonはメモリ、hotateはCPUが逼迫しやすい)、既定のscore重み(NodeResourcesFit=1, NodeAffinity/InterPodAffinity/PodTopologySpread=2)ではpreferred制約が空きリソース余裕を上回ってしまうため、NodeResourcesFitを優先して逼迫ノードへの集中を避ける。
+# 2:3の比率はMemoryPressure/OOMKilledの影響が大きいメモリをやや重視しつつ、CPUが逼迫したノードも回避できるバランスにしている。
+apiVersion: v1alpha1
+kind: KubeSchedulerConfig
+config:
+  profiles:
+    - schedulerName: default-scheduler
+      plugins:
+        score:
+          enabled:
+            - name: NodeResourcesFit
+              weight: 10
+            - name: NodeResourcesBalancedAllocation
+              weight: 2
+      pluginConfig:
+        - name: NodeResourcesFit
+          args:
+            scoringStrategy:
+              type: LeastAllocated
+              resources:
+                - name: cpu
+                  weight: 2
+                - name: memory
+                  weight: 3
+---
 apiVersion: v1alpha1
 kind: SwapVolumeConfig
 name: swap
