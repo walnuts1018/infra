@@ -152,16 +152,5 @@ emit alerts.alertRuleGroup(
     {category: "monitoring-self", cluster: "kurumi", service: "loki", severity: "warning"},
     "gt",
     [1048576],
-  ), alerts.promRule(
-    "kurumi-tempo-kafka-reader-errors",
-    "Tempo Kafka reader errors",
-    "sum by (pod) (increase_prometheus(tempo_ingest_storage_reader_read_errors_total[5m]) + increase_prometheus(tempo_ingest_storage_reader_connect_errors_total[5m]))",
-    "5m",
-    "OK",
-    "Alerting",
-    {description: "TempoのKafka readerでread/connectエラーが継続発生しています。UNKNOWN_TOPIC_IDなどで無限エラーログを出力し、Loki書き込みとOTelキューを圧迫するおそれがあります。tempo-kafkaとlive-store/block-builderの起動状態を確認してください。", runbook_url: "https://grafana.walnuts.dev/alerting/list", summary: "TempoのKafka readerでエラーが継続発生しています。"},
-    {category: "monitoring-self", cluster: "kurumi", service: "tempo", severity: "warning"},
-    "gt",
-    [5],
   )],
 )

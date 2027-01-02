@@ -624,7 +624,6 @@ let workloadBoundaries = resource "cilium.io/v2/CiliumClusterwideNetworkPolicy":
               - "scylla-operator"
               - "seaweedfs"
               - "seaweedfs-operator"
-              - "strimzi-system"
               - "terraform-runner"
               - "terraform"
               - "valkey-operator-system"
@@ -803,11 +802,6 @@ let workloadBoundaries = resource "cilium.io/v2/CiliumClusterwideNetworkPolicy":
         matchLabels:
           "k8s:io.kubernetes.pod.namespace": "tempo"
         matchExpressions:
-          - key: "k8s:io.cilium.k8s.policy.serviceaccount"
-            operator: "NotIn"
-            values:
-              - "tempo-kafka-entity-operator"
-              - "tempo-kafka-kafka"
           - key: "k8s:workflows.argoproj.io/workflow"
             operator: "DoesNotExist"
       enableDefaultDeny:

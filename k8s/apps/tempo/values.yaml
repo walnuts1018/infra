@@ -1,6 +1,8 @@
-global:
+tempo:
+  streamOverHttpEnabled: true
+  multitenancyEnabled: false
   extraArgs:
-    - "-config.expand-env=true"
+    config.expand-env: "true"
   extraEnv:
     - name: AWS_WEB_IDENTITY_TOKEN_FILE
       value: /var/run/secrets/sts.seaweedfs.com/serviceaccount/token
@@ -9,287 +11,60 @@ global:
       value: https://seaweedfs.local.walnuts.dev
     - name: AWS_ROLE_ARN
       value: arn:aws:iam::role/tempo
-  storageClass: piraeus-local-ssd
-multitenancyEnabled: false
-streamOverHTTPEnabled: true
-distributor:
-  replicas: 1
-  affinity: |
-    podAffinity:
-      preferredDuringSchedulingIgnoredDuringExecution:
-        - weight: 20
-          podAffinityTerm:
-            labelSelector:
-              matchLabels:
-                strimzi.io/cluster: tempo-kafka
-                strimzi.io/name: tempo-kafka-kafka
-            topologyKey: kubernetes.io/hostname
-    podAntiAffinity:
-      preferredDuringSchedulingIgnoredDuringExecution:
-        - weight: 100
-          podAffinityTerm:
-            labelSelector:
-              matchLabels:
-                {{- include "tempo.selectorLabels" (dict "ctx" . "component" "distributor") | nindent 16 }}
-            topologyKey: kubernetes.io/hostname
-  autoscaling:
-    enabled: false
-    minReplicas: 1
-    maxReplicas: 3
-    targetCPUUtilizationPercentage: 100
-    targetMemoryUtilizationPercentage: null
+  storage:
+    trace:
+      backend: s3
+      s3:
+        bucket: tempo
+        endpoint: "seaweedfs.local.walnuts.dev"
+        region: us-east-1
+        forcepathstyle: true
+      wal:
+        path: /var/tempo/wal
+  receivers:
+    otlp:
+      protocols:
+        grpc:
+          endpoint: "0.0.0.0:4317"
+        http:
+          endpoint: "0.0.0.0:4318"
   resources:
     requests:
-      cpu: 10m
-      memory: 36Mi
-    limits:
-      cpu: 500m
+      cpu: 200m
       memory: 256Mi
+    limits:
+      cpu: "2"
+      memory: 1536Mi
   extraVolumeMounts:
     - name: seaweedfs-sts-token
       mountPath: /var/run/secrets/sts.seaweedfs.com/serviceaccount
       readOnly: true
-  extraVolumes:
-    - name: seaweedfs-sts-token
-      projected:
-        sources:
-          - serviceAccountToken:
-              audience: sts.seaweedfs.com
-              expirationSeconds: 3600
-              path: token
-querier:
-  replicas: 1
-  livenessProbe:
-    tcpSocket:
-      port: http-metrics
-    initialDelaySeconds: 60
-    periodSeconds: 10
-    timeoutSeconds: 5
-  autoscaling:
-    enabled: false
-    minReplicas: 1
-    maxReplicas: 3
-    targetCPUUtilizationPercentage: 100
-    targetMemoryUtilizationPercentage: null
-  resources:
-    requests:
-      cpu: 15m
-      memory: 32Mi
-    limits:
-      cpu: 500m
-      memory: 256Mi
-  extraVolumeMounts:
-    - name: seaweedfs-sts-token
-      mountPath: /var/run/secrets/sts.seaweedfs.com/serviceaccount
-      readOnly: true
-  extraVolumes:
-    - name: seaweedfs-sts-token
-      projected:
-        sources:
-          - serviceAccountToken:
-              audience: sts.seaweedfs.com
-              expirationSeconds: 3600
-              path: token
-queryFrontend:
-  replicas: 1
-  livenessProbe:
-    tcpSocket:
-      port: http-metrics
-    initialDelaySeconds: 60
-    periodSeconds: 10
-    timeoutSeconds: 5
-  readinessProbe:
-    httpGet:
-      path: /ready
-      port: http-metrics
-    initialDelaySeconds: 30
-    periodSeconds: 10
-    timeoutSeconds: 5
-  autoscaling:
-    enabled: false
-    minReplicas: 1
-    maxReplicas: 3
-    targetCPUUtilizationPercentage: 100
-    targetMemoryUtilizationPercentage: null
-  resources:
-    requests:
-      cpu: 10m
-      memory: 22Mi
-    limits:
-      cpu: 500m
-      memory: 256Mi
-  extraVolumeMounts:
-    - name: seaweedfs-sts-token
-      mountPath: /var/run/secrets/sts.seaweedfs.com/serviceaccount
-      readOnly: true
-  extraVolumes:
-    - name: seaweedfs-sts-token
-      projected:
-        sources:
-          - serviceAccountToken:
-              audience: sts.seaweedfs.com
-              expirationSeconds: 3600
-              path: token
-traces:
-  otlp:
-    http:
-      enabled: true
-    grpc:
-      enabled: true
-server:
-  logLevel: info
-  logFormat: logfmt
-cache:
-  caches: []
-storage:
-  trace:
-    backend: s3
-    s3:
-      bucket: tempo
-      endpoint: "seaweedfs.local.walnuts.dev"
-      region: us-east-1
-      forcepathstyle: true
-memcached:
+    - name: tempo-data
+      mountPath: /var/tempo
+    - name: tmp
+      mountPath: /tmp
+  securityContext:
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop:
+        - ALL
+    readOnlyRootFilesystem: true
+extraVolumes:
+  - name: seaweedfs-sts-token
+    projected:
+      sources:
+        - serviceAccountToken:
+            audience: sts.seaweedfs.com
+            expirationSeconds: 3600
+            path: token
+  - name: tempo-data
+    emptyDir: {}
+  - name: tmp
+    emptyDir: {}
+persistence:
   enabled: false
-metaMonitoring:
-  serviceMonitor:
-    enabled: true
-gateway:
+serviceMonitor:
   enabled: true
-  replicas: 1
-  autoscaling:
-    enabled: false
-    minReplicas: 1
-    maxReplicas: 3
-    targetCPUUtilizationPercentage: 100
-    targetMemoryUtilizationPercentage: null
-  verboseLogging: false
-  resources:
-    requests:
-      cpu: 5m
-      memory: 15Mi
-    limits:
-      cpu: 500m
-      memory: 256Mi
-provisioner:
-  enabled: false
 serviceAccount:
   create: true
   name: tempo
-backendScheduler:
-  enabled: true
-  resources:
-    requests:
-      cpu: 10m
-      memory: 48Mi
-  extraVolumes:
-    - name: seaweedfs-sts-token
-      projected:
-        sources:
-          - serviceAccountToken:
-              audience: sts.seaweedfs.com
-              expirationSeconds: 3600
-              path: token
-  extraVolumeMounts:
-    - name: seaweedfs-sts-token
-      mountPath: /var/run/secrets/sts.seaweedfs.com/serviceaccount
-      readOnly: true
-ingest:
-  kafka:
-    address: tempo-kafka-kafka-bootstrap.tempo.svc.cluster.local:9092
-    topic: tempo-traces
-    auto_create_topic_enabled: false
-    auto_create_topic_default_partitions: 3
-blockBuilder:
-  replicas: 1
-  affinity: |
-    podAffinity:
-      preferredDuringSchedulingIgnoredDuringExecution:
-        - weight: 20
-          podAffinityTerm:
-            labelSelector:
-              matchLabels:
-                strimzi.io/cluster: tempo-kafka
-                strimzi.io/name: tempo-kafka-kafka
-            topologyKey: kubernetes.io/hostname
-    podAntiAffinity:
-      preferredDuringSchedulingIgnoredDuringExecution:
-        - weight: 100
-          podAffinityTerm:
-            labelSelector:
-              matchLabels:
-                {{- include "tempo.selectorLabels" (dict "ctx" . "component" "block-builder") | nindent 16 }}
-            topologyKey: kubernetes.io/hostname
-  extraVolumes:
-    - name: seaweedfs-sts-token
-      projected:
-        sources:
-          - serviceAccountToken:
-              audience: sts.seaweedfs.com
-              expirationSeconds: 3600
-              path: token
-  extraVolumeMounts:
-    - name: seaweedfs-sts-token
-      mountPath: /var/run/secrets/sts.seaweedfs.com/serviceaccount
-      readOnly: true
-  resources:
-    requests:
-      cpu: 20m
-      memory: 96Mi
-    limits:
-      memory: 1Gi
-liveStore:
-  replicas: 1
-  affinity: |
-    podAffinity:
-      preferredDuringSchedulingIgnoredDuringExecution:
-        - weight: 20
-          podAffinityTerm:
-            labelSelector:
-              matchLabels:
-                strimzi.io/cluster: tempo-kafka
-                strimzi.io/name: tempo-kafka-kafka
-            topologyKey: kubernetes.io/hostname
-    podAntiAffinity:
-      preferredDuringSchedulingIgnoredDuringExecution:
-        - weight: 100
-          podAffinityTerm:
-            labelSelector:
-              matchLabels:
-                {{- include "tempo.selectorLabels" (dict "ctx" . "component" "live-store") | nindent 16 }}
-            topologyKey: kubernetes.io/hostname
-  extraVolumes:
-    - name: seaweedfs-sts-token
-      projected:
-        sources:
-          - serviceAccountToken:
-              audience: sts.seaweedfs.com
-              expirationSeconds: 3600
-              path: token
-  extraVolumeMounts:
-    - name: seaweedfs-sts-token
-      mountPath: /var/run/secrets/sts.seaweedfs.com/serviceaccount
-      readOnly: true
-  resources:
-    requests:
-      cpu: 30m
-      memory: 160Mi
-    limits:
-      memory: 1Gi
-backendWorker:
-  resources:
-    requests:
-      cpu: 20m
-      memory: 256Mi
-  extraVolumes:
-    - name: seaweedfs-sts-token
-      projected:
-        sources:
-          - serviceAccountToken:
-              audience: sts.seaweedfs.com
-              expirationSeconds: 3600
-              path: token
-  extraVolumeMounts:
-    - name: seaweedfs-sts-token
-      mountPath: /var/run/secrets/sts.seaweedfs.com/serviceaccount
-      readOnly: true

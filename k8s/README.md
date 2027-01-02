@@ -119,7 +119,6 @@ mcl render --all --redact-secrets --output-dir snapshots/ --jobs 2
 - `cloudnative-pg`
 - `cloudnative-pg-barman-cloud-plugin`
 - `cloudnative-pg-image-catalog`
-- `kafka-operator`
 - `postgresql-default`
 - `qdrant`
 - `rabbitmq-cluster-operator`
