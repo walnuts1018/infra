@@ -123,6 +123,9 @@ emit resource "grafana.integreatly.org/v1beta1/Grafana":
                   - name: "pg-tls"
                     mountPath: "/etc/pg-tls"
                     readOnly: true
+                  - name: "pg-tls-health-connect"
+                    mountPath: "/etc/pg-tls-health-connect"
+                    readOnly: true
             volumes:
               - name: "auth-generic-oauth-secret"
                 secret:
@@ -131,6 +134,10 @@ emit resource "grafana.integreatly.org/v1beta1/Grafana":
                 secret:
                   defaultMode: 288
                   secretName: "grafana-pg-client-tls"
+              - name: "pg-tls-health-connect"
+                secret:
+                  defaultMode: 288
+                  secretName: "health-connect-grafana-pg-client-tls"
     service:
       metadata:
         labels:

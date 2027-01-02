@@ -1,8 +1,31 @@
 import "./app.mcl" as app
 
+emit resource "cert-manager.io/v1/Certificate":
+  metadata:
+    name: "walnuts-mail-ses-aws-tls"
+    namespace: app.namespace
+  spec:
+    commonName: "walnuts-mail-ses"
+    duration: "720h"
+    issuerRef:
+      kind: "ClusterIssuer"
+      name: "walnuts-mail-aws-ca"
+    privateKey:
+      algorithm: "ECDSA"
+      rotationPolicy: "Always"
+      size: 256
+    renewBefore: "240h"
+    secretName: "walnuts-mail-ses-aws-tls"
+    secretTemplate:
+      labels:
+        "walnuts.dev/reloader": "true"
+    usages:
+      - "digital signature"
+      - "client auth"
+
 emit resource "external-secrets.io/v1/ExternalSecret":
   metadata:
-    name: "walnuts-mail-ses"
+    name: "walnuts-mail-ses-aws-identity"
     namespace: app.namespace
     annotations:
       "argocd.argoproj.io/sync-wave": "-2"
@@ -12,24 +35,26 @@ emit resource "external-secrets.io/v1/ExternalSecret":
       kind: "ClusterSecretStore"
       name: "onepassword"
     target:
-      name: "walnuts-mail-ses"
+      name: "walnuts-mail-ses-aws-identity"
       template:
         metadata:
           labels:
             "walnuts.dev/reloader": "true"
         engineVersion: "v2"
         type: "Opaque"
-        data:
-          ses_sasl_passwd: "[email-smtp.ap-northeast-1.amazonaws.com]:587 {{ .smtp_username }}:{{ .smtp_password }}\n"
     data:
-      - secretKey: "smtp_username"
+      - secretKey: "trust-anchor-arn"
         remoteRef:
-          key: "terraform-ses"
-          property: "smtp-username"
-      - secretKey: "smtp_password"
+          key: "walnuts-mail-ses-aws-identity"
+          property: "trust-anchor-arn"
+      - secretKey: "profile-arn"
         remoteRef:
-          key: "terraform-ses"
-          property: "smtp-password"
+          key: "walnuts-mail-ses-aws-identity"
+          property: "profile-arn"
+      - secretKey: "role-arn"
+        remoteRef:
+          key: "walnuts-mail-ses-aws-identity"
+          property: "role-arn"
 
 emit resource "cert-manager.io/v1/Certificate":
   metadata:
@@ -131,9 +156,6 @@ emit resource "apps/v1/Deployment":
                 mountPath: "/etc/postfix/master.cf"
                 subPath: "master.cf"
                 readOnly: true
-              - name: "ses"
-                mountPath: "/etc/postfix/secrets"
-                readOnly: true
               - name: "tls"
                 mountPath: "/etc/postfix/tls"
                 readOnly: true
@@ -148,13 +170,86 @@ emit resource "apps/v1/Deployment":
               limits:
                 cpu: "500m"
                 memory: "256Mi"
+          - name: "aws-identity"
+            image: "public.ecr.aws/rolesanywhere/credential-helper@sha256:0dcc7f1bc7630d3bea5c80b9073ac1e6df8da32d5c1ee5b57b2bae5314647ebf"
+            command:
+              - "/usr/local/bin/aws_signing_helper"
+            args:
+              - "serve"
+              - "--certificate"
+              - "/var/run/aws-identity/tls.crt"
+              - "--private-key"
+              - "/var/run/aws-identity/tls.key"
+              - "--trust-anchor-arn"
+              - "$(TRUST_ANCHOR_ARN)"
+              - "--profile-arn"
+              - "$(PROFILE_ARN)"
+              - "--role-arn"
+              - "$(ROLE_ARN)"
+              - "--port"
+              - "9911"
+            env:
+              - name: "TRUST_ANCHOR_ARN"
+                valueFrom:
+                  secretKeyRef:
+                    name: "walnuts-mail-ses-aws-identity"
+                    key: "trust-anchor-arn"
+              - name: "PROFILE_ARN"
+                valueFrom:
+                  secretKeyRef:
+                    name: "walnuts-mail-ses-aws-identity"
+                    key: "profile-arn"
+              - name: "ROLE_ARN"
+                valueFrom:
+                  secretKeyRef:
+                    name: "walnuts-mail-ses-aws-identity"
+                    key: "role-arn"
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop:
+                  - "ALL"
+            volumeMounts:
+              - name: "aws-certificate"
+                mountPath: "/var/run/aws-identity"
+                readOnly: true
+            resources:
+              requests:
+                cpu: "10m"
+                memory: "32Mi"
+              limits:
+                memory: "128Mi"
+          - name: "aws-smtp-relay"
+            image: "ghcr.io/kamorionlabs/aws-smtp-relay:1.3.0@sha256:2b8eb049ffa8c1c66d35054cf0f9fcbd2d4e2839c6f08bbc3274934eda93db97"
+            args:
+              - "-a"
+              - "127.0.0.1:1025"
+              - "-r"
+              - "ap-northeast-1"
+            env:
+              - name: "AWS_EC2_METADATA_SERVICE_ENDPOINT"
+                value: "http://127.0.0.1:9911"
+              - name: "AWS_REGION"
+                value: "ap-northeast-1"
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop:
+                  - "ALL"
+            resources:
+              requests:
+                cpu: "10m"
+                memory: "32Mi"
+              limits:
+                memory: "128Mi"
         volumes:
           - name: "config"
             configMap:
               name: "walnuts-mail-postfix"
-          - name: "ses"
+          - name: "aws-certificate"
             secret:
-              secretName: "walnuts-mail-ses"
+              defaultMode: 288
+              secretName: "walnuts-mail-ses-aws-tls"
           - name: "tls"
             secret:
               secretName: "postfix-tls"

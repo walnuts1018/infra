@@ -34,6 +34,7 @@ emit resource "apps/v1/Deployment":
           runAsNonRoot: true
           runAsUser: 10001
           runAsGroup: 10001
+          fsGroup: 10001
           seccompProfile:
             type: "RuntimeDefault"
         imagePullSecrets:
@@ -48,6 +49,10 @@ emit resource "apps/v1/Deployment":
               items:
                 - key: "trust-bundle.pem"
                   path: "trust-bundle.pem"
+          - name: "pg-tls"
+            secret:
+              defaultMode: 288
+              secretName: "horse-pg-client-tls"
         initContainers:
           - name: "migrate"
             image: "ghcr.io/walnuts1018/horse:v0.0.2095@sha256:83d0736b0d34a3de7ab750234dea6322750030b89b353612f0d0ba858f56688f"
@@ -67,6 +72,10 @@ emit resource "apps/v1/Deployment":
                   secretKeyRef:
                     name: "horse-1d79a6"
                     key: "DATABASE_URL"
+            volumeMounts:
+              - name: "pg-tls"
+                mountPath: "/etc/pg-tls"
+                readOnly: true
             resources:
               requests:
                 cpu: "10m"
@@ -92,6 +101,9 @@ emit resource "apps/v1/Deployment":
               - name: "local-ca-bundle"
                 mountPath: "/etc/ssl/certs/trust-bundle.pem"
                 subPath: "trust-bundle.pem"
+                readOnly: true
+              - name: "pg-tls"
+                mountPath: "/etc/pg-tls"
                 readOnly: true
             env:
               - name: "PORT"

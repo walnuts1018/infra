@@ -132,16 +132,37 @@ export fn configuration(namespace: String, versioned: Bool) -> Map<String, Any>:
       OIDC_CLIENT_SECRET: "{{ .oidc_client_secret }}"
     engineVersion: "v2"
     type: "Opaque"
-  let postgresData =
-    - remoteRef:
-        key: "postgres_passwords"
-        property: database
-      secretKey: "postgres_password"
-  let postgresTemplate =
-    data:
-      DATABASE_URL: "postgres://" + database + ":{{ .postgres_password }}@postgresql-default-rw.databases.svc.cluster.local:5432/" + database
-    engineVersion: "v2"
+  let postgresCert = resource "cert-manager.io/v1/Certificate":
+    metadata:
+      name: namespace + "-pg-client-tls"
+      namespace: namespace
+    spec:
+      commonName: database
+      duration: "720h"
+      issuerRef:
+        kind: "ClusterIssuer"
+        name: "postgresql-default-client-ca"
+      privateKey:
+        algorithm: "ECDSA"
+        rotationPolicy: "Always"
+        size: 256
+      renewBefore: "240h"
+      secretName: namespace + "-pg-client-tls"
+      secretTemplate:
+        labels:
+          "walnuts.dev/reloader": "true"
+      usages:
+        - "digital signature"
+        - "client auth"
+  let postgresDatabaseUrl = "postgres://" + database + "@postgresql-default-rw.databases.svc.cluster.local:5432/" + database + "?sslmode=verify-full&sslrootcert=/etc/pg-tls/ca.crt&sslcert=/etc/pg-tls/tls.crt&sslkey=/etc/pg-tls/tls.key"
+  let postgresName = resourceName(namespace + "-postgres", postgresDatabaseUrl, versioned)
+  let postgresSecret = resource "v1/Secret":
+    metadata:
+      name: postgresName
+      namespace: namespace
     type: "Opaque"
+    stringData:
+      DATABASE_URL: postgresDatabaseUrl
   let rabbitmqData =
     - remoteRef:
         key: "terraform-external-secrets"
@@ -195,7 +216,8 @@ export fn configuration(namespace: String, versioned: Bool) -> Map<String, Any>:
   )
   imgproxy: externalSecret(namespace, "imgproxy", imgproxyData, imgproxyTemplate, versioned)
   oidc: externalSecret(namespace, "oidc", oidcData, oidcTemplate, versioned)
-  postgres: externalSecret(namespace, "postgres", postgresData, postgresTemplate, versioned)
+  postgres: postgresSecret
+  postgresCert: postgresCert
   rabbitmq: externalSecret(namespace, "rabbitmq", rabbitmqData, rabbitmqTemplate, versioned)
   rabbitmqUserCredentials: externalSecret(
     namespace,
@@ -213,6 +235,7 @@ export fn resources(config: Map<String, Any>) -> List<Map<String, Any>>:
   - config.albumCapability
   - config.imgproxy
   - config.oidc
+  - config.postgresCert
   - config.postgres
   - config.rabbitmq
   - config.rabbitmqUserCredentials

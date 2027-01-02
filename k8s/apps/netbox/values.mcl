@@ -110,6 +110,25 @@ export let values =
     enabled: true
     schedule: "0 0 * * *"
     timezone: "Asia/Tokyo"
+    extraVolumes:
+      - name: "pg-tls"
+        secret:
+          defaultMode: 288
+          secretName: "netbox-pg-client-tls"
+      - name: "seaweedfs-sa-token"
+        projected:
+          sources:
+            - serviceAccountToken:
+                audience: "sts.seaweedfs.com"
+                expirationSeconds: 86400
+                path: "token"
+    extraVolumeMounts:
+      - name: "pg-tls"
+        mountPath: "/etc/pg-tls"
+        readOnly: true
+      - name: "seaweedfs-sa-token"
+        mountPath: "/var/run/secrets/sts.seaweedfs.com/serviceaccount"
+        readOnly: true
   persistence:
     enabled: false
   storages:
@@ -177,6 +196,25 @@ export let values =
       limits:
         cpu: "1"
         memory: "1Gi"
+    extraVolumes:
+      - name: "pg-tls"
+        secret:
+          defaultMode: 288
+          secretName: "netbox-pg-client-tls"
+      - name: "seaweedfs-sa-token"
+        projected:
+          sources:
+            - serviceAccountToken:
+                audience: "sts.seaweedfs.com"
+                expirationSeconds: 86400
+                path: "token"
+    extraVolumeMounts:
+      - name: "pg-tls"
+        mountPath: "/etc/pg-tls"
+        readOnly: true
+      - name: "seaweedfs-sa-token"
+        mountPath: "/var/run/secrets/sts.seaweedfs.com/serviceaccount"
+        readOnly: true
   replicaCount: 1
   ingress:
     enabled: false

@@ -160,12 +160,9 @@ emit resource "grafana.integreatly.org/v1beta1/GrafanaDatasource":
       editable: false
       jsonData:
         database: "health_connect"
-        sslmode: "require"
+        sslmode: "verify-full"
+        sslRootCertFile: "/etc/pg-tls-health-connect/ca.crt"
+        sslCertFile: "/etc/pg-tls-health-connect/tls.crt"
+        sslKeyFile: "/etc/pg-tls-health-connect/tls.key"
         postgresVersion: 1800
         timescaledb: false
-    valuesFrom:
-      - targetPath: "secureJsonData.password"
-        valueFrom:
-          secretKeyRef:
-            name: "grafana"
-            key: "health_connect_grafana_password"
