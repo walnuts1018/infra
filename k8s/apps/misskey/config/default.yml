@@ -5,7 +5,15 @@ db:
   port: 5432
   db: misskey
   user: misskey
-  pass: "{{ .dbPassword }}"
+  extra:
+    ssl:
+      rejectUnauthorized: true
+      ca: |
+{{ .pgCaCrt | indent 8 }}
+      cert: |
+{{ .pgTlsCrt | indent 8 }}
+      key: |
+{{ .pgTlsKey | indent 8 }}
 dbReplications: false
 # dbSlaves:
 # - host: misskey-postgresql-r

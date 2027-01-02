@@ -1,5 +1,7 @@
 emit resource "apps/v1/Deployment":
   metadata:
+    annotations:
+      "reloader.stakater.com/auto": "true"
     labels:
       app: "misskey"
       "app.kubernetes.io/name": "misskey"
@@ -26,11 +28,6 @@ emit resource "apps/v1/Deployment":
                 value: "misskey"
               - name: "POSTGRES_DB"
                 value: "misskey"
-              - name: "POSTGRES_PASSWORD"
-                valueFrom:
-                  secretKeyRef:
-                    key: "dbPassword"
-                    name: "misskey-396dc9"
             image: "misskey/misskey:2026.12.0@sha256:b8ab7fe234c70c4f43db6c615e296a1cea388fb050430dd7cb980f2793f87db6"
             imagePullPolicy: "IfNotPresent"
             livenessProbe:

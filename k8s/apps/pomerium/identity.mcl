@@ -1,5 +1,29 @@
 import "./app.mcl" as app
 
+emit resource "v1/ServiceAccount":
+  metadata:
+    name: "pomerium-mcp-grafana-secret-reader"
+    namespace: app.namespace
+
+emit resource "external-secrets.io/v1/SecretStore":
+  metadata:
+    name: "mcp-grafana-secret-reader"
+    namespace: app.namespace
+  spec:
+    provider:
+      kubernetes:
+        auth:
+          serviceAccount:
+            name: "pomerium-mcp-grafana-secret-reader"
+            namespace: app.namespace
+        remoteNamespace: "mcp-grafana"
+        server:
+          caProvider:
+            key: "ca.crt"
+            name: "kube-root-ca.crt"
+            type: "ConfigMap"
+          url: "https://kubernetes.default.svc"
+
 emit resource "external-secrets.io/v1/ExternalSecret":
   metadata:
     name: "pomerium-config"
@@ -47,6 +71,10 @@ emit resource "external-secrets.io/v1/ExternalSecret":
           key: "terraform-oidc-pomerium"
           property: "client-secret"
       - secretKey: "mcp-grafana-server-token"
+        sourceRef:
+          storeRef:
+            kind: "SecretStore"
+            name: "mcp-grafana-secret-reader"
         remoteRef:
-          key: "terraform-mcp-grafana-server-token-secure-note"
+          key: "mcp-grafana-secret"
           property: "server-token"

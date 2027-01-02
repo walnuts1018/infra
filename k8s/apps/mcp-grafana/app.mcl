@@ -19,22 +19,61 @@ let options = fleet.helmOptions(fleet.clusters[cluster]) with:
 
 emit each retention.protect(helm.render(chart, options))
 
+emit resource "generators.external-secrets.io/v1alpha1/Password":
+  metadata:
+    name: "mcp-grafana-server-token"
+    namespace: namespace
+  spec:
+    allowRepeat: true
+    digits: 12
+    length: 48
+    secretKeys:
+      - "server-token"
+    symbols: 0
+
 emit resource "external-secrets.io/v1/ExternalSecret":
   metadata:
     name: "mcp-grafana"
     namespace: namespace
   spec:
-    refreshInterval: "5m"
-    secretStoreRef:
-      kind: "ClusterSecretStore"
-      name: "onepassword"
+    dataFrom:
+      - sourceRef:
+          generatorRef:
+            apiVersion: "generators.external-secrets.io/v1alpha1"
+            kind: "Password"
+            name: "mcp-grafana-server-token"
+    refreshPolicy: "CreatedOnce"
     target:
+      creationPolicy: "CreateOrMerge"
+      immutable: true
       name: "mcp-grafana-secret"
       template:
         engineVersion: "v2"
         type: "Opaque"
-    data:
-      - remoteRef:
-          key: "terraform-mcp-grafana-server-token-secure-note"
-          property: "server-token"
-        secretKey: "server-token"
+
+emit resource "rbac.authorization.k8s.io/v1/Role":
+  metadata:
+    name: "pomerium-read-mcp-grafana-secret"
+    namespace: namespace
+  rules:
+    - apiGroups:
+        - ""
+      resourceNames:
+        - "mcp-grafana-secret"
+      resources:
+        - "secrets"
+      verbs:
+        - "get"
+
+emit resource "rbac.authorization.k8s.io/v1/RoleBinding":
+  metadata:
+    name: "pomerium-read-mcp-grafana-secret"
+    namespace: namespace
+  roleRef:
+    apiGroup: "rbac.authorization.k8s.io"
+    kind: "Role"
+    name: "pomerium-read-mcp-grafana-secret"
+  subjects:
+    - kind: "ServiceAccount"
+      name: "pomerium-mcp-grafana-secret-reader"
+      namespace: "pomerium"

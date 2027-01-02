@@ -1,0 +1,73 @@
+emit resource "cert-manager.io/v1/Certificate":
+  metadata:
+    name: "misskey-pg-client-tls"
+    namespace: "misskey"
+  spec:
+    commonName: "misskey"
+    duration: "720h"
+    issuerRef:
+      kind: "ClusterIssuer"
+      name: "postgresql-default-client-ca"
+    privateKey:
+      algorithm: "ECDSA"
+      rotationPolicy: "Always"
+      size: 256
+    renewBefore: "240h"
+    secretName: "misskey-pg-client-tls"
+    secretTemplate:
+      labels:
+        "walnuts.dev/reloader": "true"
+    usages:
+      - "digital signature"
+      - "client auth"
+
+emit resource "v1/ServiceAccount":
+  metadata:
+    name: "misskey-pg-tls-reader"
+    namespace: "misskey"
+
+emit resource "rbac.authorization.k8s.io/v1/Role":
+  metadata:
+    name: "misskey-read-pg-client-tls"
+    namespace: "misskey"
+  rules:
+    - apiGroups:
+        - ""
+      resourceNames:
+        - "misskey-pg-client-tls"
+      resources:
+        - "secrets"
+      verbs:
+        - "get"
+
+emit resource "rbac.authorization.k8s.io/v1/RoleBinding":
+  metadata:
+    name: "misskey-read-pg-client-tls"
+    namespace: "misskey"
+  roleRef:
+    apiGroup: "rbac.authorization.k8s.io"
+    kind: "Role"
+    name: "misskey-read-pg-client-tls"
+  subjects:
+    - kind: "ServiceAccount"
+      name: "misskey-pg-tls-reader"
+      namespace: "misskey"
+
+emit resource "external-secrets.io/v1/SecretStore":
+  metadata:
+    name: "misskey-pg-client-tls"
+    namespace: "misskey"
+  spec:
+    provider:
+      kubernetes:
+        auth:
+          serviceAccount:
+            name: "misskey-pg-tls-reader"
+            namespace: "misskey"
+        remoteNamespace: "misskey"
+        server:
+          caProvider:
+            key: "ca.crt"
+            name: "kube-root-ca.crt"
+            type: "ConfigMap"
+          url: "https://kubernetes.default.svc"
