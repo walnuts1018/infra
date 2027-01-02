@@ -58,7 +58,7 @@ wait_condition Ready 600 nodes
 apply_mcl csr-approver kube-system k8s/apps/kubelet-csr-approver
 k -n kube-system rollout status deployment/kubelet-csr-approver --timeout=300s
 
-mise run agent:certificates "$cluster"
+mise run argocd:agent-certs "$cluster"
 apply_mcl argocd argocd k8s/platform/argocd
 wait_condition Established 120 crd/applications.argoproj.io crd/applicationsets.argoproj.io crd/appprojects.argoproj.io
 apply_mcl agent argocd k8s/platform/argocd-agent

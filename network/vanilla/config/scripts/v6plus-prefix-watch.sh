@@ -1,4 +1,5 @@
 #!/bin/vbash
+# shellcheck shell=bash
 
 set -u
 
@@ -82,6 +83,7 @@ CURRENT="$(
 apply_tunnel_config() (
     DESIRED="$1"
 
+    # shellcheck source=/dev/null
     source /opt/vyatta/etc/functions/script-template
 
     # SIGTERM 等でも、可能な限り configuration session の
@@ -98,6 +100,7 @@ apply_tunnel_config() (
 
     # source-address は scalar value なので、一度 delete する必要はない。
     # set だけで desired value に置き換えられる。
+    # shellcheck disable=SC2121
     if ! set interfaces tunnel "$TUNNEL" source-address "$DESIRED"; then
         logger -t "$TAG" "failed to set $TUNNEL source-address"
         discard >/dev/null 2>&1 || true

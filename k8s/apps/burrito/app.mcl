@@ -80,23 +80,12 @@ let options = fleet.helmOptions(fleet.clusters[cluster]) with:
           requests:
             cpu: "10m"
             memory: "128Mi"
+        env: []
         envFrom:
           - secretRef:
               name: "burrito-datastore-encryption"
           - configMapRef:
               name: "burrito-s3-config"
-        extraVolumeMounts:
-          - mountPath: "/var/run/seaweedfs-identity"
-            name: "seaweedfs-identity"
-            readOnly: true
-        extraVolumes:
-          - name: "seaweedfs-identity"
-            projected:
-              sources:
-                - serviceAccountToken:
-                    audience: "sts.seaweedfs.com"
-                    expirationSeconds: 3600
-                    path: "token"
       tls:
         enabled: false
     global:
@@ -140,4 +129,43 @@ let options = fleet.helmOptions(fleet.clusters[cluster]) with:
           name: namespace
         serviceAccounts: []
 
-emit each retention.protect(helm.render(chart, options))
+# 上流chartのvalues.yamlでは`extraVolumes`と`extraVolumeMounts`が空のmapとして定義されている。
+# リストを渡すとHelmのvaluesマージで警告が出るため、レンダリング後の`burrito-datastore` Deploymentへ追記する。
+let identityMount =
+  mountPath: "/var/run/seaweedfs-identity"
+  name: "seaweedfs-identity"
+  readOnly: true
+
+let identityVolume =
+  name: "seaweedfs-identity"
+  projected:
+    sources:
+      - serviceAccountToken:
+          audience: "sts.seaweedfs.com"
+          expirationSeconds: 3600
+          path: "token"
+
+fn mountSeaweedFSIdentityContainer(container: Map<String, Any>) -> Map<String, Any>:
+  let volumeMounts: List<Any> = container?.volumeMounts ?? []
+  if container.name == "burrito":
+    container with:
+      volumeMounts: lists.concat(volumeMounts, [identityMount])
+  else:
+    container
+
+fn patchDatastoreDeployment(item: Map<String, Any>) -> Map<String, Any>:
+  let volumes: List<Any> = item.spec.template.spec.volumes
+  item with:
+    spec:
+      template:
+        spec:
+          containers: lists.map(item.spec.template.spec.containers, mountSeaweedFSIdentityContainer)
+          volumes: lists.concat(volumes, [identityVolume])
+
+fn mountSeaweedFSIdentity(item: Map<String, Any>) -> Map<String, Any>:
+  if item.kind == "Deployment" and item.metadata.name == "burrito-datastore":
+    patchDatastoreDeployment(item)
+  else:
+    item
+
+emit each retention.protect(lists.map(helm.render(chart, options), mountSeaweedFSIdentity))

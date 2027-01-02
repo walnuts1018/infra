@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+#MISE description="Render network configurations with 1Password"
+set -euo pipefail
+umask 077
+
+command -v op >/dev/null 2>&1 || {
+  printf '%s\n' "1Password CLI (op) is required" >&2
+  exit 1
+}
+
+stage="$(mktemp -d network/.generated.XXXXXX)"
+cleanup() {
+  if [ -n "${stage:-}" ] && [ -d "$stage" ]; then
+    rm -rf -- "$stage"
+  fi
+}
+trap cleanup EXIT HUP INT TERM
+
+mkdir -p "$stage/vanilla" "$stage/caramel" "$stage/nexus3548" "$stage/almond"
+
+# shellcheck disable=SC2016
+printf '%s\0%s\0' \
+  network/vanilla/config.boot.tpl "$stage/vanilla/config.boot" \
+  network/caramel/config.tpl "$stage/caramel/config" \
+  network/nexus3548/config.tpl "$stage/nexus3548/config" \
+  network/almond/config.tpl "$stage/almond/config" \
+  network/vanilla/v6plus-fcs.env.tpl "$stage/vanilla/v6plus-fcs.env" |
+  xargs -0 -n 2 -P 5 bash -eu -c 'op inject -i "$1" -o "$2"' _
+
+rm -rf -- network/.generated
+mv -- "$stage" network/.generated
+stage=""

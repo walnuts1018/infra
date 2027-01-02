@@ -5,6 +5,7 @@
   START_CPU_USAGE=0
 
   if [ -f /tmp/job-metrics.env ]; then
+    # shellcheck source=/dev/null
     source /tmp/job-metrics.env
   fi
 
@@ -32,6 +33,7 @@
   WORKER_LOG=""
   for d in "/home/runner/_diag" "${RUNNER_WORKSPACE:-}/../_diag" "${RUNNER_WORKSPACE%/_work*}/_diag" "/actions-runner/_diag" "/runner/_diag"; do
     if [ -d "${d}" ]; then
+      # shellcheck disable=SC2012
       LATEST=$(ls -t "${d}"/Worker_*.log 2>/dev/null | head -n 1)
       if [ -n "${LATEST}" ] && [ -f "${LATEST}" ]; then
         WORKER_LOG="${LATEST}"

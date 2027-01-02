@@ -1,3 +1,4 @@
+# shellcheck shell=sh
 awk '
   $4 == "/" && / - xfs / && $5 == "/meta" { meta = $3 }
   $4 == "/" && / - xfs / && $5 == "/data" { data = $3 }

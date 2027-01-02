@@ -96,7 +96,7 @@ k -n argocd wait --for=jsonpath='{.status.sync.status}'=Synced application/berry
 k -n argocd rollout status deploy/argocd-agent-principal --timeout=300s
 ```
 
-以後は berry-root が Argo CD 自身、Principal、cert-manager、Reloader を同期する。初回の mcl render は定常時の Argo CD CMP と同じ MCL entry と lock を参照する。Helm CLI と Helm release は不要。MCL の create operation で bootstrap phase があれば先に適用する。現在の chart では CRD は main phase に含まれるため、対応するカスタムリソースの適用前に CRD の確立を待つ。現在の構成では初回に必要な秘密情報は手動で投入し、chart の初期化 Job は使用しない。cert-manager はリーフを自動更新し、Reloader は argocd namespace の対象証明書を参照するワークロードを再起動する。CA は手動で作成した信頼ルートで、自動更新の対象外。CA、JWT、Redis 認証情報は K3s のデータストアに保持する。10年の期限前に別途信頼移行を行う。Spoke の証明書は毎月 `mise run agent:certificates <cluster>` で配布する。証明書の発行自体は cert-manager が行う。CA 秘密鍵を Spoke に配布しない。
+以後は berry-root が Argo CD 自身、Principal、cert-manager、Reloader を同期する。初回の mcl render は定常時の Argo CD CMP と同じ MCL entry と lock を参照する。Helm CLI と Helm release は不要。MCL の create operation で bootstrap phase があれば先に適用する。現在の chart では CRD は main phase に含まれるため、対応するカスタムリソースの適用前に CRD の確立を待つ。現在の構成では初回に必要な秘密情報は手動で投入し、chart の初期化 Job は使用しない。cert-manager はリーフを自動更新し、Reloader は argocd namespace の対象証明書を参照するワークロードを再起動する。CA は手動で作成した信頼ルートで、自動更新の対象外。CA、JWT、Redis 認証情報は K3s のデータストアに保持する。10年の期限前に別途信頼移行を行う。Spoke の証明書は毎月 `mise run argocd:agent-certs <cluster>` で配布する。証明書の発行自体は cert-manager が行う。CA 秘密鍵を Spoke に配布しない。
 
 管理 UI は `kubectl --context berry -n argocd port-forward svc/argocd-server 8443:443` でアクセス可能。
 
@@ -135,7 +135,7 @@ k -n argocd rollout status deploy/argocd-agent-principal --timeout=300s
 
 新しいシェルでは `export KUBECONFIG="$HOME/.kube/berry:${KUBECONFIG:-$HOME/.kube/config}"` で他の context と併用する。サーバー側の証明書も期限切れなら、SSH で `k3s certificate check` を確認し、メンテナンス時に `systemctl restart k3s` で更新してから再取得する。
 
-Spoke への証明書配布が中断したときは `mise run agent:certificates <cluster>` を再実行する。初回は未作成の Deployment をスキップし、作成済みなら毎回 Redis、Agent の順で再起動を待つ。配布済みの Secret が同じでも短時間の再接続が発生する。
+Spoke への証明書配布が中断したときは `mise run argocd:agent-certs <cluster>` を再実行する。初回は未作成の Deployment をスキップし、作成済みなら毎回 Redis、Agent の順で再起動を待つ。配布済みの Secret が同じでも短時間の再接続が発生する。
 
 ## GitHub Webhook の同期とローテーション
 

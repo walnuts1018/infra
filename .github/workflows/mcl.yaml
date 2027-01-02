@@ -21,6 +21,8 @@ jobs:
     env:
       MCL_CACHE_MAX_BYTES: "4294967296"
       GOMEMLIMIT: 5GiB
+      MCL_JOBS: "2"
+      MISE_JOBS: "2"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -41,8 +43,6 @@ jobs:
             jq -e --arg version "${version#v}" '(.sdkVersion | ltrimstr("v")) == $version and .lockFormat == 5'
           echo "image=$image" >> "$GITHUB_OUTPUT"
 
-      - run: mise run check:cluster-versions
-
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: k8s/.mcl
@@ -50,12 +50,7 @@ jobs:
           restore-keys: |
             mcl-${{ runner.os }}-
 
-      - run: mise run fetch:k8s
-      - run: mise run fmt:mcl:check
-      - run: mcl check --all --jobs 2
-        working-directory: k8s
-      - run: mcl lint --all --jobs 2
-        working-directory: k8s
+      - run: mise run k8s:verify
 
   render-scan:
     runs-on: ubuntu-26.04
@@ -63,6 +58,7 @@ jobs:
     env:
       MCL_CACHE_MAX_BYTES: "4294967296"
       GOMEMLIMIT: 5GiB
+      MCL_JOBS: "2"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -79,15 +75,13 @@ jobs:
           restore-keys: |
             mcl-${{ runner.os }}-
 
-      - run: mise run fetch:k8s
       - id: cmp
         run: |
           set -euo pipefail
           image=$(yq -er '."argo-cd".repoServer.extraContainers[] | select(.name == "mcl").image' k8s/bootstrap/charts/argocd/values.yaml)
           [[ "$image" =~ ^ghcr\.io/manifest-configuration-language/argocd-plugin:v[0-9]+\.[0-9]+\.[0-9]+@sha256:[a-f0-9]{64}$ ]]
           echo "image=$image" >> "$GITHUB_OUTPUT"
-      - run: mcl render --all --redact-secrets --output-dir snapshots/ --jobs 2
-        working-directory: k8s
+      - run: mise run k8s:render
 
       - uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
         with:
@@ -103,8 +97,7 @@ jobs:
           biscuit-agent biscuit-cilium biscuit-network biscuit-seaweedfs
 
       - name: Scan rendered resource misconfigurations
-        run: |
-          trivy config --ignorefile .trivyignore.yaml --severity HIGH,CRITICAL --exit-code 1 --format table --quiet k8s/snapshots
+        run: mise run k8s:scan
 
       - name: Upload publishable manifests
         if: github.ref == 'refs/heads/main'
@@ -125,6 +118,7 @@ jobs:
     env:
       MCL_CACHE_MAX_BYTES: "4294967296"
       GOMEMLIMIT: 5GiB
+      MCL_JOBS: "2"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -141,7 +135,7 @@ jobs:
           restore-keys: |
             mcl-${{ runner.os }}-
 
-      - run: mise run fetch:k8s
+      - run: mise run k8s:fetch
 
       - name: Check out comparison base
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -154,7 +148,7 @@ jobs:
         run: |
           set -euo pipefail
           if [[ -f comparison-base/k8s/mcl.toml ]] && grep -q '^\[project\]' comparison-base/k8s/mcl.toml; then
-            mcl diff --all --from comparison-base/k8s --to k8s --jobs 2 > "$RUNNER_TEMP/changes.txt"
+            mcl diff --all --from comparison-base/k8s --to k8s --jobs "${MCL_JOBS:-2}" > "$RUNNER_TEMP/changes.txt"
             python3 -c '
           import os
           import re

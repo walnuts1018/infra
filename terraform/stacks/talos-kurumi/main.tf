@@ -37,7 +37,7 @@ module "talos" {
         file("${path.module}/patches/control-plane.yaml"),
         local.api_patches["cake"],
         templatefile("${path.module}/patches/cake.yaml.tftpl", {
-          recovery = var.talos_recovery_keys.cake
+          recovery = local.talos_recovery_keys.cake
         }),
         local.encryption_patches["cake"],
       ]
@@ -57,7 +57,7 @@ module "talos" {
         file("${path.module}/patches/control-plane.yaml"),
         local.api_patches["hotate"],
         templatefile("${path.module}/patches/hotate.yaml.tftpl", {
-          recovery = var.talos_recovery_keys.hotate
+          recovery = local.talos_recovery_keys.hotate
         }),
         local.encryption_patches["hotate"],
       ]
@@ -83,7 +83,7 @@ module "talos" {
         file("${path.module}/patches/control-plane.yaml"),
         local.api_patches["lemon"],
         templatefile("${path.module}/patches/lemon.yaml.tftpl", {
-          recovery = var.talos_recovery_keys.lemon
+          recovery = local.talos_recovery_keys.lemon
         }),
         local.encryption_patches["lemon"],
       ]

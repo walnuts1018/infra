@@ -27,12 +27,8 @@ MCLで記述しており、`mcl.toml`がプロジェクト設定、`cluster.mcl`
 ## ローカル検証
 
 ```sh
-mise run fetch:k8s
-mise run fmt:mcl:check
-cd k8s
-mcl check --all --jobs 2
-mcl lint --all --jobs 2
-mcl render --all --redact-secrets --output-dir snapshots/ --jobs 2
+mise run k8s:verify
+mise run k8s:render
 ```
 
 ## クラスタ構成
