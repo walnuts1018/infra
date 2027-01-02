@@ -122,9 +122,6 @@ emit resource "apps/v1/Deployment":
               - mountPath: "/var/run/secrets/kubernetes.io/serviceaccount"
                 name: "kubernetes-api-credentials"
                 readOnly: true
-              - mountPath: "/etc/pg-tls"
-                name: "pg-tls"
-                readOnly: true
         imagePullSecrets:
           - name: "ghcr-login-secret"
         nodeSelector:
@@ -140,10 +137,6 @@ emit resource "apps/v1/Deployment":
         volumes:
           - emptyDir: {}
             name: "tmp"
-          - name: "pg-tls"
-            secret:
-              defaultMode: 288
-              secretName: "agr-pg-client-tls"
           - name: "kubernetes-api-credentials"
             projected:
               sources:

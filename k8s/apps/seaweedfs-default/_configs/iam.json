@@ -891,6 +891,24 @@
                 "Version": "2012-10-17"
             },
             "name": "terraform-seaweedfs"
+        },
+        {
+            "document": {
+                "Statement": [
+                    {
+                        "Action": [
+                            "s3:*"
+                        ],
+                        "Effect": "Allow",
+                        "Resource": [
+                            "arn:aws:s3:::horse",
+                            "arn:aws:s3:::horse/*"
+                        ]
+                    }
+                ],
+                "Version": "2012-10-17"
+            },
+            "name": "horse"
         }
     ],
     "roles": [
@@ -1647,6 +1665,37 @@
                             "StringLike": {
                                 "oidc:sub": [
                                     "system:serviceaccount:terraform-runner:terraform-seaweedfs"
+                                ]
+                            }
+                        },
+                        "Effect": "Allow",
+                        "Principal": {
+                            "Federated": "*"
+                        }
+                    }
+                ],
+                "Version": "2012-10-17"
+            }
+        },
+        {
+            "attachedPolicies": [
+                "horse"
+            ],
+            "roleArn": "arn:aws:iam::role/horse",
+            "roleName": "horse",
+            "trustPolicy": {
+                "Statement": [
+                    {
+                        "Action": [
+                            "sts:AssumeRoleWithWebIdentity"
+                        ],
+                        "Condition": {
+                            "StringEquals": {
+                                "oidc:iss": "https://192.168.13.1:6443"
+                            },
+                            "StringLike": {
+                                "oidc:sub": [
+                                    "system:serviceaccount:horse:horse-api"
                                 ]
                             }
                         },

@@ -2,6 +2,11 @@ import "../../components/security.mcl" as security
 import "./mcp.mcl" as mcp
 import "./app.mcl" as app
 
+emit resource "v1/ServiceAccount":
+  metadata:
+    name: "horse-api"
+    namespace: app.namespace
+
 emit resource "apps/v1/Deployment":
   metadata:
     name: "horse-api"
@@ -25,6 +30,7 @@ emit resource "apps/v1/Deployment":
           app: "horse-api"
           "app.kubernetes.io/name": "horse-api"
       spec:
+        serviceAccountName: "horse-api"
         automountServiceAccountToken: false
         dnsConfig:
           options:
@@ -53,6 +59,13 @@ emit resource "apps/v1/Deployment":
             secret:
               defaultMode: 288
               secretName: "horse-pg-client-tls"
+          - name: "seaweedfs-sts-token"
+            projected:
+              sources:
+                - serviceAccountToken:
+                    audience: "sts.seaweedfs.com"
+                    expirationSeconds: 86400
+                    path: "token"
         initContainers:
           - name: "migrate"
             image: "ghcr.io/walnuts1018/horse:v0.0.2095@sha256:83d0736b0d34a3de7ab750234dea6322750030b89b353612f0d0ba858f56688f"
@@ -75,6 +88,9 @@ emit resource "apps/v1/Deployment":
             volumeMounts:
               - name: "pg-tls"
                 mountPath: "/etc/pg-tls"
+                readOnly: true
+              - name: "seaweedfs-sts-token"
+                mountPath: "/var/run/secrets/sts.seaweedfs.com/serviceaccount"
                 readOnly: true
             resources:
               requests:
@@ -105,6 +121,9 @@ emit resource "apps/v1/Deployment":
               - name: "pg-tls"
                 mountPath: "/etc/pg-tls"
                 readOnly: true
+              - name: "seaweedfs-sts-token"
+                mountPath: "/var/run/secrets/sts.seaweedfs.com/serviceaccount"
+                readOnly: true
             env:
               - name: "PORT"
                 value: "8080"
@@ -130,6 +149,14 @@ emit resource "apps/v1/Deployment":
                 value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
               - name: "S3_BUCKET"
                 value: "horse"
+              - name: "AWS_WEB_IDENTITY_TOKEN_FILE"
+                value: "/var/run/secrets/sts.seaweedfs.com/serviceaccount/token"
+              - name: "AWS_ENDPOINT_URL_STS"
+                value: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
+              - name: "AWS_ROLE_ARN"
+                value: "arn:aws:iam:::role/horse"
+              - name: "AWS_REGION"
+                value: "us-east-1"
               - name: "DATABASE_URL"
                 valueFrom:
                   secretKeyRef:
@@ -145,16 +172,6 @@ emit resource "apps/v1/Deployment":
                   secretKeyRef:
                     name: "horse-1d79a6"
                     key: "OIDC_CLIENT_SECRET"
-              - name: "S3_ACCESS_KEY_ID"
-                valueFrom:
-                  secretKeyRef:
-                    name: "horse-s3-credentials"
-                    key: "AWS_ACCESS_KEY_ID"
-              - name: "S3_SECRET_ACCESS_KEY"
-                valueFrom:
-                  secretKeyRef:
-                    name: "horse-s3-credentials"
-                    key: "AWS_SECRET_ACCESS_KEY"
               - name: "EMAIL_BODY_ENCRYPTION_KEYS"
                 valueFrom:
                   secretKeyRef:
