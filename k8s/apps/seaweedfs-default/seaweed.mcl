@@ -29,6 +29,15 @@ emit resource "seaweed.seaweedfs.com/v1/Seaweed":
               - matchExpressions:
                   - key: "storage.walnuts.dev/slow"
                     operator: "DoesNotExist"
+        podAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    "app.kubernetes.io/component": "volume"
+                    "app.kubernetes.io/instance": "seaweedfs-default"
+                topologyKey: "kubernetes.io/hostname"
+              weight: 20
         podAntiAffinity:
           requiredDuringSchedulingIgnoredDuringExecution:
             - labelSelector:
@@ -111,6 +120,15 @@ emit resource "seaweed.seaweedfs.com/v1/Seaweed":
               - matchExpressions:
                   - key: "storage.walnuts.dev/slow"
                     operator: "DoesNotExist"
+        podAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    "app.kubernetes.io/component": "volume"
+                    "app.kubernetes.io/instance": "seaweedfs-default"
+                topologyKey: "kubernetes.io/hostname"
+              weight: 20
         podAntiAffinity:
           requiredDuringSchedulingIgnoredDuringExecution:
             - labelSelector:
@@ -190,6 +208,16 @@ emit resource "seaweed.seaweedfs.com/v1/Seaweed":
           key: "node.kubernetes.io/disk-pressure"
           operator: "Exists"
     worker:
+      affinity:
+        podAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    "app.kubernetes.io/component": "volume"
+                    "app.kubernetes.io/instance": "seaweedfs-default"
+                topologyKey: "kubernetes.io/hostname"
+              weight: 20
       env:
         - name: "WEED_JWT_FILER_SIGNING_KEY"
           valueFrom:
