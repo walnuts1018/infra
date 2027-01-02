@@ -80,6 +80,12 @@ emit resource "apps/v1/Deployment":
                   name: "agr-valkey-credential"
             image: "ghcr.io/walnuts1018/agr-server:0.1.189@sha256:06da15c32a3be9297664929cdcfa2d28d51f8c2f181bc01eac22e1121220d4cc"
             imagePullPolicy: "IfNotPresent"
+            livenessProbe:
+              httpGet:
+                path: "/livez"
+                port: "health"
+              periodSeconds: 20
+              timeoutSeconds: 2
             name: "app-service"
             ports:
               - containerPort: 8080
@@ -88,6 +94,12 @@ emit resource "apps/v1/Deployment":
               - containerPort: 8081
                 name: "health"
                 protocol: "TCP"
+            readinessProbe:
+              httpGet:
+                path: "/readyz"
+                port: "health"
+              periodSeconds: 10
+              timeoutSeconds: 3
             resources:
               limits:
                 cpu: "1"
