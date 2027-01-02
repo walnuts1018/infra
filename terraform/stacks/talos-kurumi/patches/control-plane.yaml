@@ -5,7 +5,7 @@ extraArgs:
 resources:
   requests:
     cpu: "200m"
-    memory: "2560Mi"
+    memory: "6Gi"
 ---
 # Node間でCPUとメモリの空き率に大きな偏りがあり(lemonはメモリ、hotateはCPUが逼迫しやすい)、既定のscore重み(NodeResourcesFit=1, NodeAffinity/InterPodAffinity/PodTopologySpread=2)ではpreferred制約が空きリソース余裕を上回ってしまうため、NodeResourcesFitを優先して逼迫ノードへの集中を避ける。
 # 2:3の比率はMemoryPressure/OOMKilledの影響が大きいメモリをやや重視しつつ、CPUが逼迫したノードも回避できるバランスにしている。
