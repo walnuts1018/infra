@@ -55,10 +55,6 @@ emit resource "apps/v1/Deployment":
               items:
                 - key: "trust-bundle.pem"
                   path: "trust-bundle.pem"
-          - name: "pg-tls"
-            secret:
-              defaultMode: 288
-              secretName: "horse-pg-client-tls"
           - name: "seaweedfs-sts-token"
             projected:
               sources:
@@ -86,9 +82,6 @@ emit resource "apps/v1/Deployment":
                     name: "horse-1d79a6"
                     key: "DATABASE_URL"
             volumeMounts:
-              - name: "pg-tls"
-                mountPath: "/etc/pg-tls"
-                readOnly: true
               - name: "seaweedfs-sts-token"
                 mountPath: "/var/run/secrets/sts.seaweedfs.com/serviceaccount"
                 readOnly: true
@@ -117,9 +110,6 @@ emit resource "apps/v1/Deployment":
               - name: "local-ca-bundle"
                 mountPath: "/etc/ssl/certs/trust-bundle.pem"
                 subPath: "trust-bundle.pem"
-                readOnly: true
-              - name: "pg-tls"
-                mountPath: "/etc/pg-tls"
                 readOnly: true
               - name: "seaweedfs-sts-token"
                 mountPath: "/var/run/secrets/sts.seaweedfs.com/serviceaccount"
