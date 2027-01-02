@@ -22,6 +22,8 @@ emit resource "apps/v1/Deployment":
           "app.kubernetes.io/name": "oekaki-dengon-game-front"
       spec:
         automountServiceAccountToken: false
+        imagePullSecrets:
+          - name: "ghcr-login-secret"
         securityContext:
           fsGroup: 1001
           runAsGroup: 65534
@@ -38,7 +40,7 @@ emit resource "apps/v1/Deployment":
             env:
               - name: "API_URL"
                 value: "http://oekaki-dengon-game-back.oekaki-dengon-game.svc.cluster.local:8080/api"
-            image: "ghcr.io/kmc-jp/oekaki-dengon-game-front:v0.0.0-10b57aae4bfe56124907ac1b03bc822a635e173f-95@sha256:a80062b5c5069a62fbc181f70e9897cc2cbfcab3fd625b1e4438dfe9b93906ef"
+            image: "ghcr.io/walnuts1018/oekaki-dengon-game-front:v0.0.0-1e7904006112@sha256:d0aa481aeae5890a5d97d758a1de47976d406baaa9bf790c740a7cd0802aa479"
             imagePullPolicy: "IfNotPresent"
             ports:
               - containerPort: 3000

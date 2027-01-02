@@ -7,13 +7,16 @@ fn providerEnv(stack: config.StackSpec, name: String) -> List<Map<String, Any>>:
     - name: "GOOGLE_APPLICATION_CREDENTIALS"
       value: "/var/run/google-identity/credentials.json"
   else:
-    - name: "OP_CONNECT_HOST"
-      value: "http://onepassword-connect.onepassword.svc.cluster.local:8080"
-    - name: "OP_CONNECT_TOKEN"
-      valueFrom:
-        secretKeyRef:
-          key: "token"
-          name: name + "-provider"
+    if stack.needsOnePassword:
+      - name: "OP_CONNECT_HOST"
+        value: "http://onepassword-connect.onepassword.svc.cluster.local:8080"
+      - name: "OP_CONNECT_TOKEN"
+        valueFrom:
+          secretKeyRef:
+            key: "token"
+            name: name + "-provider"
+    else:
+      []
 
 fn googleMounts(stack: config.StackSpec) -> List<Map<String, Any>>:
   if stack.usesGoogleWif:
@@ -192,9 +195,9 @@ fn runnerSpec(stack: config.StackSpec, namespace: String) -> Map<String, Any>:
   volumeMounts: lists.concat(baseMounts, googleMounts(stack))
   volumes: lists.concat(baseVolumes, googleVolumes(stack, name))
 
-fn providerSecret(stack: config.StackSpec, name: String, namespace: String) -> Map<String, Any>:
+fn providerSecret(stack: config.StackSpec, name: String, namespace: String) -> List<Map<String, Any>>:
   if stack.usesGoogleWif:
-    resource "external-secrets.io/v1/ExternalSecret":
+    - resource "external-secrets.io/v1/ExternalSecret":
       metadata:
         name: name + "-wif"
         namespace: namespace
@@ -211,22 +214,25 @@ fn providerSecret(stack: config.StackSpec, name: String, namespace: String) -> M
         target:
           name: name + "-wif"
   else:
-    resource "external-secrets.io/v1/ExternalSecret":
-      metadata:
-        name: name + "-provider"
-        namespace: namespace
-      spec:
-        data:
-          - remoteRef:
-              key: "terraform-runner-connect"
-              property: "token"
-            secretKey: "token"
-        refreshInterval: "1h"
-        secretStoreRef:
-          kind: "ClusterSecretStore"
-          name: "onepassword-terraform-runner"
-        target:
+    if stack.needsOnePassword:
+      - resource "external-secrets.io/v1/ExternalSecret":
+        metadata:
           name: name + "-provider"
+          namespace: namespace
+        spec:
+          data:
+            - remoteRef:
+                key: "terraform-runner-connect"
+                property: "token"
+              secretKey: "token"
+          refreshInterval: "1h"
+          secretStoreRef:
+            kind: "ClusterSecretStore"
+            name: "onepassword-terraform-runner"
+          target:
+            name: name + "-provider"
+    else:
+      []
 
 fn layerSpec(stack: config.StackSpec, namespace: String) -> Map<String, Any>:
   let base =
@@ -246,89 +252,90 @@ fn layerSpec(stack: config.StackSpec, namespace: String) -> Map<String, Any>:
 
 fn resources(stack: config.StackSpec, namespace: String) -> List<Map<String, Any>>:
   let name = "terraform-" + stack.name
-  - resource "cert-manager.io/v1/Certificate":
-    metadata:
-      name: name
-      namespace: namespace
-    spec:
-      commonName: name
-      duration: "24h"
-      issuerRef:
-        kind: "ClusterIssuer"
-        name: "terraform-ca"
-      privateKey:
-        algorithm: "ECDSA"
-        rotationPolicy: "Always"
-        size: 256
-      renewBefore: "8h"
-      secretName: name + "-certificate"
-      usages:
-        - "digital signature"
-        - "client auth"
-  - resource "rbac.authorization.k8s.io/v1/RoleBinding":
-    metadata:
-      name: "burrito-" + stack.name
-      namespace: namespace
-    roleRef:
-      apiGroup: "rbac.authorization.k8s.io"
-      kind: "ClusterRole"
-      name: "burrito-runner"
-    subjects:
-      - kind: "ServiceAccount"
+  let baseResources =
+    - resource "cert-manager.io/v1/Certificate":
+      metadata:
         name: name
         namespace: namespace
-  - resource "external-secrets.io/v1/ExternalSecret":
-    metadata:
-      name: name
-      namespace: namespace
-    spec:
-      data: stateData(stack, name)
-      refreshInterval: "1h"
-      secretStoreRef:
-        kind: "ClusterSecretStore"
-        name: "onepassword-terraform-runner"
-      target:
+      spec:
+        commonName: name
+        duration: "24h"
+        issuerRef:
+          kind: "ClusterIssuer"
+          name: "terraform-ca"
+        privateKey:
+          algorithm: "ECDSA"
+          rotationPolicy: "Always"
+          size: 256
+        renewBefore: "8h"
+        secretName: name + "-certificate"
+        usages:
+          - "digital signature"
+          - "client auth"
+    - resource "rbac.authorization.k8s.io/v1/RoleBinding":
+      metadata:
+        name: "burrito-" + stack.name
+        namespace: namespace
+      roleRef:
+        apiGroup: "rbac.authorization.k8s.io"
+        kind: "ClusterRole"
+        name: "burrito-runner"
+      subjects:
+        - kind: "ServiceAccount"
+          name: name
+          namespace: namespace
+    - resource "external-secrets.io/v1/ExternalSecret":
+      metadata:
         name: name
-  - providerSecret(stack, name, namespace)
-  - resource "external-secrets.io/v1/ExternalSecret":
-    metadata:
-      name: name + "-aws-identity"
-      namespace: namespace
-    spec:
-      data:
-        - remoteRef:
-            key: name + "-aws-identity"
-            property: "trust-anchor-arn"
-          secretKey: "trust-anchor-arn"
-        - remoteRef:
-            key: name + "-aws-identity"
-            property: "profile-arn"
-          secretKey: "profile-arn"
-        - remoteRef:
-            key: name + "-aws-identity"
-            property: "role-arn"
-          secretKey: "role-arn"
-      refreshInterval: "1h"
-      secretStoreRef:
-        kind: "ClusterSecretStore"
-        name: "onepassword-terraform-runner"
-      target:
+        namespace: namespace
+      spec:
+        data: stateData(stack, name)
+        refreshInterval: "1h"
+        secretStoreRef:
+          kind: "ClusterSecretStore"
+          name: "onepassword-terraform-runner"
+        target:
+          name: name
+    - resource "external-secrets.io/v1/ExternalSecret":
+      metadata:
         name: name + "-aws-identity"
-  - resource "v1/ServiceAccount":
-    metadata:
-      name: name
-      namespace: namespace
-  - resource "config.terraform.padok.cloud/v1alpha1/TerraformLayer":
-    metadata:
-      annotations:
-        "argocd.argoproj.io/sync-options": "SkipDryRunOnMissingResource=true"
-        "config.terraform.padok.cloud/additionnal-trigger-paths": text.join(
-          lists.concat(["../../../k8s/apps/burrito"], stack.extraTriggerPaths),
-          ",",
-        )
-      name: stack.name
-      namespace: namespace
-    spec: layerSpec(stack, namespace)
+        namespace: namespace
+      spec:
+        data:
+          - remoteRef:
+              key: name + "-aws-identity"
+              property: "trust-anchor-arn"
+            secretKey: "trust-anchor-arn"
+          - remoteRef:
+              key: name + "-aws-identity"
+              property: "profile-arn"
+            secretKey: "profile-arn"
+          - remoteRef:
+              key: name + "-aws-identity"
+              property: "role-arn"
+            secretKey: "role-arn"
+        refreshInterval: "1h"
+        secretStoreRef:
+          kind: "ClusterSecretStore"
+          name: "onepassword-terraform-runner"
+        target:
+          name: name + "-aws-identity"
+    - resource "v1/ServiceAccount":
+      metadata:
+        name: name
+        namespace: namespace
+    - resource "config.terraform.padok.cloud/v1alpha1/TerraformLayer":
+      metadata:
+        annotations:
+          "argocd.argoproj.io/sync-options": "SkipDryRunOnMissingResource=true"
+          "config.terraform.padok.cloud/additionnal-trigger-paths": text.join(
+            lists.concat(["../../../k8s/apps/burrito"], stack.extraTriggerPaths),
+            ",",
+          )
+        name: stack.name
+        namespace: namespace
+      spec: layerSpec(stack, namespace)
+  lists.concat(baseResources, providerSecret(stack, name, namespace))
 
 let runnerNamespace = config.runnerNamespace
 let stackResources =
