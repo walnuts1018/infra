@@ -61,7 +61,7 @@ resource "aws_rolesanywhere_profile" "walnuts_mail_ses" {
 }
 
 resource "onepassword_item" "walnuts_mail_ses_identity" {
-  vault    = "njb3qyszkfycix7uosokugaviu"
+  vault    = "minkdglb4cfiuu6e3aixrukhba"
   title    = "walnuts-mail-ses-aws-identity"
   category = "login"
 
