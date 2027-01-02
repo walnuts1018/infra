@@ -100,7 +100,7 @@ fn certSyncRules(cluster: String) -> List<Map<String, Any>>:
 
 # berryからの証明書自動更新に使う最小権限SA。argocd Namespace内の指定オブジェクトの更新・対象Deploymentの再起動のみ許可する。
 fn certSyncResources(cluster: String) -> List<Map<String, Any>>:
-  if cluster in ["kurumi", "biscuit"]:
+  if cluster in fleet.spokeClusters:
     - resource "v1/ServiceAccount":
       metadata:
         name: "argocd-agent-cert-sync"

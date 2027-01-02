@@ -1,3 +1,4 @@
+import "std:list" as lists
 import "std:string" as text
 import "std:map" as maps
 import "std:manifest" as manifest
@@ -77,6 +78,10 @@ export let clusters: Map<String, Cluster> =
     podIPv6CIDR: "fd7e:bc2d:5f4a:1100::/56"
     serviceIPv4CIDR: "10.96.0.0/12"
     serviceIPv6CIDR: "fd7e:bc2d:5f4a:1200::/112"
+
+export let clusterNames: List<String> = maps.keys(clusters)
+
+export let spokeClusters: List<String> = lists.filter(clusterNames, fn(name) => name != "berry")
 
 export fn helmOptions(config: Cluster) -> Map<String, Any>:
   kubeVersion: config.kubernetesVersion

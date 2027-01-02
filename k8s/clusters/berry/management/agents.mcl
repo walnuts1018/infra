@@ -1,3 +1,5 @@
+import "../../../cluster.mcl" as fleet
+
 fn argocdApp(cluster: String) -> Map<String, Any>:
   let isBerry = cluster == "berry"
   let managed =
@@ -97,11 +99,11 @@ fn agentApp(cluster: String) -> Map<String, Any>:
           - "FailOnSharedResource=true"
 
 let argocdApps =
-  for cluster in ["berry", "biscuit", "kurumi"]:
+  for cluster in fleet.clusterNames:
     argocdApp(cluster)
 
 let agentApps =
-  for cluster in ["biscuit", "kurumi"]:
+  for cluster in fleet.spokeClusters:
     agentApp(cluster)
 
 emit each argocdApps
