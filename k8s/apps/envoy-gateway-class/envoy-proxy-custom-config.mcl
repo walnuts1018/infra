@@ -16,6 +16,20 @@ emit resource "gateway.envoyproxy.io/v1alpha1/EnvoyProxy":
               requests:
                 cpu: "8m"
                 memory: "96Mi"
+          # GCE一時ワーカー(chiffon、walnuts.dev/cloud-temp=true)はvanillaとBGPピアリングしていない。
+          # externalTrafficPolicy: LocalでそのノードにデータプレーンPodだけが配置されると、
+          # 自宅側ノードからGatewayのVIPがBGP広報されず外部通信できなくなるため、
+          # 一時ワーカーを配置対象から除外する。
+          pod:
+            affinity:
+              nodeAffinity:
+                requiredDuringSchedulingIgnoredDuringExecution:
+                  nodeSelectorTerms:
+                    - matchExpressions:
+                        - key: "walnuts.dev/cloud-temp"
+                          operator: "NotIn"
+                          values:
+                            - "true"
           replicas: 2
         envoyHpa:
           maxReplicas: 5
