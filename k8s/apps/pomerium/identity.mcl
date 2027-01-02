@@ -42,8 +42,8 @@ emit resource "external-secrets.io/v1/ExternalSecret":
         engineVersion: "v2"
         type: "Opaque"
         data:
-          SHARED_SECRET: "{{ index . \"shared-secret\" }}"
-          COOKIE_SECRET: "{{ index . \"cookie-secret\" }}"
+          SHARED_SECRET: "{{ index . \"shared-secret\" | b64enc }}"
+          COOKIE_SECRET: "{{ index . \"cookie-secret\" | b64enc }}"
           SIGNING_KEY: "{{ index . \"signing-key\" }}"
           IDP_CLIENT_ID: "{{ index . \"client-id\" }}"
           IDP_CLIENT_SECRET: "{{ index . \"client-secret\" }}"
@@ -51,13 +51,21 @@ emit resource "external-secrets.io/v1/ExternalSecret":
           DATABROKER_STORAGE_CONNECTION_STRING: "postgresql://pomerium@postgresql-default-rw.databases.svc.cluster.local:5432/pomerium?sslmode=verify-full&sslrootcert=/etc/pg-tls/ca.crt&sslcert=/etc/pg-tls/tls.crt&sslkey=/etc/pg-tls/tls.key"
     data:
       - secretKey: "shared-secret"
+        sourceRef:
+          storeRef:
+            kind: "SecretStore"
+            name: "pomerium-session-secrets"
         remoteRef:
-          key: "terraform-runtime-pomerium-shared-secret"
-          property: "password"
+          key: "pomerium-session-secrets"
+          property: "shared-secret"
       - secretKey: "cookie-secret"
+        sourceRef:
+          storeRef:
+            kind: "SecretStore"
+            name: "pomerium-session-secrets"
         remoteRef:
-          key: "terraform-runtime-pomerium-cookie-secret"
-          property: "password"
+          key: "pomerium-session-secrets"
+          property: "cookie-secret"
       - secretKey: "signing-key"
         remoteRef:
           key: "terraform-runtime-pomerium-signing-key"

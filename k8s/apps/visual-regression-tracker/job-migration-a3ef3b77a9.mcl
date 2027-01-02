@@ -15,6 +15,12 @@ emit resource "batch/v1/Job":
           "app.kubernetes.io/name": "visual-regression-tracker-migration"
       spec:
         automountServiceAccountToken: false
+        # イメージはUID/GID 1000で実行されるため、0440でマウントするクライアント秘密鍵をfsGroup経由で読めるようにする。
+        securityContext:
+          fsGroup: 1000
+          runAsNonRoot: true
+          seccompProfile:
+            type: "RuntimeDefault"
         containers:
           - name: "migration"
             env:
@@ -53,4 +59,13 @@ emit resource "batch/v1/Job":
               readOnlyRootFilesystem: false
               seccompProfile:
                 type: "RuntimeDefault"
+            volumeMounts:
+              - name: "pg-tls"
+                mountPath: "/etc/pg-tls"
+                readOnly: true
         restartPolicy: "Never"
+        volumes:
+          - name: "pg-tls"
+            secret:
+              defaultMode: 288
+              secretName: "visual-regression-tracker-pg-client-tls"

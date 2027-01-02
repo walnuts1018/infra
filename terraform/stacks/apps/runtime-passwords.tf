@@ -2,13 +2,10 @@ locals {
   passwords = {
     "agr-database-password"                    = { version = 1 }
     "argo-workflows-database-password"         = { version = 1 }
-    "beast-database-password"                  = { version = 1 }
     "mcl-playground-database-password"         = { version = 1 }
     "penpot-database-password"                 = { version = 1 }
-    "picca-dev-rabbitmq-password"              = { version = 1 }
     "picca-rabbitmq-password"                  = { version = 1 }
     "visual-regression-tracker-admin-password" = { version = 1 }
-    "visual-regression-tracker-jwt-secret"     = { version = 1 }
   }
 }
 
@@ -108,6 +105,21 @@ moved {
 moved {
   from = onepassword_item.generated_password["mcl-playground-redis-password"]
   to   = onepassword_item.removed_password["mcl-playground-redis-password"]
+}
+
+moved {
+  from = onepassword_item.password["beast-database-password"]
+  to   = onepassword_item.removed_password["beast-database-password"]
+}
+
+moved {
+  from = onepassword_item.password["picca-dev-rabbitmq-password"]
+  to   = onepassword_item.removed_password["picca-dev-rabbitmq-password"]
+}
+
+moved {
+  from = onepassword_item.password["visual-regression-tracker-jwt-secret"]
+  to   = onepassword_item.removed_password["visual-regression-tracker-jwt-secret"]
 }
 
 removed {

@@ -26,7 +26,7 @@ fn externalSecret(namespace: String, base: String, data: List<Map<String, Any>>,
         name: name
         template: template
 
-fn passwordGenerator(namespace: String, name: String) -> Map<String, Any>:
+fn passwordGeneratorWithKeys(namespace: String, name: String, secretKeys: List<String>) -> Map<String, Any>:
   resource "generators.external-secrets.io/v1alpha1/Password":
     metadata:
       name: name
@@ -35,9 +35,11 @@ fn passwordGenerator(namespace: String, name: String) -> Map<String, Any>:
       allowRepeat: true
       digits: 12
       length: 48
-      secretKeys:
-        - "password"
+      secretKeys: secretKeys
       symbols: 0
+
+fn passwordGenerator(namespace: String, name: String) -> Map<String, Any>:
+  passwordGeneratorWithKeys(namespace, name, ["password"])
 
 fn generatedExternalSecret(namespace: String, base: String, template: Map<String, Any>, versioned: Bool) -> Map<String, Any>:
   let name = resourceName(namespace + "-" + base, template, versioned)
@@ -93,30 +95,27 @@ export fn configuration(namespace: String, versioned: Bool) -> Map<String, Any>:
       ALBUM_CAPABILITY_KEYS: "{{ .capability_keys }}"
     engineVersion: "v2"
     type: "Opaque"
-  let imgproxyData =
-    - remoteRef:
-        key: "terraform-external-secrets"
-        property: namespace + "-imgproxy-key"
-      secretKey: "imgproxy_key"
-    - remoteRef:
-        key: "terraform-external-secrets"
-        property: namespace + "-imgproxy-salt"
-      secretKey: "imgproxy_salt"
   let imgproxyTemplate =
     data:
       IMGPROXY_ALLOW_ORIGIN: "https://" + namespace + ".walnuts.dev"
       IMGPROXY_FAIL_ON_DEPRECATION: "true"
-      IMGPROXY_KEY: "{{ .imgproxy_key }}"
+      IMGPROXY_KEY: "{{ .imgproxy_key | sha256sum }}"
       IMGPROXY_PROMETHEUS_BIND: ":8081"
       IMGPROXY_S3_ALLOWED_BUCKETS: namespace
       IMGPROXY_S3_ENDPOINT: "http://seaweedfs-default-s3.seaweedfs.svc.cluster.local:8333"
       IMGPROXY_S3_ENDPOINT_USE_PATH_STYLE: "true"
       IMGPROXY_S3_REGION: "us-east-1"
-      IMGPROXY_SALT: "{{ .imgproxy_salt }}"
+      IMGPROXY_SALT: "{{ .imgproxy_salt | sha256sum }}"
       IMGPROXY_TTL: "900"
       IMGPROXY_USE_S3: "true"
     engineVersion: "v2"
     type: "Opaque"
+  let imgproxySecret = generatedExternalSecret(namespace, "imgproxy", imgproxyTemplate, versioned)
+  let imgproxyGenerator = passwordGeneratorWithKeys(
+    namespace,
+    imgproxySecret.metadata.name,
+    ["imgproxy_key", "imgproxy_salt"],
+  )
   let oidcData =
     - remoteRef:
         key: "terraform-external-secrets"
@@ -163,11 +162,24 @@ export fn configuration(namespace: String, versioned: Bool) -> Map<String, Any>:
     type: "Opaque"
     stringData:
       DATABASE_URL: postgresDatabaseUrl
+  # 本番picca(versioned=true)はUser CRDの即時パスワード更新と全worker・apiserver・KEDAのローリング更新の間に数秒以上の認証エラー期間が生じるため1Passwordを維持する。
+  let useGeneratedRabbitmqPassword = versioned == false
+  let rabbitmqPasswordName = namespace + "-rabbitmq-password"
   let rabbitmqData =
-    - remoteRef:
-        key: "terraform-external-secrets"
-        property: namespace + "-rabbitmq-password"
-      secretKey: "rabbitmq_password"
+    if useGeneratedRabbitmqPassword:
+      - sourceRef:
+          storeRef:
+            kind: "SecretStore"
+            name: rabbitmqPasswordName
+        remoteRef:
+          key: rabbitmqPasswordName
+          property: "password"
+        secretKey: "rabbitmq_password"
+    else:
+      - remoteRef:
+          key: "terraform-external-secrets"
+          property: namespace + "-rabbitmq-password"
+        secretKey: "rabbitmq_password"
   let rabbitmqTemplate =
     data:
       KEDA_RABBITMQ_HOST: "http://" + namespace + ":{{ .rabbitmq_password }}@default.rabbitmq.svc.cluster.local:15672/" + namespace
@@ -175,10 +187,91 @@ export fn configuration(namespace: String, versioned: Bool) -> Map<String, Any>:
     engineVersion: "v2"
     type: "Opaque"
   let rabbitmqUserCredentialsData =
-    - remoteRef:
-        key: "terraform-external-secrets"
-        property: namespace + "-rabbitmq-password"
-      secretKey: "password"
+    if useGeneratedRabbitmqPassword:
+      - sourceRef:
+          storeRef:
+            kind: "SecretStore"
+            name: rabbitmqPasswordName
+        remoteRef:
+          key: rabbitmqPasswordName
+          property: "password"
+        secretKey: "password"
+    else:
+      - remoteRef:
+          key: "terraform-external-secrets"
+          property: namespace + "-rabbitmq-password"
+        secretKey: "password"
+  let rabbitmqPasswordResources =
+    if useGeneratedRabbitmqPassword:
+      - passwordGenerator(namespace, rabbitmqPasswordName)
+      - resource "external-secrets.io/v1/ExternalSecret":
+          metadata:
+            name: rabbitmqPasswordName
+            namespace: namespace
+          spec:
+            dataFrom:
+              - sourceRef:
+                  generatorRef:
+                    apiVersion: "generators.external-secrets.io/v1alpha1"
+                    kind: "Password"
+                    name: rabbitmqPasswordName
+            refreshPolicy: "CreatedOnce"
+            target:
+              creationPolicy: "CreateOrMerge"
+              immutable: true
+              name: rabbitmqPasswordName
+              template:
+                engineVersion: "v2"
+                type: "Opaque"
+      - resource "v1/ServiceAccount":
+          metadata:
+            name: rabbitmqPasswordName + "-reader"
+            namespace: namespace
+      - resource "rbac.authorization.k8s.io/v1/Role":
+          metadata:
+            name: rabbitmqPasswordName
+            namespace: namespace
+          rules:
+            - apiGroups:
+                - ""
+              resourceNames:
+                - rabbitmqPasswordName
+              resources:
+                - "secrets"
+              verbs:
+                - "get"
+      - resource "rbac.authorization.k8s.io/v1/RoleBinding":
+          metadata:
+            name: rabbitmqPasswordName
+            namespace: namespace
+          roleRef:
+            apiGroup: "rbac.authorization.k8s.io"
+            kind: "Role"
+            name: rabbitmqPasswordName
+          subjects:
+            - kind: "ServiceAccount"
+              name: rabbitmqPasswordName + "-reader"
+              namespace: namespace
+      - resource "external-secrets.io/v1/SecretStore":
+          metadata:
+            name: rabbitmqPasswordName
+            namespace: namespace
+          spec:
+            provider:
+              kubernetes:
+                auth:
+                  serviceAccount:
+                    name: rabbitmqPasswordName + "-reader"
+                    namespace: namespace
+                remoteNamespace: namespace
+                server:
+                  caProvider:
+                    key: "ca.crt"
+                    name: "kube-root-ca.crt"
+                    type: "ConfigMap"
+                  url: "https://kubernetes.default.svc"
+    else:
+      []
   let rabbitmqUserCredentialsTemplate =
     data:
       password: "{{ .password }}"
@@ -214,11 +307,13 @@ export fn configuration(namespace: String, versioned: Bool) -> Map<String, Any>:
     albumCapabilityTemplate,
     versioned,
   )
-  imgproxy: externalSecret(namespace, "imgproxy", imgproxyData, imgproxyTemplate, versioned)
+  imgproxy: imgproxySecret
+  imgproxyGenerator: imgproxyGenerator
   oidc: externalSecret(namespace, "oidc", oidcData, oidcTemplate, versioned)
   postgres: postgresSecret
   postgresCert: postgresCert
   rabbitmq: externalSecret(namespace, "rabbitmq", rabbitmqData, rabbitmqTemplate, versioned)
+  rabbitmqPasswordResources: rabbitmqPasswordResources
   rabbitmqUserCredentials: externalSecret(
     namespace,
     "rabbitmq-user-credentials",
@@ -233,10 +328,12 @@ export fn configuration(namespace: String, versioned: Bool) -> Map<String, Any>:
 export fn resources(config: Map<String, Any>) -> List<Map<String, Any>>:
   - config.plans
   - config.albumCapability
+  - config.imgproxyGenerator
   - config.imgproxy
   - config.oidc
   - config.postgresCert
   - config.postgres
+  - ...config.rabbitmqPasswordResources
   - config.rabbitmq
   - config.rabbitmqUserCredentials
   - config.scylla
